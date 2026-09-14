@@ -37,7 +37,7 @@ export const en = {
   AddPassages: "Add passages",
   AddPassage: "Add passage",
   Close: "Close",
-  RestartTests: "Restart session",
+  RestartTestConfirm: "Restart",
   CheckText: "Check text",
   LevelSkip: "Skip level",
   ButtonContinue: "Contunue",
@@ -120,6 +120,11 @@ export const en = {
   Never: "Never",
   AddTag: "Add tag...",
   TranslationLabel: "Translation",
+  PassageSectionPassage: "Passage",
+  PassageSectionPractice: "Practice",
+  PassageSectionTags: "Tags",
+  PassageSectionDetails: "Details",
+  PassageTextLabel: "Verse text",
   SelectTranslationTitle: "Select translation",
   StudyOneOfferText: "Passage added. Practice this one right now?",
   StudyOneOfferConfirm: "Study it",
@@ -130,9 +135,15 @@ export const en = {
   LevelWritePassageText: "Write passage text",
   LevelPickerSubtext:
     "Train this passage several times without an error to open next level",
-  LevelPickerSubtextSecond: "Level will change next time",
+  LevelPickerSubtextInSession:
+    "Picking another level asks this passage again at that level",
+  LevelPickerRestartTestConfirm:
+    "Start this one again at the level you picked?",
   LevelPickerSubtextL5: "Perfect stroke",
   TestsAddPassagesToTest: "Add some passages to list to be able to test them",
+  OutdatedAppTitle: "Please update the app",
+  OutdatedAppText:
+    "This version can no longer talk to the server. Everything you have learned stays on the phone - only syncing waits for the update.",
   version: "Version",
   TestsCompleted: "Tests completed",
   ErrorsMade: "Errors made",

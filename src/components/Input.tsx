@@ -3,6 +3,7 @@ import { StyleSheet, View, TextInput } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Icon, IconName } from "./Icon";
 import { useAppContext } from "../context/AppContext";
+import { GradientColors } from "../models";
 
 interface InputModel {
   onChange: (value: string) => void;
@@ -131,7 +132,7 @@ export const Input: FC<InputModel> = ({
   iconColor
 }) => {
   const { theme } = useAppContext();
-  const gradientColors =
+  const gradientColors: GradientColors =
     type === "transparent"
       ? ["transparent", "transparent"]
       : color === "gray"
@@ -194,7 +195,6 @@ export const Input: FC<InputModel> = ({
       <View style={InputStyles.innerTouch}>
         {
           <LinearGradient
-            //@ts-ignore
             colors={gradientColors}
             start={{ x: 0.0, y: 0 }}
             end={{ x: 0.0, y: 1.0 }}

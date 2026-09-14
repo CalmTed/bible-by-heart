@@ -28,6 +28,8 @@ export default {
     plugins: [
       "expo-localization",
       "expo-secure-store",
+      "expo-splash-screen",
+      "expo-status-bar",
       [
         "expo-notifications",
         {
@@ -48,8 +50,9 @@ export default {
         'expo-build-properties',
         {
           android: {
-            // Google Play requires new releases to target Android 16 (API 36).
-            // Edge-to-edge is enforced on API 36 — see android.edgeToEdgeEnabled below.
+            // Google Play requires new releases to target Android 16 (API 36),
+            // which enforces edge-to-edge. There is no switch for it any more:
+            // every app draws under the bars, which is why Header owns the inset.
             compileSdkVersion: 36,
             targetSdkVersion: 36,
             buildToolsVersion: '36.0.0',
@@ -66,7 +69,6 @@ export default {
       resizeMode: "contain",
       backgroundColor: "#272A27"
     },
-    newArchEnabled: true,
     assetBundlePatterns: ["**/*"],
     ios: {
       appleTeamId: "78UUZH378R",
@@ -130,7 +132,6 @@ export default {
       ],
       allowBackup: true,
       softwareKeyboardLayoutMode: "resize",
-      edgeToEdgeEnabled: true,
       adaptiveIcon: {
         foregroundImage:
           process.env.APP_ENV === "production"

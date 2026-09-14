@@ -78,9 +78,6 @@ export const StatsScreen: FC<ScreenPropsModel<SCREEN.stats>> = ({
     },
     masonaryItemView: {
       flexBasis: "50%",
-      // borderColor: "#f00",
-      // borderWidth: 2,
-      // aspectRatio: 1,
       display: "flex",
       flexDirection: "column",
       height: 100,

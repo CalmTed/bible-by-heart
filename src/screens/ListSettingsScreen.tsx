@@ -23,8 +23,7 @@ import { dateToString } from "../utils/formatDateTime";
 import { logger } from "../utils/logger";
 import toastShow from "../utils/toastShow";
 
-// List settings — was a MiniModal rendered inline in the settings list. Now a
-// stack screen reached from settingsScreen.
+// List settings — a stack screen reached from settingsScreen.
 export const ListSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsList>> = ({
   navigation
 }) => {

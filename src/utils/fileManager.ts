@@ -77,9 +77,9 @@ export const readFile: (
 
     return {
       content: text,
-      // A missing mimeType is no longer a refusal: a provider that does not
-      // recognise the app's own .bbhbackup extension reports none, and the file
-      // it just handed over is perfectly readable. What is IN it decides.
+      // A missing mimeType is not a refusal: a provider that does not recognise
+      // the app's own .bbhbackup extension reports none, and the file it just
+      // handed over is perfectly readable. What is IN it decides.
       mimeType: file.assets[0].mimeType ?? ""
     };
   } catch (error) {

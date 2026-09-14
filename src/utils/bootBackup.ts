@@ -112,11 +112,11 @@ export const savePreConvertSnapshot: (
 /**
  * Turn whatever sits in a backup slot into a state this build can actually run.
  *
- * The emergency restore used to hard-reject anything whose version !== VERSION,
- * which made it refuse the pre-conversion snapshot it had just saved - i.e.
- * restore was unreachable exactly when it was needed, right after a bad
- * conversion. An older snapshot is now converted forward through the same
- * chain the normal boot path uses.
+ * Version-tolerant on purpose. Hard-rejecting anything whose version !== VERSION
+ * makes the emergency restore refuse the pre-conversion snapshot it just saved,
+ * i.e. unreachable exactly when it is needed, right after a bad conversion. An
+ * older snapshot is converted forward through the same chain the normal boot
+ * path uses.
  *
  * @returns the runnable state, or null if the input is not a state at all or
  *          its version is too old for the converter chain to reach.

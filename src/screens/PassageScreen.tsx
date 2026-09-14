@@ -8,10 +8,10 @@ import { ActionName, PassageModel, ScreenPropsModel } from "../models";
 import { reduce } from "../utils/reduce";
 import { SCREEN } from "../constants";
 
-// The passage editor used to be a <Modal> nested in listScreen, which lost its
-// draft whenever the surrounding screen re-rendered. It is now a real stack
-// screen: state lives in AppContext, and the editor keeps a local draft that is
-// only committed on Save (with a discard-confirm on back). Route params carry
+// The passage editor is a real stack screen and not a <Modal> nested in
+// listScreen, which would lose its draft whenever the surrounding screen
+// re-renders: state lives in AppContext, and the editor keeps a local draft that
+// is only committed on Save (with a discard-confirm on back). Route params carry
 // only what identifies/seeds the passage — never app state; their shape is
 // `PassageScreenParamsModel` in the root param list (models.ts).
 export const PassageScreen: FC<ScreenPropsModel<SCREEN.passage>> = ({

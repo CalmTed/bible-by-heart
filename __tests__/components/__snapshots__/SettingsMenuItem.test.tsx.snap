@@ -401,7 +401,6 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
               },
             ]
           }
-          nativeID="0"
           style={
             [
               {
@@ -593,10 +592,14 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
       >
         <Text
           style={
-            {
-              "color": "#ECECEC",
-              "fontSize": 16,
-            }
+            [
+              {
+                "color": "#ECECEC",
+              },
+              {
+                "fontSize": 16,
+              },
+            ]
           }
         >
            
@@ -627,7 +630,6 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
               },
             ]
           }
-          nativeID="1"
           style={
             [
               {
@@ -819,10 +821,14 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
       >
         <Text
           style={
-            {
-              "color": "#ECECEC",
-              "fontSize": 16,
-            }
+            [
+              {
+                "color": "#ECECEC",
+              },
+              {
+                "fontSize": 16,
+              },
+            ]
           }
         >
            
@@ -853,7 +859,6 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
               },
             ]
           }
-          nativeID="2"
           style={
             [
               {

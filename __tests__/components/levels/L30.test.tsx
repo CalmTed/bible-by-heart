@@ -53,8 +53,8 @@ describe("Level 3 answering outside the render body", () => {
 
   it("never answers a test whose passage was deleted", () => {
     const submitTest = jest.fn();
-    // every other level renders an empty View here and lets TestsScreen leave
-    // the session; this one used to submit the test as CORRECT, mid-render
+    // every level renders an empty View here and lets TestsScreen leave the
+    // session - a missing passage is never a pass, and never a mid-render one
     const screen = renderWithContext(
       <L30
         test={createTest(1, LEVEL_PASSAGE_ID, PASSAGELEVEL.l3)}

@@ -1,9 +1,8 @@
 /**
  * The passage every level-component test renders.
  *
- * The seven level tests used to carry their own copy of this object — four
- * copies inside the level 1 test alone — so a change to `PassageModel` meant
- * editing the same 30 lines seven times. Ids and timestamps are fixed, like in
+ * One copy, shared by all seven level suites: a private copy per suite means a
+ * change to `PassageModel` is the same 30 lines edited seven times. Ids and timestamps are fixed, like in
  * the state fixtures next door: a snapshot may not depend on `Date.now()`.
  */
 import { PASSAGELEVEL } from "../../src/constants";

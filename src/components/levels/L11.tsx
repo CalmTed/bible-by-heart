@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { LevelComponentModel } from "../../models";
 import { View, Text, StyleSheet } from "react-native";
 import { Address } from "../../utils/address";
@@ -58,9 +58,6 @@ const getOptionTitle: (verseText: string, range?: number[]) => string = (
 export const L11: FC<LevelComponentModel> = ({ test, state, submitTest }) => {
   const { theme, t } = useAppContext();
   const [errorValue, setErrorValue] = useState(null as number | null);
-  useEffect(() => {
-    setErrorValue(null);
-  }, [test.i]); //reseting error flag if same level but different test
 
   const handleErrorSubmit = (value: number) => {
     submitTest({

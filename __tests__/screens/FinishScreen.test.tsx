@@ -3,8 +3,8 @@
  *
  * The screen says one thing today, so what is worth pinning is the SHAPE a
  * session summary will fill: the device's top margin through a bare Header, a
- * body that can scroll (the old `flex: 4` hero over a `flex: 1` button could not
- * host a session summary at all), and a Continue button that leaves for home.
+ * body that can scroll — a `flex: 4` hero over a `flex: 1` button cannot host a
+ * session summary at all — and a Continue button that leaves for home.
  *
  * The rule that a finish screen must never show an error count already has its
  * own guard, against real finished sessions, in `e2e/flow.test.tsx`.

@@ -218,8 +218,8 @@ describe("ListScreen add-passage flow", () => {
 });
 
 /**
- * The list's own toolbar after the modal purge: filters left for a screen,
- * sorting became a popup hanging off the button that opens it.
+ * The list's own toolbar: filters open a screen of their own, sorting opens the
+ * app's shared dialog.
  */
 describe("ListScreen toolbar", () => {
   // A list with something in it, so the add flow does not open on mount.
@@ -252,10 +252,10 @@ describe("ListScreen toolbar", () => {
   });
 
   /**
-   * Sorting used to be an AnchoredPopup: five options each centred at their own
-   * width, no dim behind them, and nothing on screen the popup visibly hung
-   * from. It is the app's ordinary dialog now, which is what makes it a titled,
-   * dimmed, centred list with one left edge.
+   * Sorting is the app's ordinary dialog, which is what makes it a titled,
+   * dimmed, centred list with one left edge. An anchored popup instead gives
+   * options each centred at their own width, nothing dimmed behind them, and
+   * nothing on screen it visibly hangs from.
    */
   it("draws sorting as the app's shared dialog, with the current sort marked", () => {
     const state = stateWithAPassage();

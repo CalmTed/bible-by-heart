@@ -14,11 +14,10 @@ import { useAppContext } from "../context/AppContext";
  *
  * What it says today is only "well done", but the shape is the one a session
  * summary needs: a scrolling body between the device's top margin and a Continue
- * button that stays put. The screen used to be `justifyContent: center` with a
- * `flex: 4` hero over a `flex: 1` button, which could not host a summary at all
- * — a list of what was trained would have fought the cup for the same fixed
- * share of the screen. With nothing in the body yet, `flexGrow` + centring puts
- * the cup exactly where it was.
+ * button that stays put. The body grows rather than taking a fixed share, so a
+ * list of what was trained can arrive without fighting the cup for the same
+ * room — and with nothing in it yet, `flexGrow` plus centring leaves the cup
+ * where it belongs.
  *
  * What goes in the body is what the session actually did: which passages, how
  * long, what levelled up, what to repeat next — and NEVER an error count, which

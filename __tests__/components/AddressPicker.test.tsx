@@ -98,8 +98,8 @@ describe("testing address picker", () => {
     fireEvent.press(screen.getByText("1")); // chapter 1
     expect(screen.getByText(`${t("bGenLong")} 1`)).toBeTruthy();
 
-    // the start verse used to stay invisible: the picker stops here, so a
-    // curPartIndex-driven title could never reach it
+    // the picker stops on the start verse, so a curPartIndex-driven title could
+    // never reach it and the verse would stay invisible
     fireEvent.press(screen.getByText("1")); // start verse 1
     expect(screen.getByText(`${t("bGenLong")} 1:1`)).toBeTruthy();
   });
@@ -166,9 +166,6 @@ describe("testing address picker", () => {
     expect(screen.toJSON()).toMatchSnapshot();
   });
 
-  // Last on purpose: the two snapshots above carry react-test-renderer `nativeID`
-  // counters, so a test inserted ahead of them renumbers the snapshot instead of
-  // testing anything.
   it("says what the confirm actually does, not always 'Add'", () => {
     const screen = renderPicker(
       <AddressPicker
@@ -210,8 +207,8 @@ describe("testing address picker", () => {
   });
 
   it("draws no button for a chapter the translation does not have", () => {
-    // Турконяк used to number 151 psalms; the psalm left the file it is served
-    // from, so there is no 151st chapter to offer
+    // Ps 151 is not in the file Турконяк is served from, so there is no 151st
+    // chapter to offer
     const screen = renderPicker(
       <AddressPicker
         visible={true}

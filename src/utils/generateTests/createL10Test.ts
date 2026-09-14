@@ -184,12 +184,12 @@ export const createL10Test: CreateTestMethodModel = ({
   }
   return {
     ...initialTest,
-    // The level is stamped, never inherited. This generator is also
-    // L11's fallback for a library too small to offer four verses, and it used to
-    // hand back a test still labelled `l11` while carrying an L10 payload -
-    // `addressOptions`, never `passagesOptions`. TestsScreen dispatches on `l`,
-    // so it rendered L11, which mapped over `undefined` and drew the address with
-    // nothing under it. A generator writes the payload, so it owns the label.
+    // The level is stamped, never inherited. This generator is also L11's
+    // fallback for a library too small to offer four verses, so a test that kept
+    // the `l11` label would carry an L10 payload — `addressOptions`, never
+    // `passagesOptions`. TestsScreen dispatches on `l`, so it would render L11,
+    // which maps over `undefined` and draws the address with nothing under it.
+    // A generator writes the payload, so it owns the label.
     l: TESTLEVEL.l10,
     d: {
       ...initialTest.d,

@@ -35,9 +35,8 @@ import { navigationRef } from "../navigator";
 import { logger } from "../utils/logger";
 import toastShow from "../utils/toastShow";
 
-// The single global source of truth. AppState used to be threaded through
-// react-navigation route params (every screen kept its own useState copy); now
-// it lives here and navigation only carries small screen-specific params.
+// The single global source of truth. App state lives here and nowhere else:
+// navigation carries small screen-specific params only, never a copy of it.
 export interface AppContextModel {
   state: AppStateModel;
   setState: React.Dispatch<React.SetStateAction<AppStateModel>>;
@@ -71,8 +70,8 @@ export const AppProvider: FC<AppProviderModel> = ({
   const [state, setState] = useState(initialState);
 
   // Stable identity: the reducer + setState are constant, so dispatch never
-  // needs to change. A fresh dispatch each render used to break React.memo on
-  // every child that received it, which was a top render-lag cause.
+  // needs to change. A fresh dispatch each render breaks React.memo on every
+  // child that receives it, which is a top render-lag cause.
   const dispatch = useCallback((action: ActionModel) => {
     setState((prev) => {
       const next = reduce(prev, action);
@@ -105,9 +104,9 @@ export const AppProvider: FC<AppProviderModel> = ({
       return;
     }
     pendingStateRef.current = null;
-    // This is also where a non-serializable state is now caught. The reducer
-    // used to end every action in a JSON round-trip for exactly that; the same
-    // failure surfaces here, because storage.save() stringifies synchronously.
+    // This is also where a non-serializable state is caught, so the reducer does
+    // not need a JSON round-trip of its own: storage.save() stringifies
+    // synchronously, so the failure surfaces right here.
     try {
       storage
         .save({
@@ -138,9 +137,9 @@ export const AppProvider: FC<AppProviderModel> = ({
       const safeObject = JSON.parse(JSON.stringify(state)) as AppStateModel;
       // This is the ROLLING slot - always current-version, overwritten daily.
       // The pre-conversion snapshot lives in its own write-once key
-      // (STORAGE_PRECONVERT_BACKUP_NAME, written by the boot path in App.tsx),
-      // so this write can no longer bury the last known-good pre-upgrade state
-      // 24h after an upgrade.
+      // (STORAGE_PRECONVERT_BACKUP_NAME, written by the boot path in App.tsx), so
+      // this write cannot bury the last known-good pre-upgrade state 24h after
+      // an upgrade.
       storage
         .save({
           key: STORAGE_BACKUP_NAME,
@@ -180,8 +179,15 @@ export const AppProvider: FC<AppProviderModel> = ({
   const notificationListener = useRef(
     undefined as unknown as Notifications.Subscription
   );
+  // The state the notification listener reads when a response arrives. The
+  // listener outlives the render that registered it, so it cannot close over
+  // `state` — it asks the ref. Written after the commit rather than during the
+  // render: a render must be free to run twice and leave nothing behind, and a
+  // response can only arrive after a committed frame anyway.
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useEffect(() => {
+    stateRef.current = state;
+  });
 
   useEffect(() => {
     if (state.passages.length > 0 && state.settings.remindersEnabled) {
@@ -246,9 +252,9 @@ export const AppProvider: FC<AppProviderModel> = ({
   const colorScheme = useColorScheme();
 
   // Stabilize theme/t so their identities only change when their real inputs do
-  // (theme setting / OS scheme; language). Previously both were rebuilt every
-  // render, defeating any React.memo downstream and re-styling the whole tree on
-  // every dispatch. Stable now → row/component memoization becomes possible.
+  // (theme setting / OS scheme; language). Rebuilt every render they defeat any
+  // React.memo downstream and re-style the whole tree on every dispatch; stable,
+  // they are what makes row/component memoization possible at all.
   const theme = useMemo(
     () => getThemeFromScheme(state.settings.theme, colorScheme),
     [state.settings.theme, colorScheme]

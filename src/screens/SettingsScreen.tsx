@@ -48,6 +48,7 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
     const logingoutResult = await fetchAPI({
       link: API_LINK.logout,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
@@ -93,6 +94,7 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
     await fetchAPI({
       link: API_LINK.editUserData,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",

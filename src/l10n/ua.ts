@@ -40,7 +40,7 @@ export const ua: typeof en = {
   AddPassages: "Додати вірші",
   AddPassage: "Додати вірш",
   Close: "Закрити",
-  RestartTests: "Почати сессію заново",
+  RestartTestConfirm: "Заново",
   CheckText: "Перевірити текст",
   LevelSkip: "Пропустити рівень",
   ButtonContinue: "Продовжити",
@@ -126,6 +126,11 @@ export const ua: typeof en = {
   Never: "Ніколи",
   AddTag: "Додати категорію...",
   TranslationLabel: "Переклад",
+  PassageSectionPassage: "Уривок",
+  PassageSectionPractice: "Практика",
+  PassageSectionTags: "Категорії",
+  PassageSectionDetails: "Деталі",
+  PassageTextLabel: "Текст вірша",
   SelectTranslationTitle: "Обери переклад",
   StudyOneOfferText: "Вірш додано. Попрактикувати саме його просто зараз?",
   StudyOneOfferConfirm: "Вивчити",
@@ -136,9 +141,15 @@ export const ua: typeof en = {
   LevelWritePassageText: "Напиши текст вірша",
   LevelPickerSubtext:
     "Пройди цей рівень без помилок кілька раз, щоби відкрити наступний рівень",
-  LevelPickerSubtextSecond: "Рівень зміниться наступного разу",
+  LevelPickerSubtextInSession:
+    "Обери інший рівень, щоб запитати цей вірш на ньому",
+  LevelPickerRestartTestConfirm:
+    "Запитати це завдання заново на обраному рівні?",
   LevelPickerSubtextL5: "Тестів без помилок поспіль",
   TestsAddPassagesToTest: "Додай тексти у список щоб мати змогу їх вчити",
+  OutdatedAppTitle: "Онови застосунок",
+  OutdatedAppText:
+    "Ця версія вже не може спілкуватися із сервером. Усе вивчене лишається на телефоні — оновлення чекає лише синхронізація.",
   version: "Веріся",
   TestsCompleted: "Завдань завершено",
   ErrorsMade: "Помилок зроблено",

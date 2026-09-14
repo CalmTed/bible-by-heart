@@ -147,7 +147,7 @@ describe("convertState (state version migration chain)", () => {
     const result = convertState(makeState008()) as AppStateModel010 | null;
     expect(result?.userData.uuid).toBeNull();
     expect(result?.userData.email).toBeNull();
-    // the old top-level authToken must not leak into the new userData shape
+    // a top-level authToken must not leak into the userData shape
     expect(
       (result?.userData as Record<string, unknown>).authToken
     ).toBeUndefined();

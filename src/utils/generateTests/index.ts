@@ -22,11 +22,10 @@ import { createL30Test } from "./createL30Test";
 import { createL40Test } from "./createL40Test";
 import { createL50Test } from "./createL50Test";
 
-// When each passage was last tested, in ONE pass over the history. Reading this
-// used to mean filtering AND sorting the whole history once per passage, to
-// recover a single number — the delay before a session starts. A maximum needs
-// no sort. Exported so the agreement test can hold it against the naive form it
-// replaced.
+// When each passage was last tested, in ONE pass over the history. Filtering AND
+// sorting the whole history once per passage to recover a single number is the
+// delay before a session starts; a maximum needs no sort. Exported so the
+// agreement test can hold it against the naive form.
 export const getLastTestedByPassage: (
   history: TestModel[]
 ) => Map<number, number> = (history) => {
@@ -71,8 +70,8 @@ export const getPassagesByTrainMode: (
     return new Date().getTime() > targetNextTest;
   });
 
-  // Membership, not a scan: `isDueTo` was called from inside the sort
-  // comparator, so a linear `find` there was O(P² log P).
+  // Membership, not a scan: `isDueTo` is called from inside the sort comparator,
+  // where a linear `find` costs O(P² log P).
   const passagesDueToIds = new Set(passagesDueTo.map((p) => p.id));
   const isDueTo = (p: PassageModel) => passagesDueToIds.has(p.id);
 
@@ -252,10 +251,10 @@ export const generateATest: (
     errorType: null
   } as TestModel;
   // An option-picking level the library cannot fill becomes the other half of
-  // its own level. It used to be one line for l11 only, counting the whole
-  // library rather than the translation the options come from - so l21 was
-  // never guarded at all and a one-passage library got a "pick the verse" test
-  // whose only option was the answer.
+  // its own level. Both halves are guarded, and the count is taken inside the
+  // translation the options come from rather than over the whole library:
+  // otherwise a one-passage library gets a "pick the verse" test whose only
+  // option is the answer.
   const canPickFromOptions = canOfferPassageOptions(
     passages,
     littleClearerInitialTest.pi

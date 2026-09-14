@@ -4,9 +4,9 @@
  * The session is the core product, so what is pinned here is the wrapper's
  * behaviour rather than its looks: which test is on screen, the dot row that
  * moves between them, and the one way out. The dot row in particular is why this
- * file exists — it used to be a component built inside TestsScreen's render, so
- * it was a new component type on every render and React remounted the whole row
- * each time anything in the session changed.
+ * file exists: built inside TestsScreen's render it would be a new component
+ * type on every render, and React would remount the whole row each time anything
+ * in the session changed.
  *
  * The level components underneath have their own suites; this one drives L10
  * because it is the level whose right answer is a single button press.

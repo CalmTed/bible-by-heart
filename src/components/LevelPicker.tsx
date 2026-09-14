@@ -10,6 +10,7 @@ import { MiniModal } from "./MiniModal";
 import { Button } from "./Button";
 import { getPerfectTestsNumber } from "../utils/getPerfectTests";
 import { DotIndicator } from "./DotIndicator";
+import { ConfirmModal } from "./ConfirmModal";
 import { useAppContext } from "../context/AppContext";
 
 interface LevelPickerModel {
@@ -18,7 +19,12 @@ interface LevelPickerModel {
   handleOpen: (passageId: number) => void;
   state: AppStateModel;
   testLevel?: TESTLEVEL;
-  handleRestart?: () => void;
+  /**
+   * What picking a level means while a test is on screen: that one test is
+   * thrown away and asked again at the chosen level. Passed only by the
+   * training session — everywhere else a level is simply selected.
+   */
+  handleRestartTest?: (level: PASSAGELEVEL) => void;
 }
 
 export const LevelPicker: FC<LevelPickerModel> = ({
@@ -27,10 +33,15 @@ export const LevelPicker: FC<LevelPickerModel> = ({
   handleOpen,
   state,
   testLevel,
-  handleRestart
+  handleRestartTest
 }) => {
   const { theme, t } = useAppContext();
   const [levelPickerShown, setLevelPickerShown] = useState(false);
+  // The level waiting on a yes/no. Mid-session a level change costs the user
+  // the test in front of them, so it is asked about rather than just done.
+  const [levelToRestartAt, setLevelToRestartAt] = useState(
+    null as null | PASSAGELEVEL
+  );
   // One call per render, not one per branch that might render: it walks the
   // whole history for this passage.
   const perfectTestsNumber = useMemo(
@@ -46,11 +57,26 @@ export const LevelPicker: FC<LevelPickerModel> = ({
       10
     ) as PASSAGELEVEL) || NaN;
   const handleLabelPress = () => {
-    if (!isNaN(passageLevelFromTestLevel)) {
-      // return;
-    }
     setLevelPickerShown(true);
     handleOpen(targetPassage.id);
+  };
+  // Inside a session the running test IS the level, so changing one means
+  // regenerating the other. Outside one there is nothing to throw away and the
+  // level is simply set.
+  const handleLevelPress = (level: PASSAGELEVEL) => {
+    if (handleRestartTest && level !== targetPassage.selectedLevel) {
+      setLevelToRestartAt(level);
+      return;
+    }
+    handleChange(level, targetPassage.id);
+  };
+  const confirmRestart = () => {
+    if (levelToRestartAt === null || !handleRestartTest) {
+      return;
+    }
+    handleRestartTest(levelToRestartAt);
+    setLevelToRestartAt(null);
+    closeLevelPicker();
   };
   const levelPickerStyles = StyleSheet.create({
     levelPickerView: {
@@ -90,9 +116,8 @@ export const LevelPicker: FC<LevelPickerModel> = ({
               ? targetPassage.selectedLevel
               : passageLevelFromTestLevel === targetPassage.selectedLevel
                 ? passageLevelFromTestLevel
-                : passageLevelFromTestLevel //+ " ("+targetPassage.selectedLevel+")"
+                : passageLevelFromTestLevel
           }`}
-          // icon={IconName.selectArrow}
           onPress={handleLabelPress}
         />
         {targetPassage.isNewLevelAwalible && <DotIndicator />}
@@ -113,7 +138,7 @@ export const LevelPicker: FC<LevelPickerModel> = ({
             PASSAGELEVEL.l5
           ].map((n) => {
             const color = targetPassage.selectedLevel === n ? "green" : "gray";
-            const disabled = n > targetPassage.maxLevel; //&& !state.settings.devMode;
+            const disabled = n > targetPassage.maxLevel;
             return (
               <Button
                 type={disabled ? "secondary" : "outline"}
@@ -122,12 +147,20 @@ export const LevelPicker: FC<LevelPickerModel> = ({
                 textStyle={{ ...(disabled ? { opacity: 0.5 } : {}) }}
                 key={n}
                 title={n.toString()}
-                onPress={() => handleChange(n, targetPassage.id)}
+                onPress={() => handleLevelPress(n)}
                 disabled={disabled}
               />
             );
           })}
         </View>
+        {/* The level label is a per-test control, not a session one, so nothing
+            here is gated on `testLevel && isNaN(...)`: with a test level set
+            that number always parses and such a branch can never render. */}
+        {!!handleRestartTest && (
+          <Text style={levelPickerStyles.subText}>
+            {t("LevelPickerSubtextInSession")}
+          </Text>
+        )}
         {!testLevel && targetPassage.maxLevel !== PASSAGELEVEL.l5 && (
           <Text style={levelPickerStyles.subText}>
             {t("LevelPickerSubtext")} ({perfectTestsNumber}/
@@ -149,28 +182,6 @@ export const LevelPicker: FC<LevelPickerModel> = ({
               {PERFECT_TESTS_TO_PROCEED})
             </Text>
           )}
-        {testLevel &&
-          isNaN(passageLevelFromTestLevel) &&
-          targetPassage.selectedLevel.toString() !==
-            testLevel.toString().slice(0, 1) && (
-            <Text style={levelPickerStyles.subText}>
-              {t("LevelPickerSubtextSecond")}
-            </Text>
-          )}
-        {testLevel &&
-          isNaN(passageLevelFromTestLevel) &&
-          handleRestart &&
-          targetPassage.selectedLevel.toString() !==
-            testLevel.toString().slice(0, 1) && (
-            <Button
-              title={t("RestartTests")}
-              onPress={() => {
-                closeLevelPicker();
-                handleRestart();
-              }}
-            />
-          )}
-
         <Button
           color="green"
           type="outline"
@@ -178,6 +189,15 @@ export const LevelPicker: FC<LevelPickerModel> = ({
           onPress={() => closeLevelPicker()}
         />
       </MiniModal>
+      <ConfirmModal
+        shown={levelToRestartAt !== null}
+        text={t("LevelPickerRestartTestConfirm")}
+        confirmTitle={t("RestartTestConfirm")}
+        cancelTitle={t("Cancel")}
+        confirmColor="green"
+        onConfirm={confirmRestart}
+        onCancel={() => setLevelToRestartAt(null)}
+      />
     </View>
   );
 };

@@ -3,9 +3,10 @@
  *
  * The rule is about what the user can lose. An empty field costs nothing to
  * fill, so picking an address or a translation fills it. A field with text in it
- * is the user's, so nothing replaces it without being asked — and it used to be
- * asked on every change of either, i.e. while somebody was in the middle of
- * typing, where one wrong tap wipes what they wrote.
+ * is the user's, so nothing replaces it without being asked — and the asking is
+ * the Fetch button, never a change of address or translation: that question
+ * lands on somebody in the middle of typing, where one wrong tap wipes what
+ * they wrote.
  */
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -68,7 +69,7 @@ const renderEditor = (verseText: string) =>
     </SafeAreaProvider>
   );
 
-// The Select is a label that opens a modal listing every option by name.
+// The translation row is a label that opens a modal listing every option by name.
 const chooseTranslation = (
   screen: ReturnType<typeof renderWithContext>,
   name: string

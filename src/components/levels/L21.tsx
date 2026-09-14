@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { ActionName, LevelComponentModel, PassageModel } from "../../models";
 import { View, Text, StyleSheet } from "react-native";
 import { Address } from "../../utils/address";
@@ -37,10 +37,6 @@ export const L21: FC<LevelComponentModel> = ({
   const [passagesOptions, setPassageOptions] = useState([] as PassageModel[]);
   const [errorValue, setErrorValue] = useState(null as number | null);
   const [searchText, setSearchText] = useState("");
-
-  useEffect(() => {
-    resetForm();
-  }, [test.i]);
 
   const resetForm = () => {
     setPassageOptions([]);

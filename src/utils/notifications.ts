@@ -93,11 +93,9 @@ export const getAutoTimeTrigger: (
     ? new Date().getDay() + 1
     : new Date().getDay();
 
-  // const seconds = now.getTime() + 60000
   return {
     type: SchedulableTriggerInputTypes.CALENDAR,
     channelId: "Reminders",
-    // seconds,
     day: targetDay,
     hour: mostCommonHour,
     minute: Math.max(0, mostCommon5Minutes * minutesGroups - 10), //10 minutes before or at 0
@@ -140,7 +138,7 @@ export const checkSchedule = async (state: AppStateModel) => {
     //if removed, disabled, autotimed, or disabledAll
     const removeAll =
       !state.settings.remindersEnabled || state.settings.remindersSmartTime;
-    if (!scheduled.content.data.itemString) {
+    if (!scheduled.content.data?.itemString) {
       if (notificationDebug) {
         console.debug("Canceling autonotification");
       }
@@ -148,7 +146,7 @@ export const checkSchedule = async (state: AppStateModel) => {
       return;
     }
     const itemData = JSON.parse(
-      scheduled.content.data.itemString?.toString()
+      scheduled.content.data?.itemString?.toString()
     ) as ReminderModel;
     const fromState = allUserSetted.find((setted) => setted.id === itemData.id);
     if (removeAll || !fromState || !fromState?.enabled) {
@@ -235,9 +233,9 @@ export const checkSchedule = async (state: AppStateModel) => {
         return;
       }
       const scheduledRiminder = allScheduled.find((scheduledItem) =>
-        !scheduledItem.content.data.itemString
+        !scheduledItem.content.data?.itemString
           ? false
-          : JSON.parse(scheduledItem.content.data.itemString.toString()).id ===
+          : JSON.parse(scheduledItem.content.data?.itemString.toString()).id ===
             item.id
       );
       const schedule: (
@@ -275,7 +273,7 @@ export const checkSchedule = async (state: AppStateModel) => {
       } else {
         //change reminder
         if (
-          JSON.stringify(item) !== scheduledRiminder.content.data.itemString
+          JSON.stringify(item) !== scheduledRiminder.content.data?.itemString
         ) {
           if (notificationDebug) {
             console.debug(
@@ -328,7 +326,6 @@ export const registerForPushNotificationsAsync = async (
     }
     token = (await Notifications.getExpoPushTokenAsync()).data;
   } else {
-    // logger.error("Must use physical device for Push Notifications");
     toastShow("Must use physical device for Push Notifications", 10000);
   }
 

@@ -218,8 +218,8 @@ describe("bootBackup - restoreStateFromBackup", () => {
 
     const restored = restoreStateFromBackup(legacy);
 
-    // The old emergency restore compared version === VERSION and bailed, so it
-    // refused the very pre-conversion snapshot the app had just saved.
+    // Comparing version === VERSION and bailing refuses the very pre-conversion
+    // snapshot the app just saved.
     expect(restored).not.toBeNull();
     expect(restored?.version).toBe(VERSION);
   });

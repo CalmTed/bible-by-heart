@@ -14,9 +14,9 @@ interface SettingsSubScreenModel {
   children?: React.ReactNode;
 }
 
-// Shared shell for every settings sub-menu screen. Replaces the old MiniModal
-// wrapper the settings sub-lists used to render inside, so drilling into a
-// sub-menu is now a normal stack push instead of a modal slide.
+// Shared shell for every settings sub-menu screen: the View, the Header with a
+// back button, and the StatusBar. Drilling into a sub-menu is a normal stack
+// push, so it wears this rather than a modal wrapper.
 export const SettingsSubScreen: FC<SettingsSubScreenModel> = ({
   themeType,
   title,

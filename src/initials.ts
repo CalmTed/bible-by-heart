@@ -439,8 +439,8 @@ export const createAppState008: () => AppStateModel008 = () => {
       [SETTINGS.hapticsEnabled]: true,
       [SETTINGS.soundsEnabled]: true,
       [SETTINGS.compressOldTestsData]: true,
-      //@ts-ignore
-      [SETTINGS.autoIncreeseLevel]: false,
+      // The pre-rename spelling this version stored; not an enum member any more.
+      autoIncreeseLevel: false,
       [SETTINGS.leftSwipeTag]: ARCHIVED_NAME, // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
       [SETTINGS.remindersEnabled]: true,
@@ -484,8 +484,8 @@ export const createAppState007: () => AppStateModel007 = () => {
       [SETTINGS.hapticsEnabled]: true,
       [SETTINGS.soundsEnabled]: true,
       [SETTINGS.compressOldTestsData]: true,
-      //@ts-ignore
-      [SETTINGS.autoIncreeseLevel]: false,
+      // The pre-rename spelling this version stored; not an enum member any more.
+      autoIncreeseLevel: false,
       [SETTINGS.leftSwipeTag]: ARCHIVED_NAME, // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
       [SETTINGS.remindersEnabled]: true,

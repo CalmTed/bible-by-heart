@@ -5,12 +5,11 @@ import { useAppContext } from "../../context/AppContext";
 /**
  * What a level renders when its generator handed it no options.
  *
- * A test whose `l` disagreed with the payload in its `d` used to draw the
- * question and then nothing at all - a level-1 test showed an address with an
- * empty half-screen under it, which reads as the app having frozen rather than
- * as anything having gone wrong. The state is a bug either way, but a bug the
- * user can SEE is one they can leave: the session's nav dots and the exit cross
- * are both still on screen above this.
+ * A test whose `l` disagrees with the payload in its `d` has a question and no
+ * answers to it. Drawing the question over an empty half-screen reads as the app
+ * having frozen rather than as anything having gone wrong. The state is a bug
+ * either way, but a bug the user can SEE is one they can leave: the session's
+ * nav dots and the exit cross are both still on screen above this.
  *
  * Deliberately no skip button. A test that offers too few options is already
  * substituted for at generation time, and a "passed" test nobody answered is

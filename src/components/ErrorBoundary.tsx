@@ -17,12 +17,11 @@ interface ErrorBoundaryStateModel {
 /**
  * The only way to catch a render error thrown by a child.
  *
- * App.tsx used to wrap its `return (...)` in a plain `try/catch` and render the
- * emergency screen from the `catch` - which never runs, because React does not
- * propagate a child's render error up the JS call stack of the parent's render;
- * it unmounts the tree and looks for the nearest error boundary. There was
- * none, so the recovery UI was unreachable and a broken state showed a blank
- * app instead.
+ * A `try/catch` around a parent's `return (...)` cannot do this job: React does
+ * not propagate a child's render error up the JS call stack of the parent's
+ * render, it unmounts the tree and looks for the nearest error boundary. With no
+ * boundary in the tree the recovery UI is unreachable and a broken state shows a
+ * blank app.
  *
  * Deliberately dependency-free: it must survive a broken theme, a broken
  * l10n table and a missing AppProvider, so it reads no context and renders no

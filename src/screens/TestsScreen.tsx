@@ -31,8 +31,8 @@ import { Entrance } from "../components/Entrance";
 
 // Which component plays which test level. A Record over the whole enum on
 // purpose: adding a level is then a type error here until it is answered, which
-// is what the seven near-identical `activeTest.l === TESTLEVEL.lXX && <LXX .../>`
-// blocks this replaced could never enforce.
+// is what seven near-identical `activeTest.l === TESTLEVEL.lXX && <LXX .../>`
+// blocks can never enforce.
 const LEVEL_COMPONENTS: Record<TESTLEVEL, FC<LevelComponentModel>> = {
   [TESTLEVEL.l10]: L10,
   [TESTLEVEL.l11]: L11,
@@ -96,7 +96,7 @@ const TestNavBar: FC<TestNavBarModel> = ({ tests, activeIndex, onSelect }) => {
         <TestNavDot isCurrent={false} color="red" />
         <Text>{`${tests.filter((tst) => tst.en && !tst.f).length}x`}</Text>
         <TestNavDot isCurrent={false} color="gray" />
-        <Text>{`${tests.filter((tst) => !tst.td.length).length}x`}</Text>
+        <Text>{`${tests.filter((tst) => !tst.f && !tst.en).length}x`}</Text>
       </View>
     );
   }
@@ -146,8 +146,9 @@ export const TestsScreen: FC<ScreenPropsModel<SCREEN.test>> = ({
   );
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
-  // `beforeRemove` is only in the STACK navigation type — with the old loose
-  // `StackNavigationHelpers` prop it needed a @ts-ignore.
+  // `beforeRemove` is only in the STACK navigation type, which is why the screen
+  // takes a typed `ScreenPropsModel` and not a loose `StackNavigationHelpers`:
+  // the loose one needs a @ts-ignore here.
   useEffect(
     () =>
       navigation.addListener("beforeRemove", (e) => {
@@ -171,11 +172,11 @@ export const TestsScreen: FC<ScreenPropsModel<SCREEN.test>> = ({
   // Bounce out of an empty/invalid session (stale deep link, or a test that
   // points at a deleted passage) — but ONLY while this screen is focused.
   // Finishing the last test clears `testsActive` AND navigates to the results
-  // screen; this used to run as a side effect DURING render (the guards below),
-  // so on that same re-render the now-background TestsScreen shoved Home on top
-  // of the finish screen — finish "skipped", reachable only via back
-  // (reported from a device). Focus-gating fixes it: while results/finish is
-  // focused this no-ops; pressing back onto an empty session still redirects home.
+  // screen. Run from the render body instead, this would fire on that same
+  // re-render and the now-background TestsScreen would shove Home on top of the
+  // finish screen, which the user then never sees. Focus-gated, it no-ops while
+  // results/finish is focused; pressing back onto an empty session still
+  // redirects home.
   useEffect(() => {
     if (!isFocused) {
       return;
@@ -188,6 +189,40 @@ export const TestsScreen: FC<ScreenPropsModel<SCREEN.test>> = ({
     }
   }, [isFocused, state.testsActive, state.passages, activeTestIndex]);
 
+  // The session's clock belongs to the reducer, which owns try boundaries; this
+  // only says WHICH test the user is looking at. A `new Date().getTime()` in the
+  // render body moves the start of the current try on every re-render, so the
+  // recorded duration becomes the gap between two renders — on a level where
+  // typing re-renders per keystroke, zero. Keyed on the id, not the object:
+  // state hands back a new identity on every unrelated change.
+  const activeTestId = state.testsActive[activeTestIndex]?.i;
+  // Whether the test on screen already has an attempt running. It is a
+  // dependency as well as a guard: answering wrong closes the try without
+  // leaving the test, and this flipping back to false is what asks for the next
+  // one - the id alone would not have changed.
+  const activeTestIsTiming = state.testsActive.some(
+    (tst) =>
+      tst.i === activeTestId &&
+      (tst.f || tst.td.some((tryTimes) => tryTimes.length === 1))
+  );
+  useEffect(() => {
+    if (
+      !isFocused ||
+      typeof activeTestId === "undefined" ||
+      activeTestIsTiming
+    ) {
+      return;
+    }
+    setState(
+      (prv) =>
+        reduce(prv, {
+          name: ActionName.startTestTry,
+          payload: { testId: activeTestId }
+        }) || prv
+    );
+  }, [isFocused, activeTestId, activeTestIsTiming]);
+
+  // Dev-mode only: throw the whole session away and generate a new one.
   const handleReset = () => {
     setActiveTest(0);
     setState((prevState) => {
@@ -271,6 +306,23 @@ export const TestsScreen: FC<ScreenPropsModel<SCREEN.test>> = ({
       );
     });
   };
+  // Picking a level while a test is on screen re-asks THAT test at the new
+  // level - up or down. The session keeps its shape: same slot, same passage,
+  // nothing filed to history, no error recorded.
+  const handleRestartTestAtLevel = (level: PASSAGELEVEL) => {
+    const testToRestart = state.testsActive[activeTestIndex];
+    if (!testToRestart) {
+      return;
+    }
+    setState((prv) => {
+      return (
+        reduce(prv, {
+          name: ActionName.restartTestAtLevel,
+          payload: { test: testToRestart, level }
+        }) || prv
+      );
+    });
+  };
   //to rerender specific test on downgrading
   const handleDispatch = (action: ActionModel) => {
     setState((prv) => {
@@ -282,19 +334,7 @@ export const TestsScreen: FC<ScreenPropsModel<SCREEN.test>> = ({
   if (!state.testsActive.length) {
     return <View style={{ ...theme.theme.screen }} />;
   }
-  const activeTestObj: TestModel = {
-    ...state.testsActive[activeTestIndex],
-    td:
-      state.testsActive[activeTestIndex]?.td?.filter((tst) => tst.length === 1)
-        .length > 0
-        ? state.testsActive[activeTestIndex]?.td.map((tst) =>
-            tst.length === 1 ? [...tst, new Date().getTime()] : tst
-          )
-        : [
-            ...(state.testsActive[activeTestIndex]?.td || []),
-            [new Date().getTime()]
-          ]
-  };
+  const activeTestObj: TestModel = state.testsActive[activeTestIndex];
   const targetPassage: PassageModel = state.passages.find(
     (p) => p.id === activeTestObj.pi
   ) as PassageModel;
@@ -340,7 +380,7 @@ export const TestsScreen: FC<ScreenPropsModel<SCREEN.test>> = ({
             testLevel={activeTestObj.l}
             handleChange={handleLevelChange}
             handleOpen={handleLevelPickerOpen}
-            handleRestart={handleReset}
+            handleRestartTest={handleRestartTestAtLevel}
           />
           {/* Keyed by the test, so moving to the next one MOUNTS a level
               rather than handing it new props. Two tests of the same level are

@@ -3,12 +3,11 @@ import { VIBRATION_PATTERNS } from "../constants";
 
 // The one place that decides whether the phone is allowed to buzz.
 //
-// Before this, eleven call sites across five level screens each wrote
-// `if (state.settings.hapticsEnabled) { Vibration.vibrate(PATTERN) }` by hand,
-// and two of them (the passages list's long-press, the address picker's verse
-// long-press) simply forgot the check - so a user who had turned haptics off
-// still got buzzed by two controls. A setting that only holds where somebody
-// remembered to read it is not a setting.
+// No component writes `if (state.settings.hapticsEnabled) { Vibration.vibrate(
+// PATTERN) }` by hand. Spread across the level screens, the passages list and
+// the address picker, that check is forgotten at some of the call sites and a
+// user who turned haptics off is still buzzed by those controls. A setting that
+// only holds where somebody remembered to read it is not a setting.
 //
 // Takes the settings rather than reading app state itself: the util stays pure
 // and unit-testable, and components keep passing what they already hold.

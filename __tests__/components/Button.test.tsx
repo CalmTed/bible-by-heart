@@ -94,9 +94,9 @@ describe("testing button", () => {
     });
   });
 
-  // `disabled` used to win over `transparent`, so a dead icon button drew
-  // a bg->bgSecond plate under itself - the "shadow" on the calendar's month
-  // arrows, which are disabled at the ends of the available range.
+  // `transparent` wins over `disabled`. The other order draws a bg->bgSecond
+  // plate under a dead icon button, which reads as a drop shadow on the
+  // calendar's month arrows - they are disabled at the ends of the range.
   it("keeps a transparent button transparent when it is disabled", () => {
     const colorsOf = (screen: ReturnType<typeof renderWithContext>) =>
       screen.UNSAFE_getAllByType(LinearGradient)[0].props.colors;

@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { ActionName, AddressType, LevelComponentModel } from "../../models";
 import { View, Text, StyleSheet } from "react-native";
 import { ERRORS_TO_DOWNGRADE, MAX_L50_TRIES } from "../../constants";
@@ -79,10 +79,6 @@ export const L50: FC<LevelComponentModel> = ({
     setWrongAddress(null);
   };
 
-  useEffect(() => {
-    resetForm();
-  }, [test.i]);
-
   const handleErrorSubmit = (value: AddressType) => {
     submitTest({
       isRight: false,
@@ -125,8 +121,8 @@ export const L50: FC<LevelComponentModel> = ({
     // apostrophe, the em dash, the Cyrillic "i" - because a passage stored with
     // one of those is otherwise unlearnable at this level, and rewriting the
     // user's own text to fix that is not ours to do. The tolerance is
-    // `Passage`'s, not this file's: the old private `simplifyString` here knew
-    // about eight ASCII marks and nothing else.
+    // `Passage`'s and never a private one here: one table, so every level
+    // forgives the same characters.
     if (Passage.typedEquals(passageText, targetText)) {
       setIsCorrect(true);
       if (passageText !== targetText) {
@@ -135,10 +131,9 @@ export const L50: FC<LevelComponentModel> = ({
     } else {
       if (tries > 0) {
         setTries((prv) => prv - 1);
-        // What the user got right, plus the one character they got wrong - the
-        // shape the filter this replaced produced, kept deliberately: the next
-        // character IS the hint. Rebuilt from `targetText`, so the text handed
-        // back always carries the passage's own characters.
+        // What the user got right, plus the one character they got wrong: the
+        // next character IS the hint. Rebuilt from `targetText`, so the text
+        // handed back always carries the passage's own characters.
         const rightLength = Passage.typedPrefixLength(passageText, targetText);
         setPassageText(rightLength ? targetText.slice(0, rightLength + 1) : "");
       } else {

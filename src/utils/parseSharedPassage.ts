@@ -5,8 +5,9 @@ import { sanitizeSharedText } from "./sanitizeSharedText";
 import { takeSharedTranslation } from "./translation";
 
 // Everything that turns a share from another Bible app into a passage the
-// editor can open. It used to live inside `ListScreen`, where the one thing it
-// needs — a real share payload, character for character — could not be tested.
+// editor can open. Its own module rather than a corner of `ListScreen`, so the
+// one thing it needs — a real share payload, character for character — can be
+// handed to it in a test.
 //
 // The order is the whole design:
 //   1. take the translation stamp, off the RAW text: sanitizing removes a

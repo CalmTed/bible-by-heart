@@ -2,9 +2,10 @@ import { Vibration } from "react-native";
 import { VIBRATION_PATTERNS } from "../../src/constants";
 import { feedback } from "../../src/utils/feedback";
 
-// The setting now holds in ONE place, so this is where it is proven. Two call
-// sites (the passages list's long press, the address picker's verse long press)
-// used to buzz regardless of what the user had chosen.
+// The setting holds in ONE place, so this is where it is proven. Spread across
+// the call sites - the passages list's long press, the address picker's verse
+// long press - it is forgotten at some of them and they buzz whatever the user
+// chose.
 
 const settings = (hapticsEnabled: boolean) => ({
   hapticsEnabled,

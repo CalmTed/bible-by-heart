@@ -1,9 +1,9 @@
 /**
- * The home column. The screen used to hold its logo in a `flex: 1` box that
- * centred it, so every pixel of slack collected in two equal voids — one above
- * the mark, one under "Days stroke" — while the week row sat pinned above the
- * buttons. The mark is a share of the screen now and the blocks are spaced on
- * purpose.
+ * The home column: the mark is a share of the screen and the blocks are spaced.
+ *
+ * Holding the logo in a `flex: 1` box that centres it collects every pixel of
+ * slack into two equal voids — one above the mark, one under "Days stroke" —
+ * and pins the week row above the buttons.
  */
 import { render } from "@testing-library/react-native";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -102,10 +102,18 @@ describe("HomeScreen layout", () => {
   it("spaces the blocks instead of centring one of them in all the slack", () => {
     setWindow(390, 844);
     const screen = renderHome();
-    // the column that holds logo / week / buttons distributes the leftover
+    // The column that holds logo / week / buttons hands the leftover to the
+    // gaps BETWEEN them. Which of the three spacings it picks is a look, not a
+    // behaviour - what must not come back is the slack pooling into two voids
+    // around one centred block.
     const column = screen.UNSAFE_getAllByType(View).find((node) => {
       const style = StyleSheet.flatten(node.props.style);
-      return style?.justifyContent === "space-between" && style?.flex === 1;
+      return (
+        style?.flex === 1 &&
+        style?.width === "100%" &&
+        typeof style?.justifyContent === "string" &&
+        style.justifyContent.startsWith("space-")
+      );
     });
     expect(column).toBeTruthy();
   });

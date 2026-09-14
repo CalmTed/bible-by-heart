@@ -292,7 +292,7 @@ describe("Passage.foldTypeable / typedPrefixLength", () => {
 
   it("counts a lookalike as typed right rather than throwing the rest away", () => {
     const stored = `God${chr(0x2019)}s word`;
-    // the curly apostrophe used to end the match at index 3
+    // a raw comparison ends the match at the curly apostrophe, index 3
     expect(Passage.typedPrefixLength("God's word", stored)).toBe(stored.length);
   });
 
@@ -306,5 +306,37 @@ describe("Passage.foldTypeable / typedPrefixLength", () => {
     );
     expect(Passage.typedPrefixLength("", "In the beginning")).toBe(0);
     expect(Passage.typedPrefixLength("Xn", "In the beginning")).toBe(0);
+  });
+});
+
+describe("Passage.typedStartsWith — level 4 grades while it is being typed", () => {
+  it("accepts what has been typed so far as the start of the passage", () => {
+    expect(Passage.typedStartsWith("In the beginning", "In the")).toBe(true);
+    expect(Passage.typedStartsWith("In the beginning", "")).toBe(true);
+    expect(Passage.typedStartsWith("In the beginning", "In the beginning")).toBe(
+      true
+    );
+  });
+
+  it("rejects a start that is genuinely wrong, or longer than the target", () => {
+    expect(Passage.typedStartsWith("In the beginning", "On the")).toBe(false);
+    expect(
+      Passage.typedStartsWith("In the", "In the beginning was the Word")
+    ).toBe(false);
+  });
+
+  it("forgives the characters a phone keyboard cannot produce", () => {
+    const stored = `God${chr(0x2019)}s word endures`;
+    // a raw startsWith marks a correct answer wrong on the keystroke that
+    // reaches the curly apostrophe
+    expect(Passage.typedStartsWith(stored, "God's word")).toBe(true);
+    // and hide the word carrying it from the options offered
+    expect(Passage.typedStartsWith(`God${chr(0x2019)}s`, "god's")).toBe(true);
+    const cyrillicI = `${chr(0x0406)}сус`;
+    expect(Passage.typedStartsWith(cyrillicI, "I")).toBe(true);
+  });
+
+  it("is still equality, not resemblance", () => {
+    expect(Passage.typedStartsWith("beginning", "bxg")).toBe(false);
   });
 });

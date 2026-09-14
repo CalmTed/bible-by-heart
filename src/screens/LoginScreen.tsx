@@ -39,6 +39,7 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
         const result = await fetchAPI({
           link: API_LINK.login,
           method: "POST",
+          t,
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json"
@@ -68,6 +69,7 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
               const userData = await fetchAPI({
                 link: API_LINK.getUserData,
                 method: "GET",
+                t,
                 headers: {
                   Authorization: `Bearer ${result.data.token}`
                 },
@@ -296,7 +298,6 @@ const loginStyle = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     height: "70%"
-    // paddingTop: "50%",
   },
   passwordRulesLabel: {}
 });

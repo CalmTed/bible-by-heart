@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { ActionName, AddressType, LevelComponentModel } from "../../models";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Address } from "../../utils/address";
@@ -15,6 +15,11 @@ import { levelLayout } from "./levelLayout";
 
 // Level 4: type the passage out with the word autocomplete, then name the
 // address (or read it, when the test gives the address and asks for the words).
+
+// A "word" of a passage split on spaces is sometimes just the mark between two
+// clauses. When the next one of these is due, picking the word before it brings
+// it along, so the user never has to hunt for a dash on the keyboard.
+const STANDALONE_MARKS = ["-", ":", ";", ".", ","];
 
 const levelComponentStyle = StyleSheet.create({
   inputSubtext: {
@@ -75,9 +80,6 @@ export const L40: FC<LevelComponentModel> = ({
   const firstFewWords = Passage.getFirstWords(targetText);
   const initialValue = test.d.showAddressOrFirstWords ? "" : firstFewWords;
   const [passageText, setPassageText] = useState(initialValue);
-  useEffect(() => {
-    setPassageText(initialValue);
-  }, [test.i]);
 
   const resetForm = () => {
     setAPVisible(false);
@@ -122,9 +124,8 @@ export const L40: FC<LevelComponentModel> = ({
       const noEnterText = text.replace(/\n/, "");
       const lastWords = noEnterText.split(" ");
       if (
-        wordOptions[0]
-          ?.toLowerCase()
-          .startsWith(lastWords[lastWords.length - 1].toLowerCase())
+        !!wordOptions[0] &&
+        Passage.typedStartsWith(wordOptions[0], lastWords[lastWords.length - 1])
       ) {
         handleWordSelect(noEnterText, wordOptions[0]);
       } else {
@@ -139,8 +140,15 @@ export const L40: FC<LevelComponentModel> = ({
     const userProvidedWords = userProvidedText.split(" ");
     const anticipatedCorrectWord = targetWords[userProvidedWords.length];
     const charIfNeeded =
-      selectedWord === targetWords[userProvidedWords.length - 1] &&
-      ["—", "–", "-", ":", ";", ".", ","].includes(anticipatedCorrectWord)
+      Passage.typedEquals(
+        selectedWord,
+        targetWords[userProvidedWords.length - 1]
+      ) &&
+      // Folded first, so the list is the marks themselves rather than every
+      // dash a translation might have been typeset with.
+      STANDALONE_MARKS.includes(
+        Passage.foldTypeable(anticipatedCorrectWord || "")
+      )
         ? anticipatedCorrectWord + " " // adding one more space here for A REASON
         : "";
     const newUserProvidedText = [
@@ -148,9 +156,10 @@ export const L40: FC<LevelComponentModel> = ({
       selectedWord,
       charIfNeeded
     ].join(" ");
-    const isWordWasWrong =
-      newUserProvidedText.trim().split(" ")[userProvidedWords.length - 1] !==
-      targetWords[userProvidedWords.length - 1];
+    const isWordWasWrong = !Passage.typedEquals(
+      newUserProvidedText.trim().split(" ")[userProvidedWords.length - 1],
+      targetWords[userProvidedWords.length - 1]
+    );
     if (isWordWasWrong) {
       feedback(state.settings, "testWrong");
       submitTest({
@@ -186,21 +195,25 @@ export const L40: FC<LevelComponentModel> = ({
   if (!targetPassage) {
     return <View />;
   }
-  const targetWords = targetText.split(" ");
+  const targetWords = Passage.getWords(targetText);
+  // NOT `Passage.getWords`: what is being typed is not a finished text, and the
+  // empty last element of "In the " is what says a word is in progress.
   const currentWords = passageText.split(" ");
 
   const curentLastIndex = currentWords.length - 1;
   const targetLastWord = targetWords[curentLastIndex];
-  const currentLastWord =
-    currentWords[curentLastIndex] !== targetLastWord
-      ? currentWords[curentLastIndex]
-      : "";
+  const currentLastWord = Passage.typedEquals(
+    currentWords[curentLastIndex],
+    targetLastWord || ""
+  )
+    ? ""
+    : currentWords[curentLastIndex];
 
   const wordOptions = [
     ...targetWords.filter((w, i) =>
       //searching for autocomplete
       currentLastWord.length > 0
-        ? w.toLowerCase().startsWith(currentLastWord.toLowerCase()) &&
+        ? Passage.typedStartsWith(w, currentLastWord) &&
           //filtering existing
           i >= curentLastIndex
         : false
@@ -212,9 +225,13 @@ export const L40: FC<LevelComponentModel> = ({
         getSimularity(currentLastWord, b) - getSimularity(currentLastWord, a)
     );
 
+  // What is on screen so far has to be the start of the passage, or the whole
+  // of it. Both questions go through `Passage`, never `===`: a passage carrying
+  // a curly apostrophe or a Cyrillic lookalike is otherwise impossible to type
+  // right, and the user is told so on every keystroke.
   const isCorrect =
-    targetText.trim().startsWith(passageText.trim()) ||
-    targetText === passageText;
+    Passage.typedStartsWith(targetText.trim(), passageText.trim()) ||
+    Passage.typedEquals(passageText, targetText);
 
   const levelFinished = test.f;
   const isAddressProvided = test.d.showAddressOrFirstWords;

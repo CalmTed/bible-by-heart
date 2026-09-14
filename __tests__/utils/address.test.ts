@@ -192,8 +192,8 @@ describe("Address.parse against a translation numbering", () => {
   });
 
   it("refuses a chapter no translation has any more", () => {
-    // Турконяк used to carry Ps 151 and Синодальний Daniel 13-14; they left the
-    // files with the rest of the deuterocanon, so there is nothing to reach
+    // Ps 151 and Daniel 13-14 are not in the files, having gone with the rest of
+    // the deuterocanon, so there is nothing to reach
     expect(Address.parse("Ps 151:1", "ukr-turk")).toBe(false);
     expect(Address.parse("Dan 13:1", "rus-syn")).toBe(false);
   });
@@ -313,8 +313,8 @@ describe("Address.equals", () => {
   });
 
   it("does not touch the addresses it compares", () => {
-    // the old getAddressDifference filled the open end by ASSIGNING to its
-    // arguments, i.e. it edited passage addresses inside app state
+    // filling the open end by ASSIGNING to the arguments edits passage addresses
+    // inside app state
     const a = { ...john316 };
     const b = { ...john316 };
     Address.equals(a, b);
@@ -347,9 +347,9 @@ describe("Address.order and Address.distance", () => {
 });
 
 /**
- * What "can this passage's text be asked for" comes down to. It used to be
- * written out by hand at each of the three places that asked, and each copy had
- * its own idea of what an unpicked part looks like.
+ * What "can this passage's text be asked for" comes down to. Asked here rather
+ * than spelled out at each call site, where every copy grows its own idea of
+ * what an unpicked part looks like.
  */
 describe("Address.isComplete", () => {
   const john316 = {

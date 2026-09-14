@@ -3,13 +3,10 @@ import { StyleSheet } from "react-native";
 /**
  * The one arrangement every level fills.
  *
- * The five level screens each solved the same layout privately and disagreed
- * about all of it: level 2 sat its verse box in the top third and its SUBMIT at
- * ~75% of the height with a third of the screen empty between them, level 5 put
- * address, input and CHECK TEXT inside the top 45% with the bottom half empty,
- * the action button was centred on one and left-aligned on the other, and the
- * verse box was as tall as a third of the screen whether it held one line or
- * ten.
+ * It lives here and not in each level component, because a level that sizes its
+ * own blocks in percentages puts its verse box in the top third, its SUBMIT
+ * three quarters down, and a band of empty screen between them — and the next
+ * level picks different numbers.
  *
  * Three blocks, top to bottom, and every level fills all three:
  *
@@ -31,8 +28,8 @@ import { StyleSheet } from "react-native";
  */
 
 // The column's side margin. One number, so a verse card, an option chip and the
-// submit button all start at the same left edge - the level-3 chips used to
-// start flush against the screen instead.
+// submit button all start at the same left edge rather than one of them sitting
+// flush against the screen.
 const GUTTER = 20;
 
 export const levelLayout = StyleSheet.create({

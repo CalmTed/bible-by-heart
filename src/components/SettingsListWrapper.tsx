@@ -31,9 +31,8 @@ interface SettingsListWrapperModel {
 }
 
 // A reusable editable-list screen body (translations / reminders / train modes).
-// It used to render as a MiniModal with a second MiniModal for the item editor;
-// now it is a plain screen body: the list and the per-item editor are two views
-// toggled by local state, with no modal slide animation. The owning screen
+// A plain screen body rather than a modal: the list and the per-item editor are
+// two views toggled by local state, with no modal slide. The owning screen
 // supplies the data handlers and back navigation via handleClose.
 export const SettingsListWrapper: FC<SettingsListWrapperModel> = ({
   themeType,

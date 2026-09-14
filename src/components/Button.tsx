@@ -10,6 +10,7 @@ import { Icon, IconName } from "./Icon";
 import { useAppContext } from "../context/AppContext";
 import { DotIndicator } from "./DotIndicator";
 import { ANIMATION } from "../constants";
+import { GradientColors } from "../models";
 
 interface ButtonModel {
   onPress: () => void;
@@ -72,7 +73,7 @@ export const Button: FC<ButtonModel> = ({
   // icon button a bg->bgSecond plate under it, which is the "shadow" on the
   // calendar's month arrows - they are disabled at the ends of the range, and
   // the plate reads as a drop shadow rather than as nothing.
-  const gradientColors =
+  const gradientColors: GradientColors =
     type === "transparent"
       ? ["transparent", "transparent"]
       : disabled
@@ -95,7 +96,6 @@ export const Button: FC<ButtonModel> = ({
     <Animated.View style={[buttonStyles.touch, pressStyle]}>
       <Pressable
         style={buttonStyles.touch}
-        // style={{ ...buttonStyles.touch, opacity: disabled ? 0.5 : 1 }}
         onPress={onPress}
         // Not attached at all on a gradient rather than attached and guarded,
         // so "does this button animate" is answerable from the tree.
@@ -108,7 +108,6 @@ export const Button: FC<ButtonModel> = ({
         }}
       >
         <LinearGradient
-          //@ts-ignore
           colors={gradientColors}
           start={{ x: 0.0, y: 0 }}
           end={{ x: 0.0, y: 1.0 }}

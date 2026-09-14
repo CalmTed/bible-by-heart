@@ -51,6 +51,7 @@ export const RegisterScreen: FC<ScreenPropsModel<SCREEN.register>> = ({
         const result = await fetchAPI({
           link: API_LINK.createUser,
           method: "POST",
+          t,
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json"
@@ -275,7 +276,6 @@ const registerStyle = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     height: "70%"
-    // paddingTop: "50%",
   },
   passwordRulesLabel: {},
   legalCheckWrapper: {

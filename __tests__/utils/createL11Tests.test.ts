@@ -53,12 +53,12 @@ describe("createL11Test", () => {
     );
   });
 
-  // Four passages is exactly the size where the old fallback bit: the two
+  // Four passages is exactly the size where the fallback bites: the two
   // "L11 needs four passages" guards in generateATest count the WHOLE library and
   // pass, then this generator counts again inside the target's translation and
-  // fails - so the work went to createL10Test while the test kept saying l11.
-  // TestsScreen dispatches on `l`, rendered L11, and mapped over the
-  // `passagesOptions` an L10 payload has never had. Address, nothing under it.
+  // fails - so the work goes to createL10Test. A test that kept the l11 label
+  // there would render L11, which maps over the `passagesOptions` an L10 payload
+  // does not have: an address with nothing under it.
   it("hands back an honest l10 when the translation cannot fill the options", () => {
     const target = makePassage(1, 0, "First one. Second two. Third three.");
     const passages = [

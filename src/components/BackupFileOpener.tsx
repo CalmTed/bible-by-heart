@@ -66,7 +66,7 @@ export const BackupFileOpener: FC = () => {
       onCancel={() => setPending(null)}
       onConfirm={(parsed) => {
         // A whole-snapshot write on purpose, like the settings restore: this
-        // state came from a file, not from a closure over the old one.
+        // state came from a file, not from a closure over a stale one.
         setState(parsed.state);
         logger.write(
           `State restored from an opened backup file (${parsed.state.passages.length} passages)`

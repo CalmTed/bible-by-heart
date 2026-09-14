@@ -7,8 +7,7 @@ import { SCREEN, SETTINGS, STATSMETRICS } from "../constants";
 import { ActionName, ScreenPropsModel } from "../models";
 import { reduce } from "../utils/reduce";
 
-// Stats settings — was a MiniModal rendered inline in the settings list. Now a
-// stack screen reached from settingsScreen.
+// Stats settings — a stack screen reached from settingsScreen.
 export const StatsSettingsScreen: FC<
   ScreenPropsModel<SCREEN.settingsStats>
 > = ({ navigation }) => {

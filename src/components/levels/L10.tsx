@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { AddressType, LevelComponentModel } from "../../models";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Address } from "../../utils/address";
@@ -21,9 +21,6 @@ const levelComponentStyle = StyleSheet.create({
 export const L10: FC<LevelComponentModel> = ({ test, state, submitTest }) => {
   const { theme, t } = useAppContext();
   const [errorValue, setErrorValue] = useState(null as AddressType | null);
-  useEffect(() => {
-    setErrorValue(null);
-  }, [test.i]); //reseting error flag if same level but different test
   const rightPassage = state.passages.filter((p) => p.id === test.pi)[0];
   const handleErrorSubmit = (value: AddressType) => {
     submitTest({
@@ -56,8 +53,8 @@ export const L10: FC<LevelComponentModel> = ({ test, state, submitTest }) => {
   };
   // A test pointing at a deleted passage renders nothing and says nothing about
   // the answer — TestsScreen's focus-gated effect is what leaves the session.
-  // This level used to read `.verseText` off the missing passage and crash into
-  // the ErrorBoundary instead.
+  // Reaching for `.verseText` on a passage that is not there throws into the
+  // ErrorBoundary instead.
   if (!rightPassage) {
     return <View />;
   }

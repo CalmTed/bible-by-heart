@@ -41,8 +41,8 @@ interface HeaderModel {
  * it draws *under* the system bars and a fixed guess is a header that hides
  * behind the camera on one phone and floats on another. This component is the
  * only place that inset is applied — screens must not add their own, and
- * `theme.screen` must not carry a fixed `paddingTop` for it either (it used to,
- * and every header screen was silently sitting on top of it).
+ * `theme.screen` must not carry a fixed `paddingTop` for it either: every header
+ * screen would then wear that padding on top of its real inset.
  *
  * A screen with no bar still renders a bare `<Header />` for the margin, so
  * "every screen goes through the Header" has no exceptions to remember.
