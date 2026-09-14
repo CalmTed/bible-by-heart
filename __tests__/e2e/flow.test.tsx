@@ -145,18 +145,22 @@ const apply = (state: AppStateModel, action: ActionModel): AppStateModel => {
 };
 
 /**
- * testsScreen hands the level component a test with an open try appended; the
- * reducer closes that try when the answer is submitted. Mirrored here so the
- * history the flow produces has the same shape the app writes.
+ * TestsScreen says which test it is showing and the reducer starts that test's
+ * clock; submitting an answer stops it. Mirrored here so the history the flow
+ * produces has the same shape the app writes. The action answers null when an
+ * attempt at this test is already running, which is what a second visit to a
+ * half-answered test looks like — hence `?? state` rather than `apply`.
  */
-const openTry = (test: TestModel): TestModel => ({
-  ...test,
-  td: [...test.td, [new Date().getTime()]]
-});
+const showTest = (state: AppStateModel, testId: number): AppStateModel =>
+  reduce(state, { name: ActionName.startTestTry, payload: { testId } }) ?? state;
+
+/** the test as it now stands in state, with whatever try was just opened on it */
+const testInState = (state: AppStateModel, testId: number): TestModel =>
+  state.testsActive.find((test) => test.i === testId) as TestModel;
 
 /** L10.handleErrorSubmit — a wrong address option was picked */
 const wrongAddressAnswer = (test: TestModel): TestModel => ({
-  ...openTry(test),
+  ...test,
   en: (test.en || 0) + 1,
   et: [...test.et, "wrongAddressToVerse"],
   wa: [...test.wa, WRONG_ADDRESS]
@@ -164,7 +168,7 @@ const wrongAddressAnswer = (test: TestModel): TestModel => ({
 
 /** L50.handleTextSubmit — the user ran out of tries on a word */
 const wrongWordAnswer = (test: TestModel): TestModel => ({
-  ...openTry(test),
+  ...test,
   en: (test.en || 0) + 1,
   et: [...test.et, "wrongWord"],
   ww: [...test.ww, [1, "loved"]]
@@ -199,13 +203,16 @@ const playSession = (
     if (!currentTest) {
       break;
     }
+    // the screen shows it, which is what starts the clock on this attempt
+    state = showTest(state, currentTest.i);
+    const shownTest = testInState(state, currentTest.i);
     const errorsOwed = errorsLeft.get(currentTest.pi) || 0;
     if (errorsOwed > 0) {
       errorsLeft.set(currentTest.pi, errorsOwed - 1);
       const answeredTest =
         errorsOwed === 1
-          ? wrongWordAnswer(currentTest)
-          : wrongAddressAnswer(currentTest);
+          ? wrongWordAnswer(shownTest)
+          : wrongAddressAnswer(shownTest);
       jest.advanceTimersByTime(ANSWER_MS);
       state = apply(state, {
         name: ActionName.updateTest,
@@ -215,7 +222,7 @@ const playSession = (
     }
     const isLastUnfinished =
       state.testsActive.filter((test) => !test.f).length === 1;
-    const answeredTest = openTry(currentTest);
+    const answeredTest = shownTest;
     jest.advanceTimersByTime(ANSWER_MS);
     if (isLastUnfinished) {
       state = apply(state, {

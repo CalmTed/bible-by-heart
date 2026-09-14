@@ -3,21 +3,21 @@ import { AddressType, PassageModel, TranslationModel } from "../models";
 import { Address } from "./address";
 
 // Everything the app knows about the TEXT of a passage. Splitting a verse into
-// sentences used to be written inline in nine places — five level components
-// and four test generators — with four different filters (`s.length`, `> 0`, `>
-// 1`, `> 2`) and three different joins. That is worse than duplication: the
-// generator counted the sentences one way and stored a `sentenceRange` that the
-// level component then resolved another way, so the two could disagree about
-// which sentence index 2 is. There is one definition here now, and both sides
-// call it.
+// sentences lives here and nowhere else. Written inline instead, it lands in
+// nine places — five level components and four test generators — with four
+// different filters (`s.length`, `> 0`, `> 1`, `> 2`) and three different joins,
+// which is worse than duplication: the generator counts the sentences one way
+// and stores a `sentenceRange` the level component resolves another, and the two
+// disagree about which sentence index 2 is. One definition, and both sides call
+// it.
 //
 // Like `Address`, this is a namespace and not a class — app state is plain JSON
 // in AsyncStorage, so a passage never carries methods of its own.
 
 // A sentence is a run of text up to and INCLUDING its closing punctuation, so
 // `getSentences(text)` loses nothing and the pieces can be joined back into
-// readable text. The old `SENTENCE_SEPARATOR` split threw the punctuation away,
-// which is why a sliced passage used to be shown as "sentence one,sentence two".
+// readable text. A split on a separator throws the punctuation away, which
+// shows a sliced passage as "sentence one,sentence two".
 // Written as a match rather than a lookbehind split on purpose: Hermes has no
 // lookbehind assertions.
 const SENTENCE_PATTERN = /[^.!?;]+[.!?;]*/g;
@@ -111,8 +111,8 @@ const getContextAfter: (
 
 // The words of a passage, as the word INDEXES stored in tests mean them: runs of
 // whitespace collapse, so index N is the same word for the generator that picks
-// missing words and for the level component that renders them. (They disagreed
-// before: the generator collapsed spaces, the renderer did not.)
+// missing words and for the level component that renders them. One of them
+// collapsing and the other not is two different words at the same index.
 const getWords: (text: string) => string[] = (text) => {
   const normalized = text.replace(/\s{2,}/g, " ").trim();
   return normalized.length ? normalized.split(" ") : [];
@@ -231,8 +231,8 @@ const IGNORED_PUNCTUATION = /[-,.:;!?'"\u2026]/g;
 // The comparison form: folded, case-blind, punctuation dropped, whitespace
 // collapsed. The collapse is part of the same idea - dropping the "-" out of
 // "word - word" leaves two spaces where the user typed one, and a run of spaces
-// (or the newline a stored passage may carry) was never something the user was
-// asked to reproduce.
+// (or the newline a stored passage may carry) is not something the user is asked
+// to reproduce.
 const typedForm: (text: string) => string = (text) =>
   foldTypeable(text)
     .toLowerCase()
@@ -268,6 +268,21 @@ const typedPrefixLength: (typed: string, target: string) => number = (
   }
   return matched;
 };
+
+// Whether `target` begins with everything typed so far, forgiving the same
+// lookalikes and case as `typedEquals`. Level 4 grades an answer as it is being
+// written and offers the words that could come next, and it asked both
+// questions with a raw `startsWith`: a stored curly apostrophe or Cyrillic "i"
+// then marked a correct answer red and hid the very word that carries it from
+// the list of options. Whole words are compared with `typedEquals`, prefixes
+// with this - `sameWord` cannot serve here, since a "word" of a passage split on
+// spaces is sometimes a lone dash and it refuses those on purpose.
+//
+// Folding is 1:1, so a full match is exactly `typed.length` characters long.
+const typedStartsWith: (target: string, typed: string) => boolean = (
+  target,
+  typed
+) => typedPrefixLength(typed, target) === typed.length;
 
 // The opening of a passage, used as the prompt when a level shows the first
 // words instead of the address. Keeps the trailing space — the user types on.
@@ -331,6 +346,8 @@ export const Passage = {
   typedEquals,
   /** How many characters of the target were typed right from the start. */
   typedPrefixLength,
+  /** Whether the target begins with what has been typed, lookalikes forgiven. */
+  typedStartsWith,
   /** The first few words, trailing space kept. */
   getFirstWords,
   /** How many verses this passage's address spans. */

@@ -5,7 +5,7 @@ import { API_VERSION } from "bbh-shared";
 
 // The version of the STATE SHAPE, not of the app. `alowedStateVersions` and
 // every converter in `stateVersionConvert.ts` are written against it, so it
-// moves only when the shape does - it was never meant to track package.json.
+// moves only when the shape does, never to follow package.json.
 export const VERSION = "0.1.1";
 
 // The version of the APP, for anything a user is shown. `app.config.js` already
@@ -52,11 +52,11 @@ export const STORAGE_NAME = "data";
 // Two separate recovery slots on purpose. STORAGE_BACKUP_NAME is the rolling
 // daily backup written by AppProvider - it is always at the CURRENT state
 // version and is overwritten every 24h. STORAGE_PRECONVERT_BACKUP_NAME holds
-// the raw state as it was BEFORE the very first state-version conversion this
+// the raw state from BEFORE the very first state-version conversion this
 // install ever ran; it is written once and never overwritten, so a broken
 // converter (or a chain of them) can never destroy the last known-good data.
-// They shared one key, which meant the daily backup silently ate the
-// pre-conversion snapshot within a day of an upgrade.
+// Two keys, never one: on a shared key the daily backup eats the pre-conversion
+// snapshot within a day of an upgrade.
 export const STORAGE_BACKUP_NAME = "backup";
 export const STORAGE_PRECONVERT_BACKUP_NAME = "preConvertBackup";
 export const STORAGE_LOGGER = "logs";
@@ -128,23 +128,22 @@ export enum SCREEN {
   calendar = "calendar",
   login = "login",
   register = "register",
-  // Passage-list sub-menu - was a full-screen MiniModal inside ListScreen
-  //. A scrolling multi-section list is navigation, not a dialog.
+  // Passage-list sub-menu. A scrolling multi-section list is navigation, not a
+  // dialog, so it is a screen.
   listFilters = "listFilters",
-  // Settings sub-menus — real stack screens (used to be MiniModals nested in the
-  // settings list; converted to screens to drop the modal slide animation).
+  // Settings sub-menus — real stack screens, so drilling into one is a push with
+  // no modal slide.
   settingsList = "settingsList",
   settingsTests = "settingsTests",
   settingsNotifications = "settingsNotifications",
   settingsStats = "settingsStats",
   settingsAbout = "settingsAbout",
   settingsUser = "settingsUser",
-  // Nested lists inside the sub-menus above (were modal-in-modal).
+  // Nested lists inside the sub-menus above, screens for the same reason.
   settingsTranslations = "settingsTranslations",
   settingsReminders = "settingsReminders",
   settingsTrainModes = "settingsTrainModes",
-  // Dev-mode log viewer - was a full-screen MiniModal inside the About
-  // sub-menu.
+  // Dev-mode log viewer, reached from the About sub-menu.
   settingsLog = "settingsLog"
 }
 
@@ -242,9 +241,8 @@ export const LAYOUT = {
   // loop navigator -> Header -> AppContext -> navigator.
   headerHeight: 60,
   // How far the last row of a scrolling surface clears the screen edge. A list
-  // that ends flush against the bottom reads as cut off rather than finished -
-  // and on the two screens that sized their scroll area in percent it WAS cut
-  // off. One number, so every list ends the same way.
+  // that ends flush against the bottom reads as cut off rather than finished.
+  // One number, so every list ends the same way.
   scrollBottomGap: 24
 };
 
@@ -277,11 +275,10 @@ export const COLOR_LIGHT = {
 };
 
 export const THEME_DARK = StyleSheet.create({
-  // No `paddingTop` here on purpose. It used to be a flat 30, which every
-  // screen wore *in addition to* its Header's real device inset - so the bar
-  // sat 30px lower than it should on a screen that had one, and screens without
-  // one had 30px standing in for a status bar that is 47 on some phones and 24
-  // on others. The top margin belongs to `Header`, which measures it.
+  // No `paddingTop` here on purpose. A flat number here is worn by every screen
+  // *in addition to* its Header's real device inset, and it stands in for a
+  // status bar that is 47px on some phones and 24 on others. The top margin
+  // belongs to `Header`, which measures it.
   screen: {
     backgroundColor: COLOR_DARK.bg,
     width: "100%",

@@ -25,7 +25,6 @@
     "forceConsistentCasingInFileNames": true,
 
     "outDir": "dist/",
-    "baseUrl": ".",
 
     "skipLibCheck": true
   },

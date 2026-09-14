@@ -32,10 +32,10 @@ export const getPerfectTestsNumber: (
     passage
   );
 
-// The same answer for every passage at once. finishTesting used to call the
-// single-passage form per passage, and each call filtered AND sorted the whole
-// history — O(P × H log H) on the action that already writes the most. One pass
-// buckets the history by passage; each bucket is then sorted once.
+// The same answer for every passage at once. Calling the single-passage form per
+// passage filters AND sorts the whole history on each call - O(P × H log H) on
+// finishTesting, the action that already writes the most. One pass buckets the
+// history by passage; each bucket is then sorted once.
 export const getPerfectTestsNumbers: (
   history: TestModel[],
   passages: PassageModel[]

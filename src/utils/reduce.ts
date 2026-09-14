@@ -26,6 +26,21 @@ import { createAppState, createTest } from "../initials";
 import { sortTranslations } from "./translation";
 import { logger } from "./logger";
 
+// A try is a [start] the user is still inside, or a [start, finish] they are
+// not. One entry with one number is the whole of "the clock is running".
+const hasOpenTry: (test: TestModel) => boolean = (test) =>
+  test.td.some((tryTimes) => tryTimes.length === 1);
+
+const closeOpenTry: (test: TestModel, at: number) => TestModel = (test, at) =>
+  hasOpenTry(test)
+    ? {
+        ...test,
+        td: test.td.map((tryTimes) =>
+          tryTimes.length === 1 ? [...tryTimes, at] : tryTimes
+        )
+      }
+    : test;
+
 export const reduce: (
   state: AppStateModel,
   action: ActionModel
@@ -71,8 +86,8 @@ export const reduce: (
           // one written in the new interface language, and the user may have
           // deleted every translation in it. The mode then keeps the
           // translation it had, which is the one thing that is certainly still
-          // there - reaching for `.id` on nothing used to crash the language
-          // switch itself.
+          // there - reaching for `.id` on nothing crashes the language switch
+          // itself.
           if (isDefault && !isModeLangSameAsInterface && defaultTranslation) {
             return { ...trainMode, translation: defaultTranslation.id };
           } else {
@@ -130,31 +145,9 @@ export const reduce: (
             : p
         );
 
-        //why do we get teags only from changes passages
-        //why do we need to cahnge tags at all??
-        // const newTags = changedPassages
-        // const newTags = state.passages
-        //   .map((p) => p.tags)
-        //   .flat()
-        //   //saving only unique
-        //   .filter((v, i, arr) => !arr.slice(0, i).includes(v));
-        // //blocking to add more then 500 verses on english
-        // if (
-        //   Passage.countEnglishVerses(
-        //     state.settings.translations,
-        //     changedPassages
-        //   ) > 500
-        // ) {
-        //   return state;
-        // }
-        // (JSON.stringify(newTags), JSON.stringify(state.filters.tags))
         changedState = {
           ...state,
           passages: changedPassages
-          // filters: {
-          // ...state.filters,
-          //tags: JSON.stringify(newTags) !== JSON.stringify(state.filters.tags) ? newTags : state.filters.tags
-          // }
         };
       } else {
         changedState = {
@@ -269,16 +262,44 @@ export const reduce: (
         );
       }
       break;
+    case ActionName.startTestTry:
+      const shownTest = state.testsActive.find(
+        (t) => t.i === action.payload.testId
+      );
+      // One try is one ATTEMPT, not one visit: leaving a test half-answered and
+      // coming back to it is still the same attempt, and the clock the app can
+      // honestly keep starts when the question was first put and stops when it
+      // is answered. So an attempt already under way is left alone, and a
+      // finished test is never re-timed - reading back an answer is not another
+      // go at it. Returning null here leaves the state object identical, which
+      // costs neither a re-render nor a write.
+      if (!shownTest || shownTest.f || hasOpenTry(shownTest)) {
+        break;
+      }
+      const tryOpenedAt = new Date().getTime();
+      changedState = {
+        ...state,
+        testsActive: state.testsActive.map((t) =>
+          t.i === action.payload.testId
+            ? { ...t, td: [...t.td, [tryOpenedAt]] }
+            : t
+        )
+      };
+      break;
     case ActionName.updateTest:
+      const answeredAt = new Date().getTime();
       const updatedTests = [
         ...state.testsActive.map((t) => {
           if (t.i === action.payload.test.i) {
             return {
               ...action.payload.test,
               f: action.payload.isRight ? true : t.f,
-              td: action.payload.test.td.map((td, i, a) =>
-                i === a.length - 1 ? [...td, new Date().getTime()] : td
-              )
+              // An answer ends the attempt, and nothing here starts the next
+              // one: a wrong answer sends the user to the back of the queue, so
+              // opening it now would time every test they meet on the way back.
+              // Only an OPEN try is closed - appending to whatever entry came
+              // last puts a third number into an already-closed pair.
+              td: closeOpenTry(action.payload.test, answeredAt).td
             };
           }
           return t;
@@ -376,6 +397,45 @@ export const reduce: (
         passages: updatedPassages
       };
       break;
+    case ActionName.restartTestAtLevel:
+      const passageToRelevel = state.passages.find(
+        (p) => p.id === action.payload.test.pi
+      );
+      const testToRelevel = state.testsActive.find(
+        (t) => t.i === action.payload.test.i
+      );
+      if (!passageToRelevel || !testToRelevel) {
+        break;
+      }
+      // A level the passage has not earned is refused here as well as in the
+      // picker: the reducer is the only thing sync will ever replay.
+      if (
+        action.payload.level > passageToRelevel.maxLevel ||
+        action.payload.level === passageToRelevel.selectedLevel
+      ) {
+        break;
+      }
+      const releveledTest: TestModel = generateATest(
+        createTest(testToRelevel.si, testToRelevel.pi, action.payload.level),
+        state.passages,
+        action.payload.level,
+        state.testsHistory
+      );
+      changedState = {
+        ...state,
+        passages: state.passages.map((p) =>
+          p.id === action.payload.test.pi
+            ? { ...p, selectedLevel: action.payload.level }
+            : p
+        ),
+        // The replaced test is dropped rather than filed: it was never answered, and
+        // a history record with no answer in it is an error the user did not
+        // make. What they get instead is the same passage asked another way.
+        testsActive: state.testsActive.map((t) =>
+          t.i === action.payload.test.i ? releveledTest : t
+        )
+      };
+      break;
     case ActionName.finishTesting:
       //updating last test finish time is finished flag
       const finishingTime = new Date().getTime();
@@ -392,7 +452,7 @@ export const reduce: (
       //updating history
       const newHistory = [...state.testsHistory, ...testsWithUpdatedLastTest];
       // One pass over the history for ALL passages: the single-passage form
-      // used to filter and sort the whole history once per passage.
+      // filters and sorts the whole history once per passage.
       const perfectTests = getPerfectTestsNumbers(newHistory, state.passages);
       const newPassages = state.passages.map((p) => {
         //updating passages max level
@@ -617,9 +677,8 @@ export const reduce: (
     // Copy-on-write from here down. Every branch above builds a NEW top-level
     // object, but most of them keep the previous state's `settings` object, so
     // assigning into `changedState.settings` writes into the state React has
-    // already rendered. That was invisible while the reducer ended in a full
-    // deep clone; without it it is a live shared reference. Build a new
-    // settings object only when a heal actually fires.
+    // already rendered. The reducer ends in no deep clone, so that is a live
+    // shared reference. Build a new settings object only when a heal fires.
     let settings = changedState.settings;
     if (
       settings.devModeActivationTime &&

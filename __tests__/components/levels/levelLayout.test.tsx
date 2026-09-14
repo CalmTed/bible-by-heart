@@ -97,7 +97,7 @@ describe("the shared level arrangement", () => {
   });
 
   it("gives the chips the same left edge as everything else", () => {
-    // the level-3 option chip used to start flush against the screen
+    // an option chip with a gutter of its own starts flush against the screen
     expect(levelLayout.answerScrollContent.paddingHorizontal).toBe(
       levelLayout.action.paddingHorizontal
     );

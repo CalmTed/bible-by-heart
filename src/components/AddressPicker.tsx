@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import {
   Modal,
   ScrollView,
@@ -84,9 +84,11 @@ const getPickerTitle: (
   return Address.format(address, addressT);
 };
 
-export const AddressPicker: FC<AddressPickerModel> = ({
+// What the picker IS, mounted only while it is open - which is what makes the
+// draft address start from the one it was handed every time, with no effect to
+// put it back.
+const AddressPickerBody: FC<Omit<AddressPickerModel, "visible">> = ({
   confirmTitle = "APAddVerse",
-  visible,
   address,
   translationId,
   onCancel,
@@ -113,14 +115,6 @@ export const AddressPicker: FC<AddressPickerModel> = ({
       ? Object.keys(tempAddress)[Object.keys(tempAddress).length - 1]
       : Object.keys(tempAddress)[0]
   );
-  useEffect(() => {
-    setAddressPart(
-      isAddressProvided
-        ? Object.keys(tempAddress)[Object.keys(tempAddress).length - 1]
-        : Object.keys(tempAddress)[0]
-    );
-    setAddress(isAddressProvided ? address : createAddress());
-  }, [visible]); //dont change this list please:)
   const translation = state.settings.translations.find(
     (tr) => tr.id === translationId
   );
@@ -222,7 +216,6 @@ export const AddressPicker: FC<AddressPickerModel> = ({
     isNaN(tempAddress.bookIndex) ||
     isNaN(tempAddress.startChapterNum) ||
     isNaN(tempAddress.startVerseNum) ||
-    // (!tempAddress.endChapterNum || !tempAddress.endVerseNum) ||
     Address.versesCount(tempAddress, sourceId) > 500 ||
     //if more then one chapter and more then half of the book
     (tempAddress.endChapterNum !== tempAddress.startChapterNum &&
@@ -234,116 +227,123 @@ export const AddressPicker: FC<AddressPickerModel> = ({
     addressPart === "startVerseNum" && !isNaN(tempAddress.startVerseNum);
 
   return (
-    // `statusBarTranslucent` for the same reason AnchoredPopup needs it:
-    // without it Android lays the modal out *below* the status bar, and the
-    // Header's inset would then be counted a second time.
-    <Modal visible={visible} statusBarTranslucent>
-      <View style={{ ...APstyle.root, backgroundColor: theme.colors.bg }}>
-        <Header
-          title={getPickerTitle(tempAddress, t, addressT)}
-          onBack={handleBack}
-          right={
-            <IconButton
-              icon={IconName.done}
-              onPress={() => {
-                handleConfirm(tempAddress);
-              }}
-              disabled={isDoneDisabled}
-            />
-          }
-        />
-        {/* LIST */}
-        <View
-          style={{
-            ...APstyle.listView,
-            backgroundColor: theme.colors.bgSecond
-          }}
-        >
-          <ScrollView contentContainerStyle={APstyle.listContent}>
-            {addressPart === "bookIndex" &&
-              bookList.map((bookItem, i) => {
-                const title = bookItem as WORD;
-                return (
-                  <ListButton
-                    key={title}
-                    title={addressT(title)}
-                    onPress={() => handleListButtonPress(i)}
-                  />
-                );
-              })}
-            {["startChapterNum"].includes(addressPart) &&
-              chapterNumbers.map((chapterNum) => {
-                const title = (chapterNum + 1).toString();
+    <View style={{ ...APstyle.root, backgroundColor: theme.colors.bg }}>
+      <Header
+        title={getPickerTitle(tempAddress, t, addressT)}
+        onBack={handleBack}
+        right={
+          <IconButton
+            icon={IconName.done}
+            onPress={() => {
+              handleConfirm(tempAddress);
+            }}
+            disabled={isDoneDisabled}
+          />
+        }
+      />
+      {/* LIST */}
+      <View
+        style={{
+          ...APstyle.listView,
+          backgroundColor: theme.colors.bgSecond
+        }}
+      >
+        <ScrollView contentContainerStyle={APstyle.listContent}>
+          {addressPart === "bookIndex" &&
+            bookList.map((bookItem, i) => {
+              const title = bookItem as WORD;
+              return (
+                <ListButton
+                  key={title}
+                  title={addressT(title)}
+                  onPress={() => handleListButtonPress(i)}
+                />
+              );
+            })}
+          {["startChapterNum"].includes(addressPart) &&
+            chapterNumbers.map((chapterNum) => {
+              const title = (chapterNum + 1).toString();
+              return (
+                <ListButton
+                  key={title}
+                  title={title}
+                  onPress={() => handleListButtonPress(chapterNum)}
+                />
+              );
+            })}
+          {["endChapterNum"].includes(addressPart) &&
+            chapterNumbers.map((chapterNum) => {
+              const title = (chapterNum + 1).toString();
+              if (chapterNum < tempAddress.startChapterNum) {
+                return;
+              }
+              return (
+                <ListButton
+                  key={title}
+                  title={title}
+                  onPress={() => handleListButtonPress(chapterNum)}
+                />
+              );
+            })}
+          {["startVerseNum"].includes(addressPart) &&
+            Array.from({ length: versesNumber }, (v, i) => i).map(
+              (verse, i) => {
+                const title = (verse + 1).toString();
                 return (
                   <ListButton
                     key={title}
                     title={title}
-                    onPress={() => handleListButtonPress(chapterNum)}
+                    onPress={() => handleListButtonPress(i)}
+                    onLongPress={() => handleListButtonLongPress(i)}
+                    selected={
+                      isStartVerseSelected && i === tempAddress.startVerseNum
+                    }
                   />
                 );
-              })}
-            {["endChapterNum"].includes(addressPart) &&
-              chapterNumbers.map((chapterNum) => {
-                const title = (chapterNum + 1).toString();
-                if (chapterNum < tempAddress.startChapterNum) {
+              }
+            )}
+          {["endVerseNum"].includes(addressPart) &&
+            Array.from({ length: versesNumber }, (v, i) => i).map(
+              (verse, i) => {
+                const title = (verse + 1).toString();
+                if (
+                  tempAddress.startChapterNum === tempAddress.endChapterNum &&
+                  i < tempAddress.startVerseNum
+                ) {
                   return;
                 }
                 return (
                   <ListButton
                     key={title}
                     title={title}
-                    onPress={() => handleListButtonPress(chapterNum)}
+                    onPress={() => handleListButtonPress(i)}
                   />
                 );
-              })}
-            {["startVerseNum"].includes(addressPart) &&
-              Array.from({ length: versesNumber }, (v, i) => i).map(
-                (verse, i) => {
-                  const title = (verse + 1).toString();
-                  return (
-                    <ListButton
-                      key={title}
-                      title={title}
-                      onPress={() => handleListButtonPress(i)}
-                      onLongPress={() => handleListButtonLongPress(i)}
-                      selected={
-                        isStartVerseSelected && i === tempAddress.startVerseNum
-                      }
-                    />
-                  );
-                }
-              )}
-            {["endVerseNum"].includes(addressPart) &&
-              Array.from({ length: versesNumber }, (v, i) => i).map(
-                (verse, i) => {
-                  const title = (verse + 1).toString();
-                  if (
-                    tempAddress.startChapterNum === tempAddress.endChapterNum &&
-                    i < tempAddress.startVerseNum
-                  ) {
-                    return;
-                  }
-                  return (
-                    <ListButton
-                      key={title}
-                      title={title}
-                      onPress={() => handleListButtonPress(i)}
-                    />
-                  );
-                }
-              )}
-          </ScrollView>
-        </View>
-        {/* SINGLE-VERSE FOOTER — one verse is enough by default.
-            A real row in the layout flow, so it can never cover the last
-            row of verses the way the absolute one did. */}
-        {isStartVerseSelected && (
-          <View
-            style={{
-              ...APstyle.footerView,
-              backgroundColor: theme.colors.bgSecond
-            }}
-          >
+              }
+            )}
+        </ScrollView>
+      </View>
+      {/* SINGLE-VERSE FOOTER — one verse is enough by default. A real row in
+            the layout flow rather than an absolute overlay, so it takes room
+            from the verse list instead of covering its last row.
+            The two actions are stacked, not side by side: the primary spans the
+            footer and the secondary sits under it, so the wider label of the
+            two cannot squeeze the other into two lines. */}
+      {isStartVerseSelected && (
+        <View
+          style={{
+            ...APstyle.footerView,
+            backgroundColor: theme.colors.bgSecond
+          }}
+        >
+          <Button
+            type="main"
+            color="green"
+            title={t(confirmTitle)}
+            style={APstyle.footerPrimary}
+            onPress={() => handleConfirm(tempAddress)}
+          />
+          <View style={APstyle.footerSecondary}>
             <Button
               type="transparent"
               title={t("APExtendRange")}
@@ -355,19 +355,24 @@ export const AddressPicker: FC<AddressPickerModel> = ({
                 )
               }
             />
-            <Button
-              type="main"
-              color="green"
-              title={t(confirmTitle)}
-              style={APstyle.footerPrimary}
-              onPress={() => handleConfirm(tempAddress)}
-            />
           </View>
-        )}
-      </View>
-    </Modal>
+        </View>
+      )}
+    </View>
   );
 };
+
+export const AddressPicker: FC<AddressPickerModel> = ({
+  visible,
+  ...props
+}) => (
+  // `statusBarTranslucent` for the same reason a full-screen dialog needs it:
+  // without it Android lays the modal out *below* the status bar, and the
+  // Header's inset would then be counted a second time.
+  <Modal visible={visible} statusBarTranslucent>
+    {visible && <AddressPickerBody {...props} />}
+  </Modal>
+);
 
 const ListButton: FC<{
   title: string;
@@ -447,15 +452,20 @@ const APstyle = StyleSheet.create({
     fontSize: 15
   },
   footerView: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "column",
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 24,
-    gap: 8
+    gap: 4
   },
+  // The primary takes the whole footer width. `flexGrow` and not a percentage,
+  // because the style lands on the button's gradient and the row around it is
+  // sized by its content: a percentage there has nothing to resolve against.
   footerPrimary: {
-    paddingHorizontal: 40
+    flexGrow: 1
+  },
+  // the secondary keeps its own width, centred under the primary
+  footerSecondary: {
+    alignItems: "center"
   }
 });

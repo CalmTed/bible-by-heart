@@ -19,7 +19,7 @@ import {
 import { Header } from "../components/Header";
 import { IconButton } from "../components/Button";
 import { IconName } from "../components/Icon";
-import { ScreenPropsModel } from "../models";
+import { GradientColors, ScreenPropsModel } from "../models";
 import { useAppContext } from "../context/AppContext";
 import { getAppStats, getTimeBoundStats } from "../utils/getStats";
 import { dateToString, timeStringFromMS } from "../utils/formatDateTime";
@@ -29,12 +29,6 @@ import { Address } from "../utils/address";
 import { testLevelToPassageLevel } from "../utils/levelsConvertion";
 import { LinearGradient } from "expo-linear-gradient";
 import { PanGestureHandler } from "react-native-gesture-handler";
-
-// const {UIManager} = NativeModules;
-
-// if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-//     UIManager.setLayoutAnimationEnabledExperimental(true);
-// }
 
 export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
   navigation
@@ -131,8 +125,8 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
       flexWrap: "wrap",
       flexDirection: "row",
       width: "100%",
-      // was marginBottom: 100 - a guess standing in for the room the broken
-      // `height: "100%"` above was eating
+      // the shared bottom gap, not a guessed margin: the scroll area above takes
+      // its height from flex, so there is no lost room to stand in for
       paddingBottom: LAYOUT.scrollBottomGap
     },
     testsListItemWrapperFullWidth: {
@@ -282,7 +276,6 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
   };
   const handleCalendarSwipe = (evt: any) => {
     const { nativeEvent } = evt;
-    // LayoutAnimation.easeInEaseOut()
     if (nativeEvent.velocityX > 0) {
       handleSetPreviusMonth();
     } else {
@@ -379,7 +372,7 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                   0.05;
                 const weekday = new Date(selectedMonth).getDay();
                 const marginLeft = weekday ? weekday - 1 : 6;
-                const gradientColors =
+                const dayGradient: GradientColors =
                   state.settings.theme === THEMETYPE.light
                     ? [
                         `rgba(127,222,52,${dayRatio})`,
@@ -389,15 +382,17 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                         `rgba(63,111,26,${dayRatio})`,
                         `rgba(26,134,158,${dayRatio})`
                       ];
+                const emptyDayGradient: GradientColors = [
+                  theme.colors.bg,
+                  theme.colors.bg
+                ];
+                const gradientColors: GradientColors = dayStats
+                  ? dayGradient
+                  : emptyDayGradient;
                 return (
                   <LinearGradient
                     key={day}
-                    //@ts-ignore
-                    colors={
-                      !!dayStats
-                        ? gradientColors
-                        : [theme.colors.bg, theme.colors.bg]
-                    }
+                    colors={gradientColors}
                     start={{ x: 0.0, y: 0 }}
                     end={{ x: 0.0, y: 1.0 }}
                     locations={[0, 1]}

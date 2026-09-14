@@ -186,3 +186,94 @@ describe("stats should work", () => {
     expect(appStats.maxStroke).toBe(2);
   });
 });
+
+/**
+ * A stroke counts calendar days, and the calendar belongs to the phone. Both
+ * sides are bucketed the same way, which is what these lock: whatever hour it
+ * is, and however long the local day happens to be. Subtracting the day a test
+ * was finished on from `now` in milliseconds instead puts a local calendar day
+ * on one side and a real instant on the other, so the answer carries the user's
+ * distance from UTC as well as their distance from yesterday.
+ *
+ * The arithmetic error itself is a function of the phone's offset, and jest
+ * fixes the process timezone before a test can choose one, so these prove the
+ * invariant rather than one traveller's evening.
+ */
+describe("a day is the phone's calendar day, not a 24-hour window", () => {
+  const finishedAt = (at: number) =>
+    ({
+      i: at,
+      si: 1,
+      pi: 1,
+      td: [[at - 60_000, at]],
+      f: true,
+      l: TESTLEVEL.l10,
+      en: 0,
+      et: [],
+      wa: [],
+      wp: [],
+      ww: []
+    }) as never as TestModel;
+
+  /** a moment on a local calendar day, walked in days rather than in hours */
+  const localDayAt = (daysAgo: number, hour: number, minute = 30) => {
+    const d = new Date();
+    d.setHours(hour, minute, 0, 0);
+    d.setDate(d.getDate() - daysAgo);
+    return d.getTime();
+  };
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("counts a session as today's at every hour of the day", () => {
+    jest.useFakeTimers();
+    for (let hour = 0; hour < 24; hour++) {
+      const trainedAt = localDayAt(0, hour);
+      jest.setSystemTime(trainedAt + 60_000);
+      const stroke = getStroke([finishedAt(trainedAt)]);
+      expect({ hour, today: stroke.today, length: stroke.length }).toEqual({
+        hour,
+        today: true,
+        length: 1
+      });
+    }
+  });
+
+  it("does not count last night's session as today's, but keeps the run", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(localDayAt(0, 9));
+    const stroke = getStroke([
+      finishedAt(localDayAt(1, 23)),
+      finishedAt(localDayAt(2, 23))
+    ]);
+    expect(stroke.today).toBe(false);
+    expect(stroke.length).toBe(2);
+  });
+
+  it("does not break a run over a day that is not 24 hours long", () => {
+    // A year of late-night sessions spans whatever daylight-saving changes the
+    // phone's zone has, so one local day in here is 23 hours long and another 25
+    const DAYS = 400;
+    jest.useFakeTimers();
+    jest.setSystemTime(localDayAt(0, 23) + 60_000);
+    const everyNight = Array.from({ length: DAYS }, (_, i) =>
+      finishedAt(localDayAt(i, 23))
+    );
+    expect(getMaxStroke(everyNight)).toBe(DAYS);
+    expect(getStroke(everyNight).length).toBe(DAYS);
+  });
+
+  it("breaks the run on a day that was actually missed", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(localDayAt(0, 12));
+    const stroke = getStroke([
+      finishedAt(localDayAt(0, 10)),
+      finishedAt(localDayAt(1, 10)),
+      // nothing on day 2
+      finishedAt(localDayAt(3, 10))
+    ]);
+    expect(stroke.length).toBe(2);
+  });
+});

@@ -515,3 +515,38 @@ phones open Ukrainian, setLang survives no default.
 renderWithContext set `t` from langCode but not state.settings.langCode — a pairing the
 app never has, so the picker snapshot failed on correct code; fixed the harness, not the
 component.
+
+**2026-09-09 (d) — 8.3.1 Expo SDK 54→57.** RN 0.86.3, React 19.2.3, TS 6.0. newArchEnabled,
+android.edgeToEdgeEnabled and tsconfig's baseUrl are gone as options. Jest needs the worklets
+resolver. Snapshots lost only nativeID. On a phone: splash, share intent, notifications,
+insets, any API call.
+*Friction:* expo install --fix leaves the devDeps behind and never installs jest-expo's
+@react-native/jest-preset peer; the worklets one says only "loadUnpackers of undefined".
+eslint-config-expo 57 switched four React Compiler rules on: twelve pre-existing errors,
+off and a step of their own.
+
+**2026-09-09 (e) — 8.3.1a, app side.** 9 @ts-ignore gone (GradientColors tuple; the
+pre-rename autoIncreeseLevel as a plain key). Try timing moved to the reducer: one try
+per attempt. L40 grades via typedStartsWith. Streaks count local days. Outdated
+alert translated. Level label re-asks that test.
+*Friction:* three self-inflicted redos. Cut handleReset as dead — a dev-mode button used
+it. Had the reducer close other tests' tries and reopen on a wrong answer; e2e caught both.
+The timezone tests cannot fail here (jest fixes the zone, +2 is safe) — said so.
+
+**2026-09-14 — visual pass, ahead of the plan.** AddressPicker's footer stacks.
+PassageEditor rebuilt out of SettingsMenuItem sections, Fetch on the line above the text;
+TagItem to its own file. CODING_RULES §2: no history, no commented code in code — swept
+src and tests, ~45 comments rewritten, ~150 dead lines cut. HomeScreen's layout test
+freed from one spacing value.
+*Friction:* none. Three calls went to Fedir and came back: the editor's error tallies are
+deliberate (carve-out now written into the rules), the stale HomeScreen test was the
+thing to fix, and the new comment rule is enforced everywhere rather than as each file is
+next touched.
+
+**2026-09-14 (b) — 8.3.1b + 8.3.2, 0.3.8.** Four React Compiler rules on. Six
+reset-on-[test.i] effects deleted — TestsScreen keys levels by test id, so React remounts.
+AddressPicker mounts on open, AppContext writes stateRef after commit, PassageEditor
+fetches in one effect. Dead deps out.
+*Friction:* two effects keep a line-level disable — a fetch start and a route-param read the
+rule cannot tell from a cascade; asked Fedir rather than deciding. expo-crypto not added:
+nothing imported expo-random, so the migration was a deletion. Build not run.

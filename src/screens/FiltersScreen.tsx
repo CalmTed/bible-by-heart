@@ -13,12 +13,11 @@ import { Button } from "../components/Button";
 import { Text } from "../components/Text";
 import { reduce } from "../utils/reduce";
 
-// Passage-list filters - was a MiniModal rendered inline in ListScreen with a
-// ScrollView and four sections inside it, i.e. a sub-menu wearing a dialog's
-// clothes. Now a stack screen reached from the list's filter button, so backing
-// out is the ordinary gesture and the sections get the whole height. The
-// filters themselves live in app state, so nothing has to be handed back: the
-// list re-filters the moment this screen dispatches.
+// Passage-list filters — a stack screen reached from the list's filter button.
+// Four scrolling sections are a sub-menu, not a dialog, so backing out is the
+// ordinary gesture and the sections get the whole height. The filters live in
+// app state, so nothing has to be handed back: the list re-filters the moment
+// this screen dispatches.
 
 const LEVELS = [
   PASSAGELEVEL.l1,

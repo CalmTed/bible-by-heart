@@ -28,8 +28,8 @@ export const RemindersSettingsScreen: FC<
   const { state, setState, t, theme } = useAppContext();
 
   const remindersListString = JSON.stringify(state.settings.remindersList);
-  // The reducer reconciles the OS schedule on every mutation; this keeps the
-  // "reconcile while viewing/editing reminders" behavior the old modal had.
+  // The reducer reconciles the OS schedule on every mutation; this also
+  // reconciles it while the reminders are being viewed or edited.
   useEffect(() => {
     checkSchedule(state);
   }, [remindersListString]);

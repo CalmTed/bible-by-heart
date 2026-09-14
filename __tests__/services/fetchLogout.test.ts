@@ -25,9 +25,9 @@ jest.mock("expo-secure-store", () => ({
  *
  * fetchAPI is awaited. Anything it captured before the await is a snapshot of a
  * state that has since moved on, so writing that snapshot back rolls the whole
- * app one step backwards. It used to be handed `logoutMethods.state` and to
- * `setState(reduce(thatSnapshot, resetUserData))`; the language the user picked
- * WHILE the request was in flight went with it.
+ * app one step backwards. Handing it `logoutMethods.state` and calling
+ * `setState(reduce(thatSnapshot, resetUserData))` takes the language the user
+ * picked WHILE the request was in flight down with it.
  */
 describe("fetchAPI logging out", () => {
   beforeEach(() => {

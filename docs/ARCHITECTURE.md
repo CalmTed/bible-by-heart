@@ -91,7 +91,8 @@ Groups/friends/feed are optional and come later.
 
 ## 5. Mobile app architecture (bible-by-heart)
 
-- **Stack:** Expo SDK 54, React Native 0.81, React 19, the New Architecture, and
+- **Stack:** Expo SDK 57, React Native 0.86, React 19.2, the New Architecture — which is
+  now the only one there is, so there is no switch for it in the config — and
   react-native-reanimated 4 + gesture-handler. TypeScript strict, no `any`.
 - **State:** single global `AppState` + one reducer (`src/utils/reduce.ts`), persisted
   to AsyncStorage (`src/storage.ts`), handed out by one `AppProvider`

@@ -43,17 +43,17 @@ describe("the shipped KJV table", () => {
   ])(
     "ends %s at chapter %i and gives its chapter %i all %i verses",
     (_book, bookIndex, chapters, chapter, verses) => {
-      // the books the hand-typed table used to get wrong - Genesis lost chapter
-      // 44 entirely, Exodus carried five chapters it does not have, and John
-      // simply stopped at 17, so those four could not be addressed at all
+      // the four a hand-typed table gets wrong: Genesis at 50 chapters, Exodus
+      // at 40 and not 45, John running past 17, Acts at 28 - a book short of
+      // its chapters cannot be addressed at all
       expect(chaptersOf(bookIndex)).toHaveLength(chapters);
       expect(chaptersOf(bookIndex)[chapter - 1]).toBe(verses);
     }
   );
 
   it("keeps no second table of its own", () => {
-    // a translation numbers its own chapters now, so the one alternative psalm
-    // split that used to live here has nowhere left to hide
+    // a translation numbers its own chapters, so an alternative psalm split has
+    // nowhere here to hide
     for (const book of bibleReference) {
       expect(Object.keys(book)).toEqual(["titleShort", "longTitle", "chapters"]);
     }

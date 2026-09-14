@@ -10,10 +10,10 @@ import { WORD } from "../l10n";
 import { AddressType } from "../models";
 import { logger } from "./logger";
 
-// Everything an address can do, in one place. Before this the same six
-// operations lived in six files named after their verbs (`addressToString`,
-// `addressDifference`, `addressOrder`…), which is why a new caller kept adding
-// a seventh instead of finding the one it needed. `Address` is a namespace, not
+// Everything an address can do, in one place. Split into files named after
+// their verbs (`addressToString`, `addressDifference`, `addressOrder`…), the
+// operations are hard to find, so a new caller writes a seventh rather than
+// finding the one it needs. `Address` is a namespace, not
 // a class: app state is plain JSON in AsyncStorage and must stay that way, so
 // an address never carries methods of its own.
 
@@ -39,7 +39,7 @@ const ABBREVIATION_DOT = "\\.?";
 const escapeRegExp = (s: string): string =>
   s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// True for unicode letters + digits — used to require a word boundary BEFORE a
+// True for unicode letters + digits — used to enforce a word boundary BEFORE a
 // book title (JS `\b` is ASCII-only, so it can't guard Cyrillic titles).
 const isWordChar = (ch: string | undefined): boolean =>
   typeof ch === "string" && /[\p{L}\d]/u.test(ch);
@@ -47,13 +47,12 @@ const isWordChar = (ch: string | undefined): boolean =>
 // An open end ("John 3:16") means the end is the start. Two spellings of "open"
 // reach here: `null`, which is what a persisted address carries because JSON has
 // no NaN, and `NaN`, which is what AddressPicker hands around before the end is
-// picked. The reducer used to deep-clone its result through JSON on every
-// action, so every NaN quietly became null before anything compared it; without
-// that clone a just-added single verse would no longer equal its own stored copy.
-// Fold both spellings here instead. `Object.is` below rather than `===`, so two
-// unpicked addresses (all-NaN, what the picker hands around before a book is
-// chosen) still compare equal — what the old JSON.stringify comparison did by
-// accident.
+// picked. Nothing folds one spelling into the other on the way in - the reducer
+// deep-cloning through JSON would, but it does not clone - so a just-added
+// single verse otherwise fails to equal its own stored copy. Both spellings are
+// folded here instead. `Object.is` below rather than `===`, so two unpicked
+// addresses (all-NaN, what the picker hands around before a book is chosen)
+// still compare equal.
 const isOpenEnd = (n: number | null): boolean => n === null || isNaN(n);
 const endChapter = (a: AddressType): number =>
   isOpenEnd(a.endChapterNum) ? a.startChapterNum : (a.endChapterNum as number);
@@ -185,8 +184,8 @@ const parse: (
   // Several books can be prefixes of the input (e.g. "Jud"/Jude is a prefix of
   // "Judges"). Pick the most specific match — the one that consumed the longest
   // title — and, on a tie, the one that actually parsed a number. All returned
-  // fields then come from that single chosen match (the old code mixed the
-  // first-matched bookIndex with the last-matched number slice).
+  // fields come from that ONE chosen match: mixing a first-matched bookIndex with
+  // a last-matched number slice builds an address out of two different books.
   const bestMatch = [...matches].sort((a, b) => {
     if (b.matchedTitleLength !== a.matchedTitleLength) {
       return b.matchedTitleLength - a.matchedTitleLength;
@@ -210,8 +209,6 @@ const parse: (
     logger.error(`invalid address number. String: ${string}`);
     return false;
   }
-  //option 1:1
-  // const justOneVerse = !!part00 && !!part01 && !part10 && !part11
   //option 1:1-2
   const justEndVerse = !!part00 && !!part01 && !!part10 && !part11;
   //option 1:1-2:1
@@ -343,7 +340,7 @@ const versesCount: (
 /**
  * Whether the address names a verse at all — an open end is fine, an unpicked
  * start is not. It is what "can this passage's text be asked for" comes down
- * to, and it was written out by hand at each of the three places that asked.
+ * to, asked here rather than spelled out again at each call site.
  * `NaN` counts as unpicked for the same reason `equals` treats it as an open
  * end: the picker uses it for "not chosen yet".
  */

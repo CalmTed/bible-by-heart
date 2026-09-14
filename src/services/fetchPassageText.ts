@@ -10,8 +10,7 @@ import { logger } from "../utils/logger";
 
 // Every translation is fetched the same way: the API is the only text source
 // the app talks to, and which translation is wanted is one query parameter. The
-// ESV key used to live in the app's own config - it is the server's now, and
-// the client must never hold it again.
+// ESV key is the server's alone - the client must never hold it.
 
 const HOST = Constants.expoConfig?.extra?.HOST || "";
 

@@ -15,11 +15,11 @@ import { levelLayout } from "./levelLayout";
 
 // A word that has been taken out of the verse is not RENDERED and then hidden,
 // it is never rendered at all: its slot holds this many non-breaking spaces
-// instead. Drawing the real word in a transparent colour kept the answer one
-// style override away from being readable — and the override kept happening,
-// because "is this word still missing" is answered from component state that
-// the next test can arrive before. Text that is not in the tree cannot be read
-// however the styles resolve, and it is not copyable or announced either.
+// instead. Drawing the real word in a transparent colour leaves the answer one
+// style override away from being readable, and that override is easy to reach:
+// "is this word still missing" is answered from component state, which the next
+// test can arrive ahead of. Text that is not in the tree cannot be read however
+// the styles resolve, and it is not copyable or announced either.
 const BLANK = "\u00A0";
 const blankFor = (word: string) => BLANK.repeat(word.length);
 
@@ -95,17 +95,19 @@ export const L30: FC<LevelComponentModel> = ({
   const [selectedWords, setSelectedWords] = useState(defaultSelectedWords);
   // The index of the word the user tapped by mistake. `null` is "no error" -
   // NEVER a falsy check, because word 0 is a word the user can get wrong and
-  // `!errorIndex` silently swallowed that whole case.
+  // `!errorIndex` swallows that whole case in silence.
   const [errorIndex, setErrorIndex] = useState(null as number | null);
   const [wrongAddress, setWrongAddress] = useState(null as AddressType | null);
 
   // A generated l30 test with no missing words has nothing to fill in, so the
   // user would sit on a screen with no way forward; passing it is the safety
-  // valve. It used to run DURING RENDER — a render that submits
-  // is a render that can navigate, which is exactly the class of bug that made
-  // the finish screen get skipped once. Note the guard also had to be
-  // fixed to mean what it said: `missingWords` is `test.d.missingWords || []`,
-  // so `!missingWords` was never true and the valve had never once opened.
+  // valve. In an effect and never in the render body: a render that submits is a
+  // render that can navigate, which is how a screen ends up pushed on top of the
+  // one the user should be looking at.
+  //
+  // The guard has to test the ARRAY'S LENGTH. `missingWords` is
+  // `test.d.missingWords || []`, so `!missingWords` is never true and the valve
+  // would never open.
   useEffect(() => {
     if (targetPassage && !missingWords.length) {
       submitTest({ isRight: true, modifiedTest: test });
@@ -207,7 +209,7 @@ export const L30: FC<LevelComponentModel> = ({
 
   // A test pointing at a deleted passage renders nothing and says nothing about
   // the answer — TestsScreen's focus-gated effect is what leaves the session.
-  // Every other level does exactly this; this one used to submit it as CORRECT.
+  // Every level does exactly this: a missing passage is never a pass.
   if (!targetPassage) {
     return <View />;
   }

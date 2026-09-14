@@ -176,7 +176,6 @@ exports[`testing level 50 rendering L50 renders correctly 1`] = `
           },
         ]
       }
-      nativeID="0"
       style={
         [
           {

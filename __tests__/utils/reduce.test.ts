@@ -93,7 +93,7 @@ describe("reducer must return valid state for every call", () => {
   it("changes the language when nothing is left to be default in it", () => {
     // the default train mode follows the interface language by moving to the
     // default translation - and there may be no translation in that language at
-    // all, which used to throw and take the language switch down with it
+    // all, and reaching into nothing throws and takes the language switch with it
     const noUkrainian = {
       ...testState,
       settings: {
@@ -243,8 +243,8 @@ describe("reducer must return valid state for every call", () => {
     expect(after?.settings.trainModesList).toEqual(
       before.settings.trainModesList
     );
-    // The reducer no longer deep-clones its result, so the parts an action did
-    // not touch come back by identity, not by value.
+    // The reducer deep-clones nothing, so the parts an action did not touch come
+    // back by identity, not by value.
     expect(after?.passages).toBe(before.passages);
   });
 
@@ -258,9 +258,9 @@ describe("reducer must return valid state for every call", () => {
     ).toBe(null);
   });
 
-  // The reducer used to end every action in JSON.parse(JSON.stringify(state)).
-  // These two tests are what prove it is gone and that removing it did not
-  // leave the shared-reference bug the clone hid.
+  // No action ends in a JSON.parse(JSON.stringify(state)). These two hold both
+  // halves of that: the untouched parts come back by identity, and nothing
+  // writes into the state React has already rendered.
   describe("no deep clone of the whole state", () => {
     it("hands back the untouched parts of the state by identity", () => {
       const before = {
@@ -287,8 +287,8 @@ describe("reducer must return valid state for every call", () => {
 
     it("does not write into the previous state's settings object", () => {
       // setPassage builds a new top-level state but keeps the previous
-      // `settings` reference, so the post-switch heals used to mutate the state
-      // React had already rendered. Nothing here should reach `before`.
+      // `settings` reference, so a post-switch heal that assigns into it writes
+      // into the state React has already rendered. Nothing here reaches `before`.
       const before = {
         ...testState,
         passages: [],
@@ -367,5 +367,236 @@ describe("the translation order is healed, not converted", () => {
       payload: state.settings.theme
     });
     expect(unchanged?.settings.translations).toBe(state.settings.translations);
+  });
+});
+
+/**
+ * A try is one attempt at one test: it opens when the question is put and closes
+ * when it is answered. Timed in the screen's render body instead, a duration is
+ * the gap between two renders — on a level where typing re-renders per
+ * keystroke, zero.
+ */
+describe("a try is one attempt, timed by the reducer", () => {
+  const NOW = 1_700_000_000_000;
+  const sessionWithOneTest = () => {
+    const passage = {
+      ...createPassage(createAddress(), "test passage test"),
+      selectedLevel: PASSAGELEVEL.l1,
+      maxLevel: PASSAGELEVEL.l3
+    };
+    const test = createTest(1, passage.id, PASSAGELEVEL.l1);
+    const state = createAppState();
+    return {
+      passage,
+      test,
+      state: { ...state, passages: [passage], testsActive: [test] }
+    };
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("opens a try on the test being shown", () => {
+    const { state, test } = sessionWithOneTest();
+    const shown = reduce(state, {
+      name: ActionName.startTestTry,
+      payload: { testId: test.i }
+    });
+    expect(shown?.testsActive[0].td).toEqual([[NOW]]);
+  });
+
+  it("leaves the state untouched when the attempt is already running", () => {
+    const { state, test } = sessionWithOneTest();
+    const shown = reduce(state, {
+      name: ActionName.startTestTry,
+      payload: { testId: test.i }
+    });
+    jest.setSystemTime(NOW + 5000);
+    expect(
+      reduce(shown as NonNullable<typeof shown>, {
+        name: ActionName.startTestTry,
+        payload: { testId: test.i }
+      })
+    ).toBeNull();
+  });
+
+  it("never re-times a test that is already answered", () => {
+    const { state, test } = sessionWithOneTest();
+    const finished = {
+      ...state,
+      testsActive: [{ ...test, f: true, td: [[NOW - 9000, NOW - 5000]] }]
+    };
+    expect(
+      reduce(finished, {
+        name: ActionName.startTestTry,
+        payload: { testId: test.i }
+      })
+    ).toBeNull();
+  });
+
+  it("closes the open try on an answer and records the time it took", () => {
+    const { state, test } = sessionWithOneTest();
+    const shown = reduce(state, {
+      name: ActionName.startTestTry,
+      payload: { testId: test.i }
+    }) as NonNullable<ReturnType<typeof reduce>>;
+    jest.setSystemTime(NOW + 4000);
+    const answered = reduce(shown, {
+      name: ActionName.updateTest,
+      payload: { test: shown.testsActive[0], isRight: true }
+    });
+    expect(answered?.testsActive[0].td).toEqual([[NOW, NOW + 4000]]);
+  });
+
+  it("does not put a third number into a try that is already closed", () => {
+    const { state, test } = sessionWithOneTest();
+    const closed = {
+      ...state,
+      testsActive: [{ ...test, td: [[NOW - 9000, NOW - 5000]] }]
+    };
+    const answered = reduce(closed, {
+      name: ActionName.updateTest,
+      payload: { test: closed.testsActive[0], isRight: false }
+    });
+    expect(answered?.testsActive[0].td).toEqual([[NOW - 9000, NOW - 5000]]);
+  });
+
+  it("gives a wrong answer its own try rather than one long one", () => {
+    const { state, test } = sessionWithOneTest();
+    const shown = reduce(state, {
+      name: ActionName.startTestTry,
+      payload: { testId: test.i }
+    }) as NonNullable<ReturnType<typeof reduce>>;
+    jest.setSystemTime(NOW + 4000);
+    const wrong = reduce(shown, {
+      name: ActionName.updateTest,
+      payload: { test: shown.testsActive[0], isRight: false }
+    }) as NonNullable<ReturnType<typeof reduce>>;
+    // the user comes back to it a minute later, having answered others
+    jest.setSystemTime(NOW + 64000);
+    const shownAgain = reduce(wrong, {
+      name: ActionName.startTestTry,
+      payload: { testId: test.i }
+    }) as NonNullable<ReturnType<typeof reduce>>;
+    jest.setSystemTime(NOW + 68000);
+    const right = reduce(shownAgain, {
+      name: ActionName.updateTest,
+      payload: { test: shownAgain.testsActive[0], isRight: true }
+    });
+    expect(right?.testsActive[0].td).toEqual([
+      [NOW, NOW + 4000],
+      [NOW + 64000, NOW + 68000]
+    ]);
+  });
+
+  it("closes whatever is still open when the session is committed", () => {
+    const { state, test } = sessionWithOneTest();
+    const shown = reduce(state, {
+      name: ActionName.startTestTry,
+      payload: { testId: test.i }
+    }) as NonNullable<ReturnType<typeof reduce>>;
+    jest.setSystemTime(NOW + 7000);
+    const finished = reduce(shown, {
+      name: ActionName.finishTesting,
+      payload: { tests: shown.testsActive }
+    });
+    expect(finished?.testsHistory[0].td).toEqual([[NOW, NOW + 7000]]);
+  });
+});
+
+/**
+ * Picking a level while a test is on screen re-asks that one test at the chosen
+ * level. Unlike a downgrade it is a choice, not a failure: no error, no history
+ * record, and the level the passage has earned is left where it was.
+ */
+describe("a test can be re-asked at another level", () => {
+  const sessionAt = (selected: PASSAGELEVEL, max: PASSAGELEVEL) => {
+    const passage = {
+      ...createPassage(
+        {
+          ...createAddress(),
+          bookIndex: 0,
+          startChapterNum: 0,
+          startVerseNum: 0,
+          endChapterNum: null,
+          endVerseNum: null
+        },
+        "test passage test one two three"
+      ),
+      selectedLevel: selected,
+      maxLevel: max
+    };
+    const test = createTest(1, passage.id, selected);
+    const state = createAppState();
+    return {
+      passage,
+      test,
+      state: { ...state, passages: [passage], testsActive: [test] }
+    };
+  };
+
+  it("regenerates the test in place and moves the selected level", () => {
+    const { state, test } = sessionAt(PASSAGELEVEL.l3, PASSAGELEVEL.l4);
+    const releveled = reduce(state, {
+      name: ActionName.restartTestAtLevel,
+      payload: { test, level: PASSAGELEVEL.l1 }
+    });
+    expect(releveled?.testsActive).toHaveLength(1);
+    expect(releveled?.testsActive[0].i).not.toBe(test.i);
+    expect(releveled?.passages[0].selectedLevel).toBe(PASSAGELEVEL.l1);
+  });
+
+  it("goes up as readily as down", () => {
+    const { state, test } = sessionAt(PASSAGELEVEL.l1, PASSAGELEVEL.l4);
+    const releveled = reduce(state, {
+      name: ActionName.restartTestAtLevel,
+      payload: { test, level: PASSAGELEVEL.l4 }
+    });
+    expect(releveled?.passages[0].selectedLevel).toBe(PASSAGELEVEL.l4);
+  });
+
+  it("records no error and files nothing to history", () => {
+    const { state, test } = sessionAt(PASSAGELEVEL.l3, PASSAGELEVEL.l4);
+    const releveled = reduce(state, {
+      name: ActionName.restartTestAtLevel,
+      payload: { test, level: PASSAGELEVEL.l1 }
+    });
+    expect(releveled?.testsHistory).toHaveLength(0);
+    expect(releveled?.testsActive[0].en).toBeNull();
+    expect(releveled?.testsActive[0].et).toEqual([]);
+  });
+
+  it("leaves the level the passage has earned alone", () => {
+    const { state, test } = sessionAt(PASSAGELEVEL.l3, PASSAGELEVEL.l4);
+    const releveled = reduce(state, {
+      name: ActionName.restartTestAtLevel,
+      payload: { test, level: PASSAGELEVEL.l1 }
+    });
+    expect(releveled?.passages[0].maxLevel).toBe(PASSAGELEVEL.l4);
+  });
+
+  it("refuses a level the passage has not earned", () => {
+    const { state, test } = sessionAt(PASSAGELEVEL.l1, PASSAGELEVEL.l2);
+    expect(
+      reduce(state, {
+        name: ActionName.restartTestAtLevel,
+        payload: { test, level: PASSAGELEVEL.l5 }
+      })
+    ).toBeNull();
+  });
+
+  it("does nothing when the level picked is the one already running", () => {
+    const { state, test } = sessionAt(PASSAGELEVEL.l2, PASSAGELEVEL.l4);
+    expect(
+      reduce(state, {
+        name: ActionName.restartTestAtLevel,
+        payload: { test, level: PASSAGELEVEL.l2 }
+      })
+    ).toBeNull();
   });
 });

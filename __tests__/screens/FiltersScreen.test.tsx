@@ -91,7 +91,7 @@ const stateWithTags = (tags: string[]): AppStateModel => {
 };
 
 describe("FiltersScreen", () => {
-  it("shows every filter section the modal used to, in a screen", () => {
+  it("shows every filter section on one screen", () => {
     const { screen } = renderFilters(stateWithTags(["memorized"]));
 
     expect(screen.getByText(t("TitleFilters"))).toBeTruthy();

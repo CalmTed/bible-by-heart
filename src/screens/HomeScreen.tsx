@@ -90,13 +90,12 @@ export const HomeScreen: FC<ScreenPropsModel<SCREEN.home>> = ({
     ? ["left", "right", "up", "down"]
     : ["left", "right"];
 
-  // Was firing on EVERY render (async work, no effect guard); it only needs to
-  // read the launch URL once on mount.
+  // The launch URL is read once, on mount. The work is async and unguarded it
+  // would run on every render.
   useEffect(() => {
     Linking.getInitialURL()
       .then((url) => {
         if (url) {
-          // toastShow(`Recieved text or link, ${url}`, 10000);
           logger.write(`Recieved text or link, ${JSON.stringify(url)}`);
         } else {
           if (state.settings.devModeEnabled) {
@@ -108,44 +107,7 @@ export const HomeScreen: FC<ScreenPropsModel<SCREEN.home>> = ({
         logger.error("An error occurred on home screen no getting initial url");
       });
   }, []);
-  // const [data, setData] = React.useState<ExpoIntentReceiver.IntentInfo[]>([]);
-  // const refIntent = React.useRef(ExpoIntentReceiver.getInitialIntent());
-
-  // if(!initialIntent && refIntent.current){
-  //   setInitialIntent(refIntent.current);
-  //   toastShow(`Recieved intent ${JSON.stringify(refIntent.current[0])}`, 10000);
-  // }
-  // if(!refIntent.current){
-  //   state.settings.devMode ? toastShow("No initial link", 10000) : null;
-  // }
-  // const subscription = ExpoIntentReceiver.addChangeListener(({ data }) => {
-  //   setData((currentData) => [...currentData, ...data])
-  // })
-  // return () => subscription.remove();
-  // ReceiveSharingIntent.getReceivedFiles((data:any)=> {
-  //   toastShow(`Received intent data ${data.length}`, 1000)
-  //   initialIntent(data)
-  // },
-  // (err:any)=>{
-  //   toastShow(`Error while receiveing intents ${err}`, 1000)
-  // });
-
-  // React.useEffect(() => {
-  //   try {
-  //     DeviceEventEmitter.addListener("result", (message) => {
-  //       state.settings.devModeEnabled ? toastShow(message, 1000) : null;
-  //       logger.write(`Recieved event message: ${message}`);
-  //     });
-  //     return () => {
-  //       DeviceEventEmitter.removeAllListeners();
-  //     };
-  //   } catch (e) {
-  //     logger.error(
-  //       `Recieved intentError while calling module DeviceEventEmitter`
-  //     );
-  //     return () => {};
-  //   }
-  // }, []); Elements, NOT nested component functions. Declaring `const
+  // Elements, NOT nested component functions. Declaring `const
   // LogoBlock = () =>` and rendering `<LogoBlock/>` mints a NEW component type
   // every render, so React unmounts + remounts the whole subtree each time.
   // Plain elements just reconcile.
@@ -250,12 +212,11 @@ export const HomeScreen: FC<ScreenPropsModel<SCREEN.home>> = ({
       />
       {/* No bar of its own - but the top margin still comes from the device */}
       <Header />
-      {/* The four blocks are spaced on purpose. The logo used to sit in
-          a `flex: 1` box that centred it, so ALL the slack collected in two
-          equal voids - one above the logo, one under "Days stroke" - and the
-          week row was left pinned above the buttons. space-between spends the
-          same slack as two ordinary gaps: mark at the top, the week in the
-          middle, the buttons where the thumb is. */}
+      {/* The blocks are spaced on purpose. Centring one of them inside a
+          `flex: 1` box pools ALL the slack into two equal voids around it and
+          pins the week row above the buttons; spreading it spends the same
+          slack as ordinary gaps — mark at the top, the week in the middle, the
+          buttons where the thumb is. */}
       {/* The same four destinations the buttons below reach, reachable
           with the finger and from the edge each of them arrives from. */}
       <HomeSwipe onSwipe={handleSwipe} available={swipeDirections}>
@@ -281,13 +242,13 @@ const homeStyle = StyleSheet.create({
     flex: 1,
     width: "100%",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "space-around",
     paddingTop: 10
   },
   // The one block that gives when the screen is short: it holds the logo and
   // two lines of text, and losing some of its breathing room is survivable in a
-  // way an unreachable Settings button is not. Content-sized, because as
-  // `flex: 1` it was the thing manufacturing the dead zones.
+  // way an unreachable Settings button is not. Content-sized: as `flex: 1` it is
+  // what manufactures the dead zones above and below the mark.
   logoView: {
     alignItems: "center",
     justifyContent: "center",
@@ -297,14 +258,13 @@ const homeStyle = StyleSheet.create({
     fontSize: 35,
     fontWeight: "700"
   },
-  // Sized by its contents, NOT flex: 1. It used to be flex: 1 twice over - the
-  // same style on a wrapper and on the column inside it - so on a short phone
-  // the buttons got exactly half the space left over and the last one was cut
-  // off by the screen edge. Content-sized, they are all there and the logo
-  // above absorbs the squeeze instead.
+  // Sized by its contents, NOT flex: 1 - and never flex: 1 twice over, on a
+  // wrapper and on the column inside it: the buttons then take exactly half the
+  // room left on a short phone and the last one falls off the screen edge.
+  // Content-sized, they are all there and the logo above absorbs the squeeze.
   buttonView: {
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-around",
     gap: 10,
     paddingBottom: 20,
     width: "100%",

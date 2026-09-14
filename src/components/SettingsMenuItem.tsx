@@ -4,7 +4,7 @@ import { OptionModel } from "../models";
 import { SelectModal } from "./SelectModal";
 import { useAppContext } from "../context/AppContext";
 import { Input } from "./Input";
-import { TagItem } from "./PassageEditor";
+import { TagItem } from "./TagItem";
 import { ARCHIVED_NAME } from "../constants";
 import { Checkbox } from "./Checkbox";
 
@@ -122,7 +122,6 @@ export const SettingsMenuItem: FC<SettingsMenuItemModel> = (data) => {
       alignItems: "flex-end",
       paddingTop: 25,
       paddingBottom: 0
-      // paddingVertical: 5,
     },
     header: {
       color: theme.colors.text,

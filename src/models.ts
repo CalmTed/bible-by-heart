@@ -210,6 +210,17 @@ export interface OptionModel {
   label: string; // not WORD because it could be user provided value
 }
 
+/**
+ * The two stops of one of the app's gradients.
+ *
+ * expo-linear-gradient types its `colors` prop as a tuple of at least two
+ * entries, and a ternary over theme colors infers plain `string[]` - which does
+ * not satisfy it. Annotating the constant with this is what makes the prop
+ * typecheck; the alternative is a suppression comment over every gradient prop
+ * in the app, which also hides any real mistake in one.
+ */
+export type GradientColors = readonly [string, string];
+
 export interface AddressType {
   bookIndex: number;
   startChapterNum: number;
@@ -311,7 +322,9 @@ export enum ActionName {
   generateTests = "generateTests",
   generateStudyOneTests = "generateStudyOneTests",
   updateTest = "updateTest",
+  startTestTry = "startTestTry",
   downgradePassage = "downgradePassage",
+  restartTestAtLevel = "restartTestAtLevel",
   finishTesting = "finishTesting",
   setPassageLevel = "setPassageLevel",
   disableNewLevelFlag = "disableNewLevelFlag",
@@ -384,9 +397,35 @@ export type ActionModel =
       };
     }
   | {
+      /**
+       * The test with this id is the one being asked now, so start its clock -
+       * unless an attempt at it is already running, or it is already answered.
+       * The session's timing lives in the reducer rather than in the screen,
+       * because a duration measured in a render body is the gap between two
+       * renders and nothing else.
+       */
+      name: ActionName.startTestTry;
+      payload: {
+        testId: number;
+      };
+    }
+  | {
       name: ActionName.downgradePassage;
       payload: {
         test: TestModel;
+      };
+    }
+  | {
+      /**
+       * Swap the level of the one test on screen, up or down, and regenerate it
+       * there and then. Unlike `downgradePassage` this is a choice rather than a
+       * failure: it records no error, writes nothing to history and leaves
+       * `maxLevel` where it was.
+       */
+      name: ActionName.restartTestAtLevel;
+      payload: {
+        test: TestModel;
+        level: PASSAGELEVEL;
       };
     }
   | {
@@ -609,13 +648,17 @@ export interface AppStateModel008 {
   settings: {
     [SETTINGS.langCode]: LANGCODE;
     [SETTINGS.theme]: THEMETYPE;
-    devMode: boolean; //just devMode settings name was removed
+    devMode: boolean; //a plain key: SETTINGS has no member of this name
     [SETTINGS.chapterNumbering]: "eastern" | "vestern"; //not implemented yet
     [SETTINGS.hapticsEnabled]: boolean;
     [SETTINGS.soundsEnabled]: boolean; //not implemented yet
     [SETTINGS.compressOldTestsData]: boolean; //not implemented yet
-    //@ts-ignore
-    [SETTINGS.autoIncreeseLevel]: boolean;
+    // Spelled the way a device of this version has it on disk. No SETTINGS member
+    // spells it that way - the current spelling is autoIncreaseLevel - so this is
+    // a plain key, not a computed one. A suppression comment here degrades the
+    // whole settings object to a numeric index signature, which is worse than the
+    // misspelling it hides.
+    autoIncreeseLevel: boolean;
     [SETTINGS.leftSwipeTag]: string;
 
     [SETTINGS.remindersEnabled]: boolean;
@@ -689,8 +732,12 @@ export interface AppStateModel007 {
     [SETTINGS.hapticsEnabled]: boolean;
     [SETTINGS.soundsEnabled]: boolean;
     [SETTINGS.compressOldTestsData]: boolean;
-    //@ts-ignore
-    [SETTINGS.autoIncreeseLevel]: boolean;
+    // Spelled the way a device of this version has it on disk. No SETTINGS member
+    // spells it that way - the current spelling is autoIncreaseLevel - so this is
+    // a plain key, not a computed one. A suppression comment here degrades the
+    // whole settings object to a numeric index signature, which is worse than the
+    // misspelling it hides.
+    autoIncreeseLevel: boolean;
     [SETTINGS.leftSwipeTag]: string; // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
     [SETTINGS.remindersEnabled]: boolean;
@@ -735,9 +782,8 @@ export interface TestModel006 {
   sessionId: number; //tests are created before every session and deleted if not finished
   passageId: number;
   userId: number | null;
-  // triesDuration: [number, number][]// start and finish
-  dateStarted: number; //was non array in <0.0.7
-  dateFinished: number; //was non array in <0.0.7
+  dateStarted: number; //one number here; 0.0.7 and later store an array
+  dateFinished: number; //one number here; 0.0.7 and later store an array
   level: TESTLEVEL;
   testData: {
     addressOptions?: AddressType[];

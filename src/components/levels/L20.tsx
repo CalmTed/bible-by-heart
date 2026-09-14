@@ -1,4 +1,4 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { ActionName, AddressType, LevelComponentModel } from "../../models";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Address } from "../../utils/address";
@@ -31,10 +31,6 @@ export const L20: FC<LevelComponentModel> = ({
     null as null | AddressType
   );
   const [errorValue, setErrorValue] = useState(null as AddressType | null);
-
-  useEffect(() => {
-    resetForm();
-  }, [test.i]);
 
   const resetForm = () => {
     setAPVisible(false);

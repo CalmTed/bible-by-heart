@@ -34,16 +34,25 @@
 
 ## 2. Comments
 
-- **A comment never cites a document.** No plan step IDs, no `§` section numbers, no
-  `PLAN.md` / `STRATEGY.md` / `ARCHITECTURE.md` / `CODING_RULES.md` / `robotdiary.md`
-  references, no dates. Docs are reorganized and steps are deleted when they are done, so
-  a citation rots while the code it explains stays true.
 - Say **what the code does and why it is shaped that way**, in the present tense. "The
   Pressable is inside the swipeable, so a tap on a revealed panel is not a row press" is
-  worth writing; "8.2.4 moved it" is not. Where the reasoning is a mistake worth not
-  repeating, describe the mistake without dating it: "it used to wrap the whole
-  swipeable, which put the panels inside the row's press area".
-- The same goes for test titles: they name behaviour, never a step.
+  worth writing.
+- **The code carries no history.** No "used to", no "was", no "this replaced", no
+  "previously", no "the old one", no dates, no account of a bug that is already fixed.
+  A reader cannot see the state being described, cannot verify it and cannot act on it —
+  and the note outlives everyone who remembers what it meant. What happened, and when,
+  lives in `robotdiary.md` and nowhere else.
+  · Where a shape exists only to hold a mistake off, **state the constraint, not the
+    mistake**: "the action panels stay outside the row's press area", not "it used to wrap
+    the whole swipeable".
+- **A comment never cites a document.** No plan step IDs, no `§` section numbers, no
+  `PLAN.md` / `STRATEGY.md` / `ARCHITECTURE.md` / `CODING_RULES.md` / `robotdiary.md`
+  references. Docs are reorganized and steps are deleted when they are done, so a citation
+  rots while the code it explains stays true.
+- **Commented-out code is deleted, not parked.** A disabled block, an old implementation
+  kept "just in case", a `// const x = ...` left standing above the line that replaced it:
+  all out. Git holds every one of them; the file should not.
+- The same goes for test titles: they name behaviour, never a step and never a change.
 
 ## 3. File naming
 
@@ -70,7 +79,8 @@
   `.distance` / `.order` / `.versesCount`) and `utils/passage.ts` (`Passage.getSentences` /
   `.joinSentences` / `.getRangeText` / `.getRangeDisplayText` / `.getContextBefore` /
   `.getContextAfter` / `.getWords` / `.sameWord` / `.getFirstWords` / `.getVersesCount` /
-  `.countEnglishVerses` / `.foldTypeable` / `.typedEquals` / `.typedPrefixLength`).
+  `.countEnglishVerses` / `.foldTypeable` / `.typedEquals` / `.typedPrefixLength` /
+  `.typedStartsWith`).
   Extend the namespace; never start a `verseText.split(" ")` or a JSON.stringify
   address comparison of your own.
 - **An address and a passage's text are asked, never re-derived.** The duplication this
@@ -87,7 +97,12 @@
 - **State changes go through the reducer** (`src/utils/reduce.ts`) via typed actions.
   No component writes to storage directly.
 - **Never show error counts to the user.** Errors are stored in history and used for
-  scheduling and difficulty only.
+  scheduling and difficulty only: no counter beside an answer, none on a finish screen,
+  none in a level, none on home or stats.
+  · The one carve-out is the **Details block at the foot of `PassageEditor`** — the
+    per-address tally and the word heatmap's range. It is deliberate: a separate section,
+    below everything else, on a screen the user opens to inspect one passage rather than
+    to be graded by it. Leave it be.
 - **Logging:** use `src/utils/logger.ts` — never `console.log/error` (two legacy
   `console.error` remain in `addZero.ts` and `aboutSettings.tsx`; kill on sight).
 - **Errors:** critical paths (storage, reducer, rendering roots) wrap in try/catch
@@ -195,6 +210,20 @@
   dot row written that way (`const DottList = () => ...` in the render body, used as
   `<DottList />`), so the entire training-session header remounted on every answer. The
   `SwipeActionPanel` rule above is a special case of this one.
+- **A duration is measured by the reducer, never by a render.** How long a test took is
+  `startTestTry` opening a try and the answer closing it — one try per *attempt*, not per
+  visit, and `finishTesting` closes whatever is still open. The screen only says which
+  test is being asked. `TestsScreen` used to fold a `new Date().getTime()` into a copy of
+  the active test during render, so every re-render moved the start of the current try and
+  a recorded duration was the gap between two renders: on the levels where typing is the
+  answer, zero. Anything else the app times belongs in the same place, for the same
+  reason.
+- **A calendar day is the phone's, and days are counted in days.** Two moments belong to
+  the same day when their local year-month-date agree; how far apart two days are is a
+  count of days, never a division by 86 400 000. A local day is 23 or 25 hours long twice
+  a year, and mixing a local day with a real instant measures the user's distance from UTC
+  as well — which is what made an evening session west of Greenwich read as a day missed.
+  `getStats` buckets both sides through the same helper for exactly this.
 - **Nothing is submitted, dispatched or navigated from a render body.** A render must be
   free to run twice and produce the same tree. A redirect that ran during render once
   pushed Home on top of the finish screen and the user never saw their results; `Level3`
@@ -287,6 +316,10 @@
   `sanitizeSharedText` folds them on the way IN and the API folds them at the source, but
   **neither reaches a passage already sitting in somebody's state, and nothing may rewrite
   their text behind their back**. So the tolerance lives on the comparison, in one place.
+  · A level that grades **as the answer is typed** asks `typedStartsWith`, which is the
+    same tolerance applied to a prefix. Level 4 used a raw `startsWith` for both halves
+    of its job, so a stored curly apostrophe marked a correct answer red on the keystroke
+    that reached it *and* hid the word carrying it from the options offered.
   · It is **equality, not resemblance** — the same line `sameWord` draws. A misspelling
     is still wrong, and two different Ukrainian letters are never folded onto each
     other. Widening this to "close enough" would delete the level.
@@ -442,9 +475,10 @@ Reuse these. Extend, don't duplicate.
 | BackupOfferModal | `src/components/BackupOfferModal.tsx` | the one-shot post-upgrade "save a backup file?" offer. Shown only on a boot that converted a state, dismissible and never blocking |
 | Header | `src/components/Header.tsx` | **the** app header — `title`/`onBack`/`backIcon`/`right`/`children`; falls into place from the top edge, which is the whole of the motion between two screens; the only caller of `useSafeAreaInsets`, and bare (`<Header />`) it is just the device's top margin. Exports `HEADER_HEIGHT` |
 | HomeSwipe | `src/components/HomeSwipe.tsx` | home's four swipes, as a wrapper round the home column, and the only place the four destination edges are written — nothing else moves in a direction any more. `onSwipe(direction)` + `available` (the directions that currently lead somewhere; a swipe toward one that does not fires nothing, and "down" also decides whether the pull arrow exists). One `Gesture.Pan`, dominant axis wins, `ANIMATION.swipeThreshold` for the three that navigate and the longer `ANIMATION.pullTrigger` for the pull that starts a session |
-| AddressPicker | `src/components/AddressPicker.tsx` | Bible address (book/chapter/verse) picker. The header title is derived from `tempAddress` (NaN = unpicked) and a complete address goes to `Address.format` — never from which part is being *edited*; the selected verse wears the gradient-outline idiom; the single-verse footer is a real row in the layout flow, so it cannot cover the last row of verses. `confirmTitle` names what the primary button does, because a level screen opens the same picker to ANSWER a test, and `translationId` is whose chapters and verses it offers **and what the books are called** — the book list and the title go through `createAddressT`, so a Синодальний passage is picked as "Иоанна" and not as "John"; with no translation the interface language answers |
-| LevelPicker | `src/components/LevelPicker.tsx` | passage level selector with dots |
-| PassageEditor | `src/components/PassageEditor.tsx` | full passage add/edit UI. The translation `Select` sits directly under the address and above the verse text it decides; whether text can be fetched is asked of the catalogue (shipped copy first, live one when it answers) instead of a hardcoded id list, and a failed fetch says so once and leaves the field to type in. An EMPTY field fills itself when the address or the translation changes; a field with text in it is only ever replaced through the Fetch button beside the translation, which confirms first |
+| AddressPicker | `src/components/AddressPicker.tsx` | Bible address (book/chapter/verse) picker. The header title is derived from `tempAddress` (NaN = unpicked) and a complete address goes to `Address.format` — never from which part is being *edited*; the selected verse wears the gradient-outline idiom; the single-verse footer is a real row in the layout flow, so it cannot cover the last row of verses, and its two actions are stacked — primary across the footer, secondary centred under it — so neither label can squeeze the other. `confirmTitle` names what the primary button does, because a level screen opens the same picker to ANSWER a test, and `translationId` is whose chapters and verses it offers **and what the books are called** — the book list and the title go through `createAddressT`, so a Синодальний passage is picked as "Иоанна" and not as "John"; with no translation the interface language answers |
+| LevelPicker | `src/components/LevelPicker.tsx` | passage level selector with dots. `handleRestartTest` is what the training session passes and nothing else does: inside a session the running test **is** the level, so picking another one re-asks that single test at it — confirmed first, because it costs the user the question in front of them. Without that prop a level is simply selected |
+| PassageEditor | `src/components/PassageEditor.tsx` | full passage add/edit UI, arranged as the app's settings list: four `SettingsMenuItem type="label"` sections (passage / practice / tags / details) with the address, the translation and the reminder as rows inside them, so the editor reads like the rest of the app instead of holding a layout of its own. The translation sits directly under the address and above the verse text it decides, and **Fetch has the line above that text, not a place beside the translation** — it acts on the text, and a third control on the translation row leaves none of them room for a label. Whether text can be fetched is asked of the catalogue (shipped copy first, live one when it answers) instead of a hardcoded id list, and a failed fetch says so once and leaves the field to type in. An EMPTY field fills itself when the address or the translation changes; a field with text in it is only ever replaced through the Fetch button, which confirms first |
+| TagItem | `src/components/TagItem.tsx` | one tag chip: with `onRemove` it is the tag and a cross, with `onPress` alone the bare "+" that opens a picker. Its own module because both the editor and `SettingsMenuItem`'s taglist draw it |
 | DotIndicator | `src/components/DotIndicator.tsx` | progress dots |
 | TestNavDot | `src/components/TestNavDot.tsx` | per-test navigation dot in a session; the `Pressable` **is** the dot, so the gradient resolves against a view with a size |
 | WeekActivity | `src/components/WeekActivity.tsx` | weekly activity graph |

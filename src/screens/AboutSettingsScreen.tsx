@@ -24,10 +24,10 @@ import { exportBackupFile, importBackupFile } from "../utils/backupFile";
 import { logger } from "../utils/logger";
 import toastShow from "../utils/toastShow";
 
-// About / dev settings — was a MiniModal rendered inline in the settings list.
-// Now a stack screen reached from settingsScreen. The small info / dev-password
-// popups inside stay MiniModals (they are dialogs, not sub-menus); the log
-// viewer, which filled the screen, became its own screen.
+// About / dev settings — a stack screen reached from settingsScreen. The small
+// info / dev-password popups inside stay MiniModals, because they are dialogs
+// rather than sub-menus; the log viewer fills the screen, so it is one of its
+// own.
 export const AboutSettingsScreen: FC<
   ScreenPropsModel<SCREEN.settingsAbout>
 > = ({ navigation }) => {
@@ -60,7 +60,11 @@ export const AboutSettingsScreen: FC<
   const getPassword = () => {
     return Math.round(Math.random() * 10000);
   };
-  const [devModeKey, setDevModeKey] = useState(getPassword());
+  // A lazy initializer, so the random number is drawn once when the screen
+  // mounts. Called in the render body it is drawn again on every render, and a
+  // render that returns something different each time it runs is one React is
+  // free to throw away and redo - the puzzle would change under the answer.
+  const [devModeKey, setDevModeKey] = useState(getPassword);
   const encodeDevKey: (n: number) => number = (n) => {
     return (n * 17) % 9999;
   };

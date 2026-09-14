@@ -8,9 +8,9 @@ import { IconName } from "../../src/components/Icon";
 import { renderWithContext } from "../../test-utils/renderWithContext";
 import { ANIMATION } from "../../src/constants";
 
-// SafeAreaProvider renders nothing until it knows the insets — the old version
-// of this file wrapped the Header in a bare provider, so it snapshotted an
-// empty tree and asserted nothing about the Header at all.
+// SafeAreaProvider renders nothing until it knows the insets, so it is given
+// metrics here: a bare provider snapshots an empty tree and asserts nothing
+// about the Header at all.
 const TOP_INSET = 47;
 const safeAreaMetrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -169,11 +169,10 @@ describe("Header", () => {
     expect(HEADER_HEIGHT).toBeGreaterThan(0);
   });
 
-  // The bar used to rise from below over the same distance as the
-  // content it caps, at nearly the same moment, and read as scrambled. It falls
-  // from the top edge now, over less ground. jest-expo never advances frames, so
-  // what is checkable here is the frame the entrance STARTS from - which is the
-  // half of it that carries the direction.
+  // The bar falls from the top edge, over less ground than the content it caps:
+  // rising from below over the same distance at nearly the same moment reads as
+  // scrambled. jest-expo never advances frames, so what is checkable here is the
+  // frame the entrance STARTS from - the half of it that carries the direction.
   it("starts above its seat, and travels less than the content does", () => {
     const screen = renderHeader(<Header title="Passages" />);
     const bar = screen

@@ -12,66 +12,74 @@
   the friction) ✓ · new UI strings in **both** `en.ts` and `ua.ts` ✓.
 - IDs are stable and never renumbered — new work is inserted as `8.1.9a`. IDs may read
   out of order.
-- Tags: `(build)` ends with a version bump + `npm run build-dev` · `(one-sitting)`
-  splitting it would be worse · `[api]` / `[shared]` = the other repo.
+- **Every step carries a version notch** — the version `package.json` is set to when that
+  step is finished, so someone watching the store sees the climb instead of five 0.3.0s
+  and then, out of nowhere, a 0.4.0. Notches count up by `0.0.2` inside a milestone and
+  the 🏁 step **is** the milestone version; the free odd notch between two of them is
+  where an inserted step goes, which is why the spacing is 2 and not 1. A patch number is
+  an integer, not a digit — 0.3.14 is a perfectly ordinary version below 0.4.0. Nothing
+  else about publishing changes: the notch is a label on a build, not a release of its own.
+- Tags: `(build)` ends with `npm run build-dev` · `(one-sitting)` splitting it would be
+  worse · `[api]` / `[shared]` = the other repo.
 - **A finished step is deleted from this file.** No archive, no dates, no story here —
   what happened lives only in `robotdiary.md`, under the date.
 - Work found outside the current step's scope: **report it and ask Fedir.** Don't fix it
   silently, don't add a step silently.
 - Build cadence: any session touching native config or dependencies ends with a build;
-  otherwise a patch bump + staging build every ~4–6 sessions.
+  otherwise a staging build every ~4–6 sessions. The version moves every step now, so it
+  is the *build* this cadence is about, not the bump.
 
 ---
 
 ## 0.4.0 — Accounts+
 
-- [ ] **8.3.1 Expo SDK upgrade** (54 → current, if the jump is documented-safe) (build)
-- [ ] aditional issues fix:  
-      - @ts-ignore in src/ — Button, Input, TestNavDot, WeekActivity, initials ×2, models ×2, CalendarScreen — against a rule that bans them
-      - LevelPicker.handleLabelPress opens with a dead if: if (!isNaN(passageLevelFromTestLevel)) { // return; } — so the picker opens mid-session and lets the level be changed. Not a one-line uncomment: the modal's own body has branches written for the mid-session case (the two subtexts and the restart button, all gated on testLevel), so closing the door leaves them unreachable. Decide what the label does during a test first
-      - TestsScreen builds try-durations from new Date().getTime() during render (lines 291/295), so a recorded duration is "time between two renders" and a first-time-correct test stores an unclosed try
-      - L40 compares typed text raw — targetText.trim().startsWith(passageText.trim()), ===, and toLowerCase().startsWith for word options
-      - Timezone/DST streak math can drop a day (a 25h day reads as a break)
-      - The text endpoints are unauthenticated and unrated — the ESV proxy is an open door onto your quota - will need device id to check rate
-      - data/test.db is tracked and rewritten by every test run — an unreadable 20 KB binary in every commit, unmergeable on conflict --- drop it add autogeneration on device when not exists
-      - The "outdated app" alert (fetch.ts) is a hardcoded Ukrainian title + English body, not t() from l10n. fetchAPI has no language: threading a `t` in reaches all nine call sites, which is what makes this a step and not a quick fix
-
-      
-
-- [ ] **8.3.2 Deps cleanup** — drop the unused `react-native-fs`, `expo-random` →
-      `expo-crypto`, `eas-cli` out of dependencies (build)
-- [ ] **8.3.3 Google auth — decision doc** (pluggable provider interface, Apple ID must
-      slot in later; `expo-auth-session` vs native; token exchange with bbh-api)
-- [ ] **8.3.4 [api] Google auth endpoint** — provider-agnostic `/api/user/oauth`, verify
+- [ ] **8.3.3 Google auth — decision doc** `0.3.10` (pluggable provider interface, Apple
+      ID must slot in later; `expo-auth-session` vs native; token exchange with bbh-api)
+- [ ] **8.3.4 [api] Google auth endpoint** `0.3.12` — provider-agnostic `/api/user/oauth`, verify
       the Google ID token, issue the same JWT pair, supertest coverage - link account if registered with simple email
-- [ ] **8.3.5 Google auth — client** (alongside email/password, never required) (build)
+- [ ] **8.3.5 Google auth — client** `0.3.14` (alongside email/password, never required) (build)
+- [ ] **8.3.1c [api] Test db out of git** `0.3.15` — `data/test.db` is tracked (`.gitignore`
+      un-ignores it with `!test.db`) and rewritten by every test run: an unreadable binary
+      in every commit, unmergeable on conflict. Untrack it and create it on demand when
+      it is missing
+- [ ] **8.3.1d [api] Text endpoints are an open door** `0.3.17` — unauthenticated and
+      unrated, so the ESV proxy sits on Fedir's quota. Rate-limiting needs something to
+      limit *per*, which is the device id; design that before writing the limiter
+- [ ] **8.3.1e `to009` drops the settings it never reads** `0.3.19` — the last
+      `@ts-ignore` left in `src/` hides it: the hop reads
+      `from.settings.autoIncreaseLevel`, but a ≤0.0.8 device stores the pre-rename
+      `autoIncreeseLevel`, so the user's choice lands `undefined` where the model promises
+      a boolean. `chapterNumbering`, `homeScreenStatsType` and `compressOldTestsData` are
+      hardcoded by the same hop rather than copied. Converter code — highest blast radius
+      — so it is a step of its own, and the characterization test in
+      `stateVersionConvert.test.ts` flips with it
 - [ ] **8.3.6 🏁 0.4.0**
 
 ## 0.5.0 — Sync
 
-- [ ] **8.4.1 [shared] Shared-pkg follow-ups** — app `API_LINK` → `API_ENDPOINTS`, auth
+- [ ] **8.4.1 [shared] Shared-pkg follow-ups** `0.4.2` — app `API_LINK` → `API_ENDPOINTS`, auth
       `Record<string, any>` → shared DTOs, reconcile the divergent user models; release
       bbh-shared v0.0.2 and re-pin both repos
-- [ ] **8.4.2 Sync design doc** — state split into parts, LWW + checksum per part,
+- [ ] **8.4.2 Sync design doc** `0.4.4` — state split into parts, LWW + checksum per part,
       incremental history protocol; concrete request/response shapes
-- [ ] **8.4.3 [shared] Checksum/sync primitives** + unit tests (v0.0.3)
-- [ ] **8.4.4 [api] Sync endpoints** (part get/put, history append/verify) + supertest
+- [ ] **8.4.3 [shared] Checksum/sync primitives** `0.4.6` + unit tests (v0.0.3)
+- [ ] **8.4.4 [api] Sync endpoints** `0.4.8` (part get/put, history append/verify) + supertest
       coverage including failure cases
-- [ ] **8.4.4a Reducer full action coverage** — scheduled here on purpose: the sync
+- [ ] **8.4.4a Reducer full action coverage** `0.4.10` — scheduled here on purpose: the sync
       engine is about to add actions to `reduce.ts`, so lock current behaviour first
-- [ ] **8.4.5 Client sync engine — parts** (settings/passages) with the api-version
+- [ ] **8.4.5 Client sync engine — parts** `0.4.12` (settings/passages) with the api-version
       compat gate (sync off ≠ app broken)
-- [ ] **8.4.6 Client sync engine — incremental history** + animated progress bar
-- [ ] **8.4.7 Sync UI in settings** (status, last sync, manual trigger), l10n en+ua (build)
+- [ ] **8.4.6 Client sync engine — incremental history** `0.4.14` + animated progress bar
+- [ ] **8.4.7 Sync UI in settings** `0.4.16` (status, last sync, manual trigger), l10n en+ua (build)
 - [ ] **8.4.8 🏁 0.5.0**
 
 ## 0.6.0 — Content & finish
 
-- [ ] **8.5.2 Finish-screen session data** — what was trained, time, level-ups, what
+- [ ] **8.5.2 Finish-screen session data** `0.5.2` — what was trained, time, level-ups, what
       needs repeating, **without** error counts; l10n en+ua
-- [ ] **8.5.3 Stats correctness pass** — day-average over *active days only*
+- [ ] **8.5.3 Stats correctness pass** `0.5.4` — day-average over *active days only*
       (`getStats.ts:330`), streak/timezone-DST regression tests (build)
-- [ ] **8.5.5 Offer the next level the moment it is reached** — when a passage earns a
+- [ ] **8.5.5 Offer the next level the moment it is reached** `0.5.6` — when a passage earns a
       new level, propose moving up to it **then**, not the next time the passage comes
       round, and not merely whenever it would be possible. `finishTesting` already
       computes the moment (`reduce.ts:385` sets `isNewLevelAwalible` on exactly that
@@ -83,11 +91,11 @@
 
 ## 0.7.0 — Premium
 
-- [ ] **8.6.1 IAP research + decision doc** (`expo-iap` / RevenueCat / raw Play Billing;
+- [ ] **8.6.1 IAP research + decision doc** `0.6.2` (`expo-iap` / RevenueCat / raw Play Billing;
       subscription product setup; entitlement model)
-- [ ] **8.6.2 Entitlement flag** in AppState + bbh-api user record + endpoint; state
+- [ ] **8.6.2 Entitlement flag** `0.6.4` in AppState + bbh-api user record + endpoint; state
       version bump + converter + tests
-- [ ] **8.6.3 Play Billing integration** + purchase/restore flows + premium gate (build)
+- [ ] **8.6.3 Play Billing integration** `0.6.6` + purchase/restore flows + premium gate (build)
 - [ ] **8.6.4 🏁 0.7.0**
 
 ## 0.8.0 — iOS
@@ -95,18 +103,18 @@
 > The app is **already published on the App Store**. What is left here is iOS feature
 > parity, not the release itself.
 
-- [ ] **8.7.1 App Store Connect setup** — `ascAppId` into the eas.json submit profile,
+- [ ] **8.7.1 App Store Connect setup** `0.7.2` — `ascAppId` into the eas.json submit profile,
       TestFlight build green (build)
-- [ ] **8.7.2 Apple ID login** through the 8.3.3 provider interface (App Store rules
+- [ ] **8.7.2 Apple ID login** `0.7.4` through the 8.3.3 provider interface (App Store rules
       require it once Google login exists on iOS)
-- [ ] **8.7.3 iOS share extension** — the `expo-share-intent` iOS half that was
+- [ ] **8.7.3 iOS share extension** `0.7.6` — the `expo-share-intent` iOS half that was
       `disableIOS`'d, plus the app-group id
-- [ ] **8.7.4 iOS-specific fixes pass** (safe areas, gestures, notifications)
+- [ ] **8.7.4 iOS-specific fixes pass** `0.7.8` (safe areas, gestures, notifications)
 - [ ] **8.7.5 🏁 0.8.0 — App Store publish**
 
 ## 1.0.0 — Finished
 
-- [ ] **8.8.3 Hardening / bug-triage buffer** — whatever the milestones surfaced
+- [ ] **8.8.3 Hardening / bug-triage buffer** `0.8.2` — whatever the milestones surfaced
 - [ ] **8.8.4 🏁 1.0.0** — both stores, sync + payment live, no major bugs
 
 ## Not scheduled

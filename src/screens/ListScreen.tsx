@@ -226,26 +226,31 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
       translationId: shared.translationId
     });
   };
-  // Run once when shared/intent text arrives (route param), NOT on every render —
-  // handleTextFromIntent calls setSelectedPassage with a fresh object, so calling it
-  // during render would re-trigger renders endlessly.
+  // Shared/intent text arrives as a route param, which is an external system
+  // handing the screen something: the effect is where it is read, once per
+  // arrival. Nothing is navigated or dispatched from the render body.
   useEffect(() => {
     if (typeof passageText !== "undefined") {
+      // The one state write on the way out is closing the add flow, and it has
+      // to happen: the list stays mounted under the pushed editor, so a modal
+      // left open is one the user comes back to. A single write with a
+      // navigation behind it is not the render cascade the rule looks for.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       handleTextFromIntent(passageText);
     }
   }, [passageText]);
   // Memoized on what it actually reads. Every dispatch hands each consumer a new
-  // context value, so this used to refilter the whole library on state changes
-  // that had nothing to do with it.
+  // context value, so a memo keyed on the context refilters the whole library on
+  // state changes that have nothing to do with it.
   const searchLower = searchText.toLowerCase();
   const filteredPassages = useMemo(
     () =>
       state.passages.filter((p) => {
         // A hide-list, exactly like the three below it: a passage is hidden
         // because it carries a tag the user chose to hide, and for no other
-        // reason. It used to be the inverse - shown only if it carried at least
-        // one NON-hidden tag - so an untagged passage vanished the moment any
-        // tag existed anywhere in the library.
+        // reason. Never the inverse - shown only if it carries at least one
+        // NON-hidden tag - which makes an untagged passage vanish the moment any
+        // tag exists anywhere in the library.
         const isTagFilteringShown = p.tags.length
           ? !p.tags.some((tag) => state.filters.tags.includes(tag))
           : !state.filters.tags.includes(NO_TAGS_NAME);
@@ -331,8 +336,8 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
     return names;
   }, [state.filters, searchLower, t]);
   // The dot means "you have set something", so the default archived-hidden
-  // does not light it. It used to compare two counts, which lit for any
-  // archived passage that a search had also hidden.
+  // does not light it. Comparing two counts instead lights the dot for any
+  // archived passage that a search has also hidden.
   const isAnyFilterSet =
     state.filters.tags.some((tag) => tag !== ARCHIVED_NAME) ||
     !!state.filters.selectedLevels.length ||
@@ -365,9 +370,8 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
     },
     passagesListContent: {
       // The last row scrolls clear of the screen edge instead of ending flush
-      // against it, which is what made the list feel like it was cut off rather
-      // than finished. The number moved to LAYOUT, where every other scrolling
-      // surface now reads it too.
+      // against it, which reads as cut off rather than finished. The number is
+      // LAYOUT's, where every other scrolling surface reads it too.
       paddingBottom: LAYOUT.scrollBottomGap
     },
     hiddenLabel: {
@@ -462,86 +466,12 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
           // One less thing moving over a list whose rows already swipe.
           showsVerticalScrollIndicator={false}
         />
-        {/* {state.settings.devModeEnabled && (
-          <View style={listStyle.devStatsView}>
-            <Text style={theme.theme.text}>
-              {t("NumberOfPassages")}: {state.passages.length} {"( "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l1)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l2)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l3)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l4)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l5)
-                  .length
-              }{" "}
-              {")"}
-            </Text>
-            <Text style={theme.theme.text}>
-              {t("NumberOfVerses")}:{" "}
-              {state.passages.reduce((ps, p) => ps + p.versesNumber, 0)} {"( "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l1)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l2)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l3)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l4)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l5)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {")"}
-            </Text>
-            <Text style={theme.theme.text}>
-              {t("NumberOfVersesLeanredAddress")}
-              {": "}
-              {state.passages
-                .filter((p) =>
-                  [PASSAGELEVEL.l3, PASSAGELEVEL.l4, PASSAGELEVEL.l5].includes(
-                    p.maxLevel
-                  )
-                )
-                .reduce((ps, p) => ps + p.versesNumber, 0)}
-            </Text>
-            <Text style={theme.theme.text}>
-              {t("NumberOfVersesLeanredText")}
-              {": "}
-              {state.passages
-                .filter((p) => [PASSAGELEVEL.l5].includes(p.maxLevel))
-                .reduce((ps, p) => ps + p.versesNumber, 0)}
-            </Text>
-          </View>
-        )} */}
       </View>
-      {/* Sorting used to hang off the search row in an anchored popup.
-          It read as broken - five options each centred at their own width, no
-          dim behind it, and nothing on screen it visibly came from. It is the
-          same list of choices SelectModal already draws for every other picker
-          in the app: titled, dimmed, centred, one left edge. */}
+      {/* A short list of choices is a dialog, never an anchored popup: options
+          each centred at their own width, with nothing dimmed behind them and
+          no visible control they came from, read as broken. SelectModal draws
+          it the way every other picker in the app is drawn - titled, dimmed,
+          centred, one left edge. */}
       <SelectModal
         isShown={isSortingOpen}
         title={t("TitleSort")}

@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { FC } from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { useAppContext } from "../context/AppContext";
+import { GradientColors } from "../models";
 
 interface TestNavDotModel {
   isCurrent: boolean;
@@ -15,7 +16,7 @@ export const TestNavDot: FC<TestNavDotModel> = ({
   onPress
 }) => {
   const { theme } = useAppContext();
-  const colors =
+  const colors: GradientColors =
     color === "gray"
       ? [theme.colors.textSecond, theme.colors.textSecond]
       : color === "red"
@@ -24,11 +25,11 @@ export const TestNavDot: FC<TestNavDotModel> = ({
           ? [theme.colors.text, theme.colors.textSecond]
           : [theme.colors.gradient1, theme.colors.gradient2];
   const testNavDottStyles = StyleSheet.create({
-    // The Pressable IS the dot. It used to sit between the wrapper and the
-    // gradient with no size of its own, so the gradient's height: "100%"
-    // resolved against a view sized by its 13px child - a 13px dot parked in
-    // the top-left corner of an 18px wrapper (off-centre), and a CURRENT dot,
-    // which has no child at all, sized to nothing.
+    // The Pressable IS the dot, carrying this size itself. Nothing unsized may
+    // stand between it and the gradient: the gradient's height: "100%" resolves
+    // against its parent, so a middle view sized by its 13px child parks the dot
+    // off-centre in the wrapper, and a CURRENT dot, which has no child at all,
+    // comes out sized to nothing.
     wrapper: {
       width: 18,
       aspectRatio: 1,
@@ -58,7 +59,6 @@ export const TestNavDot: FC<TestNavDotModel> = ({
       onPress={() => (onPress ? onPress() : null)}
     >
       <LinearGradient
-        //@ts-ignore
         colors={colors}
         start={{ x: 0.0, y: 0 }}
         end={{ x: 0.0, y: 1.0 }}

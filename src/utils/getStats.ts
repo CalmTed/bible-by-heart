@@ -20,10 +20,32 @@ const testDayKey = (t: TestModel): string => {
   )}`;
 };
 
-// Unique days, first occurrence first — a Set instead of the
-// `arr.slice(0, i).includes(v)` this used to do per element, which allocated an
-// array per record and compared O(n²) times (42 ms at 5 000 records on a
-// desktop, and this runs on the home screen on every state change).
+// Which calendar day a moment falls on, counted in whole days rather than
+// milliseconds. Days do not all last `dayInMs`: an hour goes missing or comes
+// back twice at every daylight-saving change, so a gap measured in milliseconds
+// makes neighbouring days look one apart on one side of the year and not on the
+// other. Counting days answers "was that yesterday" the way a calendar does.
+//
+// `Date.UTC` of the LOCAL year/month/date is the trick: it takes the calendar
+// fields the user sees and puts them on a timeline where every day is the same
+// length, so the subtraction is exact and the offset cancels out.
+const localDayNumber = (at: number): number =>
+  Date.UTC(
+    new Date(at).getFullYear(),
+    new Date(at).getMonth(),
+    new Date(at).getDate()
+  ) / dayInMs;
+
+// The same, for a day key `testDayKey` produced.
+const dayKeyNumber = (key: string): number => {
+  const [year, month, day] = key.split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / dayInMs;
+};
+
+// Unique days, first occurrence first — a Set, never an
+// `arr.slice(0, i).includes(v)` per element: that allocates an array per record
+// and compares O(n²) times (42 ms at 5 000 records on a desktop, and this runs
+// on the home screen on every state change).
 const uniqueInOrder = (values: string[]): string[] => {
   const seen = new Set<string>();
   const unique: string[] = [];
@@ -37,27 +59,35 @@ const uniqueInOrder = (values: string[]): string[] => {
 };
 
 export const getStroke = (testHistory: TestModel[]) => {
-  const nowD = new Date().getTime();
-  // Sort by a precomputed key: the comparator used to re-flatten both operands
-  // on every comparison.
+  // Sort by a precomputed key, so the comparator does not re-flatten both
+  // operands on every comparison.
   const allDays = testHistory
     .map((t) => ({ at: Math.max(...t.td.flat()), day: testDayKey(t) }))
     .sort((a, b) => b.at - a.at)
     .map((v) => v.day);
   const uniqueDays = uniqueInOrder(allDays);
-  const isToday = nowD - new Date(uniqueDays[0]).getTime() < dayInMs;
-  const isYesterday =
-    !isToday && nowD - new Date(uniqueDays[0]).getTime() < dayInMs * 2;
-  // The stroke is the leading run of consecutive days: the old code built the
-  // whole boolean array and then dropped everything from the first false on with
-  // another O(n²) slice-includes. Same answer, one pass, no allocation.
-  const dayTimes = uniqueDays.map((v) => new Date(v).getTime());
+  if (!uniqueDays.length) {
+    return { length: 0, today: false };
+  }
+  // Whole days apart, not milliseconds apart. The day key names a LOCAL day but
+  // `now` is a real moment, so subtracting one from the other measures the
+  // user's distance from UTC as well as their distance from yesterday: west of
+  // Greenwich a session at 8pm then reads as "not today" and the stroke counts
+  // the day as missed.
+  const today = localDayNumber(new Date().getTime());
+  const dayNumbers = uniqueDays.map(dayKeyNumber);
+  const isToday = dayNumbers[0] === today;
+  const isYesterday = dayNumbers[0] === today - 1;
+  // The stroke is the leading run of consecutive days, counted in one pass with
+  // no allocation: building the whole boolean array and then dropping everything
+  // from the first false on costs another O(n²) slice-includes for the same
+  // answer.
   let strokeLength = 0;
-  for (let i = 0; i < dayTimes.length; i++) {
+  for (let i = 0; i < dayNumbers.length; i++) {
     const isUnbroken =
       i === 0
         ? isToday || isYesterday
-        : dayTimes[i - 1] - dayTimes[i] <= dayInMs;
+        : dayNumbers[i - 1] - dayNumbers[i] === 1;
     if (!isUnbroken) {
       break;
     }
@@ -75,17 +105,17 @@ export const getStroke = (testHistory: TestModel[]) => {
 export const getMaxStroke: (testHistory: TestModel[]) => number = (
   testHistory
 ) => {
-  const uniqueDayTimes = uniqueInOrder(testHistory.map(testDayKey))
-    .map((v) => new Date(v).getTime())
+  const uniqueDayNumbers = uniqueInOrder(testHistory.map(testDayKey))
+    .map(dayKeyNumber)
     .sort((a, b) => a - b);
-  if (!uniqueDayTimes.length) {
+  if (!uniqueDayNumbers.length) {
     return 0;
   }
   let maxStroke = 1;
   let currentStroke = 1;
-  for (let i = 1; i < uniqueDayTimes.length; i++) {
-    const gap = uniqueDayTimes[i] - uniqueDayTimes[i - 1];
-    if (gap > 0 && gap <= dayInMs) {
+  for (let i = 1; i < uniqueDayNumbers.length; i++) {
+    const gap = uniqueDayNumbers[i] - uniqueDayNumbers[i - 1];
+    if (gap === 1) {
       currentStroke++;
     } else {
       currentStroke = 1;

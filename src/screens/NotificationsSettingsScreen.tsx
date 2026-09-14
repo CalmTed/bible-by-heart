@@ -14,8 +14,7 @@ import {
 } from "../utils/notifications";
 import { randomRange } from "../utils/randomizers";
 
-// Reminders/notifications settings — was a MiniModal rendered inline in the
-// settings list. Now a stack screen reached from settingsScreen.
+// Reminders/notifications settings — a stack screen reached from settingsScreen.
 export const NotificationsSettingsScreen: FC<
   ScreenPropsModel<SCREEN.settingsNotifications>
 > = ({ navigation }) => {

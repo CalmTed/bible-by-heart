@@ -18,6 +18,7 @@ import { isTokenExpired } from "../utils/isTokenExpired";
 import storage from "../storage";
 import { Alert } from "react-native";
 import { isApiVersionCompatible } from "bbh-shared";
+import { WORD } from "../l10n";
 
 const HOST = Constants.expoConfig?.extra?.HOST || "";
 if (HOST === "") {
@@ -30,6 +31,14 @@ interface fetchResponseModel {
 export const fetchAPI: (a: {
   link: API_LINK;
   method: "POST" | "GET" | "DELETE";
+  /**
+   * Mandatory, like `logoutMethods`: this is the one place in the service layer
+   * that can put a dialog in front of the user, and a dialog is UI. Every caller
+   * is a screen and already holds a `t`, so the alternative - reading the
+   * language back out of storage down here - would be a second source of truth
+   * for something the caller knows for certain.
+   */
+  t: (word: WORD) => string;
   // Mandatory, in case of an invalid refresh token. It carries NO `state`
   //: a request is awaited, so any snapshot handed in here is one or
   // more state changes old by the time the logout runs, and writing it back
@@ -45,6 +54,7 @@ export const fetchAPI: (a: {
 }) => Promise<fetchResponseModel | undefined> = async ({
   link,
   method,
+  t,
   logoutMethods,
   headers,
   body
@@ -169,10 +179,7 @@ export const fetchAPI: (a: {
           logger.error(
             `Trying to fetch data with an outdated app: app expects APIVersion: ${API_VERSION}, current APIVersion: ${versionData.version}`
           );
-          Alert.alert(
-            "Версія застосунку застаріла, будь ласка, онови",
-            "API version in incompatible with the app. Please update the app"
-          );
+          Alert.alert(t("OutdatedAppTitle"), t("OutdatedAppText"));
           return; ///ABORTING THE FETCH
         }
       } else {
@@ -191,10 +198,7 @@ export const fetchAPI: (a: {
         });
       if (apiVersionStatus === false) {
         logger.error(`Trying to fetch data with an outdated app again...`);
-        Alert.alert(
-          "Версія застосунку застаріла, будь ласка, онови",
-          "API version in incompatible with the app. Please update the app"
-        );
+        Alert.alert(t("OutdatedAppTitle"), t("OutdatedAppText"));
         return; /////ABORTING THE FETCH
       }
     }

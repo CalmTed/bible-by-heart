@@ -21,9 +21,9 @@ import { reduce } from "../utils/reduce";
 import { fetchAPI } from "../services/fetch";
 import { logger } from "../utils/logger";
 
-// User / account settings — was a MiniModal rendered inline in the settings list.
-// Now a stack screen reached from settingsScreen (only when authorized). The
-// delete-account confirmation stays a MiniModal (it is a dialog, not a sub-menu).
+// User / account settings — a stack screen reached from settingsScreen, and only
+// when authorized. The delete-account confirmation stays a MiniModal, because it
+// is a dialog rather than a sub-menu.
 export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
   navigation
 }) => {
@@ -75,6 +75,7 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     const userData = await fetchAPI({
       link: API_LINK.getUserData,
       method: "GET",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
@@ -157,6 +158,7 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     await fetchAPI({
       link: API_LINK.editUserData,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
@@ -215,6 +217,7 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     const requestEmailConfirmationResult = await fetchAPI({
       link: API_LINK.requestEmailComfirmation,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
@@ -250,6 +253,7 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     const requestEmailConfirmationResult = await fetchAPI({
       link: API_LINK.removeUser,
       method: "DELETE",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
@@ -435,9 +439,9 @@ const userSettingsStyle = StyleSheet.create({
     width: "100%",
     paddingHorizontal: 20
   },
-  // This is a confirmation, so it stays a dialog - but it used to be sized
-  // width/height 100%, which made it a screen wearing a modal's clothes. A
-  // dialog is as tall as what it says.
+  // This is a confirmation, so it is a dialog and is sized like one: as tall as
+  // what it says. A width/height of 100% would make it a screen wearing a
+  // modal's clothes.
   deletionMiniModal: {
     width: "90%"
   },
