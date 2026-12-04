@@ -53,3 +53,6 @@ Theme in `ui.theme`: Palette (dark, light, as plain ARGB ints), TextStyle (9 sty
 
 ### 2026-12-04 23:25
 UI kit in `ui.kit`: Label, Button (primary/secondary/danger, sinks to 0.96 on the quick spring, flat plate when disabled), Input, ListRow, Card; demo screen uses them plus two settings rows. Tests: press tracking, button colors, danger contrast. Emulator: renders in light, press shrink seen. Kept the previous session's darker dark gradientTop (Fedir). Review: selection color to Theme; danger test failed (2.88:1), Fedir chose dark dangerBottom #E05E37. Open: no button focus ring. Friction: previous session edited after its commit.
+
+### 2026-12-04 23:17
+Split the navigator task into core, transitions, back gesture. Core in `ui.nav`: Screen (view built once, kept while on the stack), Navigator (push, back, root never popped), NavigatorView (only the top screen attached; hides the keyboard). Back: OnBackInvokedCallback from 13 (registered only when deeper than root), back key before 13. 6 tests. Emulator: back pops, then leaves the app. Found: the first back left the app when a push came before wiring; fixed. Open: stack lost on rotation or process death. Cron now every 20 min (Fedir).
