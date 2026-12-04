@@ -191,7 +191,7 @@ class DesignPreview(
 
     private fun chip(text: Int) = text(text, TextStyle.CAPTION, p.textSecond).apply {
         setPadding(dp(Metrics.SPACE_M), dp(Metrics.SPACE_XS), dp(Metrics.SPACE_M), dp(Metrics.SPACE_XS))
-        background = theme.rounded(p.background, Metrics.CORNER_PILL)
+        background = theme.rounded(p.emptyMark, Metrics.CORNER_PILL)
     }
 
     private fun input() = Input(context, theme, TextStyle.SCRIPTURE_INPUT).apply {

@@ -39,7 +39,7 @@ data class Palette(
             gradientTop = 0xFFB07318.toInt(),
             gradientBottom = 0xFFB35A1C.toInt(),
             dangerTop = 0xFFE53B3B.toInt(),
-            dangerBottom = 0xFFE05E37.toInt(),
+            dangerBottom = 0xFFC8383F.toInt(),
             emptyMark = 0xFF4A433B.toInt(),
         )
 

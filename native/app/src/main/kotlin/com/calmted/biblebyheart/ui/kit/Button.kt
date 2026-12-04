@@ -29,7 +29,7 @@ class Button(
     data class Colors(val top: Int, val bottom: Int, val outlined: Boolean, val text: Int) {
         companion object {
             fun of(kind: Kind, enabled: Boolean, palette: Palette): Colors = when {
-                !enabled -> Colors(palette.background, palette.surface, false, palette.textSecond)
+                !enabled -> Colors(palette.emptyMark, palette.emptyMark, false, palette.textSecond)
                 kind == Kind.PRIMARY ->
                     Colors(palette.gradientTop, palette.gradientBottom, false, palette.text)
                 kind == Kind.SECONDARY ->

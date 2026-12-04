@@ -71,3 +71,6 @@ Honey palette in `Palette`: white light, warm brown-black dark, gold→amber and
 
 ### 2026-12-05 00:27
 Navigator keeps its stack: Screen has a kind and save(), SavedStack writes every screen plus its views' id state into the activity's saved state and rebuilds it via a factory; NavigatorView stops the window's own pass. 3 tests. Emulator: rotation, process death (am kill) and dark/light kept 3 screens, scroll and typed text. Review: typed Bundle getter only from 14 (13 bug). Not tested: language change, fold, Android 13. Found: after process death the keyboard reopens on the focused field.
+
+### 2026-12-05 00:30
+Fedir, live: did the review's proposals. Disabled buttons and tag chips use the empty-mark gray; dark dangerBottom is now a deeper red #C8383F. Tests: disabled plate is emptyMark, second text reads on it. His verse list kept as 187 unique English addresses in `docs/seed-passages.md`; the dataset task now asks for a theme tag per suggestion. Friction: the next scheduled session started while I was still working (I had deleted RUNNING), so I waited for its commit before mine. Build installed on Fedir's phone.

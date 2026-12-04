@@ -67,6 +67,15 @@ class PaletteTest {
     @Test
     fun emptyMarksShowOnBackgroundAndSurfaces() = assertContrast("emptyMark", 1.3) { it.emptyMark }
 
+    /** Disabled buttons and tag chips put the second text on the empty-mark gray. */
+    @Test
+    fun secondTextReadsOnEmptyMarks() {
+        for ((appearance, palette) in palettes) {
+            val ratio = contrast(palette.textSecond, palette.emptyMark)
+            assertTrue("textSecond on emptyMark in $appearance: $ratio", ratio >= 3.0)
+        }
+    }
+
     /** The hue in degrees; reds just below 360 come out negative, so every red sits near 0. */
     private fun hue(color: Int): Double {
         val r = (color shr 16) and 0xFF

@@ -29,7 +29,7 @@
 - API client on `HttpURLConnection` mirroring `bbh-shared` types, with the API version compatibility check
 - Fetch translation text from bbh-api, cache it on the device, report characters outside the typeable whitelist
 - Write Fedir's answers on the open decisions (recommendation data, default translation, offline first launch) into VISION.md — waits for Fedir
-- Build the bundled recommendation dataset: popular memory passages per language, with topics and "learned together" links
+- Build the bundled recommendation dataset: popular memory passages per language (`docs/seed-passages.md` included), each with a theme group tag, and "learned together" links
 - Screen skeleton on our navigator: onboarding, home, passage list, passage, training, finish, settings
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap
