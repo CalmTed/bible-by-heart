@@ -2,7 +2,9 @@ package com.calmted.biblebyheart.ui.nav
 
 import android.content.Context
 import android.graphics.Color
+import android.os.Parcelable
 import android.os.SystemClock
+import android.util.SparseArray
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -76,6 +78,15 @@ class NavigatorView(context: Context, clock: FrameClock) : FrameLayout(context),
         }
         return handled
     }
+
+    // The screens' view state is saved and restored per screen by SavedStack, where the ids of
+    // one screen cannot meet another's. The window's own pass stops here, so the screens on
+    // display during a transition never mix their state.
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) =
+        dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) =
+        dispatchThawSelfOnly(container)
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)

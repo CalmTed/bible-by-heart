@@ -43,6 +43,7 @@ class DesignPreview(
     val parts: List<View>
 
     init {
+        id = R.id.preview_scroll
         setBackgroundColor(p.background)
         isFillViewport = true
         val column = LinearLayout(context).apply {
@@ -194,6 +195,7 @@ class DesignPreview(
     }
 
     private fun input() = Input(context, theme, TextStyle.SCRIPTURE_INPUT).apply {
+        id = R.id.preview_input
         setText(R.string.preview_typed)
         inputType = inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE
     }

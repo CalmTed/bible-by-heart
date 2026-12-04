@@ -68,3 +68,6 @@ Light palette proposal: 6 white candidates (3 cool, 3 warm) built into the demo 
 
 ### 2026-12-05 00:21
 Honey palette in `Palette`: white light, warm brown-black dark, gold→amber and amber→burnt-orange gradients, red attention; new `emptyMark` for untrained day dots and unreached level bars. Tests: empty marks show on both grounds, reds apart from amber (hue), light background white; mutations caught. Emulator shots honey-light/dark. Review nits, look calls for Fedir: disabled plate and chips faint on cards, dark danger near orange. Fedir sent two verse lists and asked for theme tags: saved, question added.
+
+### 2026-12-05 00:27
+Navigator keeps its stack: Screen has a kind and save(), SavedStack writes every screen plus its views' id state into the activity's saved state and rebuilds it via a factory; NavigatorView stops the window's own pass. 3 tests. Emulator: rotation, process death (am kill) and dark/light kept 3 screens, scroll and typed text. Review: typed Bundle getter only from 14 (13 bug). Not tested: language change, fold, Android 13. Found: after process death the keyboard reopens on the focused field.

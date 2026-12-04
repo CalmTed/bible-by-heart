@@ -17,7 +17,6 @@
 
 ---
 
-- Navigator keeps the stack through rotation, fold, theme or language change and process death: save it, restore every screen with its state
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history
