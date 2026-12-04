@@ -19,4 +19,8 @@
     <string name="preview_typing_label">Type it from memory</string>
     <string name="preview_typed">The Lord is my shepherd; I shall not</string>
     <string name="preview_add_passage">Add a passage</string>
+    <string name="preview_row_appearance">Appearance</string>
+    <string name="preview_row_appearance_detail">Follows the phone</string>
+    <string name="preview_row_sync">Sync</string>
+    <string name="preview_row_sync_detail">Needs an account</string>
 </resources>

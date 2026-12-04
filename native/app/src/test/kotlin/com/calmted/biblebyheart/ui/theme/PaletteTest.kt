@@ -43,19 +43,23 @@ class PaletteTest {
     @Test
     fun attentionReadsOnBackgroundAndSurfaces() = assertContrast("attention", 3.0) { it.attention }
 
-    /** The color halfway between two opaque colors. */
-    private fun mix(a: Int, b: Int): Int {
-        fun channel(shift: Int) = ((((a shr shift) and 0xFF) + ((b shr shift) and 0xFF)) / 2) shl shift
-        return (0xFF shl 24) or channel(16) or channel(8) or channel(0)
+    @Test
+    fun textReadsOnBothEndsOfTheFilledGradient() {
+        for ((appearance, palette) in palettes) {
+            for (stop in listOf(palette.gradientTop, palette.gradientBottom)) {
+                val ratio = contrast(palette.text, stop)
+                assertTrue("text on gradient in $appearance: $ratio", ratio >= 3.0)
+            }
+        }
     }
 
-    /** A button's label is centered, where the gradient is halfway between its two stops. */
     @Test
-    fun textReadsOnTheMiddleOfTheFilledGradient() {
+    fun textReadsOnBothEndsOfTheDangerGradient() {
         for ((appearance, palette) in palettes) {
-            val middle = mix(palette.gradientTop, palette.gradientBottom)
-            val ratio = contrast(palette.text, middle)
-            assertTrue("text on gradient in $appearance: $ratio", ratio >= 3.0)
+            for (stop in listOf(palette.dangerTop, palette.dangerBottom)) {
+                val ratio = contrast(palette.text, stop)
+                assertTrue("text on danger in $appearance: $ratio", ratio >= 3.0)
+            }
         }
     }
 

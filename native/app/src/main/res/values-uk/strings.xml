@@ -19,4 +19,8 @@
     <string name="preview_typing_label">Напишіть напам\'ять</string>
     <string name="preview_typed">Господь то мій Пастир, тому в недостатку не буду</string>
     <string name="preview_add_passage">Додати уривок</string>
+    <string name="preview_row_appearance">Вигляд</string>
+    <string name="preview_row_appearance_detail">Як на телефоні</string>
+    <string name="preview_row_sync">Синхронізація</string>
+    <string name="preview_row_sync_detail">Потрібен обліковий запис</string>
 </resources>
