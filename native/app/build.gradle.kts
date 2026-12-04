@@ -37,6 +37,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
         }
+        // A release build signed with the debug key, so speed is measured on the emulator
+        // without the upload keystore.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
