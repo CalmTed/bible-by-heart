@@ -17,7 +17,6 @@
 
 ---
 
-- Install the Android SDK (command-line tools, platform, build-tools, emulator, a system image) and record the paths in CODING_RULES.md
 - Create the `native/` Gradle project: Kotlin, Android SDK only, no AndroidX, app id `com.CalmTed.bibleByHeart`, version from the existing line; a debug APK builds
 - `scripts/emulator.ps1`: start the emulator, install the build, launch, tap/swipe/type by command, save screenshots for visual checks
 - Benchmark harness: cold-start time and frame timings of a release-like build on the emulator, printed as numbers
