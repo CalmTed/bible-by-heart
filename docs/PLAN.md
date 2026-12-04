@@ -18,7 +18,6 @@
 ---
 
 - Navigator keeps the stack through rotation, fold, theme or language change and process death: save it, restore every screen with its state
-- Apply the light palette Fedir picks (white, warm) to the theme, its tests and VISION; empty day dots visible on white — waits for Fedir
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history

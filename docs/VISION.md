@@ -145,11 +145,16 @@ balance where nothing stands between the person and what they came to do:
   makes the user wait. Motion values live in one place.
 - Works on everything from an old small Android to tablets and foldables, at full frame rate.
 
-**The look carries over from the old app:** its dark and light palettes, the green→teal
-gradient (yellow→lime in light) on filled buttons and marks, 2 px gradient outlines on
+**Colors: warm "honey".** Light: white background, warm off-white cards (#F8F3EA), a
+gold→amber gradient (#FFD66E→#FFA94D) on filled buttons and marks, dark-amber text marks
+(#9A5A00), dark warm text (#3A322A). Dark: warm brown-black (#2A2622, cards #332E28), an
+amber→burnt-orange gradient (#B07318→#B35A1C, deep enough for light button text), amber text
+marks (#E8A23A). "Needs repeating" and danger are reds kept apart from the amber. Empty
+marks (such as untrained days) are a light warm gray that stays visible on white.
+
+**The rest of the look carries over from the old app:** 2 px gradient outlines on
 secondary buttons and inputs, corners of 20 (inputs 22), bold uppercase headings. Scripture
-text is set in a serif, the interface in sans. In light mode green text is a darker green, so
-it reads on the light background. Springs: quick (stiffness 700, damping 0.85) for small
+text is set in a serif, the interface in sans. Springs: quick (stiffness 700, damping 0.85) for small
 controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large settles.
 
 **One hand first.** The home menu is a bottom toolbar, in reach of the thumb holding the phone.
@@ -268,7 +273,7 @@ everything between sessions except these docs, and can drift out of scope.
 | Platform | Android only, native Kotlin. iOS dropped. |
 | Dependencies | Kotlin + Android SDK at runtime, nothing else. Our own storage, network, JSON, UI kit, animation. JUnit for tests only. |
 | Design | Design is function: no barriers, the likely next action in front, spatial part-by-part motion driven by the finger. |
-| Look | The old app's style carries over (palettes, gradient, gradient outlines, corners); scripture in a serif. Screens replicate the old ones unless a redesign is approved. |
+| Look | Warm "honey" colors, white background in light; the old app's gradient outlines and corners carry over; scripture in a serif. Screens replicate the old ones unless a redesign is approved. |
 | Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. |
 | Old app | Frozen until parity, then deleted. |
 | Git | The AI never commits or pushes by hand; only `scripts/commit-task.ps1` commits, and nobody but Fedir pushes. |

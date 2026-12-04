@@ -65,3 +65,6 @@ Back gesture (Android 14+, OnBackAnimationCallback): the top screen follows the 
 
 ### 2026-12-05 00:10
 Light palette proposal: 6 white candidates (3 cool, 3 warm) built into the demo and shot on the emulator; code restored. Fedir: white, warm, home menu as a bottom toolbar (in VISION, proposal queued). Night workflow (Fedir): questions no longer stop the queue; a waiting task moves down marked "waits for Fedir"; sessions ask ahead. CLAUDE.md and the schedule prompt updated; open decisions asked too. Found: empty day dots vanish on white. Friction: Fedir's phone on adb, pinned to the emulator.
+
+### 2026-12-05 00:21
+Honey palette in `Palette`: white light, warm brown-black dark, gold→amber and amber→burnt-orange gradients, red attention; new `emptyMark` for untrained day dots and unreached level bars. Tests: empty marks show on both grounds, reds apart from amber (hue), light background white; mutations caught. Emulator shots honey-light/dark. Review nits, look calls for Fedir: disabled plate and chips faint on cards, dark danger near orange. Fedir sent two verse lists and asked for theme tags: saved, question added.
