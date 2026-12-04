@@ -45,6 +45,10 @@ class NavigatorView(context: Context, clock: FrameClock) : FrameLayout(context),
 
     override fun pop(to: Screen) = stage.pop(to)
 
+    override fun drag(to: Screen, share: Float) = stage.drag(to, share)
+
+    override fun cancelDrag() = stage.cancelDrag()
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             touchTarget = stage.top?.view(context)

@@ -17,7 +17,7 @@
 
 ---
 
-- Navigator back gesture: the system back gesture drags the top screen away with the finger and settles by its speed
+- Propose a light palette to Fedir (his request): white background and a complementary accent, as demo screenshots; wait for approval, then update the theme and VISION
 - Navigator keeps the stack through rotation, fold, theme or language change and process death: save it, restore every screen with its state
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness

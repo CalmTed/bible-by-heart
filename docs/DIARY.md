@@ -59,3 +59,6 @@ Split the navigator task into core, transitions, back gesture. Core in `ui.nav`:
 
 ### 2026-12-04 23:40
 Navigator transitions in `ui.nav`: Stage (one MOVE spring for push and pop; reversing mid-way keeps the speed, a third screen settles the running one), ScreenSlide (top screen from the right, screen below drifts left under a 20% shade, Screen.parts() trail 5% each and leave in reverse). Touches go to the top screen only. Demo: Appearance row opens another screen. 15 new tests; velocity mutation caught. Emulator, 10 push/pop rounds: janky 25% vs Settings 36%, p50 27 ms. Not tested: view glue. Settle tail ~0.6 s.
+
+### 2026-12-04 23:47
+Back gesture (Android 14+, OnBackAnimationCallback): the top screen follows the finger's distance from its edge, always to the right; release pops or returns at the finger's speed (VelocityEstimator in Stage), catches moving screens. 10 tests, speed mutation caught. Emulator: drag, cancel, commit from both edges; 8 rounds janky 8%, p50 19 ms (debug). Review: right-edge sign fixed. Open: cancel may lose speed if system delays it (device check). Fedir asked for a white light palette; queued next.
