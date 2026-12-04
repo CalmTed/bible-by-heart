@@ -33,10 +33,10 @@ data class Palette(
             textSecond = 0xFFA0A0A0.toInt(),
             accent = 0xFF1A9E37.toInt(),
             attention = 0xFFE5633B.toInt(),
-            gradientTop = 0xFF1A9E37.toInt(),
+            gradientTop = 0xFF199A35.toInt(),
             gradientBottom = 0xFF1A869E.toInt(),
             dangerTop = 0xFFE53B3B.toInt(),
-            dangerBottom = 0xFFE5633B.toInt(),
+            dangerBottom = 0xFFE05E37.toInt(),
         )
 
         /** Text colors are darker than the gradient, so they read on the light background. */

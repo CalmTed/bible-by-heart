@@ -12,4 +12,10 @@ object Motion {
 
     /** Large settles, with no overshoot. */
     val GENTLE = Spring(stiffness = 200f, dampingRatio = 1f)
+
+    /**
+     * How far a control sinks under a finger. Small on purpose: a press happens dozens of times
+     * a session, and any deeper reads as the control wobbling.
+     */
+    const val PRESS_SCALE = 0.96f
 }

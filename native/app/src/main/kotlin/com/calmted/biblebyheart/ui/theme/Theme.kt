@@ -29,6 +29,9 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
         }
     }
 
+    /** Selected text is marked by the accent at about a third of its strength. */
+    val selection: Int = palette.accent and 0x00FFFFFF or (0x55 shl 24)
+
     /** [value] dp in whole pixels, rounded to the nearest. */
     fun dp(value: Int): Int = (value * density + 0.5f).toInt()
 
@@ -62,10 +65,14 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
         setColor(color)
     }
 
-    /** The accent gradient, with corners of [radiusDp]. */
-    fun gradient(radiusDp: Float = 0f): GradientDrawable = GradientDrawable(
+    /** A top-to-bottom gradient, the accent one unless given, with corners of [radiusDp]. */
+    fun gradient(
+        radiusDp: Float = 0f,
+        top: Int = palette.gradientTop,
+        bottom: Int = palette.gradientBottom,
+    ): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(palette.gradientTop, palette.gradientBottom),
+        intArrayOf(top, bottom),
     ).apply { cornerRadius = dp(radiusDp) }
 
     /** A gradient ring of the outline width around a surface-colored inside. */

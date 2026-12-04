@@ -50,3 +50,6 @@ Demo screen ui/DesignPreview.kt on the old app look (palettes, green-teal gradie
 
 ### 2026-12-04 23:10
 Theme in `ui.theme`: Palette (dark, light, as plain ARGB ints), TextStyle (9 styles), Metrics (spacing on 4s, corners 20/22, outline, button height), Motion (quick/move/gentle springs), Theme (appearance system/light/dark, dp, style, drawables). Demo screen and activity now ask it; a few demo spacings moved to the 4-scale. 8 tests: contrast per palette (old light accent would fail), appearance. Found: dark text on the gradient's teal end is 2.97:1. Review: style() turning caps off would unmask passwords; fixed. Friction: none.
+
+### 2026-12-04 23:25
+UI kit in `ui.kit`: Label, Button (primary/secondary/danger, sinks to 0.96 on the quick spring, flat plate when disabled), Input, ListRow, Card; demo screen uses them plus two settings rows. Tests: press tracking, button colors, danger contrast. Emulator: renders in light, press shrink seen. Kept the previous session's darker dark gradientTop (Fedir). Review: selection color to Theme; danger test failed (2.88:1), Fedir chose dark dangerBottom #E05E37. Open: no button focus ring. Friction: previous session edited after its commit.

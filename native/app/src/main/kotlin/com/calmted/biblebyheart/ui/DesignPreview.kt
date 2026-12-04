@@ -1,18 +1,22 @@
 package com.calmted.biblebyheart.ui
 
 import android.content.Context
-import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.Card
+import com.calmted.biblebyheart.ui.kit.Input
+import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.DragGesture
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -50,14 +54,13 @@ class DesignPreview(context: Context, private val theme: Theme) : ScrollView(con
             spaced(Metrics.SPACE_XXL),
         )
         column.addView(input(), spaced(Metrics.SPACE_S))
-        column.addView(secondaryButton(R.string.preview_add_passage), spaced(Metrics.SPACE_L))
+        column.addView(button(R.string.preview_add_passage, Button.Kind.SECONDARY), spaced(Metrics.SPACE_L))
+        column.addView(settingsCard(), spaced(Metrics.SPACE_XXL))
         addView(column)
     }
 
-    private fun text(text: Int, style: TextStyle, color: Int = p.text) = TextView(context).apply {
-        setText(text)
-        theme.style(this, style, color)
-    }
+    private fun text(text: Int, style: TextStyle, color: Int = p.text) =
+        Label(context, theme, style, color).apply { setText(text) }
 
     /** Seven days, the trained ones filled; today is ringed. */
     private fun week(): View {
@@ -90,28 +93,21 @@ class DesignPreview(context: Context, private val theme: Theme) : ScrollView(con
         return row
     }
 
-    private fun card() = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        val edge = dp(Metrics.SCREEN_EDGE)
-        setPadding(edge, edge, edge, edge)
-        background = theme.rounded(p.surface, Metrics.CORNER)
-    }
-
     /** The likely next action, in front: what is due, and one button to train it. */
     private fun dueCard(): View {
-        val card = card()
+        val card = Card(context, theme)
         card.addView(text(R.string.preview_due, TextStyle.HEADING))
         card.addView(
             text(R.string.preview_due_detail, TextStyle.BODY, p.textSecond),
             spaced(Metrics.SPACE_XS),
         )
-        card.addView(primaryButton(R.string.preview_train), spaced(Metrics.SPACE_L))
+        card.addView(button(R.string.preview_train, Button.Kind.PRIMARY), spaced(Metrics.SPACE_L))
         return card
     }
 
     /** A passage card that follows a horizontal drag and springs back when let go. */
     private fun passageCard(): View {
-        val card = card()
+        val card = Card(context, theme)
         val head = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -188,26 +184,33 @@ class DesignPreview(context: Context, private val theme: Theme) : ScrollView(con
         background = theme.rounded(p.background, Metrics.CORNER_PILL)
     }
 
-    private fun input() = EditText(context).apply {
+    private fun input() = Input(context, theme, TextStyle.SCRIPTURE_INPUT).apply {
         setText(R.string.preview_typed)
-        theme.style(this, TextStyle.SCRIPTURE_INPUT)
-        setHintTextColor(p.textSecond)
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-        setPadding(dp(Metrics.SPACE_L), dp(Metrics.SPACE_M), dp(Metrics.SPACE_L), dp(Metrics.SPACE_M))
-        background = theme.gradientOutline(Metrics.CORNER_INPUT)
-        isFocusable = false
+        inputType = inputType or InputType.TYPE_TEXT_FLAG_MULTI_LINE
     }
 
-    private fun button(text: Int) = text(text, TextStyle.BUTTON).apply {
-        gravity = Gravity.CENTER
-        minHeight = dp(Metrics.BUTTON_HEIGHT)
+    private fun button(text: Int, kind: Button.Kind) =
+        Button(context, theme, clock, kind).apply { setText(text) }
+
+    /** Rows as settings will list them: one with a line under it, one that cannot be used. */
+    private fun settingsCard(): View {
+        val card = Card(context, theme).apply {
+            setPadding(0, dp(Metrics.SPACE_S), 0, dp(Metrics.SPACE_S))
+            clipToOutline = true
+        }
+        card.addView(ListRow(context, theme).apply {
+            title = context.getString(R.string.preview_row_appearance)
+            subtitle = context.getString(R.string.preview_row_appearance_detail)
+            setOnClickListener {}
+        })
+        card.addView(ListRow(context, theme).apply {
+            title = context.getString(R.string.preview_row_sync)
+            subtitle = context.getString(R.string.preview_row_sync_detail)
+            setOnClickListener {}
+            isEnabled = false
+        })
+        return card
     }
-
-    private fun primaryButton(text: Int) =
-        button(text).apply { background = theme.gradient(Metrics.CORNER) }
-
-    private fun secondaryButton(text: Int) =
-        button(text).apply { background = theme.gradientOutline(Metrics.CORNER) }
 
     private fun spaced(topDp: Int) = LinearLayout.LayoutParams(
         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT,

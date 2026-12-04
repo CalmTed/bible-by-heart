@@ -28,4 +28,10 @@ object Metrics {
 
     /** The height of a button, above the platform's minimum touch target. */
     const val BUTTON_HEIGHT = 52
+
+    /** The smallest height of a list row, so a one-line row is still an easy target. */
+    const val ROW_HEIGHT = 56
+
+    /** How see-through a control is while it cannot be used. */
+    const val DISABLED_ALPHA = 0.5f
 }

@@ -17,7 +17,6 @@
 
 ---
 
-- UI kit basics: text, button, input, list row, card, built on platform Views with the theme
 - Navigator: screens as a stack, part-by-part spatial transitions, back gesture, measured at full frame rate
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
