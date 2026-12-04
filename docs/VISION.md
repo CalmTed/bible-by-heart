@@ -196,9 +196,9 @@ table. Kotlin cannot import it; the native app mirrors it in one package
 
 - **Branches:** `production` (store releases) and `staging` (development). Work happens on
   `staging`. Nothing is pushed by the AI: Fedir pushes when he wants a build published.
-- A push to `staging` builds and uploads to the Play **internal** track; a push to
-  `production` goes to the store. Until the native app reaches parity, the existing Expo
-  workflows stay; a Gradle workflow replaces them at the parity milestone.
+- A push to `staging` builds the native app with Gradle and uploads it to the Play
+  **internal** track; a push to `production` goes to the store. The production workflow
+  stays on Expo until the native app reaches parity, then a Gradle workflow replaces it.
 - **Signing:** the keystore never enters the repo. Passwords live in local environment
   variables and GitHub secrets.
 - **Versions:** the existing version line continues (now 0.3.x). Milestones in the plan carry
