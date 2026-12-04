@@ -9,9 +9,10 @@ it through the script, writes the diary, and ends.
 
 ## Start of a session
 
-1. If `.claude/state/QUESTION.md` exists, an earlier session is waiting for Fedir.
-   - If it has an `Answer:` line from Fedir, read it, delete the file, and go on.
-   - Otherwise end the session immediately without doing anything.
+1. If `.claude/state/QUESTION.md` exists, read it. For each question with an `Answer:` line
+   from Fedir: drop ` — waits for Fedir` from the task it unblocks (reword the task if the
+   answer changes it) and delete the question from the file; delete the file when it is empty.
+   Unanswered questions do not stop the session (see "Asking Fedir").
 2. If `.claude/state/RUNNING` exists and is younger than 6 hours, another session is working:
    end immediately. Otherwise create it (contents: the current time).
 3. Read `docs/VISION.md` and `docs/CODING_RULES.md` in full.
@@ -19,7 +20,10 @@ it through the script, writes the diary, and ends.
 5. Run `git status` in all three repos. Uncommitted changes mean the previous session was cut
    off (usually by the usage limit): check them against the top task and finish that task.
    If they do not match the top task, ask (below).
-6. Take the **top task** of `docs/PLAN.md`.
+6. Take the **top task** of `docs/PLAN.md`. A task ending in ` — waits for Fedir` is never
+   taken: if one is on top, move it down below the first task that does not wait and does not
+   depend on its answer, then take the new top. If every task left waits or depends on an
+   answer, delete `RUNNING`, report that the queue is blocked, and end.
 
 ## During the task
 
@@ -28,17 +32,29 @@ it through the script, writes the diary, and ends.
 - If the task is too big for one session, replace it at the top of the plan with several
   smaller one-line tasks, then do the first one.
 - If you are unsure about intent, behaviour, UX, or anything in VISION.md's open decisions:
-  **ask and stop.** Never guess.
+  **ask** (below). Never guess.
 - Look and feel: propose, Fedir decides. Technical and security: decide within the docs and
   say what you chose and why.
 
 ## Asking Fedir
 
-Write `.claude/state/QUESTION.md`: the question in plain words, the options with your
-recommendation, and what is already done. Say the same in the session's reply, delete
-`.claude/state/RUNNING`, and stop. Fedir answers in this session (from his phone through
-Remote Control) or by adding an `Answer:` line to the file. If he answers in the session,
-delete the question file and continue.
+A question never stops the queue: Fedir may be asleep, and the work that does not need him
+goes on while he is away. He answers in the morning, all questions at once.
+
+1. Add the question to `.claude/state/QUESTION.md` (a list, one `## ` heading per question):
+   the question in plain words, the options with your recommendation, what is already done,
+   and which plan task waits for it. Fedir answers by adding an `Answer:` line under it, or in
+   the session.
+2. Do everything that can be done without the answer (for a proposal: the demo and the
+   screenshots). Then replace the top task with two lines: on top, the part that is done; and,
+   below the first task that does not depend on the answer, the rest, ending in
+   ` — waits for Fedir`. Finish the session normally: the commit takes the done part's line.
+3. If nothing can be done without the answer, only move the task down with the marker, and end
+   without a commit.
+4. **Ask ahead.** Whenever a session asks, it also reads the next tasks of the plan and adds
+   every question they will need (an `Ask Fedir` task, a proposal to approve, an unclear
+   intent), so one round of answers unblocks as much as possible. Mark those tasks too.
+5. If Fedir answers in the session, apply the answer at once as in "Start of a session".
 
 ## End of a session
 

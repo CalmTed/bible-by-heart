@@ -152,6 +152,8 @@ text is set in a serif, the interface in sans. In light mode green text is a dar
 it reads on the light background. Springs: quick (stiffness 700, damping 0.85) for small
 controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large settles.
 
+**One hand first.** The home menu is a bottom toolbar, in reach of the thumb holding the phone.
+
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration (the manger) is kept and gains gentle movement. Seasonal variants
   (an Easter empty tomb) come later, each with Fedir's approval.

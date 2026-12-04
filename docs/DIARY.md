@@ -62,3 +62,6 @@ Navigator transitions in `ui.nav`: Stage (one MOVE spring for push and pop; reve
 
 ### 2026-12-04 23:47
 Back gesture (Android 14+, OnBackAnimationCallback): the top screen follows the finger's distance from its edge, always to the right; release pops or returns at the finger's speed (VelocityEstimator in Stage), catches moving screens. 10 tests, speed mutation caught. Emulator: drag, cancel, commit from both edges; 8 rounds janky 8%, p50 19 ms (debug). Review: right-edge sign fixed. Open: cancel may lose speed if system delays it (device check). Fedir asked for a white light palette; queued next.
+
+### 2026-12-05 00:10
+Light palette proposal: 6 white candidates (3 cool, 3 warm) built into the demo and shot on the emulator; code restored. Fedir: white, warm, home menu as a bottom toolbar (in VISION, proposal queued). Night workflow (Fedir): questions no longer stop the queue; a waiting task moves down marked "waits for Fedir"; sessions ask ahead. CLAUDE.md and the schedule prompt updated; open decisions asked too. Found: empty day dots vanish on white. Friction: Fedir's phone on adb, pinned to the emulator.

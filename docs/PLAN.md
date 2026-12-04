@@ -17,8 +17,8 @@
 
 ---
 
-- Propose a light palette to Fedir (his request): white background and a complementary accent, as demo screenshots; wait for approval, then update the theme and VISION
 - Navigator keeps the stack through rotation, fold, theme or language change and process death: save it, restore every screen with its state
+- Apply the light palette Fedir picks (white, warm) to the theme, its tests and VISION; empty day dots visible on white — waits for Fedir
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history
@@ -30,9 +30,10 @@
 - Our JSON encoder/decoder with tests
 - API client on `HttpURLConnection` mirroring `bbh-shared` types, with the API version compatibility check
 - Fetch translation text from bbh-api, cache it on the device, report characters outside the typeable whitelist
-- Ask Fedir the open decisions in VISION.md: recommendation data source, default translation per language, offline first launch
+- Write Fedir's answers on the open decisions (recommendation data, default translation, offline first launch) into VISION.md — waits for Fedir
 - Build the bundled recommendation dataset: popular memory passages per language, with topics and "learned together" links
 - Screen skeleton on our navigator: onboarding, home, passage list, passage, training, finish, settings
+- Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
