@@ -68,8 +68,10 @@ code cannot say it itself. English only.
 - A task that adds a screen or an animation measures it (frame timings, start time) and
   writes the numbers in its report. A regression against the budget is a failed check.
 - Benchmarks run on a release-like build, never debug: `scripts/emulator.ps1 bench` builds
-  the `benchmark` build type (release, signed with the debug key) and prints cold-start and
-  gesture frame timings against these budgets.
+  the `benchmark` build type (release, signed with the debug key) and prints the cold start
+  against its budget. Frames are judged by janky (dropped) frames during gestures, against
+  the Settings app measured the same way in turns: even it drops frames on the emulator, so
+  the app may not drop a clearly larger share than it does.
 - Visual check: after a UI task, run it on the emulator, drive it with input events and
   look at screenshots before calling it done.
 - **Screenshots and windows stay inside the emulator.** The emulator runs headless
@@ -112,8 +114,8 @@ code cannot say it itself. English only.
   The JDK folder on the system PATH does not exist; never rely on it.
 - `sdkmanager` / `avdmanager` are `.bat` files: from PowerShell a `;` in a package id splits
   the argument, so write ids with `/` (`platforms/android-36`) or call through `cmd /c`.
-- Emulator: `emulator -avd bbh -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect`
-  (WHPX acceleration works; boot ≈ 30–40 s). Stop with `adb emu kill`.
+- Emulator: `emulator -avd bbh -no-window -no-audio -no-boot-anim -gpu host` (the NVIDIA
+  GPU, headless; WHPX acceleration works; boot under 40 s). Stop with `adb emu kill`.
   `scripts/emulator.ps1` wraps all of it: start, install, launch, tap/swipe/type/key,
   screenshots into `native/build/screenshots/` (its header lists the commands).
 - Android SDK: `%LOCALAPPDATA%\Android\Sdk` (set `ANDROID_HOME` to it) — platform

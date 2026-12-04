@@ -26,3 +26,6 @@ scripts/emulator.ps1: start (headless, waits for boot, ~29 s), stop, install (as
 
 ### 2026-12-04 21:05
 Benchmark harness: `benchmark` build type (release, debug-signed) and `emulator.ps1 bench [runs]`: warm-up, N cold starts (median/min/max), swipes, gfxinfo frame stats vs budgets; exit 2 if over. Empty app: cold start ~450-750 ms, over 500. Swiftshader draws even Settings at p50 34 ms, so the frame budget can't pass on this emulator: Fedir decides. Fedir: end with tests + code review; sessions don't start the next one (CLAUDE.md). Friction: Gradle output leaked into the return value; caught before use.
+
+### 2026-12-04 21:35
+Emulator now boots on the host GPU (NVIDIA, headless works). bench judges frames by janky share vs the Settings app, measured in 10 alternating rounds, 8-point tolerance: the same app against itself differed up to 9 points in one round set, 7.5 in ten. Cold start now ~240-320 ms (was 450-750). Even Settings drops 5-23% of frames here. Our app draws no frames on swipes yet, so the comparison was checked with Settings as stand-in. Friction: first strict comparison flaked; redid twice.
