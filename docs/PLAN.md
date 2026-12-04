@@ -20,15 +20,16 @@
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history
 - Find where the old app stores its data on the device and write down its shape, with sample records
-- Migrate the old app's data on first start: passages, tags, settings, train modes, history; check every record arrived; tests — waits for Fedir
+- Migrate the old app's data on first start: passages, tags, settings, train modes, history; check every record arrived; on a miss a calm screen with Try again and Send a report; tests
 - Port address logic from `src/utils/address.ts` with tests (format, parse, equals, distance, order, verse counts)
 - Port passage-text logic from `src/utils/passage.ts` with tests (sentences, words, typeable folding and comparison)
 - Port the Bible reference data: book list and order, book names per language, per-translation numbering, book aliases
 - Our JSON encoder/decoder with tests
 - API client on `HttpURLConnection` mirroring `bbh-shared` types, with the API version compatibility check
 - Fetch translation text from bbh-api, cache it on the device, report characters outside the typeable whitelist
-- Write Fedir's answers on the open decisions (recommendation data, default translation, offline first launch) into VISION.md — waits for Fedir
+- [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others
 - Build the bundled recommendation dataset: popular memory passages per language (`docs/seed-passages.md` included), each with a theme group tag, and "learned together" links
+- Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch
 - Screen skeleton on our navigator: onboarding, home, passage list, passage, training, finish, settings
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap

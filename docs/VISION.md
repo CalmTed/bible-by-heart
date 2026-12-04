@@ -70,8 +70,10 @@ In priority order:
    suggestions ("people who learn this also learn…"). The suggestions are meant to be the
    passages *this* person is most likely to want, not only the famous ones. The data
    behind it starts as a bundled, curated dataset (popularity, topics, co-occurrence,
-   language) and works offline; whether it later learns from real users is an open decision
-   (§9).
+   language) and works offline. The app's suggestions always come from that bundled dataset;
+   the server keeps aggregate statistics of which passages people learn together, and they
+   feed later versions of the curated dataset. The suggested passages' text is bundled in the
+   default translations, so the very first session works without internet.
 3. **Train one passage.** Add a passage by hand and train just that one, right away. It
    counts toward history, stats and the daily streak like any other session.
 4. **Stats that motivate honestly.** The home screen shows changing progress: the week graph
@@ -215,6 +217,9 @@ table. Kotlin cannot import it; the native app mirrors it in one package
 - The translation is chosen **before** the address, because numbering depends on it.
 - The Russian Synodal translation is offered for reading and learning, always at the bottom of
   every list of translations.
+- **Default translation by phone language:** Ukrainian phone → Турконяк; Russian phone →
+  Синодальний (the interface still in Ukrainian); any other phone → ESV, or the bundled
+  public-domain KJV when there is no network. The KJV is a translation like the others.
 - The address picker names books in the translation's language. Book-name variants for
   recognizing shared text are a bundled table, so recognition works offline.
 - Typeable whitelist: per language (Ukrainian letters *or* Latin), digits, space,
@@ -262,13 +267,8 @@ everything between sessions except these docs, and can drift out of scope.
 
 ## 10. Open decisions (ask Fedir; do not decide alone)
 
-- **Recommendation data.** Bundled curated dataset only, or later also anonymous aggregate
-  statistics from the API (which passages people add together)? The second touches privacy.
-- **Default translation per phone language.** Ukrainian phone → which of the four Ukrainian
-  translations? Non-Ukrainian phone → ESV needs the network; is a bundled public-domain
-  English text (KJV) wanted for offline first-launch?
-- **Offline first launch.** Should the suggested passages' text be bundled so the very first
-  session works without internet?
+- **What the server's passage statistics collect, and from whom** (only accounts that already
+  sync, or anonymous reports from every phone), decided before that statistic is built.
 
 ## 11. Locked decisions (do not re-ask)
 
@@ -278,7 +278,9 @@ everything between sessions except these docs, and can drift out of scope.
 | Dependencies | Kotlin + Android SDK at runtime, nothing else. Our own storage, network, JSON, UI kit, animation. JUnit for tests only. |
 | Design | Design is function: no barriers, the likely next action in front, spatial part-by-part motion driven by the finger. |
 | Look | Warm "honey" colors, white background in light; the old app's gradient outlines and corners carry over; scripture in a serif. Screens replicate the old ones unless a redesign is approved. |
-| Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. |
+| Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. If any record is missing, a calm screen says nothing is lost and offers "Try again" and "Send a report" (through the share sheet); the old data is never deleted. |
+| Suggestions | From the bundled curated dataset; the server keeps aggregate "learned together" statistics for later dataset versions. Suggested passages' text bundled for an offline first launch. |
+| Default translation | Ukrainian phone → Турконяк; Russian phone → Синодальний; other → ESV, offline the bundled KJV. |
 | Old app | Frozen until parity, then deleted. |
 | Git | The AI never commits or pushes by hand; only `scripts/commit-task.ps1` commits, and nobody but Fedir pushes. |
 | Backup | Silent snapshot before every migration; export through the system share sheet; restore accepts older versions. No Android cloud backup (`allowBackup` off). |

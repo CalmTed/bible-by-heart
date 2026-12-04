@@ -80,3 +80,6 @@ Interface language: `AppLanguage` picks Ukrainian for a uk or ru first phone lan
 
 ### 2026-12-05 00:41
 Fedir, live: the interface is informal (Ukrainian «ти»), there is no Russian interface, and the Russian Synodal sits at the bottom of every translation list (the old app had it in the middle). Written into VISION; the one formal string, the typing label, now reads «Напиши напам'ять». Nothing else in the strings used «ви».
+
+### 2026-12-05 00:48
+Fedir answered all four questions live; written into VISION and the locked table: suggestions from the bundled dataset, server keeps "learned together" totals; defaults Турконяк / Синодальний (Russian phone) / ESV, offline KJV; suggested passages' text bundled; failed migration shows a calm Try again / Send a report screen. Plan: migrate task unblocked, added [api] KJV and a bundling task. Asked: whether server totals come only from syncing accounts (recommended) or every phone.
