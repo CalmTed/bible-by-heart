@@ -252,7 +252,8 @@ everything between sessions except these docs, and can drift out of scope.
 | Old app data | Not migrated. New state model. |
 | Old app | Frozen until parity, then deleted. |
 | Git | The AI never commits or pushes by hand; only `scripts/commit-task.ps1` commits, and nobody but Fedir pushes. |
-| Backup | Silent snapshot before every migration; export through the system share sheet; restore accepts older versions. |
+| Backup | Silent snapshot before every migration; export through the system share sheet; restore accepts older versions. No Android cloud backup (`allowBackup` off). |
+| Android SDK | Compile and target SDK 36. |
 | Stats day-average | Over days actually trained. |
 | Text sources | bbh-api serves every translation; the app never holds the ESV key. |
 | Interface languages | English and Ukrainian only. |

@@ -61,7 +61,11 @@ delete the question file and continue.
    - **Security** — anything security-related touched or noticed.
    - **For Fedir** — questions, and what to check on a phone.
    The diary entry is the short version of this report.
-6. End. Do not start a second task.
+6. If the task was committed and nothing waits on Fedir, start the next session: run the
+   scheduled task `bbh-next-task` now (a fresh session with the default setup, Opus). If that
+   is refused (for example because this session is that task's run), the hourly schedule
+   starts it instead; the schedule exists only to resume after a usage limit.
+7. End. Do not start a second task in this session.
 
 ## Hard rules
 

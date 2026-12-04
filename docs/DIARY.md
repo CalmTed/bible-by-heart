@@ -17,3 +17,9 @@ Android SDK installed (platform 36, build-tools 36.1.0, emulator, x86_64 image),
 
 ### 2026-12-04 20:25
 native/ Gradle project: Gradle 9.9.3 wrapper (checksum-verified), AGP 9.5.3 with built-in Kotlin, compile/target 36, min 26. Runtime deps: kotlin-stdlib only. Version name from package.json; version code = UTC yyMMddHH+tens-of-minute like the Expo build, so Play accepts it. One MainActivity with a TextView. Debug APK, lint, tests green. No icon yet; allowBackup=false. Friction: heredoc ate regex escapes; versionName shadowed in defaultConfig, built empty until renamed; lint rejected an unescaped local.properties.
+
+### 2026-12-04 20:40
+Fedir's answers: no Android cloud backup (allowBackup stays off), compile/target SDK stays 36; both in VISION's locked table. Workflow: a session that finishes with nothing waiting starts the next one by running the `bbh-next-task` scheduled task (Opus); the hourly schedule is only the fallback after a usage limit (CLAUDE.md, end of session). These doc edits are uncommitted on purpose and go in with the next task's commit.
+
+### 2026-12-04 20:26
+scripts/emulator.ps1: start (headless, waits for boot, ~29 s), stop, install (assembleDebug + adb install), launch (prints system TotalTime, ~1.5 s debug), run, size, tap, swipe, type, key, shot (screencap on device, pulled to native/build/screenshots). Checked every command on the emulator by screenshots. type is ASCII only (adb limit). CODING_RULES points to the script. Friction: double quotes vanish when the script is called via `powershell -File` from PowerShell; noted in its header, in-process calls keep them.

@@ -17,7 +17,6 @@
 
 ---
 
-- `scripts/emulator.ps1`: start the emulator, install the build, launch, tap/swipe/type by command, save screenshots for visual checks
 - Benchmark harness: cold-start time and frame timings of a release-like build on the emulator, printed as numbers
 - Ask Fedir for the upload keystore location; sign release builds from environment variables, never from files in the repo
 - Gradle GitHub Actions workflow for `staging` → Play internal track, signing from secrets; it replaces the Expo staging workflow

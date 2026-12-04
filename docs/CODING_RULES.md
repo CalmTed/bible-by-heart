@@ -111,7 +111,9 @@ code cannot say it itself. English only.
 - `sdkmanager` / `avdmanager` are `.bat` files: from PowerShell a `;` in a package id splits
   the argument, so write ids with `/` (`platforms/android-36`) or call through `cmd /c`.
 - Emulator: `emulator -avd bbh -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect`
-  (WHPX acceleration works; boot ≈ 40 s). Stop with `adb emu kill`.
+  (WHPX acceleration works; boot ≈ 30–40 s). Stop with `adb emu kill`.
+  `scripts/emulator.ps1` wraps all of it: start, install, launch, tap/swipe/type/key,
+  screenshots into `native/build/screenshots/` (its header lists the commands).
 - Android SDK: `%LOCALAPPDATA%\Android\Sdk` (set `ANDROID_HOME` to it) — platform
   android-36, build-tools 36.1.0, platform-tools, emulator, system image
   `android-36;google_apis;x86_64`, AVD `bbh` (Pixel-like, headless).
