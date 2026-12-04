@@ -12,6 +12,7 @@ import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.DesignPreview
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
@@ -22,6 +23,10 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 class MainActivity : Activity() {
     private lateinit var navigator: Navigator
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

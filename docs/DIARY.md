@@ -74,3 +74,6 @@ Navigator keeps its stack: Screen has a kind and save(), SavedStack writes every
 
 ### 2026-12-05 00:30
 Fedir, live: did the review's proposals. Disabled buttons and tag chips use the empty-mark gray; dark dangerBottom is now a deeper red #C8383F. Tests: disabled plate is emptyMark, second text reads on it. His verse list kept as 187 unique English addresses in `docs/seed-passages.md`; the dataset task now asks for a theme tag per suggestion. Friction: the next scheduled session started while I was still working (I had deleted RUNNING), so I waited for its commit before mine. Build installed on Fedir's phone.
+
+### 2026-12-05 00:36
+Interface language: `AppLanguage` picks Ukrainian for a uk or ru first phone language, English otherwise (as the old app), and MainActivity wraps its context with it, keeping the phone's region. 5 tests. Emulator with system locale ru-RU: demo in Ukrainian. Found: per-app language (cmd locale) arrives after attach, so it is ignored; fine without localeConfig. Not done: stored language setting (comes with settings). Asked ahead: migration failure behaviour; migrate task marked waiting.
