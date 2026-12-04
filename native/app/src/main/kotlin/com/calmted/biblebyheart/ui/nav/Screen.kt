@@ -1,6 +1,9 @@
 package com.calmted.biblebyheart.ui.nav
 
 import android.content.Context
+import android.os.Bundle
+import android.os.Parcelable
+import android.util.SparseArray
 import android.view.View
 
 /**
@@ -10,13 +13,46 @@ import android.view.View
  *
  * The view paints its own opaque background: during a transition it slides over the screen
  * below, which must not show through.
+ *
+ * A screen can always be built again from its [kind] and what [save] wrote, because the system
+ * may recreate the activity (rotation, fold, theme or language change) or end the process
+ * while the app is away. The state of its views travels with it: every view that gives itself
+ * an id keeps what the platform saves for it, such as a scroll position or typed text. Ids
+ * need to be unique within one screen only.
  */
 abstract class Screen {
     private var built: View? = null
+    private var savedViews: SparseArray<Parcelable>? = null
 
-    fun view(context: Context): View = built ?: createView(context).also { built = it }
+    /** Names what this screen is, for the [SavedStack.Factory] that builds it again. */
+    abstract val kind: String
+
+    fun view(context: Context): View = built ?: createView(context).also { view ->
+        built = view
+        savedViews?.let(view::restoreHierarchyState)
+        savedViews = null
+    }
 
     protected abstract fun createView(context: Context): View
+
+    /**
+     * Writes what the screen needs, besides its [kind], to be built again as the user left it.
+     * Nothing, the default, for a screen that is the same every time it is built.
+     */
+    open fun save(out: Bundle) {}
+
+    /**
+     * The saved state of the view's descendants that have ids: taken from the view when it is
+     * built, else still the state it was restored with.
+     */
+    internal fun viewState(): SparseArray<Parcelable>? =
+        built?.let { view -> SparseArray<Parcelable>().also(view::saveHierarchyState) } ?: savedViews
+
+    /** Gives the view state saved by [viewState] to the view when it is built. */
+    internal fun restoreViewState(state: SparseArray<Parcelable>) {
+        val view = built
+        if (view != null) view.restoreHierarchyState(state) else savedViews = state
+    }
 
     /**
      * The parts of the view that arrive one after another when the screen comes in, in the

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ids of views whose state is kept when a screen is built again. Unique within one screen. -->
+<resources>
+    <item name="preview_scroll" type="id" />
+    <item name="preview_input" type="id" />
+</resources>

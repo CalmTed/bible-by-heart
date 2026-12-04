@@ -1,19 +1,22 @@
 package com.calmted.biblebyheart.ui.nav
 
 /**
- * The stack of screens, from [root] at the bottom to the screen the user sees on top. The root
- * screen is never popped: going back from it leaves the app, which the system does.
+ * The stack of screens, from the root at the bottom to the screen the user sees on top. The root
+ * screen is never popped: going back from it leaves the app, which the system does. A new
+ * navigator starts with [screens]: the root alone, or a whole stack restored by [SavedStack].
  *
- * [display] puts the screens on the display: it shows the root at once, then hears every
+ * [display] puts the screens on the display: it shows the top one at once, then hears every
  * [push] and every successful [back]. [onCanGoBackChanged] hears when [canGoBack] changes, so
  * the system's own back handling can be switched off and on.
  *
  * Used on the main thread only.
  */
 class Navigator(
-    root: Screen,
+    screens: List<Screen>,
     private val display: Display,
 ) {
+    constructor(root: Screen, display: Display) : this(listOf(root), display)
+
     /** What draws the stack; it only follows, the stack itself lives in the [Navigator]. */
     interface Display {
         /** Shows [screen] at once, with nothing else on the display. */
@@ -35,9 +38,13 @@ class Navigator(
         fun cancelDrag()
     }
 
-    private val stack = mutableListOf(root)
+    private val stack = screens.toMutableList()
 
     var onCanGoBackChanged: ((Boolean) -> Unit)? = null
+
+    /** The whole stack, bottom first, as [SavedStack] saves it. */
+    val screens: List<Screen>
+        get() = stack.toList()
 
     val top: Screen
         get() = stack.last()
@@ -47,7 +54,9 @@ class Navigator(
         get() = stack.size > 1
 
     init {
-        display.show(root)
+        require(stack.isNotEmpty()) { "a stack has its root screen" }
+        require(stack.distinct().size == stack.size) { "a screen is on the stack once" }
+        display.show(top)
     }
 
     fun push(screen: Screen) {

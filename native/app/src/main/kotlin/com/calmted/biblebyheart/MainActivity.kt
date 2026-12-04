@@ -16,6 +16,7 @@ import com.calmted.biblebyheart.ui.DesignPreview
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.NavigatorView
+import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -26,7 +27,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val theme = Theme.of(this)
         val root = NavigatorView(this, FrameClock.forApp())
-        navigator = Navigator(preview(theme), root)
+        val restored = savedInstanceState?.getBundle(STACK)?.let { saved ->
+            SavedStack.restore(saved) { kind, _ -> if (kind == PREVIEW) preview(theme) else null }
+        }
+        navigator = Navigator(restored ?: listOf(preview(theme)), root)
         setContentView(root)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Registered only while there is a screen to go back to. At the root screen the
@@ -54,6 +58,11 @@ class MainActivity : Activity() {
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(dark, dark)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(STACK, SavedStack.save(navigator.screens))
     }
 
     /**
@@ -90,6 +99,8 @@ class MainActivity : Activity() {
     private fun preview(theme: Theme): Screen = object : Screen() {
         private var view: DesignPreview? = null
 
+        override val kind = PREVIEW
+
         override fun createView(context: Context): View =
             DesignPreview(context, theme) { navigator.push(preview(theme)) }.also { view = it }
 
@@ -109,5 +120,10 @@ class MainActivity : Activity() {
             return true
         }
         return super.onKeyUp(keyCode, event)
+    }
+
+    private companion object {
+        const val STACK = "navigator"
+        const val PREVIEW = "preview"
     }
 }

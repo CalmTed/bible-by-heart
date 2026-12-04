@@ -11,6 +11,8 @@ import org.junit.Test
 
 class NavigatorTest {
     private class Plain : Screen() {
+        override val kind = "plain"
+
         override fun createView(context: Context): View = error("not built in these tests")
     }
 
@@ -129,5 +131,41 @@ class NavigatorTest {
         assertThrows(IllegalArgumentException::class.java) { navigator.push(next) }
         assertThrows(IllegalArgumentException::class.java) { navigator.push(root) }
         assertEquals(listOf(root, next), shown)
+    }
+
+    @Test
+    fun aRestoredStackShowsOnlyItsTopAndGoesBackThroughEveryScreen() {
+        val first = Plain()
+        val second = Plain()
+        shown.clear()
+        moves.clear()
+        val restored = Navigator(listOf(root, first, second), display)
+        assertEquals(listOf<Screen>(second), shown)
+        assertSame(second, restored.top)
+        assertTrue(restored.canGoBack)
+        assertEquals(listOf(root, first, second), restored.screens)
+        assertTrue(restored.back())
+        assertTrue(restored.back())
+        assertSame(root, restored.top)
+        assertFalse(restored.back())
+        assertEquals(listOf("show", "pop", "pop"), moves)
+    }
+
+    @Test
+    fun theStackForSavingFollowsPushAndBack() {
+        val next = Plain()
+        navigator.push(next)
+        assertEquals(listOf(root, next), navigator.screens)
+        navigator.back()
+        assertEquals(listOf<Screen>(root), navigator.screens)
+    }
+
+    @Test
+    fun aStackIsRestoredOnlyWithARootAndEachScreenOnce() {
+        assertThrows(IllegalArgumentException::class.java) { Navigator(emptyList(), display) }
+        val twice = Plain()
+        assertThrows(IllegalArgumentException::class.java) {
+            Navigator(listOf(root, twice, twice), display)
+        }
     }
 }

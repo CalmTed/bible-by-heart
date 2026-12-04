@@ -11,6 +11,7 @@ import org.junit.Test
 
 class StageTest {
     private class Plain(val name: String) : Screen() {
+        override val kind = "plain"
         override fun createView(context: Context): View = error("not built in these tests")
         override fun toString() = name
     }
