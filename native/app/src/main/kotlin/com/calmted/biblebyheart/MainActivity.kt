@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.os.Build
@@ -7,6 +8,8 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsetsController
+import android.window.BackEvent
+import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.ui.DesignPreview
@@ -28,7 +31,11 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Registered only while there is a screen to go back to. At the root screen the
             // system handles back itself and can show its own leave-the-app animation.
-            val callback = OnBackInvokedCallback { navigator.back() }
+            val callback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                backGesture(root)
+            } else {
+                OnBackInvokedCallback { navigator.back() }
+            }
             val dispatcher = onBackInvokedDispatcher
             val follow = { canGoBack: Boolean ->
                 if (canGoBack) {
@@ -46,6 +53,36 @@ class MainActivity : Activity() {
             val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(dark, dark)
+        }
+    }
+
+    /**
+     * Back from Android 14 on: the gesture drags the top screen to the right by the distance the
+     * finger has travelled away from the edge it started at, whichever edge that is, so the
+     * screen always leaves the way it came in. The system decides on release whether it goes
+     * back.
+     */
+    @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun backGesture(root: View) = object : OnBackAnimationCallback {
+        private var startX = 0f
+        private var fromRight = false
+
+        override fun onBackStarted(event: BackEvent) {
+            startX = event.touchX
+            fromRight = event.swipeEdge == BackEvent.EDGE_RIGHT
+        }
+
+        override fun onBackProgressed(event: BackEvent) {
+            val width = root.width
+            if (width <= 0) return
+            val away = if (fromRight) startX - event.touchX else event.touchX - startX
+            navigator.dragBack(away.coerceAtLeast(0f) / width)
+        }
+
+        override fun onBackCancelled() = navigator.cancelBack()
+
+        override fun onBackInvoked() {
+            navigator.back()
         }
     }
 

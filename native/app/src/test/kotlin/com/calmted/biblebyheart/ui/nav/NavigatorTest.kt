@@ -33,6 +33,15 @@ class NavigatorTest {
             shown.add(to)
             moves.add("pop")
         }
+
+        override fun drag(to: Screen, share: Float) {
+            shown.add(to)
+            moves.add("drag $share")
+        }
+
+        override fun cancelDrag() {
+            moves.add("cancel")
+        }
     }
     private val navigator = Navigator(root, display).apply {
         onCanGoBackChanged = { canGoBackChanges.add(it) }
@@ -85,6 +94,32 @@ class NavigatorTest {
         navigator.back()
         navigator.back()
         assertEquals(listOf(true, false), canGoBackChanges)
+    }
+
+    @Test
+    fun theBackGestureDragsTowardTheScreenBelowAndChangesTheStackOnlyOnBack() {
+        val first = Plain()
+        val second = Plain()
+        navigator.push(first)
+        navigator.push(second)
+        navigator.dragBack(0.25f)
+        assertSame(first, shown.last())
+        assertSame(second, navigator.top)
+        navigator.cancelBack()
+        assertSame(second, navigator.top)
+        navigator.dragBack(0.5f)
+        assertTrue(navigator.back())
+        assertSame(first, navigator.top)
+        assertEquals(
+            listOf("show", "push", "push", "drag 0.25", "cancel", "drag 0.5", "pop"),
+            moves,
+        )
+    }
+
+    @Test
+    fun theBackGestureAtTheRootDragsNothing() {
+        navigator.dragBack(0.5f)
+        assertEquals(listOf("show"), moves)
     }
 
     @Test

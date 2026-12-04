@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.ui.nav
 
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.motion.VelocityEstimator
 import com.calmted.biblebyheart.ui.theme.Motion
 
 /**
@@ -13,9 +14,13 @@ import com.calmted.biblebyheart.ui.theme.Motion
  * screen in again while it leaves, bends the same spring toward the other end and keeps its
  * speed. A transition to a third screen settles the running one at once and starts from there.
  *
+ * The system back gesture drags the top screen away with the finger ([drag]); letting go either
+ * pops it ([pop]) or brings it back ([cancelDrag]), both at the finger's speed. A drag that
+ * starts while the screens move catches them where they are.
+ *
  * Used on the main thread only.
  */
-class Stage(clock: FrameClock, private val host: Host) {
+class Stage(private val clock: FrameClock, private val host: Host) {
 
     /** What puts the screens' views on the display. */
     interface Host {
@@ -37,12 +42,25 @@ class Stage(clock: FrameClock, private val host: Host) {
 
     private val progress = AnimatedValue(clock, 1f, THRESHOLD) { placeAll() }
 
+    /** Whether the back gesture holds the top screen; [dragStart] is where it caught it. */
+    private var dragging = false
+    private var dragStart = 1f
+    private val dragVelocity = VelocityEstimator()
+
     /** The screen the user works with: where the running transition goes. */
     val top: Screen?
-        get() = if (under != null && progress.target == 0f) under else over
+        get() = if (popping) under else over
+
+    /**
+     * Whether the running transition takes [over] away. A screen the back gesture holds stays
+     * the top one until the gesture lets go, even pulled all the way out.
+     */
+    private val popping: Boolean
+        get() = under != null && !dragging && progress.target == 0f
 
     /** Shows [screen] at once, removing whatever else is on the display. */
     fun show(screen: Screen) {
+        dragging = false
         progress.snapTo(1f)
         listOfNotNull(over, under).forEach { if (it !== screen) host.detach(it) }
         if (over !== screen && under !== screen) host.attach(screen, below = false)
@@ -55,7 +73,7 @@ class Stage(clock: FrameClock, private val host: Host) {
     /** Brings [screen] in over the screen on top. */
     fun push(screen: Screen) {
         if (over == null) return show(screen)
-        if (under != null && progress.target == 0f && screen === over) {
+        if (popping && screen === over) {
             host.focus(screen)
             progress.animateTo(1f, Motion.MOVE, onEnd = ::settle)
             return
@@ -71,9 +89,9 @@ class Stage(clock: FrameClock, private val host: Host) {
 
     /** Takes the screen on top away, uncovering [to]. */
     fun pop(to: Screen) {
-        if (under === to && progress.target == 1f) {
+        if (under === to && !popping) {
             host.focus(to)
-            progress.animateTo(0f, Motion.MOVE, onEnd = ::settle)
+            progress.animateTo(0f, Motion.MOVE, releaseVelocity(), onEnd = ::settle)
             return
         }
         settle()
@@ -85,11 +103,49 @@ class Stage(clock: FrameClock, private val host: Host) {
         progress.animateTo(0f, Motion.MOVE, onEnd = ::settle)
     }
 
+    /**
+     * The back gesture holds the top screen [share] of the display's width further out than
+     * where it caught it, uncovering [to], the screen below.
+     */
+    fun drag(to: Screen, share: Float) {
+        if (!dragging) {
+            if (under !== to || popping) {
+                settle()
+                if (over == null || over === to) return
+                under = to
+                host.attach(to, below = true)
+            }
+            progress.stop()
+            dragging = true
+            dragStart = progress.value
+            dragVelocity.clear()
+        }
+        val value = (dragStart - share).coerceIn(0f, 1f)
+        dragVelocity.add(clock.nowNanos(), value)
+        progress.snapTo(value)
+        placeAll()
+    }
+
+    /** The back gesture lets go without going back: the top screen returns to its place. */
+    fun cancelDrag() {
+        if (!dragging) return
+        progress.animateTo(1f, Motion.MOVE, releaseVelocity(), onEnd = ::settle)
+    }
+
+    /** The finger's speed as a drag lets go, in progress per second; without one, the spring's. */
+    private fun releaseVelocity(): Float {
+        if (!dragging) return progress.velocity
+        dragging = false
+        return dragVelocity.velocity(clock.nowNanos())
+    }
+
     /** Ends the running transition where it is going, leaving one screen at rest. */
     private fun settle() {
+        val popped = popping
+        dragging = false
         val leaving = under ?: return
         val staying: Screen
-        if (progress.target == 0f) {
+        if (popped) {
             staying = leaving
             over?.let(host::detach)
         } else {
