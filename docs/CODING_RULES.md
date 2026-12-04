@@ -121,6 +121,10 @@ code cannot say it itself. English only.
 - Android SDK: `%LOCALAPPDATA%\Android\Sdk` (set `ANDROID_HOME` to it) — platform
   android-36, build-tools 36.1.0, platform-tools, emulator, system image
   `android-36;google_apis;x86_64`, AVD `bbh` (Pixel-like, headless).
+- Release signing: Gradle reads `BBH_UPLOAD_KEYSTORE` (path to the `.jks`, outside every
+  repo), `BBH_UPLOAD_STORE_PASSWORD`, `BBH_UPLOAD_KEY_ALIAS`, `BBH_UPLOAD_KEY_PASSWORD`. None
+  set: release builds come out unsigned. Some set: the build stops. Fedir sets them; the AI
+  never does.
 - Never edit docs with PowerShell text cmdlets (`Set-Content`, `-replace` back into a file):
   they break UTF-8. Use the file tools.
 - Diff any scripted bulk edit against a copy before believing it.

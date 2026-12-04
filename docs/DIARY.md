@@ -29,3 +29,6 @@ Benchmark harness: `benchmark` build type (release, debug-signed) and `emulator.
 
 ### 2026-12-04 21:35
 Emulator now boots on the host GPU (NVIDIA, headless works). bench judges frames by janky share vs the Settings app, measured in 10 alternating rounds, 8-point tolerance: the same app against itself differed up to 9 points in one round set, 7.5 in ten. Cold start now ~240-320 ms (was 450-750). Even Settings drops 5-23% of frames here. Our app draws no frames on swipes yet, so the comparison was checked with Settings as stand-in. Friction: first strict comparison flaked; redid twice.
+
+### 2026-12-04 21:45
+Release signing from env vars BBH_UPLOAD_KEYSTORE/_STORE_PASSWORD/_KEY_ALIAS/_KEY_PASSWORD: none set → unsigned release, some set → build stops, missing file → clear error. Checked all three, signed APK verified with apksigner on a throwaway key (deleted). Fedir's Expo keystores are on his Desktop: two, for com.CalmTed.bibleByHeart and ...Staging; native has one app id, so staging target needs deciding. Friction: none.

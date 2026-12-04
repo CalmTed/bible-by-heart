@@ -16,6 +16,25 @@ val computedVersionCode: Int = ZonedDateTime.now(ZoneOffset.UTC)
     .dropLast(1)
     .toInt()
 
+// Release builds are signed with the upload key named by these environment variables (set on
+// the developer's machine and from secrets in CI). The keystore and its passwords never live
+// in the repository. With none of them set, release builds come out unsigned; with only some
+// set, the build stops, because a half-filled setup is a mistake.
+val uploadKeyVariables = listOf(
+    "BBH_UPLOAD_KEYSTORE",
+    "BBH_UPLOAD_STORE_PASSWORD",
+    "BBH_UPLOAD_KEY_ALIAS",
+    "BBH_UPLOAD_KEY_PASSWORD",
+)
+val uploadKey: Map<String, String> = uploadKeyVariables
+    .mapNotNull { name ->
+        providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }?.let { name to it }
+    }
+    .toMap()
+if (uploadKey.isNotEmpty() && uploadKey.size < uploadKeyVariables.size) {
+    error("Release signing: missing ${(uploadKeyVariables - uploadKey.keys).joinToString()}")
+}
+
 plugins {
     id("com.android.application")
 }
@@ -32,10 +51,23 @@ android {
         versionName = appVersionName
     }
 
+    if (uploadKey.isNotEmpty()) {
+        signingConfigs {
+            create("upload") {
+                storeFile = File(uploadKey.getValue("BBH_UPLOAD_KEYSTORE"))
+                    .also { require(it.isFile) { "Release signing: keystore not found at $it" } }
+                storePassword = uploadKey.getValue("BBH_UPLOAD_STORE_PASSWORD")
+                keyAlias = uploadKey.getValue("BBH_UPLOAD_KEY_ALIAS")
+                keyPassword = uploadKey.getValue("BBH_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (uploadKey.isNotEmpty()) signingConfig = signingConfigs.getByName("upload")
         }
         // A release build signed with the debug key, so speed is measured on the emulator
         // without the upload keystore.
