@@ -67,7 +67,9 @@ code cannot say it itself. English only.
   network on the main thread.
 - A task that adds a screen or an animation measures it (frame timings, start time) and
   writes the numbers in its report. A regression against the budget is a failed check.
-- Benchmarks run on a release-like build, never debug.
+- Benchmarks run on a release-like build, never debug: `scripts/emulator.ps1 bench` builds
+  the `benchmark` build type (release, signed with the debug key) and prints cold-start and
+  gesture frame timings against these budgets.
 - Visual check: after a UI task, run it on the emulator, drive it with input events and
   look at screenshots before calling it done.
 - **Screenshots and windows stay inside the emulator.** The emulator runs headless

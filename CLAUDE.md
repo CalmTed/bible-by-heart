@@ -42,14 +42,16 @@ delete the question file and continue.
 
 ## End of a session
 
-1. All checks green (the commit script runs them; you can run it with `-DryRun` first).
-2. Append one entry to `docs/DIARY.md`: `### YYYY-MM-DD HH:MM`, then at most 600 characters —
+1. Run the tests, then review your own change with `/code-review` when there is code to
+   review, and fix what it finds inside the task.
+2. All checks green (the commit script runs them; you can run it with `-DryRun` first).
+3. Append one entry to `docs/DIARY.md`: `### YYYY-MM-DD HH:MM`, then at most 600 characters —
    what was done, what was not, what was found out, friction.
-3. Run `powershell -ExecutionPolicy Bypass -File scripts/commit-task.ps1`. It commits every
+4. Run `powershell -ExecutionPolicy Bypass -File scripts/commit-task.ps1`. It commits every
    repo with the top task line as the message, deletes that line from the plan, archives old
    diary entries, and never pushes. If it refuses, fix the cause; never work around it.
-4. Delete `.claude/state/RUNNING`.
-5. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
+5. Delete `.claude/state/RUNNING`.
+6. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
    fails). Plain words, these headings, "none" where empty:
    - **Planned** — the task, and what result was expected.
    - **Done** — what was completed, and the commit.
@@ -61,11 +63,8 @@ delete the question file and continue.
    - **Security** — anything security-related touched or noticed.
    - **For Fedir** — questions, and what to check on a phone.
    The diary entry is the short version of this report.
-6. If the task was committed and nothing waits on Fedir, start the next session: run the
-   scheduled task `bbh-next-task` now (a fresh session with the default setup, Opus). If that
-   is refused (for example because this session is that task's run), the hourly schedule
-   starts it instead; the schedule exists only to resume after a usage limit.
-7. End. Do not start a second task in this session.
+7. End. Do not start a second task in this session, and do not try to start the next
+   session: a session cannot do that. The `bbh-next-task` schedule starts it.
 
 ## Hard rules
 

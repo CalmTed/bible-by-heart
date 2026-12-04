@@ -16,6 +16,12 @@
     type <text>                Type text into the focused field (ASCII only: `adb input` limit).
     key <name>                 Press a key: BACK, HOME, ENTER, DEL, TAB, or any KEYCODE_ name.
     shot <name>                Save a screenshot to native/build/screenshots/<name>.png.
+    bench [runs]               Build and install the release-like `benchmark` build, cold-start it
+                               10 times unless given (after one uncounted warm-up), then swipe
+                               up, down, left and right and read the frame timings of those
+                               gestures. Prints the numbers against the budgets; exit code 2
+                               when a budget is exceeded. The emulator must be running. The
+                               benchmark build stays installed; `install` brings back debug.
 
   Text with double quotes loses them when it passes through `powershell -File` from another
   PowerShell; call the script in-process instead: & .\scripts\emulator.ps1 type 'say "amen"'
@@ -31,9 +37,10 @@ $appRepo = Split-Path -Parent $PSScriptRoot
 $nativeDir = Join-Path $appRepo 'native'
 $buildDir = Join-Path $nativeDir 'build'
 $screenshotDir = Join-Path $buildDir 'screenshots'
-$apkPath = Join-Path $nativeDir 'app\build\outputs\apk\debug\app-debug.apk'
 $avdName = 'bbh'
 $bootTimeoutSeconds = 180
+$coldStartBudgetMs = 500
+$frameBudgetMs = 16
 
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Join-Path $env:LOCALAPPDATA 'Java\jdk-21' }
@@ -112,28 +119,114 @@ function Stop-Emulator {
   Write-Host 'Emulator stopped.'
 }
 
-function Install-App {
+# Builds one build type (debug or benchmark) and installs it. Both are signed with the debug
+# key, so either replaces the other in place.
+function Install-App([string]$buildType = 'debug') {
   Assert-Running
+  $task = 'assemble' + $buildType.Substring(0, 1).ToUpperInvariant() + $buildType.Substring(1)
   Push-Location $nativeDir
   try {
-    & .\gradlew.bat -q assembleDebug
-    if ($LASTEXITCODE -ne 0) { Fail 'assembleDebug failed' }
+    & .\gradlew.bat -q $task | Out-Host
+    if ($LASTEXITCODE -ne 0) { Fail "$task failed" }
   } finally { Pop-Location }
-  Invoke-Adb install -r $apkPath | Out-Null
-  Write-Host 'Installed the debug build.'
+  Invoke-Adb install -r (Join-Path $nativeDir "app\build\outputs\apk\$buildType\app-$buildType.apk") | Out-Null
+  Write-Host "Installed the $buildType build."
 }
 
-function Start-App {
-  Assert-Running
+# Stops the app and starts it again from nothing; returns the launch time in ms that the
+# system reports (process start to the first frame drawn).
+function Measure-ColdStart {
   $id = Get-ApplicationId
   $component = @(Invoke-DeviceShell "cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $id" |
     Where-Object { $_ -match '/' }) | Select-Object -Last 1
   if (-not $component) { Fail "$id is not installed; install it first" }
   Invoke-DeviceShell "am force-stop $id" | Out-Null
   $result = Invoke-DeviceShell "am start -W -n $($component.Trim())"
-  $total = $result | Where-Object { $_ -match '^TotalTime:' }
   if ($result -match '^Error') { Fail ($result -join "`n") }
-  Write-Host "Launched $id. $total"
+  $state = @($result | Where-Object { $_ -match '^LaunchState:' })
+  if ($state.Count -gt 0 -and $state[0] -notmatch 'COLD') { Fail "not a cold start: $($state[0])" }
+  $total = @($result | Where-Object { $_ -match '^TotalTime:\s*(\d+)' })
+  if ($total.Count -eq 0) { Fail "no launch time reported: $($result -join ' ')" }
+  [int]($total[0] -replace '\D', '')
+}
+
+function Start-App {
+  Assert-Running
+  $ms = Measure-ColdStart
+  Write-Host "Launched $(Get-ApplicationId). TotalTime: $ms"
+}
+
+function Get-ScreenSize {
+  $lines = @(Invoke-DeviceShell 'wm size' | Where-Object { $_ -match '(\d+)x(\d+)' })
+  if ($lines.Count -eq 0) { Fail 'screen size not reported' }
+  $match = [regex]::Match($lines[-1], '(\d+)x(\d+)')
+  @{ Width = [int]$match.Groups[1].Value; Height = [int]$match.Groups[2].Value }
+}
+
+function Get-Median([int[]]$values) {
+  $sorted = @($values | Sort-Object)
+  $middle = [math]::Floor($sorted.Count / 2)
+  if ($sorted.Count % 2 -eq 1) { return $sorted[$middle] }
+  [int][math]::Round(($sorted[$middle - 1] + $sorted[$middle]) / 2)
+}
+
+function Format-Verdict([bool]$withinBudget) {
+  if ($withinBudget) { 'OK' } else { 'OVER' }
+}
+
+function Invoke-Benchmark([int]$runs) {
+  Assert-Running
+  Install-App 'benchmark'
+  $id = Get-ApplicationId
+
+  # The first start after an install also verifies and compiles the code, so it is not counted.
+  Measure-ColdStart | Out-Null
+  $times = @()
+  for ($i = 0; $i -lt $runs; $i++) {
+    Start-Sleep -Seconds 1
+    $times += Measure-ColdStart
+  }
+  $median = Get-Median $times
+  $startOk = $median -le $coldStartBudgetMs
+  Write-Host ("Cold start, {0} runs: median {1} ms, min {2}, max {3}. Budget {4} ms: {5}" -f `
+      $runs, $median, ($times | Measure-Object -Minimum).Minimum, ($times | Measure-Object -Maximum).Maximum,
+      $coldStartBudgetMs, (Format-Verdict $startOk))
+  Write-Host "  runs: $($times -join ' ')"
+
+  # Frame statistics count from the reset, so only the gestures are measured, not the launch.
+  Start-Sleep -Seconds 2
+  Invoke-DeviceShell "dumpsys gfxinfo $id reset" | Out-Null
+  $screen = Get-ScreenSize
+  $x = [int]($screen.Width / 2); $y = [int]($screen.Height / 2)
+  $top = [int]($screen.Height / 4); $bottom = [int]($screen.Height * 3 / 4)
+  $left = [int]($screen.Width / 5); $right = [int]($screen.Width * 4 / 5)
+  foreach ($gesture in @("$x $bottom $x $top", "$x $top $x $bottom", "$right $y $left $y", "$left $y $right $y")) {
+    Invoke-DeviceShell "input swipe $gesture 300" | Out-Null
+    Start-Sleep -Milliseconds 500
+  }
+  $stats = (Invoke-DeviceShell "dumpsys gfxinfo $id") -join "`n"
+
+  $frames = [regex]::Match($stats, 'Total frames rendered:\s*(\d+)')
+  if (-not $frames.Success) { Fail 'frame statistics not reported by dumpsys gfxinfo' }
+  $total = [int]$frames.Groups[1].Value
+  if ($total -eq 0) {
+    Write-Host 'Frames during gestures: none drawn (nothing on screen reacts to them).'
+    return $startOk
+  }
+  # Each histogram bucket is named by its upper bound, so buckets above the budget hold the slow frames.
+  $histogram = [regex]::Match($stats, '(?m)^HISTOGRAM:(.*)$').Groups[1].Value
+  $slow = 0
+  foreach ($bucket in [regex]::Matches($histogram, '(\d+)ms=(\d+)')) {
+    if ([int]$bucket.Groups[1].Value -gt $frameBudgetMs) { $slow += [int]$bucket.Groups[2].Value }
+  }
+  $percentiles = foreach ($p in 50, 90, 95, 99) {
+    "{0}th {1}" -f $p, [regex]::Match($stats, "(?m)^${p}th percentile:\s*(\d+)ms").Groups[1].Value
+  }
+  $janky = [regex]::Match($stats, '(?m)^Janky frames:\s*(\d+)').Groups[1].Value
+  $framesOk = $slow -eq 0
+  Write-Host ("Frames during gestures: {0} drawn, {1} over {2} ms, {3} janky; {4} ms. Budget {2} ms: {5}" -f `
+      $total, $slow, $frameBudgetMs, $janky, ($percentiles -join ', '), (Format-Verdict $framesOk))
+  $startOk -and $framesOk
 }
 
 function Save-Screenshot([string]$name) {
@@ -184,6 +277,15 @@ switch ($Command) {
   'shot' {
     if ($Arguments.Count -lt 1) { Fail 'usage: shot <name>' }
     Save-Screenshot $Arguments[0]
+  }
+  'bench' {
+    $runs = 10
+    if ($Arguments.Count -ge 1) {
+      Assert-Integers $Arguments 1 'bench [runs]'
+      $runs = [int]$Arguments[0]
+      if ($runs -lt 1) { Fail 'usage: bench [runs], at least 1' }
+    }
+    if (-not (Invoke-Benchmark $runs)) { exit 2 }
   }
   default { Fail "unknown command '$Command'; see the top of scripts/emulator.ps1" }
 }

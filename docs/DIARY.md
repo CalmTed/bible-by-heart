@@ -23,3 +23,6 @@ Fedir's answers: no Android cloud backup (allowBackup stays off), compile/target
 
 ### 2026-12-04 20:26
 scripts/emulator.ps1: start (headless, waits for boot, ~29 s), stop, install (assembleDebug + adb install), launch (prints system TotalTime, ~1.5 s debug), run, size, tap, swipe, type, key, shot (screencap on device, pulled to native/build/screenshots). Checked every command on the emulator by screenshots. type is ASCII only (adb limit). CODING_RULES points to the script. Friction: double quotes vanish when the script is called via `powershell -File` from PowerShell; noted in its header, in-process calls keep them.
+
+### 2026-12-04 21:05
+Benchmark harness: `benchmark` build type (release, debug-signed) and `emulator.ps1 bench [runs]`: warm-up, N cold starts (median/min/max), swipes, gfxinfo frame stats vs budgets; exit 2 if over. Empty app: cold start ~450-750 ms, over 500. Swiftshader draws even Settings at p50 34 ms, so the frame budget can't pass on this emulator: Fedir decides. Fedir: end with tests + code review; sessions don't start the next one (CLAUDE.md). Friction: Gradle output leaked into the return value; caught before use.
