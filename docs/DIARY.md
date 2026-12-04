@@ -35,3 +35,6 @@ Release signing from env vars BBH_UPLOAD_KEYSTORE/_STORE_PASSWORD/_KEY_ALIAS/_KE
 
 ### 2026-12-04 21:30
 Staging workflow now builds native with Gradle, signs the bundle from secrets (keystore base64 into runner temp, removed after) and uploads to the internal track via our own scripts/playUpload.mjs (Node built-ins, Play Developer API, 3 tests). Signed bundle checked with a throwaway key. Task contradicted VISION (Expo until parity): asked, Fedir chose replace now; VISION updated. Not run on GitHub: needs Fedir's five secrets. Friction: none.
+
+### 2026-12-04 22:15
+TaskExecutor in `data`: runs work on 3 background-priority daemon threads, posts a Result back via the main looper; exceptions become failures; cancel() skips unstarted work and drops undelivered results. First unit tests: JUnit 4.13.2 as testImplementation (allowed by VISION), 6 tests; the two cancel tests fail when the cancel checks are removed. Not wired into any screen yet (nothing needs it). Review: moved it from the root package to `data` per the package rule. Friction: none.

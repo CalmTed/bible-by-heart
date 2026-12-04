@@ -17,7 +17,6 @@
 
 ---
 
-- Our executor: background work and posting results to the main thread, with tests
 - Animation engine core: frame clock, spring physics, interruptible animated values, with tests
 - Gesture tracking: drag with velocity hand-off to springs, horizontal and vertical, interruptible
 - Propose a visual direction (palette, type, shapes, motion) to Fedir as a demo screen with screenshots and wait for approval
