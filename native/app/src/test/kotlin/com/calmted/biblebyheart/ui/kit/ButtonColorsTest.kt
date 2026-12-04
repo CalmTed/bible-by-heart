@@ -41,6 +41,8 @@ class ButtonColorsTest {
                 val colors = Colors.of(kind, false, p)
                 assertFalse("$kind outlined", colors.outlined)
                 assertTrue("$kind fill", colors.top !in loud && colors.bottom !in loud)
+                // The plate is the empty-mark gray, which shows on the background and on cards.
+                assertEquals("$kind plate", Pair(p.emptyMark, p.emptyMark), Pair(colors.top, colors.bottom))
                 assertEquals("$kind label", p.textSecond, colors.text)
             }
         }
