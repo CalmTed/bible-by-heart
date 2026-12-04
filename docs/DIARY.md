@@ -38,3 +38,6 @@ Staging workflow now builds native with Gradle, signs the bundle from secrets (k
 
 ### 2026-12-04 22:15
 TaskExecutor in `data`: runs work on 3 background-priority daemon threads, posts a Result back via the main looper; exceptions become failures; cancel() skips unstarted work and drops undelivered results. First unit tests: JUnit 4.13.2 as testImplementation (allowed by VISION), 6 tests; the two cancel tests fail when the cancel checks are removed. Not wired into any screen yet (nothing needs it). Review: moved it from the root package to `data` per the package rule. Friction: none.
+
+### 2026-12-04 22:18
+Animation core in `ui.motion`: FrameClock (Choreographer frames, asks only while something moves), Spring (stiffness + damping ratio, exact solution, frame-rate independent), AnimatedValue (animateTo keeps value and velocity, startVelocity for flings, snapTo/stop, onEnd only when settled). 32 tests; mutations caught. No spring presets yet: the theme task owns motion values. Not used on a screen. Friction: a near-ratio-1 test never left the critical branch (review); messy first test draft rewritten.
