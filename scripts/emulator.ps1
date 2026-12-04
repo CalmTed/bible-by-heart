@@ -17,6 +17,9 @@
     type <text>                Type text into the focused field (ASCII only: `adb input` limit).
     key <name>                 Press a key: BACK, HOME, ENTER, DEL, TAB, or any KEYCODE_ name.
     shot <name>                Save a screenshot to native/build/screenshots/<name>.png.
+    devicetest                 Build and install the debug app and its device tests
+                               (native/app/src/androidTest), run them on the emulator and
+                               print JUnit's report; exit code 1 unless every test passed.
     bench [runs]               Build and install the release-like `benchmark` build. Swipe up,
                                down, left and right in the Settings app as the reference, then
                                cold-start the app 10 times unless given (after one uncounted
@@ -268,6 +271,23 @@ function Invoke-Benchmark([int]$runs) {
   $startOk -and $framesOk
 }
 
+# Device tests need the phone's own sqlite and Android classes, so they run on the emulator
+# through the app's DeviceTestRunner instead of on the JVM.
+function Invoke-DeviceTests {
+  Assert-Running
+  Push-Location $nativeDir
+  try {
+    & .\gradlew.bat -q assembleDebug assembleDebugAndroidTest | Out-Host
+    if ($LASTEXITCODE -ne 0) { Fail 'building the device tests failed' }
+  } finally { Pop-Location }
+  $apkDir = Join-Path $nativeDir 'app\build\outputs\apk'
+  Invoke-Adb install -r (Join-Path $apkDir 'debug\app-debug.apk') | Out-Null
+  Invoke-Adb install -r (Join-Path $apkDir 'androidTest\debug\app-debug-androidTest.apk') | Out-Null
+  $report = @(Invoke-DeviceShell "am instrument -w $(Get-ApplicationId).test/com.calmted.biblebyheart.DeviceTestRunner")
+  $report | Out-Host
+  if (-not ($report | Where-Object { $_ -match '^OK \(\d+ tests?\)' })) { Fail 'device tests failed' }
+}
+
 function Save-Screenshot([string]$name) {
   Assert-Running
   if ($name -notmatch '^[\w.-]+$') { Fail 'usage: shot <name>, letters, digits, dot, dash, underscore' }
@@ -317,6 +337,7 @@ switch ($Command) {
     if ($Arguments.Count -lt 1) { Fail 'usage: shot <name>' }
     Save-Screenshot $Arguments[0]
   }
+  'devicetest' { Invoke-DeviceTests }
   'bench' {
     $runs = 10
     if ($Arguments.Count -ge 1) {
