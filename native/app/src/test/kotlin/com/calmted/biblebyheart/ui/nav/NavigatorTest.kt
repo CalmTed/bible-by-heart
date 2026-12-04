@@ -16,8 +16,25 @@ class NavigatorTest {
 
     private val root = Plain()
     private val shown = mutableListOf<Screen>()
+    private val moves = mutableListOf<String>()
     private val canGoBackChanges = mutableListOf<Boolean>()
-    private val navigator = Navigator(root) { shown.add(it) }.apply {
+    private val display = object : Navigator.Display {
+        override fun show(screen: Screen) {
+            shown.add(screen)
+            moves.add("show")
+        }
+
+        override fun push(screen: Screen) {
+            shown.add(screen)
+            moves.add("push")
+        }
+
+        override fun pop(to: Screen) {
+            shown.add(to)
+            moves.add("pop")
+        }
+    }
+    private val navigator = Navigator(root, display).apply {
         onCanGoBackChanged = { canGoBackChanges.add(it) }
     }
 
@@ -57,6 +74,7 @@ class NavigatorTest {
         assertSame(root, navigator.top)
         assertFalse(navigator.back())
         assertEquals(listOf(root, first, second, first, root), shown)
+        assertEquals(listOf("show", "push", "push", "pop", "pop"), moves)
     }
 
     @Test

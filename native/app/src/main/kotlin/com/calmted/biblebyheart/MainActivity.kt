@@ -10,6 +10,7 @@ import android.view.WindowInsetsController
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.ui.DesignPreview
+import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -21,13 +22,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val theme = Theme.of(this)
-        val root = NavigatorView(this)
-        navigator = Navigator(
-            object : Screen() {
-                override fun createView(context: Context): View = DesignPreview(context, theme)
-            },
-            root::show,
-        )
+        val root = NavigatorView(this, FrameClock.forApp())
+        navigator = Navigator(preview(theme), root)
         setContentView(root)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Registered only while there is a screen to go back to. At the root screen the
@@ -51,6 +47,16 @@ class MainActivity : Activity() {
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(dark, dark)
         }
+    }
+
+    /** The demo screen; its appearance row opens another one on top. */
+    private fun preview(theme: Theme): Screen = object : Screen() {
+        private var view: DesignPreview? = null
+
+        override fun createView(context: Context): View =
+            DesignPreview(context, theme) { navigator.push(preview(theme)) }.also { view = it }
+
+        override fun parts(): List<View> = view?.parts.orEmpty()
     }
 
     /**

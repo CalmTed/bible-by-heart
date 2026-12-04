@@ -27,12 +27,20 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * A screen that shows the approved look: palette, type, shapes and one spring-driven card, in
- * light and dark following the system. Every value comes from [theme].
+ * light and dark following the system. Every value comes from [theme]. The appearance row calls
+ * [onOpen], to try a screen transition.
  */
-class DesignPreview(context: Context, private val theme: Theme) : ScrollView(context) {
+class DesignPreview(
+    context: Context,
+    private val theme: Theme,
+    private val onOpen: () -> Unit,
+) : ScrollView(context) {
 
     private val p = theme.palette
     private val clock = FrameClock.forApp()
+
+    /** The column's blocks, top to bottom: they arrive one after another. */
+    val parts: List<View>
 
     init {
         setBackgroundColor(p.background)
@@ -57,6 +65,7 @@ class DesignPreview(context: Context, private val theme: Theme) : ScrollView(con
         column.addView(button(R.string.preview_add_passage, Button.Kind.SECONDARY), spaced(Metrics.SPACE_L))
         column.addView(settingsCard(), spaced(Metrics.SPACE_XXL))
         addView(column)
+        parts = (0 until column.childCount).map(column::getChildAt)
     }
 
     private fun text(text: Int, style: TextStyle, color: Int = p.text) =
@@ -201,7 +210,7 @@ class DesignPreview(context: Context, private val theme: Theme) : ScrollView(con
         card.addView(ListRow(context, theme).apply {
             title = context.getString(R.string.preview_row_appearance)
             subtitle = context.getString(R.string.preview_row_appearance_detail)
-            setOnClickListener {}
+            setOnClickListener { onOpen() }
         })
         card.addView(ListRow(context, theme).apply {
             title = context.getString(R.string.preview_row_sync)
