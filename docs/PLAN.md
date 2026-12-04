@@ -17,7 +17,6 @@
 
 ---
 
-- Gesture tracking: drag with velocity hand-off to springs, horizontal and vertical, interruptible
 - Propose a visual direction (palette, type, shapes, motion) to Fedir as a demo screen with screenshots and wait for approval
 - Theme in one place: colors, typography, shapes, spacing, motion values, dark and light
 - UI kit basics: text, button, input, list row, card, built on platform Views with the theme

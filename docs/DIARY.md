@@ -41,3 +41,6 @@ TaskExecutor in `data`: runs work on 3 background-priority daemon threads, posts
 
 ### 2026-12-04 22:18
 Animation core in `ui.motion`: FrameClock (Choreographer frames, asks only while something moves), Spring (stiffness + damping ratio, exact solution, frame-rate independent), AnimatedValue (animateTo keeps value and velocity, startVelocity for flings, snapTo/stop, onEnd only when settled). 32 tests; mutations caught. No spring presets yet: the theme task owns motion values. Not used on a screen. Friction: a near-ratio-1 test never left the critical branch (review); messy first test draft rewritten.
+
+### 2026-12-04 22:28
+DragGesture in `ui.motion`: one axis, touch slop taken off (no jump), cross-axis touches left to others, touching a moving value catches it, release hands the finger's speed to the owner's spring. VelocityEstimator: line fit over the last 100 ms, zero after a 40 ms rest. 22 tests; axis mutation caught. Emulator (temporary box, reverted): slow drag 173 px/s, flick 4500 px/s carried on then settled. Review: parent-intercept double DOWN undid a catch, caught drag didn't block parents; fixed. Glue has no automated test. Friction: first velocity test failed (two samples at one instant); redesigned.
