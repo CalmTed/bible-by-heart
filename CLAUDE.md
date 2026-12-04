@@ -1,40 +1,80 @@
-# Bible by Heart — mobile app
+# Bible by Heart — session protocol
 
-Hobby project, one small task per session. Before doing ANYTHING, read the shared
-docs (they cover this repo AND the API repo at `c:/Code/bbh-api`):
+Hobby project of Fedir. The app is being rebuilt as a native Android app in Kotlin in
+`native/`; the React Native app in `src/` is frozen and is only the behaviour reference.
+The API lives in `c:/Code/bbh-api`, the contract package in `c:/Code/bbh-shared`.
 
-1. `docs/ARCHITECTURE.md` — vision, philosophy, core decisions (the grand context)
-2. `docs/CODING_RULES.md` — style rules + reusable component library (reuse, don't recreate)
-3. `docs/FILEMAP.md` — where everything lives, both repos
-4. `docs/PLAN.md` — **the roadmap; take the first unchecked step.** It is also the only
-   file where work is marked done — a finished step is **deleted** from it, not archived
-5. `docs/STRATEGY.md` — the vision behind the roadmap: what "finished" means, the
-   milestone ladder, feature/technical direction, quality bar, risks, locked decisions.
-   No checkboxes live here
+**One session = one task.** A session starts fresh, does the top task of the plan, commits
+it through the script, writes the diary, and ends.
+
+## Start of a session
+
+1. If `.claude/state/QUESTION.md` exists, an earlier session is waiting for Fedir.
+   - If it has an `Answer:` line from Fedir, read it, delete the file, and go on.
+   - Otherwise end the session immediately without doing anything.
+2. If `.claude/state/RUNNING` exists and is younger than 6 hours, another session is working:
+   end immediately. Otherwise create it (contents: the current time).
+3. Read `docs/VISION.md` and `docs/CODING_RULES.md` in full.
+4. Read only the **last 5 entries** of `docs/DIARY.md`.
+5. Run `git status` in all three repos. Uncommitted changes mean the previous session was cut
+   off (usually by the usage limit): check them against the top task and finish that task.
+   If they do not match the top task, ask (below).
+6. Take the **top task** of `docs/PLAN.md`.
+
+## During the task
+
+- Stay inside the task. Anything else you notice: report it to Fedir, don't fix it, don't add
+  it to the plan silently.
+- If the task is too big for one session, replace it at the top of the plan with several
+  smaller one-line tasks, then do the first one.
+- If you are unsure about intent, behaviour, UX, or anything in VISION.md's open decisions:
+  **ask and stop.** Never guess.
+- Look and feel: propose, Fedir decides. Technical and security: decide within the docs and
+  say what you chose and why.
+
+## Asking Fedir
+
+Write `.claude/state/QUESTION.md`: the question in plain words, the options with your
+recommendation, and what is already done. Say the same in the session's reply, delete
+`.claude/state/RUNNING`, and stop. Fedir answers in this session (from his phone through
+Remote Control) or by adding an `Answer:` line to the file. If he answers in the session,
+delete the question file and continue.
+
+## End of a session
+
+1. All checks green (the commit script runs them; you can run it with `-DryRun` first).
+2. Append one entry to `docs/DIARY.md`: `### YYYY-MM-DD HH:MM`, then at most 600 characters —
+   what was done, what was not, what was found out, friction.
+3. Run `powershell -ExecutionPolicy Bypass -File scripts/commit-task.ps1`. It commits every
+   repo with the top task line as the message, deletes that line from the plan, archives old
+   diary entries, and never pushes. If it refuses, fix the cause; never work around it.
+4. Delete `.claude/state/RUNNING`.
+5. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
+   fails). Plain words, these headings, "none" where empty:
+   - **Planned** — the task, and what result was expected.
+   - **Done** — what was completed, and the commit.
+   - **Not done** — what is left or was skipped, and why.
+   - **Decisions I made** — choices too small to ask about but worth knowing, so Fedir
+     understands how things work (a library, a naming, a behaviour, a trade-off).
+   - **Problems** — everything that went wrong or was hard: errors, failed checks, redos,
+     misunderstandings, tool trouble. Never hidden, never softened.
+   - **Security** — anything security-related touched or noticed.
+   - **For Fedir** — questions, and what to check on a phone.
+   The diary entry is the short version of this report.
+6. End. Do not start a second task.
 
 ## Hard rules
 
-- **Never edit `projectdiary.md`** (nor `codingdiary.md` in bbh-api) — Fedir's personal diaries.
-- The AI writes to `docs/robotdiary.md` instead: append a dated entry every session, in
-  its format — **two blocks, ≤300 characters each**: what was done, and the **friction**
-  (AI errors, misreadings, redos, round trips; `none` when the session was clean).
-- **History lives only in `docs/robotdiary.md`.** No other doc keeps a changelog, and a
-  code comment never cites a document, a step ID or a `§` section.
-- Never show error counts to the user in UI — errors are stored for stats/scheduling only.
-- Offline-first: no feature may require network/account to use the core app.
-- No `any`, no `@ts-ignore`. UI strings always in both `src/l10n/en.ts` and `ua.ts`.
-- Work found outside the current step's scope: **report it and ask Fedir** — don't fix
-  it silently, don't silently add it to `docs/PLAN.md`. He decides where it goes.
-
-## Win conditions of every task
-
-`npm run lint` ✓ · `npm test` ✓ · `docs/FILEMAP.md` updated if files changed ✓ ·
-`docs/robotdiary.md` entry appended, both blocks ✓ · both l10n files updated for new
-strings ✓
+- **Never run `git commit` or `git push` yourself** (a hook blocks it). Never push at all:
+  Fedir pushes when he wants a build.
+- Never edit `projectdiary.md` (nor `codingdiary.md` in bbh-api): Fedir's personal diaries.
+- No task numbers, step IDs or `§` references in code, comments, tests or commit messages.
+- Error counts are never shown to the user. Offline-first: nothing in the core app needs the
+  network or an account.
+- UI strings in both English and Ukrainian.
 
 ## Commands
 
-- `npm run lint` — tsc --noEmit + eslint
-- `npm test` — jest with coverage
-- `npm run dev` — expo start
-- `npm run build-dev` — EAS staging Android build
+- Native app (in `native/`): `.\gradlew.bat assembleDebug`, `.\gradlew.bat lintDebug testDebugUnitTest`
+- Frozen React Native app: `npm run lint`, `npm test`
+- `docs/FILEMAP.md` maps the React Native app, bbh-api and bbh-shared; open it when porting.

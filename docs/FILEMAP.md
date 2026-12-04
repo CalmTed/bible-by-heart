@@ -1,10 +1,8 @@
 # File Map — bible-by-heart + bbh-api + bbh-shared
 
-> Covers all three repos so every session has the whole picture.
-> **Maintenance rule (win condition of every task):** when you add, remove or repurpose a
-> file, update its line here in the same task.
-> Descriptions say what a file **is**, in the present tense. Why it became that way is in
-> `robotdiary.md`; the rules it obeys are in `CODING_RULES.md`.
+> **Reference only — not read at session start.** Maps the frozen React Native app (the
+> behaviour reference while porting), bbh-api and bbh-shared. Open it when a task ports a
+> feature or touches the API. Not maintained for `native/`; deleted with the React Native app.
 
 ---
 
@@ -171,7 +169,7 @@ from the artwork's own ratio.
 | `.github/workflows/deploy-staging.yml` / `deploy-production.yml` | CI deploy to the VPS (`git reset --hard` + rebuild) |
 | `.staging.env` / `.production.env` / `.test.env` / `.env` | per-environment secrets. All but `.test.env` are gitignored and have never been tracked, which is what makes the deploy's hard reset safe |
 | `jest.setup.ts` | `setupFilesAfterEnv`: mocks nodemailer and replaces `global.fetch` with one that throws, so **no suite can open a socket** |
-| `babel.config.json` / `tsconfig.json` / `jest.config.ts` / `.eslintrc.json` / `.prettierrc` | toolchain |
+| `babel.config.json` / `tsconfig.json` / `jest.config.ts` / `.eslintrc.json` / `.prettierrc` | toolchain. Jest runs on **one worker**: every db-touching suite opens the same sqlite file and the user routes create and drop the users table, so two suites in flight is one deleting the table the other is using |
 | `package.json` | scripts: dev, build, test, docker, genKey |
 | `codingdiary.md` | **Fedir's personal diary — never edit** |
 | `README.md` | Fedir's own architecture checklist + setup commands. Not an endpoint reference |
@@ -182,23 +180,26 @@ from the artwork's own ratio.
 
 | File | Description |
 |---|---|
-| `app.ts` | Express bootstrap: middleware, `recordRequest`, routes, static, listen. On startup: `ensureUsersTableColumns` → `ensureTestUser` → `verifyMailer` |
-| `routes.ts` | every route → its controller, plus `/static`, `GET /stats` and `GET /.well-known/assetlinks.json`, which reads its fingerprints from the env **inside the handler**. The three translation routes are public, because the add-a-passage flow may not require an account |
-| `constants.ts` | login limits, token lifetimes, `TEST_USER_*` demo credentials (env-overridable), `ANDROID_PACKAGE_NAME`, `MAX_PASSAGE_VERSES` |
-| `models.ts` | server-side types (`AppAddressType` is an alias of the shared `AddressType`) |
+| `app.ts` | Express bootstrap: middleware, `recordRequest`, routes, static, listen. On startup: `ensureUsersTableColumns` → `ensureLoginTypesAreJson` → `ensureTestUser` → `verifyMailer` |
+| `routes.ts` | every route → its controller, plus `/static`, `GET /stats` and `GET /.well-known/assetlinks.json`, which reads its fingerprints from the env **inside the handler**. The three translation routes are public, because the add-a-passage flow may not require an account; so is `POST /api/user/oauth`, which is itself a way of logging in |
+| `constants.ts` | login limits, token lifetimes, `TEST_USER_*` demo credentials (env-overridable), `ANDROID_PACKAGE_NAME`, `MAX_PASSAGE_VERSES`, `PASSWORD_LOGIN_TYPES` (the `loginTypes` of an account whose only way in is its password — one constant, because two INSERTs write it), and the Google provider's key-set url and issuers (its client ids are per-environment and come from the env file) |
+| `models.ts` | server-side types (`AppAddressType` is an alias of the shared `AddressType`). `APIUserModel.oauthSubjects` is the JSON map of provider id → that provider's own id for the account, null on every row written before a provider existed |
 | `bibleBooks.ts` | the 66 books in the app's own order — a `bookIndex` is an index into that order on both sides of the wire — each with the code a translation file uses |
 | `translations/*.json` | the five bundled translations — four Ukrainian (`ukr-hom`, `ukr-kul`, `ukr-ogi`, `ukr-turk`) and the Russian Синодальний (`rus-syn`, CrossWire's public-domain `RusSynodal` 1.9.1 as getBible JSON) — ~7 MB each: `meta` + `books` + `verses[book][chapter][verse]`. Every file carries the 66 canonical books and their canonical chapters and nothing else — the deuterocanonical books, Ps 151, Esth 11, Dan 13–14 and the Prayer of Manasseh were deleted from the files rather than kept and filtered, so nothing that reads one needs its own idea of the canon. Each file is still **its own numbering**, and they disagree on purpose: `ukr-turk` orders Jeremiah the Greek way (ch29 has 7 verses, not 32) and ends Malachi at 3, `ukr-kul` ends Joel at 3 where the others split a fourth, `rus-syn` runs Dan 3 to 100 verses |
-| `controller/user.controller.ts` | register, login, refresh, edit, delete, email confirm/reset. The demo account is blocked from edit/delete and exempt from the login lockout |
+| `controller/user.controller.ts` | register, login, refresh, edit, delete, email confirm/reset. Login answers through `issueUserSession`, the one place a session is minted. The demo account is blocked from edit/delete and exempt from the login lockout |
 | `controller/translation.controller.ts` | the catalogue (ESV appears only where a key is configured), the passage endpoint, and the numbering endpoint — one translation's own chapter/verse table, beside the catalogue rather than inside it, and only ever from a bundled file |
+| `controller/oauth.controller.ts` | the one provider-agnostic way in: verify the ID token, find the account by the provider's subject, else link the one registered with the same email, else create — and answer with the same token pair a password login does |
 | `middleware/requireUser.ts` / `validateResource.ts` | JWT guard; zod request validation |
-| `schema/user.schema.ts` / `translation.schema.ts` | zod schemas. `getPassageSchema` is an `AddressType` flattened onto the query string, zero-based like the app's own model; `getNumberingSchema` takes the translation id and nothing else |
-| `services/base.service.ts` | generic sqlite CRUD (the storage-agnostic layer), `createUsersTable`, `dropDB`, `ensureTestUser`, and `ensureUsersTableColumns` — the idempotent "add what the live table lacks" step. It adds columns; a rename still needs an explicit migration |
-| `services/user.service.ts` | user-specific db logic |
+| `schema/user.schema.ts` / `translation.schema.ts` / `oauth.schema.ts` | zod schemas. `getPassageSchema` is an `AddressType` flattened onto the query string, zero-based like the app's own model; `getNumberingSchema` takes the translation id and nothing else; `oauthLoginSchema` builds its provider list out of the registry, so a provider that exists is accepted and one that does not is a 400 before anything is verified |
+| `services/base.service.ts` | generic sqlite CRUD (the storage-agnostic layer), `createUsersTable`, `dropDB`, `ensureTestUser`, and the two idempotent startup steps: `ensureUsersTableColumns` adds what the live table lacks (columns only — a rename still needs an explicit migration), `ensureLoginTypesAreJson` rewrites a `loginTypes` that is not JSON as password-only, keyed on `json_valid` so a row that already says something is left alone |
+| `services/user.service.ts` | the `users` table as a service: find by email (NOCASE) or by a provider subject, issue a session, link a provider onto an existing account, create one for a provider user. A provider-only account gets a random bcrypt hash — the column holds one, nothing can match it, so `/api/user/login` refuses it with no special case, and a reset lets the user adopt a password |
+| `services/oauth.service.ts` | the provider registry: id → `isConfigured` + `verify`, turning verified claims into `{ provider, subject, email, profileName }`. Google is the only entry today; its client ids are read from the env at request time, and an email the provider has not verified is refused, because an account is linked by email |
 | `services/translation.service.ts` | the bundled translations as a served resource. The loading policy is written at the top of the file: nothing at boot, `meta` + `books` + the generated numbering kept once opened, `verses` in a single hot slot. The catalogue's `chapterCount` and every numbering are counted from the verses rather than read from the meta, which can go stale; the files carry the canon and nothing else, so a numbering has no chapter to leave out |
 | `services/esv.service.ts` | ESV as one more catalogue id — a proxy that reads the key at request time and stores nothing. No memo map, deliberately |
 | `utils/normalizeVerseText.ts` | what makes served text typeable: fold → strip apparatus → per-language whitelist, a leftover reported with book/chapter/verse rather than removed quietly |
 | `utils/assetLinks.ts` | `parseFingerprints` (drops anything that is not 32 colon-separated hex pairs, because Android rejects a file with one bad statement) + `buildAssetLinks` |
 | `utils/stats.ts` | the `/stats` page: `recordRequest` middleware + `renderStatsPage`. In memory, capped, escaped, `noindex`, nothing user-identifying |
+| `utils/verifyIdToken.ts` | generic OIDC ID-token verification against a provider's published key set — signature first, then issuer, audience and expiry, RS256 only. The key set is cached for as long as the provider says, and an unknown `kid` is worth one forced refresh, which is what tells a key rotation apart from a token signed by nobody we trust |
 | `utils/jwt.ts` / `email.ts` / `logger.ts` | tokens; `sendEmail` + `verifyMailer`; pino |
 
 ### `__tests__/`
@@ -209,6 +210,11 @@ three endpoints end to end — including the Синодальний's Greek psal
 three verses whose OSIS note had to go content and all — and the ESV proxy against a
 mocked fetch: normalization in flight, nothing written to disk or sqlite, two requests →
 two upstream calls, an upstream 401 mapped to a 502 whose body does not carry the key),
+`controller/oauth.controller.test.ts` (a whole provider login end to end against a key
+pair the suite generates and publishes where the verifier looks: a new account, the same
+account again, an email change that follows the subject, the link onto a password account
+whose password still works, a numbered login name, and a 401 for every way a token can be
+wrong — forged, rotated away, wrong audience, wrong issuer, expired, unverified email),
 `services/base.service.test.ts`, `services/migration.test.ts`,
 `services/translation.service.test.ts` (including a walk over every verse of every
 translation asserting the whitelist holds, and every numbering held against the file it

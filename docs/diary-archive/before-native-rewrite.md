@@ -550,3 +550,12 @@ fetches in one effect. Dead deps out.
 *Friction:* two effects keep a line-level disable — a fetch start and a route-param read the
 rule cannot tell from a cascade; asked Fedir rather than deciding. expo-crypto not added:
 nothing imported expo-random, so the migration was a deletion. Build not run.
+
+**2026-09-14 (c) — 8.3.3 + 8.3.4, 0.3.12.** Provider login decided in
+ARCHITECTURE/CODING_RULES/STRATEGY: the ID token is verified server-side against the
+provider key set, a registry either side, native SDK over expo-auth-session.
+POST /api/user/oauth links by subject then verified email. 19 tests.
+*Friction:* wrote the decisions as a seventh doc; Fedir said stick to six, so they were
+folded back into the three that own them. The new suite exposed a race always there — db
+suites share one sqlite file and the user routes drop the table, so jest is one worker
+now, 3x faster for it.
