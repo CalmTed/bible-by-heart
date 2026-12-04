@@ -1,0 +1,45 @@
+package com.calmted.biblebyheart.ui.theme
+
+/** How a piece of text is set. Sizes are in sp, so they follow the phone's font size. */
+data class TextStyle(
+    val font: Font,
+    val sizeSp: Float,
+    val allCaps: Boolean = false,
+    /** Extra space between letters, in ems. */
+    val letterSpacing: Float = 0f,
+    /** Line height as a multiple of the font's own. */
+    val lineSpacing: Float = 1f,
+) {
+    /** Scripture is set in a serif, the interface in sans. */
+    enum class Font { SANS, SANS_MEDIUM, SANS_BOLD, SERIF }
+
+    companion object {
+        /** A small heading above a group, such as the day of the week. */
+        val OVERLINE = TextStyle(Font.SANS_MEDIUM, 13f, allCaps = true, letterSpacing = 0.06f)
+
+        /** A screen's heading: bold and uppercase. */
+        val TITLE = TextStyle(Font.SANS_BOLD, 24f, allCaps = true)
+
+        /** The heading of a card. */
+        val HEADING = TextStyle(Font.SANS_MEDIUM, 20f)
+
+        val BODY = TextStyle(Font.SANS, 15f)
+
+        /** Body text that stands out in a row, such as an address. */
+        val BODY_STRONG = TextStyle(Font.SANS_MEDIUM, 15f)
+
+        /** Small text: tags, day letters, hints. */
+        val CAPTION = TextStyle(Font.SANS, 13f)
+
+        /** Small text that marks the current one in a row, such as today. */
+        val CAPTION_STRONG = TextStyle(Font.SANS_MEDIUM, 13f)
+
+        val BUTTON = TextStyle(Font.SANS_MEDIUM, 16f)
+
+        /** Scripture to read. */
+        val SCRIPTURE = TextStyle(Font.SERIF, 19f, lineSpacing = 1.4f)
+
+        /** Scripture being typed, a little smaller so a line holds more of it. */
+        val SCRIPTURE_INPUT = TextStyle(Font.SERIF, 18f, lineSpacing = 1.25f)
+    }
+}

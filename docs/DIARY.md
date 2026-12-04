@@ -47,3 +47,6 @@ DragGesture in `ui.motion`: one axis, touch slop taken off (no jump), cross-axis
 
 ### 2026-12-04 22:51
 Demo screen ui/DesignPreview.kt on the old app look (palettes, green-teal gradient, gradient outlines, corners 20/22, uppercase headings) plus serif scripture, darker light-mode green, springs 700/380/200. Fedir approved, then set: replicate old screens by default, animated manger, redesign proposals for editor/training/finish/settings, migrate the 6 users data. VISION and PLAN updated. Bench: start 254 ms, jank 9.2% vs 7.4%. Friction: adb not on PATH; app locale stuck on uk once.
+
+### 2026-12-04 23:10
+Theme in `ui.theme`: Palette (dark, light, as plain ARGB ints), TextStyle (9 styles), Metrics (spacing on 4s, corners 20/22, outline, button height), Motion (quick/move/gentle springs), Theme (appearance system/light/dark, dp, style, drawables). Demo screen and activity now ask it; a few demo spacings moved to the 4-scale. 8 tests: contrast per palette (old light accent would fail), appearance. Found: dark text on the gradient's teal end is 2.97:1. Review: style() turning caps off would unmask passwords; fixed. Friction: none.

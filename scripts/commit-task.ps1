@@ -90,6 +90,9 @@ $nativeChanged = @($appFiles | Where-Object { $_ -like 'native/*' }).Count -gt 0
 $rnChanged = @($appFiles | Where-Object { $_ -notmatch '^(native|docs|scripts|\.claude)/' }).Count -gt 0
 
 if ($nativeChanged -and (Test-Path (Join-Path $appRepo 'native\gradlew.bat'))) {
+  # The JDK and the Android SDK are portable installs that the system PATH does not point to.
+  if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Join-Path $env:LOCALAPPDATA 'Java\jdk-21' }
+  if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
   Invoke-Check (Join-Path $appRepo 'native') 'native: gradlew lintDebug testDebugUnitTest' { .\gradlew.bat lintDebug testDebugUnitTest }
 }
 if ($rnChanged) {
