@@ -17,13 +17,14 @@
 
 ---
 
-- Propose a visual direction (palette, type, shapes, motion) to Fedir as a demo screen with screenshots and wait for approval
 - Theme in one place: colors, typography, shapes, spacing, motion values, dark and light
 - UI kit basics: text, button, input, list row, card, built on platform Views with the theme
 - Navigator: screens as a stack, part-by-part spatial transitions, back gesture, measured at full frame rate
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history
+- Find where the old app stores its data on the device and write down its shape, with sample records
+- Migrate the old app's data on first start: passages, tags, settings, train modes, history; check every record arrived; tests
 - Port address logic from `src/utils/address.ts` with tests (format, parse, equals, distance, order, verse counts)
 - Port passage-text logic from `src/utils/passage.ts` with tests (sentences, words, typeable folding and comparison)
 - Port the Bible reference data: book list and order, book names per language, per-translation numbering, book aliases
@@ -37,12 +38,15 @@
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
 - Passage list screen with tags and filters
+- Propose the address picker's flow to Fedir (its look stays) and wait for approval
 - Address picker: translation first, books named in the translation's language, whole-chapter selection
+- Propose a passage editor redesign to Fedir and wait for approval
 - Passage editor: translation, address, fetched or typed text, tags
 - Port the level 10 and 11 test generators from `src/utils/generateTests/` with tests
 - Port the level 20 and 21 test generators with tests
 - Port the level 30 test generator with tests
 - Port the level 40 and 50 test generators with tests
+- Propose a redesign of the training wrapper and level screens to Fedir and wait for approval
 - Level 10 and 11 screens
 - Level 20 and 21 screens
 - Level 30 screen
@@ -51,11 +55,15 @@
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
 - Port the stats engine from `src/utils/getStats.ts` with tests: streak, active-day averages, timezone and DST cases
+- Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
+- Home illustration: port the manger from `src/svg/manger.tsx` with gentle movement
 - Home screen: week activity graph plus changing records (best streak, passages mastered, recent level-ups)
 - Stats and calendar screens
+- Propose an Easter home illustration (empty tomb) to Fedir and wait for approval
 - Test that no screen renders an error count
 - MILESTONE 0.3.40: stats and finish screen, Fedir tries it on a phone
+- Propose a settings redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)

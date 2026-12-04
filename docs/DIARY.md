@@ -44,3 +44,6 @@ Animation core in `ui.motion`: FrameClock (Choreographer frames, asks only while
 
 ### 2026-12-04 22:28
 DragGesture in `ui.motion`: one axis, touch slop taken off (no jump), cross-axis touches left to others, touching a moving value catches it, release hands the finger's speed to the owner's spring. VelocityEstimator: line fit over the last 100 ms, zero after a 40 ms rest. 22 tests; axis mutation caught. Emulator (temporary box, reverted): slow drag 173 px/s, flick 4500 px/s carried on then settled. Review: parent-intercept double DOWN undid a catch, caught drag didn't block parents; fixed. Glue has no automated test. Friction: first velocity test failed (two samples at one instant); redesigned.
+
+### 2026-12-04 22:51
+Demo screen ui/DesignPreview.kt on the old app look (palettes, green-teal gradient, gradient outlines, corners 20/22, uppercase headings) plus serif scripture, darker light-mode green, springs 700/380/200. Fedir approved, then set: replicate old screens by default, animated manger, redesign proposals for editor/training/finish/settings, migrate the 6 users data. VISION and PLAN updated. Bench: start 254 ms, jank 9.2% vs 7.4%. Friction: adb not on PATH; app locale stuck on uk once.

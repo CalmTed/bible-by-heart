@@ -19,7 +19,9 @@ Kotlin**, in `native/` inside the `bible-by-heart` repo. React Native was too sl
 The rebuild keeps the logic, the learning method and the user flow; the architecture,
 state model and design are new. The React Native app in `src/` is **frozen** (critical fixes
 only) and is the reference for behaviour until the native app reaches parity, then it is
-deleted. There are no real users to carry over, so **no data is migrated** from the old app.
+deleted. A few people still use the old app, so on its first start the native app **moves all
+their data over** (passages, tags, settings, train modes, history) and checks that every record
+arrived.
 
 **Platform:** Android only. iOS is dropped; it returns only if the user base justifies paying
 for it.
@@ -86,7 +88,7 @@ an account; sync and payment work; no major bugs.
 
 **Not goals:** iOS; rewriting the API or leaving sqlite; gamification, leaderboards or
 visible error counts; friends/groups/feed before 1.0; a third interface language; books
-outside the 66; earning more than hosting; migrating data from the old app.
+outside the 66; earning more than hosting.
 
 ## 5. Technical philosophy (constitutional)
 
@@ -142,6 +144,21 @@ balance where nothing stands between the person and what they came to do:
   something came from, where it went, what belongs together). Durations are short; nothing
   makes the user wait. Motion values live in one place.
 - Works on everything from an old small Android to tablets and foldables, at full frame rate.
+
+**The look carries over from the old app:** its dark and light palettes, the green→teal
+gradient (yellow→lime in light) on filled buttons and marks, 2 px gradient outlines on
+secondary buttons and inputs, corners of 20 (inputs 22), bold uppercase headings. Scripture
+text is set in a serif, the interface in sans. In light mode green text is a darker green, so
+it reads on the light background. Springs: quick (stiffness 700, damping 0.85) for small
+controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large settles.
+
+**Screens replicate the old app by default,** changed only where they need it:
+- The home illustration (the manger) is kept and gains gentle movement. Seasonal variants
+  (an Easter empty tomb) come later, each with Fedir's approval.
+- Login, stats and the address picker's look are kept; the address picker's flow is
+  rethought with Fedir before it is built.
+- The passage editor, the training screens and their wrapper, the finish screen and settings
+  get a redesign proposed to Fedir before they are built.
 
 ## 6. System overview
 
@@ -249,7 +266,8 @@ everything between sessions except these docs, and can drift out of scope.
 | Platform | Android only, native Kotlin. iOS dropped. |
 | Dependencies | Kotlin + Android SDK at runtime, nothing else. Our own storage, network, JSON, UI kit, animation. JUnit for tests only. |
 | Design | Design is function: no barriers, the likely next action in front, spatial part-by-part motion driven by the finger. |
-| Old app data | Not migrated. New state model. |
+| Look | The old app's style carries over (palettes, gradient, gradient outlines, corners); scripture in a serif. Screens replicate the old ones unless a redesign is approved. |
+| Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. |
 | Old app | Frozen until parity, then deleted. |
 | Git | The AI never commits or pushes by hand; only `scripts/commit-task.ps1` commits, and nobody but Fedir pushes. |
 | Backup | Silent snapshot before every migration; export through the system share sheet; restore accepts older versions. No Android cloud backup (`allowBackup` off). |
