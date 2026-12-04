@@ -1,0 +1,76 @@
+package com.calmted.biblebyheart.ui.theme
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.pow
+
+class PaletteTest {
+    private val palettes = mapOf("dark" to Palette.DARK, "light" to Palette.LIGHT)
+
+    /** The WCAG contrast ratio of two opaque colors, from 1 (same) to 21 (black on white). */
+    private fun contrast(a: Int, b: Int): Double {
+        val la = luminance(a)
+        val lb = luminance(b)
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
+
+    private fun luminance(color: Int): Double {
+        fun channel(shift: Int): Double {
+            val c = ((color shr shift) and 0xFF) / 255.0
+            return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    }
+
+    private fun assertContrast(name: String, minimum: Double, pick: (Palette) -> Int) {
+        for ((appearance, palette) in palettes) {
+            for (ground in listOf(palette.background, palette.surface)) {
+                val ratio = contrast(pick(palette), ground)
+                assertTrue("$name in $appearance: $ratio < $minimum", ratio >= minimum)
+            }
+        }
+    }
+
+    @Test
+    fun textReadsOnBackgroundAndSurfaces() = assertContrast("text", 4.5) { it.text }
+
+    @Test
+    fun secondTextReadsOnBackgroundAndSurfaces() = assertContrast("textSecond", 3.0) { it.textSecond }
+
+    @Test
+    fun accentReadsOnBackgroundAndSurfaces() = assertContrast("accent", 3.0) { it.accent }
+
+    @Test
+    fun attentionReadsOnBackgroundAndSurfaces() = assertContrast("attention", 3.0) { it.attention }
+
+    /** The color halfway between two opaque colors. */
+    private fun mix(a: Int, b: Int): Int {
+        fun channel(shift: Int) = ((((a shr shift) and 0xFF) + ((b shr shift) and 0xFF)) / 2) shl shift
+        return (0xFF shl 24) or channel(16) or channel(8) or channel(0)
+    }
+
+    /** A button's label is centered, where the gradient is halfway between its two stops. */
+    @Test
+    fun textReadsOnTheMiddleOfTheFilledGradient() {
+        for ((appearance, palette) in palettes) {
+            val middle = mix(palette.gradientTop, palette.gradientBottom)
+            val ratio = contrast(palette.text, middle)
+            assertTrue("text on gradient in $appearance: $ratio", ratio >= 3.0)
+        }
+    }
+
+    @Test
+    fun everyColorButTheBackdropIsOpaque() {
+        for ((appearance, palette) in palettes) {
+            val opaque = listOf(
+                palette.background, palette.surface, palette.text, palette.textSecond,
+                palette.accent, palette.attention, palette.gradientTop, palette.gradientBottom,
+                palette.dangerTop, palette.dangerBottom,
+            )
+            for (color in opaque) {
+                assertTrue("$appearance has a translucent color", color ushr 24 == 0xFF)
+            }
+            assertTrue("$appearance backdrop is opaque", palette.backdrop ushr 24 < 0xFF)
+        }
+    }
+}
