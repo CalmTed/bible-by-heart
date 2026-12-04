@@ -49,6 +49,8 @@ android {
         targetSdk = 36
         versionCode = computedVersionCode
         versionName = appVersionName
+        // Device tests run on our own small JUnit runner (src/androidTest), not a library.
+        testInstrumentationRunner = "com.calmted.biblebyheart.DeviceTestRunner"
     }
 
     if (uploadKey.isNotEmpty()) {
@@ -87,4 +89,5 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("junit:junit:4.13.2")
 }

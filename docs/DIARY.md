@@ -83,3 +83,6 @@ Fedir, live: the interface is informal (Ukrainian «ти»), there is no Russian
 
 ### 2026-12-05 00:48
 Fedir answered all four questions live; written into VISION and the locked table: suggestions from the bundled dataset, server keeps "learned together" totals; defaults Турконяк / Синодальний (Russian phone) / ESV, offline KJV; suggested passages' text bundled; failed migration shows a calm Try again / Send a report screen. Plan: migrate task unblocked, added [api] KJV and a bundling task. Asked: whether server totals come only from syncing accounts (recommended) or every phone.
+
+### 2026-12-05 00:55
+sqlite layer: Schema = ordered SQL migrations, version in user_version; Database.open runs each pending step in its own transaction, refuses a newer file, creates the folder. AppSchema empty for now. Harness: our own DeviceTestRunner (plain JUnit, no androidx) plus `emulator.ps1 devicetest`; 9 device + 7 JVM tests, a no-transaction mutation is caught. Not done: device tests are not in the commit checks. Friction: adb hit Fedir's phone too (script doesn't pick the emulator); used ANDROID_SERIAL.

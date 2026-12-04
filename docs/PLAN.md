@@ -17,7 +17,6 @@
 
 ---
 
-- Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history
 - Find where the old app stores its data on the device and write down its shape, with sample records
 - Migrate the old app's data on first start: passages, tags, settings, train modes, history; check every record arrived; on a miss a calm screen with Try again and Send a report; tests
