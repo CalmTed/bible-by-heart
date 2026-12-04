@@ -56,3 +56,6 @@ UI kit in `ui.kit`: Label, Button (primary/secondary/danger, sinks to 0.96 on th
 
 ### 2026-12-04 23:17
 Split the navigator task into core, transitions, back gesture. Core in `ui.nav`: Screen (view built once, kept while on the stack), Navigator (push, back, root never popped), NavigatorView (only the top screen attached; hides the keyboard). Back: OnBackInvokedCallback from 13 (registered only when deeper than root), back key before 13. 6 tests. Emulator: back pops, then leaves the app. Found: the first back left the app when a push came before wiring; fixed. Open: stack lost on rotation or process death. Cron now every 20 min (Fedir).
+
+### 2026-12-04 23:40
+Navigator transitions in `ui.nav`: Stage (one MOVE spring for push and pop; reversing mid-way keeps the speed, a third screen settles the running one), ScreenSlide (top screen from the right, screen below drifts left under a 20% shade, Screen.parts() trail 5% each and leave in reverse). Touches go to the top screen only. Demo: Appearance row opens another screen. 15 new tests; velocity mutation caught. Emulator, 10 push/pop rounds: janky 25% vs Settings 36%, p50 27 ms. Not tested: view glue. Settle tail ~0.6 s.

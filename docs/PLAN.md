@@ -17,8 +17,8 @@
 
 ---
 
-- Navigator transitions: push and pop move the screens part by part on springs, interruptible, measured at full frame rate
 - Navigator back gesture: the system back gesture drags the top screen away with the finger and settles by its speed
+- Navigator keeps the stack through rotation, fold, theme or language change and process death: save it, restore every screen with its state
 - Localization: `values` and `values-uk` strings; Russian phone → Ukrainian, other non-Ukrainian phones → English
 - Our sqlite layer on `android.database.sqlite`: schema versions, migrations, migration test harness
 - Entities for settings, passages, tags, train modes and history: random ids, `updatedAt`, tombstones, append-only history
