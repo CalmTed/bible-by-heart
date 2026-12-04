@@ -63,13 +63,47 @@ class PaletteTest {
         }
     }
 
+    /** Empty marks are light, yet still show as shapes on the white background and on cards. */
+    @Test
+    fun emptyMarksShowOnBackgroundAndSurfaces() = assertContrast("emptyMark", 1.3) { it.emptyMark }
+
+    /** The hue in degrees; reds just below 360 come out negative, so every red sits near 0. */
+    private fun hue(color: Int): Double {
+        val r = (color shr 16) and 0xFF
+        val g = (color shr 8) and 0xFF
+        val b = color and 0xFF
+        val max = maxOf(r, g, b)
+        val span = (max - minOf(r, g, b)).toDouble()
+        val h = when (max) {
+            r -> 60 * (g - b) / span
+            g -> 60 * (2 + (b - r) / span)
+            else -> 60 * (4 + (r - g) / span)
+        }
+        return if (h > 300) h - 360 else h
+    }
+
+    @Test
+    fun attentionAndDangerAreRedsApartFromTheAmber() {
+        for ((appearance, palette) in palettes) {
+            for (red in listOf(palette.attention, palette.dangerTop, palette.dangerBottom)) {
+                assertTrue("red in $appearance: ${hue(red)}", hue(red) in -15.0..16.0)
+            }
+            for (amber in listOf(palette.accent, palette.gradientTop, palette.gradientBottom)) {
+                assertTrue("amber in $appearance: ${hue(amber)}", hue(amber) in 22.0..50.0)
+            }
+        }
+    }
+
+    @Test
+    fun lightBackgroundIsWhite() = assertTrue(Palette.LIGHT.background == 0xFFFFFFFF.toInt())
+
     @Test
     fun everyColorButTheBackdropIsOpaque() {
         for ((appearance, palette) in palettes) {
             val opaque = listOf(
                 palette.background, palette.surface, palette.text, palette.textSecond,
                 palette.accent, palette.attention, palette.gradientTop, palette.gradientBottom,
-                palette.dangerTop, palette.dangerBottom,
+                palette.dangerTop, palette.dangerBottom, palette.emptyMark,
             )
             for (color in opaque) {
                 assertTrue("$appearance has a translucent color", color ushr 24 == 0xFF)

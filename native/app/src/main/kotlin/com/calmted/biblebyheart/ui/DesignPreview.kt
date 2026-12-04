@@ -84,7 +84,7 @@ class DesignPreview(
             }
             val dot = View(context).apply {
                 background = (if (trained[i]) theme.gradient() else GradientDrawable().apply {
-                    setColor(p.surface)
+                    setColor(p.emptyMark)
                 }).apply {
                     shape = GradientDrawable.OVAL
                     if (today) setStroke(dp(Metrics.OUTLINE), p.text)
@@ -158,7 +158,7 @@ class DesignPreview(
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         for (i in 1..5) {
             row.addView(View(context).apply {
-                background = if (i <= level) theme.gradient(2f) else theme.rounded(p.background, 2f)
+                background = if (i <= level) theme.gradient(2f) else theme.rounded(p.emptyMark, 2f)
             }, LinearLayout.LayoutParams(dp(14), dp(4)).apply { if (i > 1) marginStart = dp(3) })
         }
         return row

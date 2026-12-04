@@ -13,9 +13,9 @@ data class Palette(
     val backdrop: Int,
     val text: Int,
     val textSecond: Int,
-    /** Green for text and small marks on the background and surfaces. */
+    /** Amber for text and small marks on the background and surfaces. */
     val accent: Int,
-    /** A warm color for guidance that something needs attention, such as repeating. */
+    /** A red for guidance that something needs attention, such as repeating. */
     val attention: Int,
     /** The accent gradient on filled buttons and marks, running top to bottom. */
     val gradientTop: Int,
@@ -23,35 +23,40 @@ data class Palette(
     /** The red gradient on filled buttons for destructive actions. */
     val dangerTop: Int,
     val dangerBottom: Int,
+    /** A mark that is not filled yet, such as an untrained day or an unreached level. */
+    val emptyMark: Int,
 ) {
     companion object {
+        /** The gradient is deep enough for the light text on filled buttons. */
         val DARK = Palette(
-            background = 0xFF272A27.toInt(),
-            surface = 0xFF2C302C.toInt(),
-            backdrop = 0x99272A27.toInt(),
-            text = 0xFFECECEC.toInt(),
-            textSecond = 0xFFA0A0A0.toInt(),
-            accent = 0xFF1A9E37.toInt(),
-            attention = 0xFFE5633B.toInt(),
-            gradientTop = 0xFF199A35.toInt(),
-            gradientBottom = 0xFF1A869E.toInt(),
+            background = 0xFF2A2622.toInt(),
+            surface = 0xFF332E28.toInt(),
+            backdrop = 0x992A2622.toInt(),
+            text = 0xFFF2ECE4.toInt(),
+            textSecond = 0xFFA89F94.toInt(),
+            accent = 0xFFE8A23A.toInt(),
+            attention = 0xFFE5534B.toInt(),
+            gradientTop = 0xFFB07318.toInt(),
+            gradientBottom = 0xFFB35A1C.toInt(),
             dangerTop = 0xFFE53B3B.toInt(),
             dangerBottom = 0xFFE05E37.toInt(),
+            emptyMark = 0xFF4A433B.toInt(),
         )
 
-        /** Text colors are darker than the gradient, so they read on the light background. */
+        /** Text colors are darker than the gradient, so they read on the white background. */
         val LIGHT = Palette(
-            background = 0xFFE0EEE0.toInt(),
-            surface = 0xFFD0DDD0.toInt(),
-            backdrop = 0x99E9E9E9.toInt(),
-            text = 0xFF323933.toInt(),
-            textSecond = 0xFF6F7670.toInt(),
-            accent = 0xFF3F8A1C.toInt(),
-            attention = 0xFFC25A3A.toInt(),
-            gradientTop = 0xFFE7DF0B.toInt(),
-            gradientBottom = 0xFF7FDE34.toInt(),
+            background = 0xFFFFFFFF.toInt(),
+            surface = 0xFFF8F3EA.toInt(),
+            backdrop = 0x99E8DFD2.toInt(),
+            text = 0xFF3A322A.toInt(),
+            textSecond = 0xFF7A6E62.toInt(),
+            accent = 0xFF9A5A00.toInt(),
+            attention = 0xFFC0392B.toInt(),
+            gradientTop = 0xFFFFD66E.toInt(),
+            gradientBottom = 0xFFFFA94D.toInt(),
             dangerTop = 0xFFE77D7B.toInt(),
             dangerBottom = 0xFFE49278.toInt(),
+            emptyMark = 0xFFDDD2C1.toInt(),
         )
     }
 }
