@@ -194,7 +194,9 @@ controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large set
   a small executor of our own. Plain constructors, no DI.
 - Application id `com.CalmTed.bibleByHeart` (the existing Play listing).
 - Interface languages: English and Ukrainian, never a third. A phone set to Russian opens
-  in Ukrainian; any other non-Ukrainian phone opens in English.
+  in Ukrainian; any other non-Ukrainian phone opens in English. There is no Russian
+  interface. The interface speaks informally: Ukrainian addresses the person as «ти», never
+  «ви»; English stays plain and friendly.
 
 **API (`bbh-api`, unchanged by the rebuild):** route → zod validation → thin controller →
 service → sqlite. Data access only through the service layer. Serves all translations through
@@ -211,6 +213,8 @@ table. Kotlin cannot import it; the native app mirrors it in one package
 - A translation numbers its own chapters and verses; no shared table. Every translation
   carries the 66 books and their canonical chapters only.
 - The translation is chosen **before** the address, because numbering depends on it.
+- The Russian Synodal translation is offered for reading and learning, always at the bottom of
+  every list of translations.
 - The address picker names books in the translation's language. Book-name variants for
   recognizing shared text are a bundled table, so recognition works offline.
 - Typeable whitelist: per language (Ukrainian letters *or* Latin), digits, space,
@@ -281,7 +285,7 @@ everything between sessions except these docs, and can drift out of scope.
 | Android SDK | Compile and target SDK 36. |
 | Stats day-average | Over days actually trained. |
 | Text sources | bbh-api serves every translation; the app never holds the ESV key. |
-| Interface languages | English and Ukrainian only. |
+| Interface languages | English and Ukrainian only, informal (Ukrainian «ти»). No Russian interface; the Russian translation sits last in translation lists. |
 | Provider login | Native SDK token, verified server-side; one endpoint. |
 | API version | Moves only when an existing call changes shape; additive endpoints do not bump it. |
 | Payments | Digital subscription only through Google Play Billing. |

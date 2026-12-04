@@ -77,3 +77,6 @@ Fedir, live: did the review's proposals. Disabled buttons and tag chips use the 
 
 ### 2026-12-05 00:36
 Interface language: `AppLanguage` picks Ukrainian for a uk or ru first phone language, English otherwise (as the old app), and MainActivity wraps its context with it, keeping the phone's region. 5 tests. Emulator with system locale ru-RU: demo in Ukrainian. Found: per-app language (cmd locale) arrives after attach, so it is ignored; fine without localeConfig. Not done: stored language setting (comes with settings). Asked ahead: migration failure behaviour; migrate task marked waiting.
+
+### 2026-12-05 00:41
+Fedir, live: the interface is informal (Ukrainian «ти»), there is no Russian interface, and the Russian Synodal sits at the bottom of every translation list (the old app had it in the middle). Written into VISION; the one formal string, the typing label, now reads «Напиши напам'ять». Nothing else in the strings used «ви».
