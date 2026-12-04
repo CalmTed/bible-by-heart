@@ -4,7 +4,8 @@
 
   Usage: powershell -ExecutionPolicy Bypass -File scripts/emulator.ps1 <command> [arguments]
 
-    start                      Boot the `bbh` emulator headless, unless one is running; wait for boot.
+    start                      Boot the `bbh` emulator headless on the host GPU, unless one is
+                               running; wait for boot.
     stop                       Shut the emulator down.
     install                    Build the debug APK and install it.
     launch                     Restart the app and print the launch time reported by the system.
@@ -16,12 +17,15 @@
     type <text>                Type text into the focused field (ASCII only: `adb input` limit).
     key <name>                 Press a key: BACK, HOME, ENTER, DEL, TAB, or any KEYCODE_ name.
     shot <name>                Save a screenshot to native/build/screenshots/<name>.png.
-    bench [runs]               Build and install the release-like `benchmark` build, cold-start it
-                               10 times unless given (after one uncounted warm-up), then swipe
-                               up, down, left and right and read the frame timings of those
-                               gestures. Prints the numbers against the budgets; exit code 2
-                               when a budget is exceeded. The emulator must be running. The
-                               benchmark build stays installed; `install` brings back debug.
+    bench [runs]               Build and install the release-like `benchmark` build. Swipe up,
+                               down, left and right in the Settings app as the reference, then
+                               cold-start the app 10 times unless given (after one uncounted
+                               warm-up) and make the same gestures in it. Prints the cold start
+                               against its budget and the app's janky (dropped) frames against
+                               the reference's share; exit code 2 when the cold start is over
+                               budget or the app's share is over 8 points larger. The emulator
+                               must be running. The benchmark build stays installed; `install`
+                               brings back debug.
 
   Text with double quotes loses them when it passes through `powershell -File` from another
   PowerShell; call the script in-process instead: & .\scripts\emulator.ps1 type 'say "amen"'
@@ -39,8 +43,15 @@ $buildDir = Join-Path $nativeDir 'build'
 $screenshotDir = Join-Path $buildDir 'screenshots'
 $avdName = 'bbh'
 $bootTimeoutSeconds = 180
+# The host GPU draws frames at a phone's pace; a software renderer drops frames on its own.
+$gpuMode = 'host'
 $coldStartBudgetMs = 500
-$frameBudgetMs = 16
+$referencePackage = 'com.android.settings'
+$frameRounds = 10
+# How much larger the app's share of janky frames may be than the reference's. The Settings
+# app measured against itself this way differs by a few points from run to run, now and then by
+# 7, so a smaller margin fails on noise alone.
+$jankyShareTolerance = 0.08
 
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Join-Path $env:LOCALAPPDATA 'Java\jdk-21' }
@@ -97,7 +108,7 @@ function Start-Emulator {
   $log = Join-Path $buildDir 'emulator.log'
   Start-Process -FilePath $emulator -WindowStyle Hidden -RedirectStandardOutput $log `
     -RedirectStandardError (Join-Path $buildDir 'emulator-error.log') `
-    -ArgumentList @('-avd', $avdName, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect') | Out-Null
+    -ArgumentList @('-avd', $avdName, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', $gpuMode) | Out-Null
   Write-Host 'Booting the emulator...'
   $watch = [System.Diagnostics.Stopwatch]::StartNew()
   while ($watch.Elapsed.TotalSeconds -lt $bootTimeoutSeconds) {
@@ -133,15 +144,21 @@ function Install-App([string]$buildType = 'debug') {
   Write-Host "Installed the $buildType build."
 }
 
+# The activity the launcher opens for a package, as package/activity.
+function Get-LaunchComponent([string]$package) {
+  $component = @(Invoke-DeviceShell "cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $package" |
+    Where-Object { $_ -match '/' }) | Select-Object -Last 1
+  if (-not $component) { Fail "$package is not installed; install it first" }
+  $component.Trim()
+}
+
 # Stops the app and starts it again from nothing; returns the launch time in ms that the
 # system reports (process start to the first frame drawn).
 function Measure-ColdStart {
   $id = Get-ApplicationId
-  $component = @(Invoke-DeviceShell "cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $id" |
-    Where-Object { $_ -match '/' }) | Select-Object -Last 1
-  if (-not $component) { Fail "$id is not installed; install it first" }
+  $component = Get-LaunchComponent $id
   Invoke-DeviceShell "am force-stop $id" | Out-Null
-  $result = Invoke-DeviceShell "am start -W -n $($component.Trim())"
+  $result = Invoke-DeviceShell "am start -W -n $component"
   if ($result -match '^Error') { Fail ($result -join "`n") }
   $state = @($result | Where-Object { $_ -match '^LaunchState:' })
   if ($state.Count -gt 0 -and $state[0] -notmatch 'COLD') { Fail "not a cold start: $($state[0])" }
@@ -174,6 +191,31 @@ function Format-Verdict([bool]$withinBudget) {
   if ($withinBudget) { 'OK' } else { 'OVER' }
 }
 
+# Resets the frame statistics of a package whose screen is in front, swipes up, down, left and
+# right, and returns the frames drawn during those gestures and how many of them were janky
+# (missed their display deadline, so the user saw a dropped frame).
+function Measure-GestureFrames([string]$package) {
+  Invoke-DeviceShell "dumpsys gfxinfo $package reset" | Out-Null
+  $screen = Get-ScreenSize
+  $x = [int]($screen.Width / 2); $y = [int]($screen.Height / 2)
+  $top = [int]($screen.Height / 4); $bottom = [int]($screen.Height * 3 / 4)
+  $left = [int]($screen.Width / 5); $right = [int]($screen.Width * 4 / 5)
+  foreach ($gesture in @("$x $bottom $x $top", "$x $top $x $bottom", "$right $y $left $y", "$left $y $right $y")) {
+    Invoke-DeviceShell "input swipe $gesture 300" | Out-Null
+    Start-Sleep -Milliseconds 500
+  }
+  $stats = (Invoke-DeviceShell "dumpsys gfxinfo $package") -join "`n"
+
+  $frames = [regex]::Match($stats, 'Total frames rendered:\s*(\d+)')
+  $janky = [regex]::Match($stats, '(?m)^Janky frames:\s*(\d+)')
+  if (-not $frames.Success -or -not $janky.Success) { Fail "frame statistics of $package not reported by dumpsys gfxinfo" }
+  @{ Total = [int]$frames.Groups[1].Value; Janky = [int]$janky.Groups[1].Value }
+}
+
+function Format-Frames($frames) {
+  "{0} drawn, {1} janky ({2:P1})" -f $frames.Total, $frames.Janky, ($frames.Janky / $frames.Total)
+}
+
 function Invoke-Benchmark([int]$runs) {
   Assert-Running
   Install-App 'benchmark'
@@ -193,39 +235,36 @@ function Invoke-Benchmark([int]$runs) {
       $coldStartBudgetMs, (Format-Verdict $startOk))
   Write-Host "  runs: $($times -join ' ')"
 
-  # Frame statistics count from the reset, so only the gestures are measured, not the launch.
-  Start-Sleep -Seconds 2
-  Invoke-DeviceShell "dumpsys gfxinfo $id reset" | Out-Null
-  $screen = Get-ScreenSize
-  $x = [int]($screen.Width / 2); $y = [int]($screen.Height / 2)
-  $top = [int]($screen.Height / 4); $bottom = [int]($screen.Height * 3 / 4)
-  $left = [int]($screen.Width / 5); $right = [int]($screen.Width * 4 / 5)
-  foreach ($gesture in @("$x $bottom $x $top", "$x $top $x $bottom", "$right $y $left $y", "$left $y $right $y")) {
-    Invoke-DeviceShell "input swipe $gesture 300" | Out-Null
-    Start-Sleep -Milliseconds 500
+  # The Settings app is a polished system app: the share of frames it drops under the same
+  # gestures is what this emulator on this machine can do, and the app is held to that. The
+  # load on the machine drifts, so the two take turns over several rounds, each going first in
+  # every other round, and their frames are summed.
+  $reference = @{ Total = 0; Janky = 0 }
+  $frames = @{ Total = 0; Janky = 0 }
+  $turns = @(@((Get-LaunchComponent $referencePackage), $referencePackage, $reference),
+    @((Get-LaunchComponent $id), $id, $frames))
+  for ($round = 0; $round -lt $frameRounds; $round++) {
+    [array]::Reverse($turns)
+    foreach ($turn in $turns) {
+      Invoke-DeviceShell "am start -W -n $($turn[0])" | Out-Null
+      Start-Sleep -Seconds 1
+      $measured = Measure-GestureFrames $turn[1]
+      $turn[2].Total += $measured.Total
+      $turn[2].Janky += $measured.Janky
+    }
   }
-  $stats = (Invoke-DeviceShell "dumpsys gfxinfo $id") -join "`n"
+  Invoke-DeviceShell "am force-stop $referencePackage" | Out-Null
+  if ($reference.Total -eq 0) { Fail 'the Settings app drew no frames during the gestures; no reference' }
 
-  $frames = [regex]::Match($stats, 'Total frames rendered:\s*(\d+)')
-  if (-not $frames.Success) { Fail 'frame statistics not reported by dumpsys gfxinfo' }
-  $total = [int]$frames.Groups[1].Value
-  if ($total -eq 0) {
+  Write-Host "Settings app under the same gestures, $frameRounds rounds (reference): $(Format-Frames $reference)"
+  if ($frames.Total -eq 0) {
     Write-Host 'Frames during gestures: none drawn (nothing on screen reacts to them).'
     return $startOk
   }
-  # Each histogram bucket is named by its upper bound, so buckets above the budget hold the slow frames.
-  $histogram = [regex]::Match($stats, '(?m)^HISTOGRAM:(.*)$').Groups[1].Value
-  $slow = 0
-  foreach ($bucket in [regex]::Matches($histogram, '(\d+)ms=(\d+)')) {
-    if ([int]$bucket.Groups[1].Value -gt $frameBudgetMs) { $slow += [int]$bucket.Groups[2].Value }
-  }
-  $percentiles = foreach ($p in 50, 90, 95, 99) {
-    "{0}th {1}" -f $p, [regex]::Match($stats, "(?m)^${p}th percentile:\s*(\d+)ms").Groups[1].Value
-  }
-  $janky = [regex]::Match($stats, '(?m)^Janky frames:\s*(\d+)').Groups[1].Value
-  $framesOk = $slow -eq 0
-  Write-Host ("Frames during gestures: {0} drawn, {1} over {2} ms, {3} janky; {4} ms. Budget {2} ms: {5}" -f `
-      $total, $slow, $frameBudgetMs, $janky, ($percentiles -join ', '), (Format-Verdict $framesOk))
+  # Compared as shares, since the two screens draw different numbers of frames.
+  $framesOk = $frames.Janky / $frames.Total -le $reference.Janky / $reference.Total + $jankyShareTolerance
+  Write-Host ("Frames during gestures: {0}. Within {1:P0} of the reference: {2}" -f `
+      (Format-Frames $frames), $jankyShareTolerance, (Format-Verdict $framesOk))
   $startOk -and $framesOk
 }
 
