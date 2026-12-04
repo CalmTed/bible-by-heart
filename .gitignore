@@ -24,3 +24,7 @@ yarn.lock
 android/
 coverage/
 assets/coverage/
+*.keystore
+keystore.properties
+.claude/state/
+.claude/settings.local.json
