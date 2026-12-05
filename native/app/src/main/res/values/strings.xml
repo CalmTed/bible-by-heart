@@ -68,6 +68,14 @@
     <string name="passage_list_hidden_level">level</string>
     <string name="passage_list_hidden_max_level">highest level</string>
     <string name="passage_list_hidden_translation">translation</string>
+    <string name="passage_swipe_archive">Archive</string>
+    <string name="passage_swipe_unarchive">Unarchive</string>
+    <string name="passage_swipe_tag_add">Add %1$s</string>
+    <string name="passage_swipe_tag_remove">Remove %1$s</string>
+    <string name="passage_swipe_delete">Delete</string>
+    <string name="passage_delete_title">Delete this passage?</string>
+    <string name="passage_delete_text">This cannot be undone.</string>
+    <string name="dialog_cancel">Cancel</string>
     <string name="passage_filters_title">Filters</string>
     <string name="passage_filters_intro">Tap to hide passages from the list, tap again to show them.</string>
     <string name="passage_filters_tags">Tags</string>

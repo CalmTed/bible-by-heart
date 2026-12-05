@@ -32,6 +32,7 @@ import com.calmted.biblebyheart.feedback.ReportSender
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
+import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.suggestions.SuggestionData
@@ -80,6 +81,7 @@ class MainActivity : Activity() {
             ::chooseOrder,
             ::showWholeText,
             ::chooseFilter,
+            ::changePassage,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -169,6 +171,14 @@ class MainActivity : Activity() {
     private fun showWholeText(id: String, whole: Boolean, onStored: () -> Unit) {
         storage().run({ PassageList.showWholeText(it, id, whole) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Whole-text choice not stored", it) }
+            onStored()
+        }
+    }
+
+    /** Stores on a worker a swipe's [change] to the passage [id], then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun changePassage(id: String, change: PassageChange, onStored: () -> Unit) {
+        storage().run({ PassageList.change(it, id, change) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Passage change not stored", it) }
             onStored()
         }
     }

@@ -48,6 +48,7 @@ class AppScreensTest {
         chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
         chooseFilter = { _, _ -> },
+        changePassage = { _, _, _ -> },
     )
 
     /** The reports handed over to be kept, as text and the screen they name. */

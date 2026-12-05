@@ -125,4 +125,77 @@ class PassageListDeviceTest {
             assertEquals(listOf("old"), PassageList.show(again.passages, again.filter, "").shown.map { it.id })
         }
     }
+
+    @Test
+    fun aSwipeTagIsPutOnAndTakenOffAndATagThatIsGoneIsNotPutOn() {
+        Database.open(newFile("passage-list-tag"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            parts.tags.save(Tag("hope", 0, name = "Hope"))
+            parts.passages.save(
+                Passage(id = "john", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = john316, text = "For God"),
+            )
+            PassageList.change(parts, "john", PassageChange.Tagged("hope", on = true))
+            assertEquals(listOf("hope"), parts.passages.get("john")?.tagIds)
+            PassageList.change(parts, "john", PassageChange.Tagged("hope", on = true))
+            assertEquals(listOf("hope"), parts.passages.get("john")?.tagIds)
+            PassageList.change(parts, "john", PassageChange.Tagged("hope", on = false))
+            assertEquals(emptyList<String>(), parts.passages.get("john")?.tagIds)
+
+            parts.tags.delete("hope")
+            PassageList.change(parts, "john", PassageChange.Tagged("hope", on = true))
+            assertEquals(emptyList<String>(), parts.passages.get("john")?.tagIds)
+        }
+    }
+
+    @Test
+    fun archivingMakesTheArchiveTagOnceAndUnarchivingTakesOffEveryArchiveTag() {
+        Database.open(newFile("passage-list-archive"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            parts.passages.save(
+                Passage(id = "john", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = john316, text = "For God"),
+            )
+            parts.passages.save(
+                Passage(id = "genesis", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = genesis11, text = "In the beginning"),
+            )
+            PassageList.change(parts, "john", PassageChange.Archived(on = true))
+            PassageList.change(parts, "genesis", PassageChange.Archived(on = true))
+            val archive = parts.tags.all().single()
+            assertEquals(Tag.ARCHIVED_NAME, archive.name)
+            assertEquals(listOf(archive.id), parts.passages.get("john")?.tagIds)
+            assertEquals(listOf(archive.id), parts.passages.get("genesis")?.tagIds)
+            assertTrue(PassageList.load(parts, BookNameLanguage.ENGLISH).passages.all { it.archived })
+
+            parts.tags.save(Tag("second", 0, name = Tag.ARCHIVED_NAME))
+            parts.passages.save(checkNotNull(parts.passages.get("john")).copy(tagIds = listOf(archive.id, "second")))
+            PassageList.change(parts, "john", PassageChange.Archived(on = false))
+            assertEquals(emptyList<String>(), parts.passages.get("john")?.tagIds)
+        }
+    }
+
+    @Test
+    fun aDeletedPassageLeavesATombstoneAndIsNotListed() {
+        Database.open(newFile("passage-list-remove"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            parts.passages.save(
+                Passage(id = "john", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = john316, text = "For God"),
+            )
+            PassageList.change(parts, "john", PassageChange.Removed)
+            assertNull(parts.passages.get("john"))
+            assertTrue(PassageList.load(parts, BookNameLanguage.ENGLISH).passages.isEmpty())
+            PassageList.change(parts, "john", PassageChange.Archived(on = true))
+            assertNull(parts.passages.get("john"))
+            assertTrue(parts.tags.all().isEmpty())
+        }
+    }
+
+    @Test
+    fun theListReadsTheChosenSwipeTag() {
+        Database.open(newFile("passage-list-swipe-tag"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            parts.tags.save(Tag("hope", 0, name = "Hope"))
+            assertNull(PassageList.load(parts, BookNameLanguage.ENGLISH).swipeTag)
+            parts.settings.save(parts.settings.read().copy(swipeTagId = "hope"))
+            assertEquals("Hope", PassageList.load(parts, BookNameLanguage.ENGLISH).swipeTag?.name)
+        }
+    }
 }

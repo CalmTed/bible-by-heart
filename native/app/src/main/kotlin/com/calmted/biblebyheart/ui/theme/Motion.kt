@@ -18,4 +18,7 @@ object Motion {
      * a session, and any deeper reads as the control wobbling.
      */
     const val PRESS_SCALE = 0.96f
+
+    /** How small an action behind a swiped row starts, growing to its size as it is uncovered. */
+    const val REVEAL_SCALE = 0.8f
 }

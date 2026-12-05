@@ -257,3 +257,6 @@ Passage list sort: a sort icon beside the search opens a dialog (new ChoiceDialo
 
 ### 2026-12-05 21:51
 Passage list filters: a funnel beside sort opens Filters (chips for level, highest level, Archived/tags/No tags, translations; filled = shown, tap hides); one synced setting passage-list-filter, archived hidden by default; a line under the list names how many are hidden and why. 8 unit + 1 device test (500 unit, 76 device green), lint green; review: 3 found, 2 fixed (stale filter on quick reopen, "Nothing found." when only filters hid). Emulator slow: cold start 926 ms, filters push 54% janky.
+
+### 2026-12-05 22:40
+Passage list swipe: a SwipeRow in the kit (drag follows the finger, resists past the action, settles on the move spring; a tap on an open card closes it). Right: chosen tag on/off, or archive/unarchive when none; left: Archive, or Delete after a new ConfirmDialog (ChoiceDialog now shares a Dialog base). Archive tag made when missing. 6 unit + 4 device tests (506 unit, 80 device green), lint green; review: 4 nits, 2 fixed. Not done: TalkBack can't reach the actions. Swipes 55% janky (slow emulator).
