@@ -89,3 +89,6 @@ sqlite layer: Schema = ordered SQL migrations, version in user_version; Database
 
 ### 2026-12-05 01:03
 Entities: Passage, Tag, TrainMode, Settings (one record per key), HistoryEntry, Address (1-based; old app is 0-based), random ids. First migration: five tables; sqlite triggers refuse deleting part rows and changing history. 5 device + 9 JVM tests. Split: JSON codec moved up, a store task added before the old-data work. Left for later: translations and reminders tables; migration must turn old start==end ranges into single verses; Appearance needs a stored code.
+
+### 2026-12-05 01:10
+JSON codec in package `json`: JsonValue (null, boolean, integer as Long, decimal as Double, string, array, ordered object) and Json.decode/encode. Strict RFC 8259 reading: refuses duplicate keys, raw control characters, nesting past 256, trailing text; errors carry the position. Compact writing, only required escapes. 16 JVM tests. Not done: typed helpers for reading records (come with the stores). No friction.

@@ -17,7 +17,6 @@
 
 ---
 
-- Our JSON encoder/decoder with tests
 - Stores for each part on the executor: read, save with `updatedAt`, delete as a tombstone, append history (lists encoded as JSON); device tests
 - Find where the old app stores its data on the device and write down its shape, with sample records
 - Migrate the old app's data on first start: passages, tags, settings, train modes, history; check every record arrived; on a miss a calm screen with Try again and Send a report; tests
