@@ -92,3 +92,6 @@ Entities: Passage, Tag, TrainMode, Settings (one record per key), HistoryEntry, 
 
 ### 2026-12-05 01:10
 JSON codec in package `json`: JsonValue (null, boolean, integer as Long, decimal as Double, string, array, ordered object) and Json.decode/encode. Strict RFC 8259 reading: refuses duplicate keys, raw control characters, nesting past 256, trailing text; errors carry the position. Compact writing, only required escapes. 16 JVM tests. Not done: typed helpers for reading records (come with the stores). No friction.
+
+### 2026-12-05 01:12
+Stores: Storage.run hands the parts to work on the executor, opening the db on a worker. PartStore (passages, tags, train modes): all/get skip tombstones, save stamps updatedAt always past the stored one, delete marks deleted. SettingsStore writes only changed keys, values as JSON. HistoryStore appends; its lists are JSON, id lists in part rows stay comma-joined as the schema says. Appearance and AppLanguage got stored codes. 15 device + 6 JVM tests. Review: damaged rows can be deleted now. Friction: none.

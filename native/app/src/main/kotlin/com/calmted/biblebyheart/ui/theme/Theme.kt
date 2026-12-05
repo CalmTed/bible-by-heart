@@ -15,17 +15,21 @@ import android.widget.TextView
  */
 class Theme(val palette: Palette, val isDark: Boolean, private val density: Float) {
 
-    /** The appearance the person picks in settings. */
-    enum class Appearance {
+    /** The appearance the person picks in settings. [code] is what is stored. */
+    enum class Appearance(val code: String) {
         /** Follow the phone's dark mode. */
-        SYSTEM,
-        LIGHT,
-        DARK;
+        SYSTEM("system"),
+        LIGHT("light"),
+        DARK("dark");
 
         fun isDark(systemIsDark: Boolean): Boolean = when (this) {
             SYSTEM -> systemIsDark
             LIGHT -> false
             DARK -> true
+        }
+
+        companion object {
+            fun of(code: String): Appearance? = entries.firstOrNull { it.code == code }
         }
     }
 

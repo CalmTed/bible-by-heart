@@ -7,13 +7,15 @@ import java.util.Locale
 /**
  * The two interface languages. Their strings live in `values` (English, also the fallback) and
  * `values-uk`. There is no Russian interface: a Russian phone is better served by Ukrainian than
- * by English, so it opens in Ukrainian.
+ * by English, so it opens in Ukrainian. [code] is what is stored.
  */
 enum class AppLanguage(val code: String) {
     ENGLISH("en"),
     UKRAINIAN("uk");
 
     companion object {
+        fun of(code: String): AppLanguage? = entries.firstOrNull { it.code == code }
+
         /** The language for a phone whose first language is [languageCode]; null when it names none. */
         fun forPhone(languageCode: String?): AppLanguage = when (languageCode?.lowercase(Locale.ROOT)) {
             "uk", "ru" -> UKRAINIAN
