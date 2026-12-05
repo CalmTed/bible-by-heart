@@ -294,7 +294,7 @@ None right now.
 | Backup | Silent snapshot before every migration; export through the system share sheet; restore accepts older versions. No Android cloud backup (`allowBackup` off). |
 | Android SDK | Compile and target SDK 36. |
 | Stats day-average | Over days actually trained. |
-| Text sources | bbh-api serves every translation; the app never holds the ESV key. The phone keeps fetched ESV text for at most 500 verses and at most half of any one book; past that it fetches, or frees room by dropping archived passages' ESV text. |
+| Text sources | bbh-api serves every translation; the app never holds the ESV key. The phone keeps fetched ESV text for at most 500 verses and at most half of any one book; past that it fetches, or frees room by dropping archived passages' ESV text. The limit covers all ESV text on the phone: an ESV passage keeps no text of its own (its text lives in that cache), and sync carries an ESV passage's address, never its text. |
 | Interface languages | English and Ukrainian only, informal (Ukrainian «ти»). No Russian interface; the Russian translation sits last in translation lists. |
 | Provider login | Native SDK token, verified server-side; one endpoint. |
 | API version | Moves only when an existing call changes shape; additive endpoints do not bump it. |

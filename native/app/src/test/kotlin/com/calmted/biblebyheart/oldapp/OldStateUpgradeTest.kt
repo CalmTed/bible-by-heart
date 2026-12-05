@@ -41,7 +41,8 @@ class OldStateUpgradeTest {
 
     private fun OldAppData.tagId(name: String): String = tags.single { it.name == name }.id
 
-    private fun OldAppData.passageWith(text: String) = passages.single { it.text.startsWith(text) }
+    /** The passage whose old text starts with [text]; an ESV passage's old text is in [OldAppData.esvTexts]. */
+    private fun OldAppData.passageWith(text: String) = passages.single { (esvTexts[it.id] ?: it.text).startsWith(text) }
 
     // A state from before 0.0.7
 
@@ -60,7 +61,7 @@ class OldStateUpgradeTest {
     fun aPassageFromBefore007KeepsItsContent() {
         val data = convert(state006())
         val john = data.passageWith("For God")
-        assertEquals("For God so loved the world...", john.text)
+        assertEquals("For God so loved the world...", data.esvTexts[john.id])
         assertEquals(Address(42, 4, 17), john.address)
         assertEquals("esv", john.translationId)
         assertEquals(PassageLevel.TWO, john.level)

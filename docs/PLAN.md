@@ -17,8 +17,8 @@
 
 ---
 
-- ESV passages: apply Fedir's answer on whether their own text counts toward the ESV limit, and whether text no passage uses may be dropped — waits for Fedir
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
+- ESV cache: drop text no passage uses when room is needed — waits for Fedir
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited

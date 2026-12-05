@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.oldapp
 import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.DeviceTestRunner
 import com.calmted.biblebyheart.StartRoute
+import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
@@ -79,6 +80,32 @@ class OldAppMoveTest {
             assertEquals(now, s.parts.device.oldAppMovedAt())
             assertEquals(listOf("Моя"), s.parts.namedTranslations.all().map { it.name })
             assertEquals(2, s.parts.history.all().size)
+        }
+    }
+
+    @Test
+    fun anEsvPassageArrivesWithoutTextAndItsOldTextIsCached() {
+        val s = store("esv")
+        s.db.use {
+            move(s, oldFileWith("esv"))
+            val john = s.parts.passages.all().single { it.translationId == "esv" }
+            assertEquals("", john.text)
+            assertEquals("For God so loved the world, that he gave his only Son.", s.parts.passageTexts.get("esv", john.address))
+        }
+    }
+
+    @Test
+    fun anEsvPassagePastTheLimitArrivesWithItsTextLeftToFetch() {
+        val s = store("esv-past-limit")
+        s.db.use {
+            // Genesis 1:1 to 20:18 holds 534 verses, past the 500 the ESV allows.
+            val genesis = """"bookIndex": 0, "startChapterNum": 0, "startVerseNum": 0, "endChapterNum": 19, "endVerseNum": 17"""
+            val state = sampleState.replace(""""bookIndex": 42, "startChapterNum": 2, "startVerseNum": 15, "endChapterNum": 2, "endVerseNum": 16""", genesis)
+            assertTrue(move(s, oldFileWith("esv-past-limit", state)) is Outcome.Moved)
+            val genesisPassage = s.parts.passages.all().single { it.translationId == "esv" }
+            assertEquals(Address(0, 1, 1, 20, 18), genesisPassage.address)
+            assertEquals("", genesisPassage.text)
+            assertEquals(emptyList<Address>(), s.parts.passageTexts.kept("esv"))
         }
     }
 

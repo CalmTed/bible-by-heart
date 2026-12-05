@@ -173,3 +173,6 @@ ESV text is now cached: EsvAllowance keeps at most 500 verses and half a book (a
 
 ### 2026-12-05 11:45
 Suggested passages' text is bundled: scripts/bundleSuggestionTexts.mjs takes it from bbh-api's files with the API's own normalizeVerseText (verses joined by a space, as served) into assets/suggestion-texts.json (700 KB: turk 312, syn 320, kjv 320). SuggestionTexts reads it; 6 JVM tests check completeness, typeability and that the bundle matches the dataset's addresses (a planted mismatch fails). Not wired into the picker yet: that is its own task. 393 JVM tests, lint green.
+
+### 2026-12-05 11:54
+ESV passages keep no text of their own (Passage refuses it): the old-app move hands their old text to the cache within the ESV limit, the rest is fetched; schema v4 empties ESV passages' stored text (dev installs refetch it). Sync carries only the address (VISION). The previous session's doc edits matched this task. 398 JVM + 66 device tests, lint green; launch fine. Review: 3 nits, none fixed (cache failure undoes the move; v4 does not cache).

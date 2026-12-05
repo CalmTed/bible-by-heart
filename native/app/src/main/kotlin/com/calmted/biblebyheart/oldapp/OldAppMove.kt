@@ -5,6 +5,8 @@ import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.json.JsonInteger
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.oldapp.OldAppStorage.OldState
+import com.calmted.biblebyheart.translations.PassageTextCache
+import com.calmted.biblebyheart.translations.TranslationText
 import java.io.File
 
 /**
@@ -16,6 +18,9 @@ import java.io.File
  *
  * When only the old app's daily copy could be read, the time of that copy is remembered with
  * the move, so the day streak can be kept over the hours the copy lacks (see [OldAppCopy]).
+ *
+ * ESV passages arrive without text of their own; their old text goes to the [PassageTextCache]
+ * as far as the ESV limit allows, and the rest is fetched when it is needed.
  *
  * Disk work: run it on the executor, through [Storage].
  */
@@ -103,6 +108,15 @@ object OldAppMove {
             if (parts.settings.read() != data.settings) add("settings")
         }
         if (missing.isNotEmpty()) throw MissingRecordsException(missing)
+        keepEsvTexts(parts, data)
+    }
+
+    /** Hands the ESV passages' old text to the text cache, which keeps it within the ESV limit. */
+    private fun keepEsvTexts(parts: Storage.Parts, data: OldAppData) {
+        val cache = PassageTextCache(parts)
+        data.passages.forEach { passage ->
+            data.esvTexts[passage.id]?.let { cache.keep(TranslationText.ESV, passage.address, it) }
+        }
     }
 
     /** The records of [written] that are not in [stored] exactly as written, each named by kind and id. */
