@@ -239,3 +239,6 @@ Picker proposal: a demo of the three views side by side, swiped under the finger
 
 ### 2026-12-05 20:13
 [api] POST /api/feedback/report: a feedback table (id from the phone, so a resend is a no-op), 10 reports per address per hour in memory, 500 a day in all counted from the table; the text is never logged. TRUSTED_PROXY_HOPS env tells it how many proxies sit in front. 21 new tests, 192 green, lint and tsc green, review clean. Friction: a test's row generator compared a number to text, never stopped, and grew data/test.db to 12 GB; restored from git. Email field still waits for Fedir.
+
+### 2026-12-05 20:35
+[api] Admin page /admin listing the reports newest first: ADMIN_PASSWORD (16+ chars) and ADMIN_TOTP_SECRET (authenticator-app code, RFC 6238 on node crypto, each code once) from the env, else 404; session cookie in memory for an hour; 5 sign-ins per 15 min. `npm run adminSecret` makes the secret. 34 new tests, 226 green, lint and tsc green; review: 4 nits, none changed. Moved the two waiting picker tasks below it. Friction: eslint and prettier fight over quotes.
