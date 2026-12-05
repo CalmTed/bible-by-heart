@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.address
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,6 +32,66 @@ class AddressTest {
     fun anEndHasBothAChapterAndAVerse() {
         assertTrue(refused { Address(0, 1, 1, endChapter = 1) })
         assertTrue(refused { Address(0, 1, 1, endVerse = 3) })
+    }
+
+    @Test
+    fun addressesNamingTheSameVersesAreEqual() {
+        assertEquals(Address(42, 3, 16), Address(42, 3, 16))
+        assertEquals(Address(42, 3, 16, 4, 2), Address(42, 3, 16, 4, 2))
+        assertNotEquals(Address(42, 3, 16), Address(42, 3, 16, 3, 17))
+        assertNotEquals(Address(42, 3, 16, 3, 18), Address(42, 3, 16, 3, 17))
+        assertNotEquals(Address(41, 3, 16), Address(42, 3, 16))
+    }
+
+    @Test
+    fun distanceWeighsBooksOverChaptersOverVerses() {
+        assertEquals(0, Address(42, 3, 16).distanceTo(Address(42, 3, 16, 3, 18)))
+        assertEquals(2, Address(42, 3, 16).distanceTo(Address(42, 3, 14)))
+        assertEquals(12, Address(42, 3, 16).distanceTo(Address(42, 4, 18)))
+        assertEquals(113, Address(42, 4, 18).distanceTo(Address(43, 3, 15)))
+        assertEquals(Address(1, 2, 3).distanceTo(Address(4, 5, 6)), Address(4, 5, 6).distanceTo(Address(1, 2, 3)))
+    }
+
+    @Test
+    fun addressesSortInBibleOrder() {
+        val sorted = listOf(
+            Address(0, 1, 1),
+            Address(0, 1, 1, 1, 5),
+            Address(0, 1, 2),
+            Address(0, 2, 1),
+            Address(18, 9, 1),
+            Address(18, 150, 6),
+            Address(19, 1, 1),
+            Address(65, 22, 21),
+        )
+        assertEquals(sorted, sorted.reversed().sorted())
+        assertEquals(sorted, sorted.shuffled(java.util.Random(7)).sorted())
+    }
+
+    @Test
+    fun aSingleVerseCountsOne() {
+        assertEquals(1, Address(42, 3, 16).verseCount(Numbering.KJV))
+    }
+
+    @Test
+    fun aRangeInOneChapterCountsItsVerses() {
+        assertEquals(5, Address(0, 1, 1, 1, 5).verseCount(Numbering.KJV))
+        assertEquals(2, Address(42, 3, 16, 3, 17).verseCount(Numbering.KJV))
+    }
+
+    @Test
+    fun aRangeAcrossChaptersCountsToTheEndOfEachChapter() {
+        // John 3 has 36 verses: 35, 36, then 4:1, 4:2
+        assertEquals(4, Address(42, 3, 35, 4, 2).verseCount(Numbering.KJV))
+        // Psalm 118 has 29 verses and Psalm 119 all 176
+        assertEquals(29 + 176 + 1, Address(18, 118, 1, 120, 1).verseCount(Numbering.KJV))
+    }
+
+    @Test
+    fun aRangeAcrossChaptersIsCountedInItsTranslationsNumbering() {
+        // Daniel 3 runs to 30 verses in the KJV and to 100 in the Синодальний
+        assertEquals(31, Address(26, 3, 1, 4, 1).verseCount(Numbering.KJV))
+        assertEquals(101, Address(26, 3, 1, 4, 1).verseCount(Numbering.of("rus-syn")))
     }
 
     @Test
