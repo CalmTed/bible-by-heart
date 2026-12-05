@@ -35,7 +35,9 @@ class Storage(
         val passages = PartStore(db, clock, "passages", PartRowShapes.passages)
         val tags = PartStore(db, clock, "tags", PartRowShapes.tags)
         val trainModes = PartStore(db, clock, "train_modes", PartRowShapes.trainModes)
+        val namedTranslations = PartStore(db, clock, "named_translations", PartRowShapes.namedTranslations)
         val history = HistoryStore(db)
+        val device = DeviceStore(db)
 
         /**
          * Runs [work] in one transaction: if it throws, none of its writes are kept. Each store

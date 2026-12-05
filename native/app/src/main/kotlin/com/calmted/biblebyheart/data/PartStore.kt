@@ -5,7 +5,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 
 /**
- * The records of one part (passages, tags or train modes) in their table. Disk work: run it on
+ * The records of one part (passages, tags, train modes or named translations) in their table. Disk work: run it on
  * the [TaskExecutor], through [Storage].
  *
  * A deleted record stays as a tombstone, so the deletion reaches the other devices; reading

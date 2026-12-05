@@ -1,7 +1,9 @@
 package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -41,9 +43,6 @@ data class OldAppData(
     val namedTranslations: List<NamedTranslation>,
 )
 
-/** A translation the old app listed without a text source. [addressLanguage] is the old code: `en`, `ua` or `ru`. */
-data class NamedTranslation(val id: String, val name: String, val addressLanguage: String)
-
 /** An old state that cannot be converted; [message] names the record and what is wrong, for a report. */
 class OldStateException(message: String) : IllegalStateException(message)
 
@@ -57,7 +56,7 @@ class OldStateException(message: String) : IllegalStateException(message)
  * and sort, the stats range, reminder times, and fields the old app never read.
  */
 object OldStateConverter {
-    /** [now] stamps the records that hold no time of their own (tags, train modes, settings). */
+    /** [now] stamps the records that hold no time of their own (tags, train modes, named translations, settings). */
     fun convert(state: JsonObject, now: Long, newId: () -> String = RecordId::random): OldAppData =
         Conversion(OldStateUpgrade.toCurrent(state, now), now, newId).run()
 
@@ -102,12 +101,20 @@ object OldStateConverter {
                 val id = sourceId ?: newId().also {
                     namedTranslations += NamedTranslation(
                         id = it,
+                        updatedAt = now,
                         name = translation.string("name", at),
-                        addressLanguage = translation.string("addressLanguage", at),
+                        bookNames = bookNames(translation.string("addressLanguage", at), "$at.addressLanguage"),
                     )
                 }
                 if (translationIds.put(oldId, id) != null) throw OldStateException("$at: translation id $oldId appears twice")
             }
+        }
+
+        private fun bookNames(code: String, at: String): BookNameLanguage = when (code) {
+            "en" -> BookNameLanguage.ENGLISH
+            "ua" -> BookNameLanguage.UKRAINIAN
+            "ru" -> BookNameLanguage.RUSSIAN
+            else -> throw OldStateException("$at: unknown language $code")
         }
 
         /** The new id of an old translation id; null for none, and for one no longer listed, which the old app shows as none. */

@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.TestErrorKind
@@ -77,7 +78,7 @@ class OldStateUpgradeTest {
         val data = convert(state006())
         val ucvntr = data.namedTranslations.single()
         assertEquals("UCVNTR", ucvntr.name)
-        assertEquals("ua", ucvntr.addressLanguage)
+        assertEquals(BookNameLanguage.UKRAINIAN, ucvntr.bookNames)
         assertEquals(ucvntr.id, data.passageWith("The Lord").translationId)
     }
 
@@ -213,7 +214,7 @@ class OldStateUpgradeTest {
     @Test
     fun a007StateKeepsItsTranslations() {
         val data = convert(state007())
-        assertEquals(listOf("UCVNTR" to "ua", "Огієнко" to "ua"), data.namedTranslations.map { it.name to it.addressLanguage })
+        assertEquals(listOf("UCVNTR" to BookNameLanguage.UKRAINIAN, "Огієнко" to BookNameLanguage.UKRAINIAN), data.namedTranslations.map { it.name to it.bookNames })
         assertEquals("esv", data.passageWith("Fear not").translationId)
         assertEquals(data.namedTranslations[0].id, data.passageWith("Count it all joy").translationId)
     }
