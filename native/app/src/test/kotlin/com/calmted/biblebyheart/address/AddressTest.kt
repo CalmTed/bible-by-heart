@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.address
 
+import com.calmted.biblebyheart.data.BookNameLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -99,5 +100,23 @@ class AddressTest {
         assertTrue(refused { Address(0, 1, 5, 1, 5) })
         assertTrue(refused { Address(0, 1, 5, 1, 4) })
         assertTrue(refused { Address(0, 2, 1, 1, 9) })
+    }
+
+    @Test
+    fun aSingleVerseFormatsAsBookChapterAndVerse() {
+        assertEquals("John 3:16", Address(42, 3, 16).format(BookNameLanguage.ENGLISH))
+        assertEquals("Івана 3:16", Address(42, 3, 16).format(BookNameLanguage.UKRAINIAN))
+        assertEquals("Иоанна 3:16", Address(42, 3, 16).format(BookNameLanguage.RUSSIAN))
+    }
+
+    @Test
+    fun aRangeWithinOneChapterNamesOnlyTheLastVerse() {
+        assertEquals("Psalm 23:1-6", Address(18, 23, 1, 23, 6).format(BookNameLanguage.ENGLISH))
+    }
+
+    @Test
+    fun aRangeAcrossChaptersNamesTheLastChapterAndVerse() {
+        assertEquals("Psalm 22:31-23:1", Address(18, 22, 31, 23, 1).format(BookNameLanguage.ENGLISH))
+        assertEquals("3 Царств 8:1-9:3", Address(10, 8, 1, 9, 3).format(BookNameLanguage.RUSSIAN))
     }
 }

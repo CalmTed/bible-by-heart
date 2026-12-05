@@ -17,7 +17,6 @@
 
 ---
 
-- Port book titles per language (`src/l10n`, `src/addressLanguage.ts`) and address format, with tests
 - Port book aliases (`src/utils/bookAliases.ts`) and address parse from `src/utils/address.ts`, with tests
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
 - Port passage-text logic from `src/utils/passage.ts` with tests (sentences, words, typeable folding and comparison)
