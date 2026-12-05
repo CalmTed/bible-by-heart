@@ -266,3 +266,6 @@ Moved the address-picker proposal above the waiting picker tasks and the milesto
 
 ### 2026-12-05 22:58
 Moved the editor proposal above the waiting picker tasks and the milestone. Demo: one screen for a new and a saved passage; address as title, translation chip, text as scripture with Edit (field, Done, put back the text), level as five steps with "Level 3 is ready", repeat −/+, tag chips, "About this passage", Add or "Train this passage" at the bottom; changes kept as made. Error counts dropped: hard words marked, "often mixed up with" without numbers. Shot light, dark; code restored, demo in native/build/screenshots/passage-editor. Asked Fedir; the editor task waits.
+
+### 2026-12-05 23:15
+Moved the waiting tasks and the milestone below the generator port. Ported levels 10 and 11 into a training package: PerfectRun, TestInput (library, history, text of each passage, seeded chance), PlannedTest. 25 new tests (531 green), lint green; review: 1 nit fixed (one file per thing), 4 old-app oddities kept as faithful and reported: same-chapter decoys a verse longer, twice-mistaken addresses dropped, L11 error decoys never matched, a range past a short option.

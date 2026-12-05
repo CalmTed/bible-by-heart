@@ -23,7 +23,6 @@
 - Address picker: the approved flow, translation first, books named in the translation's language, whole-chapter selection — waits for Fedir
 - Passage editor: translation, address, fetched or typed text, tags — waits for Fedir
 - Onboarding picker: "Add your own" at the end of each list opens the passage editor, and the passage joins the chosen ones
-- Port the level 10 and 11 test generators from `src/utils/generateTests/` with tests
 - Port the level 20 and 21 test generators with tests
 - Port the level 30 test generator with tests
 - Port the level 40 and 50 test generators with tests
