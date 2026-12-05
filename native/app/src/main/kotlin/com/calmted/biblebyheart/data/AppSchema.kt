@@ -149,7 +149,24 @@ object AppSchema {
         "UPDATE passages SET text = '' WHERE translation_id = 'esv'",
     )
 
-    val schema = Schema(listOf(parts, namedTranslationsAndDevice, passageTexts, esvPassagesWithoutText))
+    /**
+     * Reports from the report button waiting for the API to take them, never synced. A report
+     * leaves the table once the API has it.
+     */
+    private val waitingReports = Migration(
+        """
+        CREATE TABLE reports (
+            id TEXT PRIMARY KEY NOT NULL,
+            created_at INTEGER NOT NULL,
+            text TEXT NOT NULL,
+            screen TEXT NOT NULL,
+            app_version TEXT NOT NULL,
+            android_version TEXT NOT NULL
+        )
+        """,
+    )
+
+    val schema = Schema(listOf(parts, namedTranslationsAndDevice, passageTexts, esvPassagesWithoutText, waitingReports))
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"

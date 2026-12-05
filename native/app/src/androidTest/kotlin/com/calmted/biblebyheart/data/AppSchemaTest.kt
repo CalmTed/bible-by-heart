@@ -18,7 +18,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("device", "history", "named_translations", "passage_texts", "passages", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("device", "history", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -94,6 +94,27 @@ class AppSchemaTest {
             assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
             assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
             assertEquals(listOf(listOf("ukr-turk", "Бо так")), rows(db, "SELECT translation_id, text FROM passage_texts"))
+        }
+    }
+
+    @Test
+    fun theRecordsOfTheFourthVersionKeepThroughTheFifthOne() {
+        val file = newFile("app-v4-to-v5")
+        MigrationHarness.migrateOneStep(file, AppSchema.schema, from = 4) { db ->
+            insertEveryPart(db)
+            insertPassageText(db, "NULL, NULL")
+            db.execSQL("INSERT INTO device VALUES ('old-app-moved-at', '42')")
+        }.use { db ->
+            assertEquals(5, db.version)
+            assertEquals(listOf(listOf("haptics", "false")), rows(db, "SELECT key, value FROM settings"))
+            assertEquals(listOf(listOf("p1", "Бо так полюбив Бог світ")), rows(db, "SELECT id, text FROM passages"))
+            assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
+            assertEquals(listOf(listOf("m1")), rows(db, "SELECT id FROM train_modes"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            assertEquals(listOf(listOf("n1", "Моя")), rows(db, "SELECT id, name FROM named_translations"))
+            assertEquals(listOf(listOf("old-app-moved-at", "42")), rows(db, "SELECT key, value FROM device"))
+            assertEquals(listOf(listOf("ukr-turk", "Бо так")), rows(db, "SELECT translation_id, text FROM passage_texts"))
+            assertEquals(emptyList<Any>(), rows(db, "SELECT * FROM reports"))
         }
     }
 

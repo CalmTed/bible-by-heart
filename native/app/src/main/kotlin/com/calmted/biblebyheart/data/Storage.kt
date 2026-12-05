@@ -39,6 +39,7 @@ class Storage(
         val history = HistoryStore(db)
         val device = DeviceStore(db)
         val passageTexts = PassageTextStore(db, clock)
+        val reports = ReportStore(db)
 
         /**
          * Runs [work] in one transaction: if it throws, none of its writes are kept. Each store

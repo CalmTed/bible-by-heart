@@ -5,6 +5,7 @@ import android.os.Looper
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.MigrationHarness.rows
+import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.theme.Theme
 import org.junit.Assert.assertEquals
@@ -347,6 +348,26 @@ class StorageTest {
                 listOf(listOf("kjv", "1000"), listOf("ukr-turk", "2000"), listOf("ukr-turk", "1000")),
                 rows(db, "SELECT translation_id, fetched_at FROM passage_texts ORDER BY translation_id, end_verse"),
             )
+        }
+    }
+
+    @Test
+    fun reportsWaitOldestFirstUntilRemoved() {
+        val (db, parts) = open("store-reports")
+        db.use {
+            val reports = parts.reports
+            val later = Report("r2", 2_000, "Друге", "home", "0.3.19", "16")
+            val first = Report("r1", 1_000, "The first\nline", "onboarding.picker", "0.3.19", "8.1.0")
+            reports.keep(later)
+            reports.keep(first)
+
+            assertEquals(first, reports.oldest())
+            reports.remove("r1")
+            assertEquals(later, reports.oldest())
+            reports.remove("r1")
+            assertEquals(later, reports.oldest())
+            reports.remove("r2")
+            assertNull(reports.oldest())
         }
     }
 

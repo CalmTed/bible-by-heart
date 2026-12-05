@@ -23,6 +23,8 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.feedback.ReportQueue
+import com.calmted.biblebyheart.feedback.ReportSender
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
@@ -143,13 +145,21 @@ class MainActivity : Activity() {
 
     /**
      * The process's one [TextRequests]: text from the API, kept on the device as
-     * [PassageTextCache] allows and taken from there when kept. Waiting text is fetched again
-     * whenever the phone comes online.
+     * [PassageTextCache] allows and taken from there when kept. Whenever the phone comes online,
+     * also when the app starts online, waiting text is fetched again and the reports waiting on
+     * the phone are sent.
      */
     private fun textRequests(): TextRequests = texts ?: run {
-        val source = TranslationText(ApiClient(API_HOST))
+        val api = ApiClient(API_HOST)
+        val source = TranslationText(api)
         // Held for the whole process: it holds the storage, never this activity.
         val storage = storage()
+        val reports = ReportQueue(ReportSender(api)::send)
+        val sendReports = {
+            storage.run({ parts -> reports.sendWaiting(parts.reports::oldest, parts.reports::remove) }) { result ->
+                result.onFailure { Log.w(LOG_TAG, "Waiting reports not sent", it) }
+            }
+        }
         val requests = TextRequests { translationId, address, onAnswer ->
             storage.run({ parts ->
                 val cache = PassageTextCache(parts)
@@ -169,7 +179,10 @@ class MainActivity : Activity() {
 
                 override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
                     val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                    if (now && !online) requests.retry()
+                    if (now && !online) {
+                        requests.retry()
+                        sendReports()
+                    }
                     online = now
                 }
 
@@ -278,7 +291,7 @@ class MainActivity : Activity() {
         const val DATABASE = "bible-by-heart.db"
         const val LOG_TAG = "MainActivity"
 
-        /** bbh-api, which serves passage text read-only to every build. */
+        /** bbh-api, which serves passage text read-only to every build and takes the reports. */
         const val API_HOST = "https://biblebyheart.app/"
 
         /** One per process, so an activity started again shares the workers, the open database and the read suggestions. */
