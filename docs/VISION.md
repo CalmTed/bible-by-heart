@@ -267,8 +267,7 @@ everything between sessions except these docs, and can drift out of scope.
 
 ## 10. Open decisions (ask Fedir; do not decide alone)
 
-- **What the server's passage statistics collect, and from whom** (only accounts that already
-  sync, or anonymous reports from every phone), decided before that statistic is built.
+None right now.
 
 ## 11. Locked decisions (do not re-ask)
 
@@ -278,15 +277,15 @@ everything between sessions except these docs, and can drift out of scope.
 | Dependencies | Kotlin + Android SDK at runtime, nothing else. Our own storage, network, JSON, UI kit, animation. JUnit for tests only. |
 | Design | Design is function: no barriers, the likely next action in front, spatial part-by-part motion driven by the finger. |
 | Look | Warm "honey" colors, white background in light; the old app's gradient outlines and corners carry over; scripture in a serif. Screens replicate the old ones unless a redesign is approved. |
-| Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. If any record is missing, a calm screen says nothing is lost and offers "Try again" and "Send a report" (through the share sheet); the old data is never deleted. |
-| Suggestions | From the bundled curated dataset; the server keeps aggregate "learned together" statistics for later dataset versions. Suggested passages' text bundled for an offline first launch. |
+| Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. If any record is missing, a calm screen says nothing is lost and offers "Try again" and "Send a report" (through the share sheet); the old data is never deleted. If only the old app's day-old copy could be read, it is moved, the day streak is kept, and a short calm note names the copy's date with "Send a report". |
+| Suggestions | From the bundled curated dataset; the server keeps aggregate "learned together" statistics for later dataset versions, fed only by phones whose person turned on anonymous statistics in settings (off by default; no account needed). Suggested passages' text bundled for an offline first launch. |
 | Default translation | Ukrainian phone → Турконяк; Russian phone → Синодальний; other → ESV, offline the bundled KJV. |
 | Old app | Frozen until parity, then deleted. |
 | Git | The AI never commits or pushes by hand; only `scripts/commit-task.ps1` commits, and nobody but Fedir pushes. |
 | Backup | Silent snapshot before every migration; export through the system share sheet; restore accepts older versions. No Android cloud backup (`allowBackup` off). |
 | Android SDK | Compile and target SDK 36. |
 | Stats day-average | Over days actually trained. |
-| Text sources | bbh-api serves every translation; the app never holds the ESV key. |
+| Text sources | bbh-api serves every translation; the app never holds the ESV key. The phone keeps fetched ESV text for at most 500 verses and at most half of any one book; past that it fetches, or frees room by dropping archived passages' ESV text. |
 | Interface languages | English and Ukrainian only, informal (Ukrainian «ти»). No Russian interface; the Russian translation sits last in translation lists. |
 | Provider login | Native SDK token, verified server-side; one endpoint. |
 | API version | Moves only when an existing call changes shape; additive endpoints do not bump it. |
