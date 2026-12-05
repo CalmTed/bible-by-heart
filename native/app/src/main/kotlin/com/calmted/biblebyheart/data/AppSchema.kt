@@ -119,7 +119,29 @@ object AppSchema {
         """,
     )
 
-    val schema = Schema(listOf(parts, namedTranslationsAndDevice))
+    /**
+     * Passage text fetched from the API, kept so the same passage is not fetched twice. Never
+     * synced: any device can fetch it again. One row per translation and address; a single
+     * verse has no end, and the unique index counts that as one address.
+     */
+    private val passageTexts = Migration(
+        """
+        CREATE TABLE passage_texts (
+            translation_id TEXT NOT NULL,
+            book INTEGER NOT NULL,
+            start_chapter INTEGER NOT NULL,
+            start_verse INTEGER NOT NULL,
+            end_chapter INTEGER,
+            end_verse INTEGER,
+            text TEXT NOT NULL,
+            fetched_at INTEGER NOT NULL
+        )
+        """,
+        "CREATE UNIQUE INDEX passage_texts_address ON passage_texts " +
+            "(translation_id, book, start_chapter, start_verse, IFNULL(end_chapter, 0), IFNULL(end_verse, 0))",
+    )
+
+    val schema = Schema(listOf(parts, namedTranslationsAndDevice, passageTexts))
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"

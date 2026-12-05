@@ -116,4 +116,54 @@ class TranslationTextTest {
         }
         assertEquals(emptyList<String>(), reports)
     }
+
+    private val kept = mutableMapOf<Pair<String, Address>, String>()
+    private fun text(translationId: String, address: Address) =
+        source.text(translationId, address, { id, at -> kept[id to at] }, { id, at, text -> kept[id to at] = text })
+
+    @Test
+    fun fetchedTextIsKeptAndTheNextAskIsAnsweredWithoutTheServer() {
+        serve(200, """{"language":"uk","text":"Бо так полюбив Бог світ"}""")
+
+        val first = text("ukr-turk", john316)
+        val calls = server.calls(ApiEndpoint.TRANSLATION_PASSAGE)
+        val second = text("ukr-turk", john316)
+
+        assertEquals(TranslationText.Answer.Text("Бо так полюбив Бог світ"), first)
+        assertEquals(first, second)
+        assertEquals(1, calls)
+        assertEquals(calls, server.calls(ApiEndpoint.TRANSLATION_PASSAGE))
+        assertEquals(mapOf(("ukr-turk" to john316) to "Бо так полюбив Бог світ"), kept)
+    }
+
+    @Test
+    fun keptTextIsPerTranslationAndAddress() {
+        kept["ukr-turk" to john316] = "Бо так полюбив Бог світ"
+        serve(200, """{"language":"uk","text":"Інший текст"}""")
+
+        assertEquals(TranslationText.Answer.Text("Інший текст"), text("ukr-ogienko", john316))
+        assertEquals(TranslationText.Answer.Text("Інший текст"), text("ukr-turk", Address(42, 3, 16, 3, 17)))
+        assertEquals(2, server.calls(ApiEndpoint.TRANSLATION_PASSAGE))
+    }
+
+    @Test
+    fun anAnswerWithoutTextIsNotKept() {
+        serve(404, """{"error":"No such passage in this translation"}""")
+        text("ukr-turk", john316)
+        serve(502, """{"error":"Text source is unavailable"}""")
+        text("ukr-turk", Address(42, 3, 17))
+
+        assertEquals(emptyMap<Pair<String, Address>, String>(), kept)
+    }
+
+    @Test
+    fun esvTextIsNeverKeptNorReadFromTheCache() {
+        kept["esv" to Address(42, 3, 17)] = "stale"
+        serve(200, """{"language":"en","text":"For God so loved the world"}""")
+
+        assertEquals(TranslationText.Answer.Text("For God so loved the world"), text("esv", john316))
+        assertEquals(TranslationText.Answer.Text("For God so loved the world"), text("esv", Address(42, 3, 17)))
+        assertEquals(mapOf(("esv" to Address(42, 3, 17)) to "stale"), kept)
+        assertEquals(2, server.calls(ApiEndpoint.TRANSLATION_PASSAGE))
+    }
 }

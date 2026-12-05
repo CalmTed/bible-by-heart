@@ -18,7 +18,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("device", "history", "named_translations", "passages", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("device", "history", "named_translations", "passage_texts", "passages", "settings", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -53,6 +53,40 @@ class AppSchemaTest {
             assertEquals(emptyList<Any>(), rows(db, "SELECT * FROM named_translations"))
             assertEquals(emptyList<Any>(), rows(db, "SELECT * FROM device"))
         }
+    }
+
+    @Test
+    fun theRecordsOfTheSecondVersionKeepThroughTheThirdOne() {
+        val file = newFile("app-v2-to-v3")
+        MigrationHarness.migrateOneStep(file, AppSchema.schema, from = 2) { db ->
+            insertEveryPart(db)
+            db.execSQL("INSERT INTO device VALUES ('old-app-moved-at', '42')")
+        }.use { db ->
+            assertEquals(3, db.version)
+            assertEquals(listOf(listOf("haptics", "false")), rows(db, "SELECT key, value FROM settings"))
+            assertEquals(listOf(listOf("p1", "t1,t2")), rows(db, "SELECT id, tag_ids FROM passages"))
+            assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
+            assertEquals(listOf(listOf("m1")), rows(db, "SELECT id FROM train_modes"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            assertEquals(listOf(listOf("n1", "Моя")), rows(db, "SELECT id, name FROM named_translations"))
+            assertEquals(listOf(listOf("old-app-moved-at", "42")), rows(db, "SELECT key, value FROM device"))
+            assertEquals(emptyList<Any>(), rows(db, "SELECT * FROM passage_texts"))
+        }
+    }
+
+    @Test
+    fun aPassageTextIsKeptOncePerTranslationAndAddress() {
+        fresh("app-passage-texts").use { db ->
+            insertPassageText(db, "NULL, NULL")
+            insertPassageText(db, "3, 17")
+            val error = runCatching { insertPassageText(db, "NULL, NULL") }.exceptionOrNull()
+            assertTrue("a second single verse is refused, got $error", error is SQLiteConstraintException)
+            assertEquals(listOf(listOf("2")), rows(db, "SELECT COUNT(*) FROM passage_texts"))
+        }
+    }
+
+    private fun insertPassageText(db: SQLiteDatabase, end: String) {
+        db.execSQL("INSERT INTO passage_texts VALUES ('ukr-turk', 42, 3, 16, $end, 'Бо так', 1)")
     }
 
     @Test

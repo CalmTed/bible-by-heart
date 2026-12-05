@@ -131,3 +131,6 @@ Moved the waiting migration-miss task below this one. api package: ApiClient (Ht
 
 ### 2026-12-05 06:15
 Moved the waiting migration-miss task down again. Split the text task: cache is its own line (new table + migration). Done: TranslationText fetches getPassage (0-based query), keeps text as served, reports untypeable chars with address via Log.w; Typeable whitelist (uk/ru/en) in text package; ApiClient takes a query; FakeServer shared by tests. [shared] translationPassage added to API_ENDPOINTS (mirror test demanded it; dist rebuilt, api pins v0.0.1). 35 new JVM tests. Review: comment fixed.
+
+### 2026-12-05 07:05
+passage_texts table (migration 3, never synced, unique per translation+address via IFNULL index), PassageTextStore get/keep, TranslationText.text: cache first, keeps only fetched text. ESV never kept (server proxies it on purpose; Crossway terms) — asked Fedir, plan line waits. Device test caught a real bug: IFNULL has no type, so a bound '0' never matched; cast fixed. 4 JVM + 3 device tests. Friction: emulator start piped into Select-Object hung 25 min; Pixel also on adb, so ANDROID_SERIAL needed.
