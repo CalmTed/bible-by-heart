@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.address
 
+import com.calmted.biblebyheart.data.BookNameLanguage
 import kotlin.math.abs
 
 /**
@@ -55,6 +56,19 @@ data class Address(
         val restOfStartChapter = numbering.lastVerse(book, startChapter) - startVerse + 1
         val chaptersBetween = (startChapter + 1 until endChapter).sumOf { numbering.lastVerse(book, it) }
         return restOfStartChapter + chaptersBetween + endVerse
+    }
+
+    /**
+     * The address as people write it, with the book's full title in [language]: "John 3:16",
+     * "John 3:16-18" within a chapter, "John 3:16-4:2" across chapters.
+     */
+    fun format(language: BookNameLanguage): String {
+        val start = "${BookTitles.long(book, language)} $startChapter:$startVerse"
+        return when {
+            endChapter == null || endVerse == null -> start
+            endChapter == startChapter -> "$start-$endVerse"
+            else -> "$start-$endChapter:$endVerse"
+        }
     }
 
     companion object {
