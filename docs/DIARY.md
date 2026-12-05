@@ -101,3 +101,6 @@ Wrote docs/old-app-data.md: old state lives in sqlite `databases/RKStorage`, tab
 
 ### 2026-12-05 01:21
 Fedir sent a real backup file (0.1.0) and a passage export. Added both formats to old-app-data.md: backup = {app, exportedAt, stateVersion, state}, passage export = pipe-separated lines with %2F for line breaks. Corrected: id 2 is the shipped "UCVNTR" with no text source; 0.1.0 translations have no sourceId; one-verse passages as start==end confirmed; ESV text keeps "\r\n" and [13] markers. Live follow-up, own plan line.
+
+### 2026-12-05 01:34
+Split the old-data migration into five plan lines. Did the first: OldAppStorage reads RKStorage read-only, `data` then `backup`, in 256k-char pieces; result Absent / Found (with why earlier rows failed) / Unreadable. A no-op error handler stops Android deleting a damaged file (a test fails without it). 11 device tests incl. 3 MB state and pending WAL. Review: OOM now reported. Asked Fedir what to show when only the backup reads; calm-screen line waits.
