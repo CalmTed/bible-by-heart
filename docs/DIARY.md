@@ -119,3 +119,6 @@ Split the address task: format needs book titles and parse needs aliases, neithe
 
 ### 2026-12-05 05:10
 BookTitles: long and short titles of the 66 books in English, Ukrainian, Russian, generated from src/l10n and addressLanguage.ts into one Kotlin table (scripture data, not strings.xml: an address takes its translation's language). Russian 1-2 Samuel abbreviations stay absent; short() shows the English one there, as the old app did. Address.format: "John 3:16", "3:16-18", "3:16-4:2". 7 new JVM tests incl. no spelling naming two books. Not ported: language display names (no screen yet), spellings (parse task). Review: no findings.
+
+### 2026-12-05 05:13
+BookAliases: 313 spellings (en, uk) generated from src/utils/bookAliases.ts; BookTitles.spellings adds them to a language's own titles. Address.parse(text, numbering): any case, abbreviation dot, after a quote, longest spelling wins, verses checked in the translation's numbering. Deliberate: verse 0 and backward ranges refused, "3:16-16" is one verse (old built invalid ones). 16 JVM tests, one per alias. Review: dedup fixed; open: "Ps 119:1760" reads as 119:176, and two refs pick the longer title (both as in old app).

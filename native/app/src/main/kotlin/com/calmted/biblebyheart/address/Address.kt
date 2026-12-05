@@ -73,5 +73,76 @@ data class Address(
 
     companion object {
         const val BOOK_COUNT = 66
+
+        /**
+         * Reads an address out of any text: a reference typed by hand, or one shared after a
+         * quote ("For God so loved… John 3:16 ESV"). The book may be named in any language by any
+         * of its [BookTitles.spellings], in any case, with the dot an abbreviation is written with;
+         * the verses must exist in [numbering], the numbering of the translation the reference
+         * is read for. Null when the text holds no such address.
+         *
+         * When several spellings match ("John" inside "1 John"), the longest one wins.
+         */
+        fun parse(text: String, numbering: Numbering): ParsedAddress? {
+            val best = spellingMatchers.mapNotNull { it.firstIn(text) }.maxByOrNull { it.matcher.spelling.length }
+                ?: return null
+            val numbers = best.match.groupValues[1].trim().split('-')
+            val (startChapter, startVerse) = numbers[0].split(':').map(String::toInt)
+            val end = numbers.getOrNull(1)?.split(':')?.map(String::toInt)
+            val (endChapter, endVerse) = when {
+                end == null -> startChapter to startVerse
+                end.size == 1 -> startChapter to end[0]
+                else -> end[0] to end[1]
+            }
+            val exists = startVerse >= 1 && endVerse >= 1 &&
+                numbering.lastVerse(best.matcher.book, startChapter) >= startVerse &&
+                numbering.lastVerse(best.matcher.book, endChapter) >= endVerse
+            val ordered = endChapter > startChapter || (endChapter == startChapter && endVerse >= startVerse)
+            if (!exists || !ordered) return null
+            val single = endChapter == startChapter && endVerse == startVerse
+            return ParsedAddress(
+                Address(
+                    best.matcher.book, startChapter, startVerse,
+                    endChapter.takeUnless { single }, endVerse.takeUnless { single },
+                ),
+                best.matcher.language,
+                best.match.value,
+            )
+        }
+
+        /**
+         * chapter:verse, a range within a chapter, or a range across chapters, longest form first
+         * so a range wins over its first verse. The whitespace before it is the set JavaScript's
+         * `\s` matches, so a reference shared with a no-break space still reads.
+         */
+        private const val NUMBERS =
+            "([\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]?" +
+                "(?:\\d{1,3}:\\d{1,3}-\\d{1,3}:\\d{1,3}|\\d{1,3}:\\d{1,3}-\\d{1,3}|\\d{1,3}:\\d{1,3}))"
+
+        /** Built on the first parse: several hundred patterns that a start without one never needs. */
+        private val spellingMatchers: List<SpellingMatcher> by lazy {
+            BookNameLanguage.entries.flatMap { language ->
+                (0 until BOOK_COUNT).flatMap { book ->
+                    BookTitles.spellings(book, language).map { SpellingMatcher(book, language, it) }
+                }
+            }
+        }
     }
+
+    /**
+     * One spelling of a book followed by the numbers. The dot belongs to the spelling (an
+     * abbreviation is written with one, "Jn. 3:16"), so it is cut out of a shared verse with the
+     * reference.
+     */
+    private class SpellingMatcher(val book: Int, val language: BookNameLanguage, val spelling: String) {
+        private val pattern = Regex(Regex.escape(spelling) + "\\.?" + NUMBERS, RegexOption.IGNORE_CASE)
+
+        /** The first match that starts a word, so "Gen" never matches inside "regenerate". */
+        fun firstIn(text: String): Found? =
+            pattern.findAll(text)
+                .firstOrNull { it.range.first == 0 || !text[it.range.first - 1].isLetterOrDigit() }
+                ?.let { Found(this, it) }
+    }
+
+    private class Found(val matcher: SpellingMatcher, val match: MatchResult)
 }

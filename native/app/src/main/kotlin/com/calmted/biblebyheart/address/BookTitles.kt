@@ -18,6 +18,15 @@ object BookTitles {
     fun short(book: Int, language: BookNameLanguage): String =
         titles(language)[book].second ?: ENGLISH[book].second ?: ENGLISH[book].first
 
+    /**
+     * Every spelling an address in [language] is read with: the full title, the language's own
+     * abbreviation (never the English one [short] shows in its place) and the [BookAliases].
+     */
+    fun spellings(book: Int, language: BookNameLanguage): List<String> {
+        val (long, short) = titles(language)[book]
+        return (listOfNotNull(long, short) + BookAliases.of(book, language)).distinct()
+    }
+
     private fun titles(language: BookNameLanguage): List<Pair<String, String?>> = when (language) {
         BookNameLanguage.ENGLISH -> ENGLISH
         BookNameLanguage.UKRAINIAN -> UKRAINIAN
