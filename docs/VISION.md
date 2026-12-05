@@ -167,7 +167,11 @@ secondary buttons and inputs, corners of 20 (inputs 22), bold uppercase headings
 text is set in a serif, the interface in sans. Springs: quick (stiffness 700, damping 0.85) for small
 controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large settles.
 
-**One hand first.** The home menu is a bottom toolbar, in reach of the thumb holding the phone.
+**One hand first.** The home menu is a bottom toolbar, in reach of the thumb holding the phone:
+a floating pill (warm card color) with Passages, a wide gradient Train in the middle, and
+Stats. Settings and the report button are small icons at the top of home. With more than one
+train mode, Train grows up into a sheet listing them. The toolbar rises in on the move spring;
+its items sink on the quick spring when pressed. The line of days trained in a row stays.
 
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration (the manger) is kept and gains gentle movement. Seasonal variants

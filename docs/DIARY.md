@@ -176,3 +176,6 @@ Suggested passages' text is bundled: scripts/bundleSuggestionTexts.mjs takes it 
 
 ### 2026-12-05 11:54
 ESV passages keep no text of their own (Passage refuses it): the old-app move hands their old text to the cache within the ESV limit, the rest is fetched; schema v4 empties ESV passages' stored text (dev installs refetch it). Sync carries only the address (VISION). The previous session's doc edits matched this task. 398 JVM + 66 device tests, lint green; launch fine. Review: 3 nits, none fixed (cache failure undoes the move; v4 does not cache).
+
+### 2026-12-05 12:06
+Home toolbar proposal: a canvas demo of three variants (A floating pill Passages/Train/Stats, settings and report at the top; B Train at the right end; C full-width Train over a docked bar) at the old home's proportions, springs for rise, press and the train-mode sheet. Shot on the emulator, installed on Fedir's phone; he chose A and keeps the days-in-a-row line. Code restored; demo kept in native/build/screenshots/toolbar. He answered the ESV question (only passages' text): task reworded. He asked for a progress-area proposal: added.

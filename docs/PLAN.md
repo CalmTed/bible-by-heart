@@ -17,8 +17,7 @@
 
 ---
 
-- Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
-- ESV cache: drop text no passage uses when room is needed — waits for Fedir
+- ESV cache: keep text only for addresses a saved passage uses, so text fetched for nothing that is learned never takes room
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
@@ -46,7 +45,8 @@
 - Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
 - Home illustration: port the manger from `src/svg/manger.tsx` with gentle movement
-- Home screen: week activity graph plus changing records (best streak, passages mastered, recent level-ups)
+- Propose the home's progress area to Fedir as demo screenshots: several weeks of the streak, a graph of time spent learning, records
+- Home screen: the chosen bottom toolbar, the days-in-a-row line, the week activity graph plus changing records (best streak, passages mastered, recent level-ups)
 - Stats and calendar screens
 - Propose seasonal home illustrations, our own drawings after Fedir's references: Easter (empty tomb, rolled stone, green hill, sunrise) and Good Friday (crown of thorns around a cross, purple)
 - Test that no screen renders an error count
