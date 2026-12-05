@@ -86,3 +86,6 @@ Fedir answered all four questions live; written into VISION and the locked table
 
 ### 2026-12-05 00:55
 sqlite layer: Schema = ordered SQL migrations, version in user_version; Database.open runs each pending step in its own transaction, refuses a newer file, creates the folder. AppSchema empty for now. Harness: our own DeviceTestRunner (plain JUnit, no androidx) plus `emulator.ps1 devicetest`; 9 device + 7 JVM tests, a no-transaction mutation is caught. Not done: device tests are not in the commit checks. Friction: adb hit Fedir's phone too (script doesn't pick the emulator); used ANDROID_SERIAL.
+
+### 2026-12-05 01:03
+Entities: Passage, Tag, TrainMode, Settings (one record per key), HistoryEntry, Address (1-based; old app is 0-based), random ids. First migration: five tables; sqlite triggers refuse deleting part rows and changing history. 5 device + 9 JVM tests. Split: JSON codec moved up, a store task added before the old-data work. Left for later: translations and reminders tables; migration must turn old start==end ranges into single verses; Appearance needs a stored code.
