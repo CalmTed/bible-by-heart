@@ -221,3 +221,6 @@ Finished the cut-off run: dataset addresses in Огієнко, Хоменко, �
 
 ### 2026-12-05 17:58
 Suggestion order: a shared theme now lifts at most 0.6 of the popularity range (0.3 per choice, two choices' worth), and a link to a choice weighs the whole range plus that cap, so a theme never outranks a passage learned with a choice. 2 new tests (both fail on the old scoring), 444 green, lint green, review clean. Cap of two choices is my pick; Fedir may tune it. No emulator check (ordering logic only).
+
+### 2026-12-05 18:15
+Remembered-part task split by translation (KJV now; Турконяк+Огієнко, Хоменко+Куліш, Синодальний next). Done: suggestion-parts.json with a hand-picked part for all 320 KJV passages; SuggestionTexts.part() reads it and refuses a part that is not whole words of its text (apostrophe counts as a letter). 6 new tests (a planted mutation fails 1), 450 green, lint green. Review: apostrophe edge fixed. Open: overlapping passages share one part (Isaiah 53, 1 Cor 13). No UI yet.
