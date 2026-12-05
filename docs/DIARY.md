@@ -260,3 +260,6 @@ Passage list filters: a funnel beside sort opens Filters (chips for level, highe
 
 ### 2026-12-05 22:40
 Passage list swipe: a SwipeRow in the kit (drag follows the finger, resists past the action, settles on the move spring; a tap on an open card closes it). Right: chosen tag on/off, or archive/unarchive when none; left: Archive, or Delete after a new ConfirmDialog (ChoiceDialog now shares a Dialog base). Archive tag made when missing. 6 unit + 4 device tests (506 unit, 80 device green), lint green; review: 4 nits, 2 fixed. Not done: TalkBack can't reach the actions. Swipes 55% janky (slow emulator).
+
+### 2026-12-05 22:26
+Moved the address-picker proposal above the waiting picker tasks and the milestone. Demo: translations in a sideways row above the books (renaming them at once), Old/New Testament headings, one tap a verse with Add rising, a second tap a range, Whole chapter, "Go on into chapter N" across chapters; steps slide. Shot light, dark, Турконяк; code restored, demo in native/build/screenshots/address-picker. Asked Fedir; the build task waits. Not shown: the too-long limit, Ukrainian labels. Found: Joshua's Ukrainian short name reads "І Н".

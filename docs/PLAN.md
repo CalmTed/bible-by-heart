@@ -20,9 +20,8 @@
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
-- Propose the address picker's flow to Fedir (its look stays) and wait for approval
-- Address picker: translation first, books named in the translation's language, whole-chapter selection
 - Propose a passage editor redesign to Fedir and wait for approval
+- Address picker: the approved flow, translation first, books named in the translation's language, whole-chapter selection — waits for Fedir
 - Passage editor: translation, address, fetched or typed text, tags
 - Onboarding picker: "Add your own" at the end of each list opens the passage editor, and the passage joins the chosen ones
 - Port the level 10 and 11 test generators from `src/utils/generateTests/` with tests
