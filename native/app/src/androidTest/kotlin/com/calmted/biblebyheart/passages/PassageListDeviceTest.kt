@@ -5,9 +5,14 @@ import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
+import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TestLevel
+import com.calmted.biblebyheart.data.TestQuestion
+import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.translations.TranslationText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,12 +46,38 @@ class PassageListDeviceTest {
             parts.passages.delete("gone")
             parts.passageTexts.keep(TranslationText.ESV, john316, "For God so loved the world")
 
-            val listed = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            val listed = PassageList.load(parts, BookNameLanguage.ENGLISH).passages
 
             assertEquals(listOf("john", "genesis"), listed.map { it.id })
             assertEquals("For God so loved the world", listed[0].text)
             assertEquals(listOf("Hope"), listed[0].tagNames)
             assertEquals("In the beginning", listed[1].text)
+        }
+    }
+
+    @Test
+    fun theListReadsTheLastTrainingFromTheHistoryAndTheChosenOrderFromTheSettings() {
+        Database.open(newFile("passage-list-order"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            parts.passages.save(
+                Passage(id = "genesis", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = genesis11, text = "In the beginning"),
+            )
+            parts.passages.save(
+                Passage(id = "john", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = john316, text = "For God"),
+            )
+            fun trained(id: String, at: Long) =
+                parts.history.append(HistoryEntry(id, at, "s", "genesis", TestLevel.L10, listOf(TestTry(at - 1, at)), TestQuestion(), 0))
+            trained("h1", 500)
+            trained("h2", 900)
+            trained("h3", 700)
+
+            val first = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            assertEquals(PassageOrder.ADDRESS, first.order)
+            assertEquals(900L, first.passages.single { it.id == "genesis" }.trainedAt)
+            assertNull(first.passages.single { it.id == "john" }.trainedAt)
+
+            PassageList.chooseOrder(parts, PassageOrder.OLDEST_TRAINED)
+            assertEquals(PassageOrder.OLDEST_TRAINED, PassageList.load(parts, BookNameLanguage.ENGLISH).order)
         }
     }
 

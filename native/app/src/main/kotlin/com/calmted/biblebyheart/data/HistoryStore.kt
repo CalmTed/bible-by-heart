@@ -34,6 +34,12 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase) {
             buildList { while (cursor.moveToNext()) add(read(cursor)) }
         }
 
+    /** When each passage with any history was last trained: the time of its latest entry, by passage id. */
+    fun lastTrainedAt(): Map<String, Long> =
+        db.rawQuery("SELECT passage_id, MAX(created_at) FROM history GROUP BY passage_id", null).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        }
+
     private fun read(row: Cursor): HistoryEntry {
         val id = row.string("id")
         return HistoryEntry(

@@ -42,6 +42,7 @@ class AppScreensTest {
         savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
         keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
         loadPassages = {},
+        chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
     )
 

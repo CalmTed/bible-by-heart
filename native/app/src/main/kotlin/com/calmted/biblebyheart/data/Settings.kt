@@ -24,6 +24,8 @@ data class Settings(
     /** The train mode a session starts with; null for the built-in one. */
     val activeTrainModeId: String? = null,
     val developerMode: Boolean = false,
+    /** The order of the passage list. */
+    val passageListOrder: PassageOrder = PassageOrder.ADDRESS,
 ) {
     /** The name each setting is stored under. Never renamed: stored records and syncs use it. */
     enum class Key(val code: String) {
@@ -36,7 +38,8 @@ data class Settings(
         SMART_REMINDER_TIME("smart-reminder-time"),
         WEEKLY_METRIC("weekly-metric"),
         ACTIVE_TRAIN_MODE_ID("active-train-mode-id"),
-        DEVELOPER_MODE("developer-mode");
+        DEVELOPER_MODE("developer-mode"),
+        PASSAGE_LIST_ORDER("passage-list-order");
 
         companion object {
             fun of(code: String): Key? = entries.firstOrNull { it.code == code }

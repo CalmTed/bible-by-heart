@@ -21,6 +21,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.feedback.AppVersion
@@ -30,8 +31,8 @@ import com.calmted.biblebyheart.feedback.ReportSender
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
-import com.calmted.biblebyheart.passages.ListedPassage
 import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -75,6 +76,7 @@ class MainActivity : Activity() {
             ::savePassages,
             ::keepReport,
             { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
+            ::chooseOrder,
             ::showWholeText,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
@@ -138,8 +140,16 @@ class MainActivity : Activity() {
     }
 
     /** Reads the saved passages as the passage list shows them on a worker, then calls [onLoaded] on the main thread. */
-    private fun loadPassages(interfaceLanguage: BookNameLanguage, onLoaded: (Result<List<ListedPassage>>) -> Unit) {
+    private fun loadPassages(interfaceLanguage: BookNameLanguage, onLoaded: (Result<SavedPassages>) -> Unit) {
         storage().run({ PassageList.load(it, interfaceLanguage) }, onLoaded)
+    }
+
+    /** Stores on a worker the passage list's [order], then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun chooseOrder(order: PassageOrder, onStored: () -> Unit) {
+        storage().run({ PassageList.chooseOrder(it, order) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Passage list order not stored", it) }
+            onStored()
+        }
     }
 
     /**

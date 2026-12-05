@@ -4,6 +4,8 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationText
@@ -23,9 +25,12 @@ class PassageListTest {
         text: String = "text of $id",
         tagIds: List<String> = emptyList(),
         collapsed: Boolean = false,
+        level: PassageLevel = PassageLevel.ONE,
+        maxLevel: PassageLevel = level,
+        createdAt: Long = 1L,
     ) = Passage(
-        id = id, updatedAt = 1L, createdAt = 1L, translationId = translationId, address = address,
-        text = text, tagIds = tagIds, collapsed = collapsed,
+        id = id, updatedAt = 1L, createdAt = createdAt, translationId = translationId, address = address,
+        text = text, tagIds = tagIds, collapsed = collapsed, level = level, maxLevel = maxLevel,
     )
 
     private val gospel = Tag("t1", 1L, name = "Gospel")
@@ -37,12 +42,70 @@ class PassageListTest {
         named: List<NamedTranslation> = emptyList(),
         interfaceLanguage: BookNameLanguage = BookNameLanguage.ENGLISH,
         kept: Map<Pair<String, Address>, String> = emptyMap(),
-    ) = PassageList.items(passages, tags, named, interfaceLanguage) { id, address -> kept[id to address] }
+        trained: Map<String, Long> = emptyMap(),
+    ) = PassageList.items(passages, tags, named, interfaceLanguage, { id, address -> kept[id to address] }, trained::get)
+
+    private val romans828 = Address(44, 8, 28)
+
+    /** Four passages that differ in every order, listed in no particular one. */
+    private val mixed by lazy {
+        items(
+            listOf(
+                passage("r", romans828, level = PassageLevel.TWO, maxLevel = PassageLevel.FOUR, createdAt = 30),
+                passage("g", genesis11, level = PassageLevel.FIVE, createdAt = 10),
+                passage("j", john316, level = PassageLevel.THREE, createdAt = 40),
+                passage("p", psalm23, level = PassageLevel.ONE, maxLevel = PassageLevel.TWO, createdAt = 20),
+            ),
+            trained = mapOf("r" to 300L, "g" to 100L, "j" to 200L),
+        )
+    }
+
+    private fun sortedIds(order: PassageOrder, listed: List<ListedPassage> = mixed) =
+        PassageList.sorted(listed.shuffled(java.util.Random(order.ordinal.toLong())), order).map { it.id }
 
     @Test
     fun passagesAreListedFromTheEndOfTheBibleBackToItsStart() {
         val listed = items(listOf(passage("g", genesis11), passage("j", john316), passage("p", psalm23)))
         assertEquals(listOf("j", "p", "g"), listed.map { it.id })
+    }
+
+    @Test
+    fun theAddressOrderRunsFromTheEndOfTheBibleBackToItsStart() {
+        assertEquals(listOf("r", "j", "p", "g"), sortedIds(PassageOrder.ADDRESS))
+    }
+
+    @Test
+    fun theLevelOrdersPutTheHighestFirst() {
+        assertEquals(listOf("g", "j", "r", "p"), sortedIds(PassageOrder.LEVEL))
+        assertEquals(listOf("g", "r", "j", "p"), sortedIds(PassageOrder.MAX_LEVEL))
+    }
+
+    @Test
+    fun theNewestOrderPutsTheLatestAddedFirst() {
+        assertEquals(listOf("j", "r", "p", "g"), sortedIds(PassageOrder.RECENTLY_CREATED))
+    }
+
+    @Test
+    fun theUntrainedOrderPutsNeverTrainedFirstThenTheLongestAgo() {
+        assertEquals(listOf("p", "g", "j", "r"), sortedIds(PassageOrder.OLDEST_TRAINED))
+    }
+
+    @Test
+    fun passagesEqualInTheOrderKeepTheOrderOfTheirAddresses() {
+        val listed = items(listOf(passage("g", genesis11), passage("r", romans828), passage("j", john316)))
+        PassageOrder.entries.forEach { order ->
+            assertEquals(order.code, listOf("r", "j", "g"), sortedIds(order, listed))
+        }
+    }
+
+    @Test
+    fun theListCarriesTheLevelsTheCreationAndTheLastTraining() {
+        val r = mixed.single { it.id == "r" }
+        assertEquals(PassageLevel.TWO, r.level)
+        assertEquals(PassageLevel.FOUR, r.maxLevel)
+        assertEquals(30L, r.createdAt)
+        assertEquals(300L, r.trainedAt)
+        assertEquals(null, mixed.single { it.id == "p" }.trainedAt)
     }
 
     @Test

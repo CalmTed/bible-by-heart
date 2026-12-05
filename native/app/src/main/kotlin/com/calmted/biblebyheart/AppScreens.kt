@@ -4,14 +4,15 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
-import com.calmted.biblebyheart.passages.ListedPassage
 import com.calmted.biblebyheart.passages.PassageListScreen
+import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
@@ -39,8 +40,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
  * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
- * The passage list shows the saved passages [loadPassages] hands over, on the main thread, and
- * [showWholeText] stores whether a card shows its whole text, then calls back on the main thread.
+ * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
+ * order [chooseOrder] stores; [showWholeText] stores whether a card shows its whole text. Both
+ * call back on the main thread once stored.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
@@ -56,7 +58,8 @@ class AppScreens(
     private val texts: TextRequests,
     private val savePassages: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val keepReport: (text: String, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
-    private val loadPassages: (onLoaded: (Result<List<ListedPassage>>) -> Unit) -> Unit,
+    private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
+    private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
@@ -142,7 +145,7 @@ class AppScreens(
     )
 
     fun passageList(): Screen = PassageListScreen(
-        PASSAGE_LIST, theme, clock, loadPassages, showWholeText,
+        PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText,
         open = { navigator.push(passage()) },
         add = { navigator.push(passage()) },
         report = reportFrom(PASSAGE_LIST),

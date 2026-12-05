@@ -72,6 +72,7 @@ class SettingsStore internal constructor(
         Settings.Key.WEEKLY_METRIC -> JsonString(settings.weeklyMetric.code)
         Settings.Key.ACTIVE_TRAIN_MODE_ID -> settings.activeTrainModeId.toJson()
         Settings.Key.DEVELOPER_MODE -> JsonBoolean(settings.developerMode)
+        Settings.Key.PASSAGE_LIST_ORDER -> JsonString(settings.passageListOrder.code)
     }
 
     private fun decode(key: Settings.Key, settings: Settings, value: JsonValue): Settings = when (key) {
@@ -91,5 +92,8 @@ class SettingsStore internal constructor(
         )
         Settings.Key.ACTIVE_TRAIN_MODE_ID -> settings.copy(activeTrainModeId = value.asStringOrNull())
         Settings.Key.DEVELOPER_MODE -> settings.copy(developerMode = value.asBoolean())
+        Settings.Key.PASSAGE_LIST_ORDER -> settings.copy(
+            passageListOrder = stored(PassageOrder.of(value.asString()), "passage list order $value"),
+        )
     }
 }

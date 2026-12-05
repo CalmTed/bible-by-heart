@@ -240,6 +240,7 @@ class StorageTest {
                 weeklyMetric = WeeklyMetric.MINUTES,
                 activeTrainModeId = "m2",
                 developerMode = true,
+                passageListOrder = PassageOrder.LEVEL,
             )
             // Every setting differs from its default, so this test covers each one.
             Settings.Key.entries.forEach { key ->
@@ -384,6 +385,7 @@ class StorageTest {
             Settings.Key.WEEKLY_METRIC -> defaults.copy(weeklyMetric = settings.weeklyMetric)
             Settings.Key.ACTIVE_TRAIN_MODE_ID -> defaults.copy(activeTrainModeId = settings.activeTrainModeId)
             Settings.Key.DEVELOPER_MODE -> defaults.copy(developerMode = settings.developerMode)
+            Settings.Key.PASSAGE_LIST_ORDER -> defaults.copy(passageListOrder = settings.passageListOrder)
         }
     }
 }
