@@ -107,3 +107,6 @@ Split the old-data migration into five plan lines. Did the first: OldAppStorage 
 
 ### 2026-12-05 02:20
 OldStateConverter: a 0.1.1 state to passages, tags, train modes, settings, history; fresh random ids, every reference remapped; addresses 1-based, start==end one verse; translations by source id, ones without a source kept as NamedTranslation. Any unreadable record stops it with a path, never dropped. 26 JVM tests. Not carried: testsActive, filters, sort, reminder times. Found: no translations or reminders part yet for the store step. Review: duplicate mode ids refused.
+
+### 2026-12-05 02:17
+OldStateUpgrade brings states 0.0.4…0.1.0 to 0.1.1 hop by hop, as the old converters did; OldStateConverter runs it first. Fixed old losses: pre-0.0.7 states get the 0.0.7-era ESV(1)/UCVNTR(2), not today's drifted factory list; autoIncreeseLevel kept; a 0.0.7 test with no tries list gets one try. Bundled translations of 0.1.1 not merged (nothing refers to them). Reading helpers moved to OldJson.kt. 18 JVM tests from the old fixtures. Review: a tries-less unfinished test no longer blocks it. Clock: previous entry is stamped later than now.
