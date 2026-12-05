@@ -269,3 +269,6 @@ Moved the editor proposal above the waiting picker tasks and the milestone. Demo
 
 ### 2026-12-05 23:15
 Moved the waiting tasks and the milestone below the generator port. Ported levels 10 and 11 into a training package: PerfectRun, TestInput (library, history, text of each passage, seeded chance), PlannedTest. 25 new tests (531 green), lint green; review: 1 nit fixed (one file per thing), 4 old-app oddities kept as faithful and reported: same-chapter decoys a verse longer, twice-mistaken addresses dropped, L11 error decoys never matched, a range past a short option.
+
+### 2026-12-05 23:45
+Moved the level 20/21 port above the waiting tasks and the milestone (no answers yet). Ported L20 (address in the picker; after a perfect run maybe a run of sentences, any start, long enough; a range covering all sentences is kept as null, same meaning) and L21 (find by typed first words; carries only its level; too few passages in the translation makes it L20, as L11 does). 10 new tests (541 green), lint green; review: nothing found.
