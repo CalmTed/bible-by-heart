@@ -32,6 +32,8 @@ class PassageTextCacheTest {
             parts.passages.save(passage("john-archived", john3, listOf("archive")))
             parts.passages.save(passage("john", john3))
             parts.passages.save(passage("matthew", matthew1to13, listOf("hope")))
+            parts.passages.save(passage("romans-28", Address(44, 8, 28)))
+            parts.passages.save(passage("romans", Address(44, 8, 1, 8, 39)))
             listOf(luke2to11, john3, matthew1to13).forEach {
                 now += 1
                 cache.keep("esv", it, "text of $it")
@@ -49,14 +51,51 @@ class PassageTextCacheTest {
     @Test
     fun textOfOtherTranslationsIsKeptWithoutALimit() {
         Database.open(newFile("passage-text-cache-other"), AppSchema.schema).use { db ->
-            val cache = PassageTextCache(Storage.Parts(db) { now })
+            val parts = Storage.Parts(db) { now }
+            val cache = PassageTextCache(parts)
             val matthew = Address(39, 1, 1, 28, 20)
+            parts.passages.save(passage("matthew", matthew))
 
             cache.keep("ukr-turk", matthew, "Родовід Ісуса Христа")
             cache.keep("esv", matthew, "The book of the genealogy")
 
             assertEquals("Родовід Ісуса Христа", cache.get("ukr-turk", matthew))
             assertNull(cache.get("esv", matthew))
+        }
+    }
+
+    @Test
+    fun esvTextIsKeptOnlyForTheAddressOfASavedPassage() {
+        Database.open(newFile("passage-text-cache-saved"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            val cache = PassageTextCache(parts)
+            parts.passages.save(passage("john", john3))
+
+            cache.keep("esv", Address(42, 3, 16), "For God so loved the world")
+            cache.keep("esv", john3, "text of John 3")
+
+            assertNull(cache.get("esv", Address(42, 3, 16)))
+            assertEquals(listOf(john3), parts.passageTexts.kept("esv"))
+        }
+    }
+
+    @Test
+    fun keptEsvTextThatNoSavedPassageUsesIsDroppedWhenEsvTextIsKept() {
+        Database.open(newFile("passage-text-cache-unused"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            val cache = PassageTextCache(parts)
+            val romans = Address(44, 8, 28)
+            parts.passages.save(passage("john", john3))
+            parts.passages.save(passage("john-again", john3))
+            parts.passages.save(passage("luke", luke2to11))
+            cache.keep("esv", john3, "text of John 3")
+            cache.keep("esv", luke2to11, "text of Luke 2")
+
+            parts.passages.delete("john")
+            parts.passages.delete("luke")
+            cache.keep("esv", romans, "And we know")
+
+            assertEquals(listOf(john3), parts.passageTexts.kept("esv"))
         }
     }
 }
