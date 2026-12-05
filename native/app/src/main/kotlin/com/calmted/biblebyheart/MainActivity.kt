@@ -23,6 +23,8 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.feedback.AppVersion
+import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportQueue
 import com.calmted.biblebyheart.feedback.ReportSender
 import com.calmted.biblebyheart.oldapp.OldAppStorage
@@ -69,6 +71,7 @@ class MainActivity : Activity() {
             ::loadSuggestions,
             textRequests(),
             ::savePassages,
+            ::keepReport,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -131,6 +134,22 @@ class MainActivity : Activity() {
     }
 
     /**
+     * Keeps a report of [text] written on [screen] on a worker, calls [onKept] on the main thread,
+     * and once it is kept sends the waiting reports, so a phone that is online sends it at once.
+     */
+    private fun keepReport(text: String, screen: String, onKept: (Result<Unit>) -> Unit) {
+        val appVersion = AppVersion.of(this)
+        val now = System.currentTimeMillis()
+        val storage = storage()
+        // Written on the worker, so a report it refuses is a failure handed to onKept like a failed write.
+        storage.run({ it.reports.keep(Report.write(text, screen, appVersion, AppVersion.android(), now)) }) { kept ->
+            kept.onFailure { Log.w(LOG_TAG, "Report not kept", it) }
+            onKept(kept)
+            if (kept.isSuccess) sendReports(storage)
+        }
+    }
+
+    /**
      * Hands [onLoaded] the bundled suggestions: at once when this process has read them, else
      * read on a worker and handed over on the main thread.
      */
@@ -150,16 +169,9 @@ class MainActivity : Activity() {
      * the phone are sent.
      */
     private fun textRequests(): TextRequests = texts ?: run {
-        val api = ApiClient(API_HOST)
         val source = TranslationText(api)
         // Held for the whole process: it holds the storage, never this activity.
         val storage = storage()
-        val reports = ReportQueue(ReportSender(api)::send)
-        val sendReports = {
-            storage.run({ parts -> reports.sendWaiting(parts.reports::oldest, parts.reports::remove) }) { result ->
-                result.onFailure { Log.w(LOG_TAG, "Waiting reports not sent", it) }
-            }
-        }
         val requests = TextRequests { translationId, address, onAnswer ->
             storage.run({ parts ->
                 val cache = PassageTextCache(parts)
@@ -181,7 +193,7 @@ class MainActivity : Activity() {
                     val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     if (now && !online) {
                         requests.retry()
-                        sendReports()
+                        sendReports(storage)
                     }
                     online = now
                 }
@@ -296,6 +308,19 @@ class MainActivity : Activity() {
 
         /** One per process, so an activity started again shares the workers, the open database and the read suggestions. */
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
+        private val api: ApiClient by lazy { ApiClient(API_HOST) }
+        private val reports: ReportQueue by lazy { ReportQueue(ReportSender(api)::send) }
+
+        /**
+         * Sends the reports waiting in [storage] on a worker; one that cannot go now waits for the
+         * next try. Here rather than on the activity, so the network callback that calls it for the
+         * whole process never holds an activity.
+         */
+        private fun sendReports(storage: Storage) {
+            storage.run({ parts -> reports.sendWaiting(parts.reports::oldest, parts.reports::remove) }) { result ->
+                result.onFailure { Log.w(LOG_TAG, "Waiting reports not sent", it) }
+            }
+        }
         private var storage: Storage? = null
         private var suggestions: SuggestionData? = null
         private var texts: TextRequests? = null

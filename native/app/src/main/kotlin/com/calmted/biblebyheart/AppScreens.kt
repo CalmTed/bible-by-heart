@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.ChosenPassage
@@ -36,6 +37,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
  * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
+ * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
+ * named by the screen it was opened from, and calls back on the main thread once it is kept.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -48,6 +51,7 @@ class AppScreens(
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     private val texts: TextRequests,
     private val savePassages: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
+    private val keepReport: (text: String, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -88,6 +92,7 @@ class AppScreens(
         heading = R.string.welcome_for,
         points = listOf(R.string.welcome_for_address, R.string.welcome_for_text, R.string.welcome_for_daily),
         actions = listOf(Action(R.string.welcome_next) { navigator.push(welcomeNot()) }),
+        report = reportFrom(WELCOME),
     )
 
     fun welcomeNot(): Screen = WelcomeScreen(
@@ -100,6 +105,7 @@ class AppScreens(
             Action(R.string.welcome_choose_passages) { navigator.push(onboarding()) },
             Action(R.string.welcome_go_home) { navigator.replace(listOf(home())) },
         ),
+        report = reportFrom(WELCOME_NOT),
     )
 
     /**
@@ -117,6 +123,7 @@ class AppScreens(
         texts,
         save = savePassages,
         start = { navigator.replace(listOf(home(), training())) },
+        report = reportFrom(ONBOARDING),
         shownIds = shownIds,
         chosenIds = chosenIds,
     )
@@ -155,6 +162,15 @@ class AppScreens(
         Action(R.string.settings_design_preview) { navigator.push(preview()) },
     )
 
+    /** The report form, opened from the screen of kind [from]; [sent] once the report is kept. */
+    fun report(from: String, sent: Boolean = false): Screen = ReportScreen(
+        REPORT, theme, clock, from, sent, keepReport,
+        close = { navigator.back() },
+    )
+
+    /** Opens the report form from the screen of kind [from]. */
+    private fun reportFrom(from: String): () -> Unit = { navigator.push(report(from)) }
+
     /** The demo of the approved look; its appearance row opens another one on top. */
     fun preview(): Screen = object : Screen() {
         private var view: DesignPreview? = null
@@ -169,12 +185,14 @@ class AppScreens(
 
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
-     * again, the copy note its date and reason, onboarding its translation and passages. The others are built
-     * again from their kind alone.
+     * again, the copy note its date and reason, onboarding its translation and passages, the
+     * report form where it was opened from and whether it was sent. The others are built again
+     * from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
+        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state))
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
         )
@@ -195,11 +213,12 @@ class AppScreens(
         FINISH -> finish()
         SETTINGS -> settings()
         PREVIEW -> preview()
+        REPORT -> report(HOME)
         else -> null
     }
 
     private fun placeholder(kind: String, title: Int, vararg actions: Action) =
-        PlaceholderScreen(kind, title, actions.toList(), theme, clock)
+        PlaceholderScreen(kind, title, actions.toList(), theme, clock, reportFrom(kind))
 
     companion object {
         const val MOVE_MISSED = "move_missed"
@@ -214,5 +233,6 @@ class AppScreens(
         const val FINISH = "finish"
         const val SETTINGS = "settings"
         const val PREVIEW = "preview"
+        const val REPORT = "report"
     }
 }

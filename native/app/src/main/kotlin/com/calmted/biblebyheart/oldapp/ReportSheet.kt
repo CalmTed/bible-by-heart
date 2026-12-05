@@ -2,8 +2,7 @@ package com.calmted.biblebyheart.oldapp
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
+import com.calmted.biblebyheart.feedback.AppVersion
 
 /** The share sheet with a report about moving the old app's data, which the person reads before sending. */
 object ReportSheet {
@@ -12,8 +11,8 @@ object ReportSheet {
         val text = MoveReport.text(
             intro = intro,
             reason = reason,
-            appVersion = appVersion(context),
-            androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            appVersion = AppVersion.of(context),
+            androidVersion = AppVersion.android(),
         )
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
@@ -21,17 +20,5 @@ object ReportSheet {
             .putExtra(Intent.EXTRA_SUBJECT, subject)
             .putExtra(Intent.EXTRA_TEXT, text)
         context.startActivity(Intent.createChooser(send, null))
-    }
-
-    private fun appVersion(context: Context): String = try {
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        }
-        info.versionName ?: "?"
-    } catch (e: PackageManager.NameNotFoundException) {
-        "?"
     }
 }

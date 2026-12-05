@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
@@ -40,7 +41,7 @@ import java.lang.ref.WeakReference
  * the text the picker has for them, to [save]; once they are saved, [start] goes on. A passage
  * whose text is not bundled in the translation shows its address alone until [texts] brings the
  * text, which may be only once the phone is online. [shownIds] and [chosenIds] restore the
- * picker as it was left.
+ * picker as it was left. The bug beside the title runs [report].
  */
 class OnboardingScreen(
     override val kind: String,
@@ -52,6 +53,7 @@ class OnboardingScreen(
     private val texts: TextRequests,
     private val save: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
     val start: () -> Unit,
+    val report: () -> Unit,
     private val shownIds: List<String> = emptyList(),
     private val chosenIds: List<String> = emptyList(),
 ) : Screen() {
@@ -94,7 +96,8 @@ class OnboardingScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, startRoom)
         }
-        column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.onboarding_title) })
+        val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.onboarding_title) }
+        column.addView(ReportButton.titleRow(context, theme, clock, title, report))
         column.addView(
             Label(context, theme, TextStyle.OVERLINE, p.accent).apply { setText(R.string.onboarding_translation) },
             spaced(theme, Metrics.SPACE_XXL),

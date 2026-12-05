@@ -245,3 +245,6 @@ Picker proposal: a demo of the three views side by side, swiped under the finger
 
 ### 2026-12-05 21:05
 Split the report task: this one keeps reports in a new `reports` table (migration 5) and sends them oldest first whenever the phone comes online (also at start); 400 drops a report (logged by id), anything else waits. feedbackReport added to bbh-shared. 15 new unit tests (469 green), 72 device tests green, lint green; review: 2 nits, 1 fixed. Not done: the form and bug icon (next task). Note: a 429 while online waits for the next network change or start.
+
+### 2026-12-05 20:59
+Report form: a bug icon by the title of home and the placeholder screens and onboarding, in the welcome picture's corner; it opens "Write to us" (text, Send), keeps the report in the database and sends at once when online; then a thank-you. EN and UK. 8 new tests (477 green), lint green; review: 1 important (report built on the main thread) and 1 nit fixed, 3 nits left. Checked on the emulator offline, test report cleared. Not done: old-app screens keep the share sheet. Android version reaches the API as "16API36".
