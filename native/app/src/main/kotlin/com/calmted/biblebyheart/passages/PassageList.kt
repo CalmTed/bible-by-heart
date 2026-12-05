@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -36,13 +37,29 @@ data class ListedPassage(
     val trainedAt: Long?,
 )
 
-/** The saved passages, the order and the filter the person chose for the list, and what the filter offers. */
+/**
+ * The saved passages, the order and the filter the person chose for the list, what the filter
+ * offers, and the tag a swipe puts on a passage or takes off it; null for the archive.
+ */
 data class SavedPassages(
     val passages: List<ListedPassage>,
     val order: PassageOrder,
     val filter: PassageFilter,
     val choices: FilterChoices,
+    val swipeTag: Tag? = null,
 )
+
+/** A change a swipe makes to a saved passage. */
+sealed interface PassageChange {
+    /** Puts the tag [tagId] on the passage, or takes it off when not [on]. */
+    data class Tagged(val tagId: String, val on: Boolean) : PassageChange
+
+    /** Archives the passage, or takes it out of the archive when not [on]. */
+    data class Archived(val on: Boolean) : PassageChange
+
+    /** Deletes the passage; its history stays. */
+    data object Removed : PassageChange
+}
 
 /** A tag or translation the filter offers to hide, by [id], with its [name]. */
 data class FilterChoice(val id: String, val name: String)
@@ -194,6 +211,40 @@ object PassageList {
     }
 
     /**
+     * The tag a swipe puts on a passage: the live tag [swipeTagId] names among [tags], unless it is
+     * an archive tag; null, for the archive, when there is none.
+     */
+    fun swipeTag(tags: List<Tag>, swipeTagId: String?): Tag? =
+        tags.firstOrNull { it.id == swipeTagId && !it.deleted && it.name != Tag.ARCHIVED_NAME }
+
+    /**
+     * [item] as the list shows it after [change]: with the tag [tag] on or off, archived or not.
+     * A removed passage is not shown at all, so [PassageChange.Removed] leaves [item] as it is.
+     */
+    fun changed(item: ListedPassage, change: PassageChange, tag: Tag?): ListedPassage = when (change) {
+        is PassageChange.Archived -> item.copy(
+            archived = change.on,
+            tagNames = when {
+                !change.on -> item.tagNames - Tag.ARCHIVED_NAME
+                Tag.ARCHIVED_NAME in item.tagNames -> item.tagNames
+                else -> item.tagNames + Tag.ARCHIVED_NAME
+            },
+        )
+        is PassageChange.Tagged -> {
+            val name = tag?.takeIf { it.id == change.tagId }?.name
+            if (change.on) {
+                item.copy(
+                    tagIds = if (change.tagId in item.tagIds) item.tagIds else item.tagIds + change.tagId,
+                    tagNames = if (name == null || name in item.tagNames) item.tagNames else item.tagNames + name,
+                )
+            } else {
+                item.copy(tagIds = item.tagIds - change.tagId, tagNames = if (name == null) item.tagNames else item.tagNames - name)
+            }
+        }
+        PassageChange.Removed -> item
+    }
+
+    /**
      * Reads the saved passages from [parts] as [items] lists them, with the list order from the
      * settings. Disk work: run it through [Storage].
      */
@@ -208,6 +259,7 @@ object PassageList {
         val filter = settings.passageListFilter
         return SavedPassages(
             passages, settings.passageListOrder, filter, choices(passages, filter, tags, namedTranslations),
+            swipeTag(tags, settings.swipeTagId),
         )
     }
 
@@ -229,6 +281,38 @@ object PassageList {
         parts.inTransaction {
             val passage = parts.passages.get(id)
             if (passage != null && passage.collapsed != whole) parts.passages.save(passage.copy(collapsed = whole))
+        }
+    }
+
+    /**
+     * Makes [change] to the passage [id]. Archiving puts on the archive tag, made when there is
+     * none; taking a passage out of the archive takes off every archive tag, as two phones may
+     * each have made one. A tag that is gone is not put on, and a passage that is gone is left
+     * gone. Disk work: run it through [Storage].
+     */
+    fun change(parts: Storage.Parts, id: String, change: PassageChange) {
+        parts.inTransaction {
+            val passage = parts.passages.get(id) ?: return@inTransaction
+            val tagIds = when (change) {
+                PassageChange.Removed -> {
+                    parts.passages.delete(id)
+                    return@inTransaction
+                }
+                is PassageChange.Tagged -> when {
+                    !change.on -> passage.tagIds - change.tagId
+                    change.tagId in passage.tagIds || parts.tags.get(change.tagId) == null -> passage.tagIds
+                    else -> passage.tagIds + change.tagId
+                }
+                is PassageChange.Archived -> {
+                    val archives = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.map { it.id }
+                    when {
+                        !change.on -> passage.tagIds - archives.toSet()
+                        passage.tagIds.any { it in archives } -> passage.tagIds
+                        else -> passage.tagIds + (archives.firstOrNull() ?: parts.tags.save(Tag(RecordId.random(), 0, name = Tag.ARCHIVED_NAME)).id)
+                    }
+                }
+            }
+            if (tagIds != passage.tagIds) parts.passages.save(passage.copy(tagIds = tagIds))
         }
     }
 }

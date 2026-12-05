@@ -20,7 +20,7 @@ class Button(
     context: Context,
     private val theme: Theme,
     clock: FrameClock,
-    private val kind: Kind = Kind.PRIMARY,
+    val kind: Kind = Kind.PRIMARY,
 ) : TextView(context) {
 
     enum class Kind { PRIMARY, SECONDARY, DANGER }

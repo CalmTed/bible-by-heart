@@ -70,6 +70,14 @@
     <string name="passage_list_hidden_level">рівень</string>
     <string name="passage_list_hidden_max_level">найвищий рівень</string>
     <string name="passage_list_hidden_translation">переклад</string>
+    <string name="passage_swipe_archive">Архівувати</string>
+    <string name="passage_swipe_unarchive">Розархівувати</string>
+    <string name="passage_swipe_tag_add">Додати %1$s</string>
+    <string name="passage_swipe_tag_remove">Прибрати %1$s</string>
+    <string name="passage_swipe_delete">Видалити</string>
+    <string name="passage_delete_title">Видалити цей уривок?</string>
+    <string name="passage_delete_text">Цю дію не можна скасувати.</string>
+    <string name="dialog_cancel">Скасувати</string>
     <string name="passage_filters_title">Фільтри</string>
     <string name="passage_filters_intro">Торкнись, щоб сховати уривки зі списку, ще раз — щоб показати.</string>
     <string name="passage_filters_tags">Категорії</string>

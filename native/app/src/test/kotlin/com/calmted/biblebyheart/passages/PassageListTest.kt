@@ -269,4 +269,42 @@ class PassageListTest {
         assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel), emptyList()).untagged)
         assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel), emptyList()).archived)
     }
+
+    @Test
+    fun theSwipeTagIsTheChosenLiveTagAndNeverAnArchiveTag() {
+        val archive = Tag("a", 1L, name = Tag.ARCHIVED_NAME)
+        val gone = Tag("g", 1L, deleted = true, name = "Gone")
+        val tags = listOf(gospel, archive, gone)
+        assertEquals(gospel, PassageList.swipeTag(tags, "t1"))
+        assertEquals(null, PassageList.swipeTag(tags, "a"))
+        assertEquals(null, PassageList.swipeTag(tags, "g"))
+        assertEquals(null, PassageList.swipeTag(tags, "missing"))
+        assertEquals(null, PassageList.swipeTag(tags, null))
+    }
+
+    @Test
+    fun aSwipeChangeShowsAtOnceWithTheTagAndItsNameOnOrOff() {
+        val item = items(listOf(passage("j", john316, tagIds = listOf("t2")))).single()
+        val tagged = PassageList.changed(item, PassageChange.Tagged("t1", on = true), gospel)
+        assertEquals(listOf("t2", "t1"), tagged.tagIds)
+        assertEquals(listOf("Comfort", "Gospel"), tagged.tagNames)
+        assertEquals(tagged, PassageList.changed(tagged, PassageChange.Tagged("t1", on = true), gospel))
+
+        val untagged = PassageList.changed(tagged, PassageChange.Tagged("t1", on = false), gospel)
+        assertEquals(listOf("t2"), untagged.tagIds)
+        assertEquals(listOf("Comfort"), untagged.tagNames)
+    }
+
+    @Test
+    fun archivingShowsAtOnceAndASearchForTheArchiveFindsIt() {
+        val item = items(listOf(passage("j", john316))).single()
+        val archived = PassageList.changed(item, PassageChange.Archived(on = true), null)
+        assertTrue(archived.archived)
+        assertEquals(listOf("j"), PassageList.search(listOf(archived), Tag.ARCHIVED_NAME).map { it.id })
+        assertEquals(1, PassageList.show(listOf(archived), PassageFilter(), "").hidden)
+
+        val back = PassageList.changed(archived, PassageChange.Archived(on = false), null)
+        assertFalse(back.archived)
+        assertTrue(back.tagNames.isEmpty())
+    }
 }

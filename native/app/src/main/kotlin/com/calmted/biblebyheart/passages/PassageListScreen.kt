@@ -18,14 +18,18 @@ import android.widget.ListView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.FilterIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
 import com.calmted.biblebyheart.ui.art.SortIcon
+import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
+import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.SwipeRow
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -41,6 +45,10 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * calls back on the main thread once it is stored.
  * The funnel beside the search runs [filters]; the passages the stored filter hides, or the one
  * [filterBy] hands over, are left out, and a line under the cards says how many and why.
+ * A card swiped right uncovers the action that puts the chosen tag on its passage or takes it off,
+ * or archives it or takes it out of the archive when no tag is chosen; swiped left, the action
+ * that archives it, or deletes an archived one after asking. [change] stores each change, one
+ * at a time in the order they are made, and calls back on the main thread once it is stored.
  * The plus beside the title runs [add], the bug runs [report].
  */
 class PassageListScreen(
@@ -50,6 +58,7 @@ class PassageListScreen(
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
+    private val change: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     val open: (id: String) -> Unit,
     val filters: () -> Unit,
     val add: () -> Unit,
@@ -85,11 +94,24 @@ class PassageListScreen(
     /** Passages whose whole-text choice is being stored; one write each at a time, so they land in order. */
     private val storing = mutableSetOf<String>()
 
+    /** The tag a swipe puts on a passage; null for the archive. */
+    private var swipeTag: Tag? = null
+
+    /** Changes made and not yet handed to [change], oldest first; one is stored at a time, so they land in order. */
+    private val pendingChanges = ArrayDeque<Pair<String, PassageChange>>()
+    private var storingChange = false
+
+    private var root: FrameLayout? = null
+
+    /** The question before a deletion while it is open. */
+    private var removeDialog: ConfirmDialog? = null
+
     override fun createView(context: Context): View {
         val theme = theme()
         val p = theme.palette
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val root = FrameLayout(context).apply { setBackgroundColor(p.background) }
+        this.root = root
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, theme.dp(TOP), 0, 0)
@@ -146,6 +168,8 @@ class PassageListScreen(
             selector = ColorDrawable(Color.TRANSPARENT)
             isVerticalScrollBarEnabled = false
             clipToPadding = false
+            // A swiped card slides past the list's side padding, up to the screen's edges.
+            clipChildren = false
             setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom)
         }
         column.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -172,6 +196,7 @@ class PassageListScreen(
                 onSuccess = {
                     order = it.order
                     if (!filterHandedOver) filter = it.filter
+                    swipeTag = it.swipeTag
                     all = PassageList.sorted(it.passages, order)
                 },
                 onFailure = { error ->
@@ -267,6 +292,61 @@ class PassageListScreen(
         }
     }
 
+    /** What a swipe right does to [item]: the chosen tag on or off, or the archive when none is chosen. */
+    private fun leftChange(item: ListedPassage): PassageChange =
+        swipeTag?.let { PassageChange.Tagged(it.id, it.id !in item.tagIds) } ?: PassageChange.Archived(!item.archived)
+
+    private fun label(context: Context, change: PassageChange): String = when (change) {
+        is PassageChange.Tagged -> context.getString(
+            if (change.on) R.string.passage_swipe_tag_add else R.string.passage_swipe_tag_remove, swipeTag?.name.orEmpty(),
+        )
+        is PassageChange.Archived -> context.getString(if (change.on) R.string.passage_swipe_archive else R.string.passage_swipe_unarchive)
+        PassageChange.Removed -> context.getString(R.string.passage_swipe_delete)
+    }
+
+    /** Runs a swipe's action on the passage [id] as it is now: [of] tells what it does to it. */
+    private fun swiped(id: String, of: (ListedPassage) -> PassageChange) {
+        val item = all?.firstOrNull { it.id == id } ?: return
+        when (val change = of(item)) {
+            PassageChange.Removed -> confirmRemove(id)
+            else -> make(id, change)
+        }
+    }
+
+    /** Asks before deleting the passage [id]; one question at a time. */
+    private fun confirmRemove(id: String) {
+        val root = root ?: return
+        if (removeDialog?.let { it.isAttachedToWindow && !it.isClosing } == true) return
+        removeDialog = ConfirmDialog(
+            root.context, theme(), clock, R.string.passage_delete_title, R.string.passage_delete_text,
+            R.string.passage_swipe_delete, Button.Kind.DANGER,
+        ) { make(id, PassageChange.Removed) }.also { it.showIn(root) }
+    }
+
+    /** Shows [change] of the passage [id] at once and stores it. */
+    private fun make(id: String, change: PassageChange) {
+        val all = all ?: return
+        this.all = if (change == PassageChange.Removed) {
+            all.filter { it.id != id }
+        } else {
+            all.map { if (it.id == id) PassageList.changed(it, change, swipeTag) else it }
+        }
+        showFound()
+        pendingChanges.addLast(id to change)
+        storeChanges()
+    }
+
+    /** Stores the oldest change not yet stored, then the next one. */
+    private fun storeChanges() {
+        if (storingChange) return
+        val (id, next) = pendingChanges.removeFirstOrNull() ?: return
+        storingChange = true
+        change(id, next) {
+            storingChange = false
+            storeChanges()
+        }
+    }
+
     override fun parts(): List<View> = parts
 
     private fun edged(edge: Int, top: Int) = LinearLayout.LayoutParams(
@@ -287,19 +367,35 @@ class PassageListScreen(
         override fun getItemId(position: Int): Long = position.toLong()
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val card = convertView as? PassageCard ?: PassageCard(parent.context, theme, clock).apply {
-                setOnClickListener { passage?.let { open(it.id) } }
-                setOnLongClickListener {
-                    passage?.let { toggleWholeText(it.id) }
+            val row = convertView as? SwipeRow ?: SwipeRow(parent.context, theme, clock, PassageCard(parent.context, theme, clock))
+            val card = row.content as PassageCard
+            if (convertView == null) {
+                card.setOnClickListener { card.passage?.let { open(it.id) } }
+                card.setOnLongClickListener {
+                    card.passage?.let { toggleWholeText(it.id) }
                     true
                 }
             }
-            card.show(shown[position], order)
-            return card
+            val item = shown[position]
+            if (card.passage?.id != item.id) row.closeNow()
+            card.show(item, order)
+            val left = leftChange(item)
+            row.setLeftAction(label(row.context, left), if (left is PassageChange.Tagged) Button.Kind.SECONDARY else Button.Kind.PRIMARY) {
+                swiped(item.id, ::leftChange)
+            }
+            val right = rightChange(item)
+            row.setRightAction(label(row.context, right), if (item.archived) Button.Kind.DANGER else Button.Kind.PRIMARY) {
+                swiped(item.id, ::rightChange)
+            }
+            return row
         }
     }
 
     private companion object {
+        /** What a swipe left does to [item]: archives it, or deletes it once it is archived. */
+        fun rightChange(item: ListedPassage): PassageChange =
+            if (item.archived) PassageChange.Removed else PassageChange.Archived(true)
+
         /** "3 passages hidden: archived, level", in the interface language. */
         fun hiddenLine(context: Context, shown: ShownPassages): String {
             val count = context.resources.getQuantityString(R.plurals.passage_list_hidden, shown.hidden, shown.hidden)

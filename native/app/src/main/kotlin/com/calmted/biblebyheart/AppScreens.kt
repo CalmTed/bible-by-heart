@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
@@ -44,8 +45,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
  * order [chooseOrder] stores, without the passages the filter [chooseFilter] stores hides;
- * [showWholeText] stores whether a card shows its whole text. All three call back on the main
- * thread once stored. A filter chosen reaches the passage list below at once.
+ * [showWholeText] stores whether a card shows its whole text, and [changePassage] a swipe's change
+ * to a passage. All four call back on the main thread once stored. A filter chosen reaches the passage list below at once.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
@@ -65,6 +66,7 @@ class AppScreens(
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
     private val chooseFilter: (filter: PassageFilter, onStored: () -> Unit) -> Unit,
+    private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -149,7 +151,7 @@ class AppScreens(
     )
 
     fun passageList(): Screen = PassageListScreen(
-        PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText,
+        PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText, changePassage,
         open = { navigator.push(passage()) },
         filters = { navigator.push(passageFilters()) },
         add = { navigator.push(passage()) },
