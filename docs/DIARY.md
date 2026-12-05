@@ -227,3 +227,6 @@ Remembered-part task split by translation (KJV now; Турконяк+Огієн�
 
 ### 2026-12-05 18:58
 Remembered parts written by hand for Турконяк (312 passages) and Огієнко (320), each checked as whole words of its bundled text; 1 new test, 451 green, lint green, review clean. Where a translation lacks the KJV's words (Gal 2:20 starts at «І живу»; Turk Ps 90:12 differs) the part is that translation's own line. Found, not fixed: bbh-api's Турконяк drops the first letter after psalm titles («осподь», «емля», «кщо» in Ps 24, 27, 127, 139); parts avoid those words. No UI.
+
+### 2026-12-05 19:40
+Remembered parts for Хоменко (308 passages) and Куліш і Пулюй (320), each its own translation's words, checked as whole words of the bundled text; the Ukrainian-parts test now covers all four. 451 green, lint green, review clean. Drafted by matching the Огієнко part, then every line read and many rewritten by hand. Found, not fixed: bbh-api's Хоменко Matthew 6:9 lacks «Отче наш… святиться ім'я» (starts «Тож моліться так: Хай прийде»), so that part is «Хліб наш щоденний». No UI.
