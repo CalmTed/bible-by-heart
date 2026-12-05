@@ -212,3 +212,6 @@ Picker: ESV cards show the address, then the text fades in once fetched; offline
 
 ### 2026-12-05 13:46
 Fedir, live: onboarding picker ideas planned. VISION: opens on recommendations (theme lifts gently), topics and whole list one switch away, add-your-own at the end of a list, cards with the remembered part, add button, tap to expand. Plan: theme-lift cap, remembered-part data, a proposal demo, two build tasks, add-your-own after the passage editor. No code changed.
+
+### 2026-12-05 13:54
+Onboarding Start now saves the chosen passages (one transaction, order chosen, bundled text; ESV keeps none, its fetched text goes to the cache), then home + training opens. A save tapped again adds no duplicates. Failure: a Toast and the button again (look for Fedir). 5 JVM + 2 device tests; 70 device tests OK; checked on emulator (ESV rows, cache rows). Open: a non-ESV card with no text would save empty text; the Огієнко numbering task must decide.

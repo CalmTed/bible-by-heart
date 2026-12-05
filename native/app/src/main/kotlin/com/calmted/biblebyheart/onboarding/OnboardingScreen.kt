@@ -10,6 +10,7 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionData
@@ -35,9 +36,10 @@ import java.lang.ref.WeakReference
  *
  * Under it are suggested passages to tap, from the bundled data [loadSuggestions] hands over
  * (see [PassagePicker]); more come into sight on request. The start button rises from the bottom,
- * in reach of the thumb, once a passage is chosen. A passage whose text is not bundled in the
- * translation shows its address alone until [texts] brings the text, which may be only once the
- * phone is online. [shownIds] and [chosenIds] restore the
+ * in reach of the thumb, once a passage is chosen. Tapping it hands the chosen passages, with
+ * the text the picker has for them, to [save]; once they are saved, [start] goes on. A passage
+ * whose text is not bundled in the translation shows its address alone until [texts] brings the
+ * text, which may be only once the phone is online. [shownIds] and [chosenIds] restore the
  * picker as it was left.
  */
 class OnboardingScreen(
@@ -48,6 +50,7 @@ class OnboardingScreen(
     translationId: String,
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     private val texts: TextRequests,
+    private val save: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
     val start: () -> Unit,
     private val shownIds: List<String> = emptyList(),
     private val chosenIds: List<String> = emptyList(),
@@ -65,6 +68,9 @@ class OnboardingScreen(
     private var more: Button? = null
     private var startButton: Button? = null
     private var startShown: AnimatedValue? = null
+
+    /** The chosen passages are being saved: the start button waits, so they are saved once. */
+    private var saving = false
 
     /** The waits for the text of the cards in sight, let go when the cards are replaced. */
     private val waits = mutableListOf<TextRequests.Waiting>()
@@ -127,7 +133,7 @@ class OnboardingScreen(
             setText(R.string.onboarding_start)
             isEnabled = false
             visibility = View.INVISIBLE
-            setOnClickListener { start() }
+            setOnClickListener { saveChosen() }
         }
         this.startButton = startButton
         val startParams = FrameLayout.LayoutParams(
@@ -231,10 +237,39 @@ class OnboardingScreen(
         followChoices()
     }
 
+    /**
+     * Saves the chosen passages, then starts. A save that fails leaves the choices as they are,
+     * says so in a short note, and the button can be tapped again.
+     */
+    private fun saveChosen() {
+        val picker = picker ?: return
+        val data = data ?: return
+        if (saving) return
+        val translationId = picker.translation.id
+        val chosen = picker.chosen.mapNotNull { passage ->
+            val address = passage.addressIn(translationId) ?: return@mapNotNull null
+            ChosenPassage(address, data.texts.text(translationId, passage) ?: texts.text(translationId, address))
+        }
+        if (chosen.isEmpty()) return
+        saving = true
+        startButton?.isEnabled = false
+        save(translationId, chosen) { saved ->
+            saving = false
+            saved.fold(
+                onSuccess = { start() },
+                onFailure = { error ->
+                    Log.e(LOG_TAG, "Chosen passages not saved", error)
+                    startButton?.let { Toast.makeText(it.context, R.string.onboarding_not_saved, Toast.LENGTH_LONG).show() }
+                    followChoices()
+                },
+            )
+        }
+    }
+
     /** The start button is up while some passage is chosen, and down while none is. */
     private fun followChoices() {
         val anyChosen = picker?.chosen?.isNotEmpty() == true
-        startButton?.isEnabled = anyChosen
+        startButton?.isEnabled = anyChosen && !saving
         startShown?.animateTo(if (anyChosen) 1f else 0f, Motion.MOVE)
     }
 
