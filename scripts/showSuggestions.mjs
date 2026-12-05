@@ -18,7 +18,7 @@ const bookCodes = [...readFileSync(join(root, "../bbh-api/src/bibleBooks.ts"), "
   .matchAll(/code: "([^"]+)", englishName: "([^"]+)"/g)]
   .map(([, code, englishName]) => ({ code, englishName }));
 
-const texts = Object.fromEntries(["ukr-turk", "rus-syn"].map((id) =>
+const texts = Object.fromEntries(["ukr-turk", "ukr-ogi", "ukr-hom", "ukr-kul", "rus-syn"].map((id) =>
   [id, JSON.parse(readFileSync(join(translationsDir, `${id}.json`), "utf8")).verses]));
 
 function parse(address) {

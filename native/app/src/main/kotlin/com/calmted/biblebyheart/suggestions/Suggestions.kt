@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.BookTitles
 import com.calmted.biblebyheart.address.Numbering
+import com.calmted.biblebyheart.address.NumberingTables
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.asArray
@@ -94,8 +95,11 @@ class Suggestions private constructor(
             )
         }
 
-        /** The numberings besides the KJV's that the dataset gives addresses in. */
-        private val OTHER_NUMBERINGS = listOf("ukr-turk", "rus-syn")
+        /**
+         * The numberings besides the KJV's that the dataset gives addresses in: every one the app
+         * ships, so no translation's picker is left without passages.
+         */
+        private val OTHER_NUMBERINGS = NumberingTables.byTranslationId.keys
 
         /** "John 3:16", "John 3:16-18" or "John 3:16-4:2", with the book's English title. */
         private val ADDRESS = Regex("""(.+) (\d+):(\d+)(?:-(?:(\d+):)?(\d+))?""")

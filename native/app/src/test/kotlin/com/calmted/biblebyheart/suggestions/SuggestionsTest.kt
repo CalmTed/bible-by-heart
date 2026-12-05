@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.suggestions
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.StoredDataException
+import com.calmted.biblebyheart.translations.ShippedTranslations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -25,7 +26,7 @@ class SuggestionsTest {
     @Test
     fun aPassageNumberedAlikeEverywhereHasOneAddressInEveryTranslation() {
         val john = Address(JOHN, 3, 16)
-        listOf("esv", "ukr-turk", "rus-syn", "a translation someone named").forEach {
+        listOf("esv", "ukr-turk", "ukr-ogi", "ukr-hom", "ukr-kul", "rus-syn", "a translation someone named").forEach {
             assertEquals(it, john, shipped("john-3-16").addressIn(it))
         }
     }
@@ -36,6 +37,15 @@ class SuggestionsTest {
         assertEquals(Address(PS, 23, 1, 23, 6), psalm.addressIn("esv"))
         assertEquals(Address(PS, 22, 1, 22, 6), psalm.addressIn("ukr-turk"))
         assertEquals(Address(PS, 22, 1, 22, 6), psalm.addressIn("rus-syn"))
+        assertEquals(Address(PS, 23, 1, 23, 6), psalm.addressIn("ukr-ogi"))
+    }
+
+    @Test
+    fun aPsalmWhoseTitleIsAVerseOfItsOwnStartsAfterIt() {
+        val psalm = shipped("psalm-51-10")
+        assertEquals(Address(PS, 51, 12), psalm.addressIn("ukr-ogi"))
+        assertEquals(Address(PS, 51, 12), psalm.addressIn("ukr-hom"))
+        assertEquals(Address(PS, 51, 10), psalm.addressIn("ukr-kul"))
     }
 
     @Test
@@ -44,6 +54,8 @@ class SuggestionsTest {
         assertEquals(Address(PROV, 13, 20), proverb.addressIn("esv"))
         assertEquals(Address(PROV, 13, 20), proverb.addressIn("ukr-turk"))
         assertEquals(Address(PROV, 13, 21), proverb.addressIn("rus-syn"))
+        assertEquals(Address(NUM, 23, 20), shipped("numbers-23-19").addressIn("ukr-kul"))
+        assertEquals(Address(NUM, 23, 19), shipped("numbers-23-19").addressIn("ukr-ogi"))
     }
 
     @Test
@@ -54,8 +66,17 @@ class SuggestionsTest {
     }
 
     @Test
-    fun aTranslationWithANumberingTheDatasetDoesNotCoverGetsNoAddress() {
-        assertNull(shipped("psalm-23").addressIn("ukr-ogi"))
+    fun aPsalmWhoseFirstVerseTheHomenkoTextLacksIsNotOfferedInIt() {
+        assertNull(shipped("psalm-23").addressIn("ukr-hom"))
+        assertEquals(Address(PS, 23, 1, 23, 6), shipped("psalm-23").addressIn("ukr-ogi"))
+    }
+
+    @Test
+    fun everyShippedTranslationIsOfferedPassagesInItsLanguage() {
+        ShippedTranslations.ALL.forEach { translation ->
+            val offered = shipped.popular(translation.language).count { it.addressIn(translation.id) != null }
+            assertTrue("${translation.id} is offered $offered passages", offered >= 100)
+        }
     }
 
     @Test
@@ -122,7 +143,8 @@ class SuggestionsTest {
             dataset(passage("a", address = "John 3:16-40")),
             dataset(passage("a", address = "John 3:16-14")),
             dataset(passage("a", address = "Psalm 151:1")),
-            dataset(passage("a", extra = """"in": {"ukr-ogi": "John 3:16"}""")),
+            dataset(passage("a", extra = """"in": {"ukr-xyz": "John 3:16"}""")),
+            dataset(passage("a", address = "Psalm 46:1", extra = """"in": {"ukr-ogi": "Psalm 46:13"}""")),
             dataset(passage("a"), passage("a")),
             dataset(passage("a", with = """["b"]""")),
             dataset(passage("a", with = """["a"]""")),
@@ -146,6 +168,7 @@ class SuggestionsTest {
         """{"passages": [${passages.joinToString()}], "popular": $popular}"""
 
     private companion object {
+        const val NUM = 3
         const val PS = 18
         const val PROV = 19
         const val LAM = 24
