@@ -104,3 +104,6 @@ Fedir sent a real backup file (0.1.0) and a passage export. Added both formats t
 
 ### 2026-12-05 01:34
 Split the old-data migration into five plan lines. Did the first: OldAppStorage reads RKStorage read-only, `data` then `backup`, in 256k-char pieces; result Absent / Found (with why earlier rows failed) / Unreadable. A no-op error handler stops Android deleting a damaged file (a test fails without it). 11 device tests incl. 3 MB state and pending WAL. Review: OOM now reported. Asked Fedir what to show when only the backup reads; calm-screen line waits.
+
+### 2026-12-05 02:20
+OldStateConverter: a 0.1.1 state to passages, tags, train modes, settings, history; fresh random ids, every reference remapped; addresses 1-based, start==end one verse; translations by source id, ones without a source kept as NamedTranslation. Any unreadable record stops it with a path, never dropped. 26 JVM tests. Not carried: testsActive, filters, sort, reminder times. Found: no translations or reminders part yet for the store step. Review: duplicate mode ids refused.

@@ -17,7 +17,6 @@
 
 ---
 
-- Convert an old state of shape 0.1.1 into our passages, tags, settings, train modes and history; JVM tests from the documented samples
 - Bring older old-app states (0.0.4 … 0.1.0) up to 0.1.1 before converting, as `src/utils/stateVersionConvert.ts` does; tests from its fixtures
 - On first start, store the converted old data in one transaction, check every record arrived, and remember it is done; device tests
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
