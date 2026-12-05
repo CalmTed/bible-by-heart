@@ -44,7 +44,7 @@
 - Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
 - Home illustration: gentle movement for the manger
-- Home screen: toolbar A, the days-in-a-row line, this week's bars of the metric set in settings (verses by default) filling the room, the summary line under them
+- Home screen: toolbar A, the days-in-a-row line, this week's bars of the metric set in settings (verses by default) filling the room, the summary line under them; and the heatmap as Fedir decides — waits for Fedir
 - Stats and calendar screens
 - Propose seasonal home illustrations, our own drawings after Fedir's references: Easter (empty tomb, rolled stone, green hill, sunrise) and Good Friday (crown of thorns around a cross, purple)
 - Test that no screen renders an error count
