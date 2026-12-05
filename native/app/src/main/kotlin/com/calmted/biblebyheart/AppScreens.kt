@@ -1,0 +1,107 @@
+package com.calmted.biblebyheart
+
+import android.content.Context
+import android.os.Bundle
+import android.view.View
+import com.calmted.biblebyheart.ui.DesignPreview
+import com.calmted.biblebyheart.ui.PlaceholderScreen
+import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
+import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.nav.Navigator
+import com.calmted.biblebyheart.ui.nav.SavedStack
+import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Theme
+
+/**
+ * The app's screens and the ways between them: each screen is built here, knows where its
+ * actions lead, and is built again here from its kind when the stack is restored.
+ *
+ * Onboarding hands over to a first training session with home below it. A finished session
+ * hands over to its summary, which goes back to wherever the session was started from.
+ *
+ * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
+ */
+class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) : SavedStack.Factory {
+    lateinit var navigator: Navigator
+
+    fun onboarding(): Screen = placeholder(
+        ONBOARDING, R.string.onboarding_title,
+        Action(R.string.onboarding_start) { navigator.replace(listOf(home(), training())) },
+    )
+
+    fun home(): Screen = placeholder(
+        HOME, R.string.app_name,
+        Action(R.string.home_train) { navigator.push(training()) },
+        Action(R.string.home_passages) { navigator.push(passageList()) },
+        Action(R.string.home_settings) { navigator.push(settings()) },
+    )
+
+    fun passageList(): Screen = placeholder(
+        PASSAGE_LIST, R.string.passage_list_title,
+        Action(R.string.passage_list_add) { navigator.push(passage()) },
+    )
+
+    fun passage(): Screen = placeholder(
+        PASSAGE, R.string.passage_title,
+        Action(R.string.passage_train) { navigator.push(training()) },
+    )
+
+    fun training(): Screen = placeholder(
+        TRAINING, R.string.training_title,
+        Action(R.string.training_finish) {
+            navigator.replace(navigator.screens.dropLast(1) + finish())
+        },
+    )
+
+    fun finish(): Screen = placeholder(
+        FINISH, R.string.finish_title,
+        Action(R.string.finish_continue) { navigator.back() },
+    )
+
+    fun settings(): Screen = placeholder(
+        SETTINGS, R.string.settings_title,
+        Action(R.string.settings_design_preview) { navigator.push(preview()) },
+    )
+
+    /** The demo of the approved look; its appearance row opens another one on top. */
+    fun preview(): Screen = object : Screen() {
+        private var view: DesignPreview? = null
+
+        override val kind = PREVIEW
+
+        override fun createView(context: Context): View =
+            DesignPreview(context, theme()) { navigator.push(preview()) }.also { view = it }
+
+        override fun parts(): List<View> = view?.parts.orEmpty()
+    }
+
+    /** No screen saves anything yet: each is built again from its kind alone. */
+    override fun create(kind: String, state: Bundle): Screen? = screen(kind)
+
+    /** A new screen of [kind]; null for a kind this app does not know. */
+    fun screen(kind: String): Screen? = when (kind) {
+        ONBOARDING -> onboarding()
+        HOME -> home()
+        PASSAGE_LIST -> passageList()
+        PASSAGE -> passage()
+        TRAINING -> training()
+        FINISH -> finish()
+        SETTINGS -> settings()
+        PREVIEW -> preview()
+        else -> null
+    }
+
+    private fun placeholder(kind: String, title: Int, vararg actions: Action) =
+        PlaceholderScreen(kind, title, actions.toList(), theme, clock)
+
+    companion object {
+        const val ONBOARDING = "onboarding"
+        const val HOME = "home"
+        const val PASSAGE_LIST = "passage_list"
+        const val PASSAGE = "passage"
+        const val TRAINING = "training"
+        const val FINISH = "finish"
+        const val SETTINGS = "settings"
+        const val PREVIEW = "preview"
+    }
+}

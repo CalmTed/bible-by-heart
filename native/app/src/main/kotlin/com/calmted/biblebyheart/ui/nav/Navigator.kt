@@ -67,6 +67,23 @@ class Navigator(
     }
 
     /**
+     * Makes [screens] the whole stack, bottom first: its top comes in over the screen on top
+     * the way a pushed screen does, and back then leads through the rest of [screens]. For a
+     * step that is not meant to be undone, such as a finished session handing over to its
+     * summary. The new top is a screen not on the stack yet.
+     */
+    fun replace(screens: List<Screen>) {
+        require(screens.isNotEmpty()) { "a stack has its root screen" }
+        require(screens.distinct().size == screens.size) { "a screen is on the stack once" }
+        require(screens.last() !in stack) { "the new top is a screen not on the stack yet" }
+        val could = canGoBack
+        stack.clear()
+        stack.addAll(screens)
+        display.push(top)
+        if (canGoBack != could) onCanGoBackChanged?.invoke(canGoBack)
+    }
+
+    /**
      * The system back gesture is under way, the finger [share] of the display's width from where
      * it started: the top screen follows it. The gesture ends in [back] or [cancelBack].
      */

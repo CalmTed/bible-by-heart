@@ -2,6 +2,23 @@
 <resources>
     <string name="app_name">Біблія напам\'ять</string>
 
+    <string name="placeholder_being_built">Цей екран ще будується.</string>
+    <string name="onboarding_title">Вітаю</string>
+    <string name="onboarding_start">Почати тренування</string>
+    <string name="home_train">Тренувати</string>
+    <string name="home_passages">Уривки</string>
+    <string name="home_settings">Налаштування</string>
+    <string name="passage_list_title">Уривки</string>
+    <string name="passage_list_add">Додати уривок</string>
+    <string name="passage_title">Уривок</string>
+    <string name="passage_train">Тренувати цей уривок</string>
+    <string name="training_title">Тренування</string>
+    <string name="training_finish">Завершити</string>
+    <string name="finish_title">Молодець</string>
+    <string name="finish_continue">Далі</string>
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_design_preview">Перегляд дизайну</string>
+
     <string name="preview_today">П\'ятниця</string>
     <string name="preview_title">Можна вчити</string>
     <string-array name="preview_week_days">
