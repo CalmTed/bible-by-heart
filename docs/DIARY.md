@@ -149,3 +149,6 @@ Screen skeleton: AppScreens builds the seven screens as PlaceholderScreens (titl
 
 ### 2026-12-05 08:45
 Start route: a fresh start moves the old data on a worker (StartRoute), then opens home if passages exist, else onboarding; no frame is drawn until then (pre-draw listener, splash stays). Old-data miss or unreadable store → home, not onboarding. Restored stacks skip it. DB file bible-by-heart.db, one Storage per process. PartStore.isEmpty. 3 JVM + 4 device tests; emulator: fresh → onboarding, planted RKStorage → home, 2 passages moved. Bench: cold start 238 ms (was 212), janky 5.5% vs 4.1%.
+
+### 2026-12-05 08:55
+Live with Fedir. Welcome screen for a first start: sword logo, greeting, "what it is for / not", each point with a line icon, then Choose passages or Go to home (EN, UK). Own small SVG-path drawing (PathData, ArtworkView, SwordLogo, Icons). Recorded: after 1.0 a web version and 2FA admin; before it a bug-icon report button plus [api] feedback and bare admin page (plan lines); Easter and Good Friday art from his references. Bench 277 ms. Installed on the Pixel. Friction: emulator start hung again; bash ate backslashes.

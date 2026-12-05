@@ -85,8 +85,16 @@ In priority order:
 6. **Sync** across devices.
 7. **Premium** through Google Play Billing, enough to cover hosting (> $150/year).
 
+**Hearing people, from the first builds:** almost every screen has a report button (a bug
+icon) where the person writes what went wrong or what they wish for, and sends it; it needs no
+account and waits on the phone while offline. The API keeps these reports and a bare-bones
+admin page lists them. Kept small on purpose, so it never derails the main work.
+
 **Finished (1.0.0):** a stranger installs it from Google Play and uses it for years without
 an account; sync and payment work; no major bugs.
+
+**After 1.0:** a web version of the app, and a web admin panel behind two-factor login to look
+after users, passages and the settings the server serves.
 
 **Not goals:** iOS; rewriting the API or leaving sqlite; gamification, leaderboards or
 visible error counts; friends/groups/feed before 1.0; a third interface language; books
@@ -163,7 +171,8 @@ controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large set
 
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration (the manger) is kept and gains gentle movement. Seasonal variants
-  (an Easter empty tomb) come later, each with Fedir's approval.
+  (an Easter empty tomb, a Good Friday crown of thorns around a cross) come later, each drawn
+  as our own artwork and approved by Fedir.
 - Login, stats and the address picker's look are kept; the address picker's flow is
   rethought with Fedir before it is built.
 - The passage editor, the training screens and their wrapper, the finish screen and settings

@@ -25,6 +25,9 @@
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
+- [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
+- [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor
+- Report button (bug icon) on almost every screen: a short form that sends the report, kept on the phone and sent later when offline, EN and UK
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
 - Passage list screen with tags and filters
 - Propose the address picker's flow to Fedir (its look stays) and wait for approval
@@ -49,7 +52,7 @@
 - Home illustration: port the manger from `src/svg/manger.tsx` with gentle movement
 - Home screen: week activity graph plus changing records (best streak, passages mastered, recent level-ups)
 - Stats and calendar screens
-- Propose an Easter home illustration (empty tomb) to Fedir and wait for approval
+- Propose seasonal home illustrations, our own drawings after Fedir's references: Easter (empty tomb, rolled stone, green hill, sunrise) and Good Friday (crown of thorns around a cross, purple)
 - Test that no screen renders an error count
 - MILESTONE 0.3.40: stats and finish screen, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval

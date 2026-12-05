@@ -76,7 +76,7 @@ class MainActivity : Activity() {
             ready = true
             val first = when (StartRoute.of(found)) {
                 Route.HOME -> screens.home()
-                Route.ONBOARDING -> screens.onboarding()
+                Route.ONBOARDING -> screens.welcome()
             }
             start(root, screens, listOf(first))
         }
