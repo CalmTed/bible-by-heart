@@ -19,6 +19,11 @@
 
 - Onboarding start: the chosen passages saved at once with their bundled text, then the first training opens
 - Suggestion dataset: addresses in the Огієнко, Хоменко and Куліш і Пулюй numberings, so their picker offers passages too (it is empty there now)
+- Suggestion order: a shared theme lifts gently, never above a passage learned together with a choice (with tests)
+- Suggestion dataset: the part each passage is remembered for (its key verse, words from its middle allowed), in every bundled translation
+- Propose the onboarding picker's shape to Fedir as a demo: the views switch (place, look, swipe), cards with the remembered part, add button, tap to expand
+- Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away
+- Onboarding picker cards: the remembered part, the add button, a tap opens the whole text
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
 - [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor
 - Report button (bug icon) on almost every screen: a short form that sends the report, kept on the phone and sent later when offline, EN and UK
@@ -28,6 +33,7 @@
 - Address picker: translation first, books named in the translation's language, whole-chapter selection
 - Propose a passage editor redesign to Fedir and wait for approval
 - Passage editor: translation, address, fetched or typed text, tags
+- Onboarding picker: "Add your own" at the end of each list opens the passage editor, and the passage joins the chosen ones
 - Port the level 10 and 11 test generators from `src/utils/generateTests/` with tests
 - Port the level 20 and 21 test generators with tests
 - Port the level 30 test generator with tests

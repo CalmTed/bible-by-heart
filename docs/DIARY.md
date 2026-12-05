@@ -209,3 +209,6 @@ Picker split: text for translations without a bundle (ESV, Огієнко…) is
 
 ### 2026-12-05 13:38
 Picker: ESV cards show the address, then the text fades in once fetched; offline they wait and fill in when the phone comes online (checked on the emulator). TextRequests: one fetch per passage, remembered per process. ESV text never stored. Found: Огієнко, Хоменко, Куліш show no passages at all (dataset has no addresses in their numberings): split into its own task. API host: biblebyheart.app for all builds. 8 tests, 434 green; cold start 422 ms. Review: activity leak and lost retry fixed.
+
+### 2026-12-05 13:46
+Fedir, live: onboarding picker ideas planned. VISION: opens on recommendations (theme lifts gently), topics and whole list one switch away, add-your-own at the end of a list, cards with the remembered part, add button, tap to expand. Plan: theme-lift cap, remembered-part data, a proposal demo, two build tasks, add-your-own after the passage editor. No code changed.

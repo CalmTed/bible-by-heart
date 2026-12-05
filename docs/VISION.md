@@ -74,6 +74,14 @@ In priority order:
    the server keeps aggregate statistics of which passages people learn together, and they
    feed later versions of the curated dataset. The suggested passages' text is bundled in the
    default translations, so the very first session works without internet.
+   The picker follows what a newcomer most likely wants, in that order, and never asks them
+   to choose how to look: it opens on **recommendations** (most learned first, each choice
+   lifting related passages, a shared theme only gently); **topics** and **the whole list**
+   are one switch away for someone looking for a kind of passage or a passage they already
+   know; a passage that is not there is **added by hand**, offered where a search ends (the
+   end of a list), not as a view of its own. A card shows the address and the part the
+   passage is remembered for (`…so loved the world…`, not always its first words), with an
+   add button in thumb reach; tapping the card opens its whole text.
 3. **Train one passage.** Add a passage by hand and train just that one, right away. It
    counts toward history, stats and the daily streak like any other session.
 4. **Stats that motivate honestly.** The home screen shows this week's graph with a
