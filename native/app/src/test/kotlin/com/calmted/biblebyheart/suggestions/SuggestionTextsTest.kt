@@ -117,6 +117,17 @@ class SuggestionTextsTest {
     }
 
     @Test
+    fun turkoniakAndOgienkoHaveARememberedPartForEveryPassageTheyHaveTextFor() {
+        assertEquals("Бог полюбив світ", shipped.part("ukr-turk", passage("john-3-16")))
+        assertEquals("Господь то мій Пастир", shipped.part("ukr-ogi", passage("psalm-23")))
+        listOf("ukr-turk", "ukr-ogi").forEach { translation ->
+            suggestions.passages.filter { shipped.text(translation, it) != null }.forEach { passage ->
+                assertTrue("$translation ${passage.id} has no part", shipped.part(translation, passage) != null)
+            }
+        }
+    }
+
+    @Test
     fun aTranslationWithPartsHasOneForEachPassageItHasTextFor() {
         json("src/main/assets/${SuggestionTexts.PARTS_ASSET}").members.keys.forEach { translation ->
             suggestions.passages.filter { shipped.text(translation, it) != null }.forEach { passage ->

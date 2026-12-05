@@ -224,3 +224,6 @@ Suggestion order: a shared theme now lifts at most 0.6 of the popularity range (
 
 ### 2026-12-05 18:15
 Remembered-part task split by translation (KJV now; Турконяк+Огієнко, Хоменко+Куліш, Синодальний next). Done: suggestion-parts.json with a hand-picked part for all 320 KJV passages; SuggestionTexts.part() reads it and refuses a part that is not whole words of its text (apostrophe counts as a letter). 6 new tests (a planted mutation fails 1), 450 green, lint green. Review: apostrophe edge fixed. Open: overlapping passages share one part (Isaiah 53, 1 Cor 13). No UI yet.
+
+### 2026-12-05 18:58
+Remembered parts written by hand for Турконяк (312 passages) and Огієнко (320), each checked as whole words of its bundled text; 1 new test, 451 green, lint green, review clean. Where a translation lacks the KJV's words (Gal 2:20 starts at «І живу»; Turk Ps 90:12 differs) the part is that translation's own line. Found, not fixed: bbh-api's Турконяк drops the first letter after psalm titles («осподь», «емля», «кщо» in Ps 24, 27, 127, 139); parts avoid those words. No UI.
