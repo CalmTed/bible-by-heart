@@ -22,6 +22,7 @@ import com.calmted.biblebyheart.json.JsonNull
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
+import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -33,6 +34,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [namedTranslations] are the old translations with no text source: ones the person named, and
  * the old built-in name that had none. Passages and train modes refer to them by their new id.
  * A translation with a text source is referred to by that source's id (`esv`, `ukr-turk`, …).
+ *
+ * An ESV passage keeps no text of its own: the old text is in [esvTexts], by passage id, for the
+ * move to hand to the text cache as far as the ESV limit allows.
  */
 data class OldAppData(
     val passages: List<Passage>,
@@ -41,6 +45,7 @@ data class OldAppData(
     val settings: Settings,
     val history: List<HistoryEntry>,
     val namedTranslations: List<NamedTranslation>,
+    val esvTexts: Map<String, String> = emptyMap(),
 )
 
 /** An old state that cannot be converted; [message] names the record and what is wrong, for a report. */
@@ -67,6 +72,7 @@ object OldStateConverter {
         private val sessionIds = HashMap<Long, String>()
         private val translationIds = HashMap<Long, String>()
         private val namedTranslations = mutableListOf<NamedTranslation>()
+        private val esvTexts = LinkedHashMap<String, String>()
 
         fun run(): OldAppData {
             readTranslations()
@@ -89,7 +95,7 @@ object OldStateConverter {
                 historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]")
             }
             val tags = tagIds.map { (name, id) -> Tag(id = id, updatedAt = now, name = name) }
-            return OldAppData(passages, tags, trainModes, settings, history, namedTranslations.toList())
+            return OldAppData(passages, tags, trainModes, settings, history, namedTranslations.toList(), esvTexts.toMap())
         }
 
         private fun readTranslations() {
@@ -131,13 +137,18 @@ object OldStateConverter {
         private fun passage(p: JsonObject, at: String): Passage {
             val createdAt = p.longOrNull("dateCreated", at) ?: 0
             val upgradeDates = p.objOrNull("upgradeDates", at)
+            val id = passageId(p.long("id", at))
+            val translationId = translationId(p.longOrNull("verseTranslation", at))
+            val text = p.string("verseText", at)
+            val esv = translationId == TranslationText.ESV
+            if (esv && text.isNotBlank()) esvTexts[id] = text
             return Passage(
-                id = passageId(p.long("id", at)),
+                id = id,
                 updatedAt = maxOf(createdAt, p.longOrNull("dateEdited", at) ?: 0),
                 createdAt = createdAt,
-                translationId = translationId(p.longOrNull("verseTranslation", at)),
+                translationId = translationId,
                 address = address(p.obj("address", at), "$at.address"),
-                text = p.string("verseText", at),
+                text = if (esv) "" else text,
                 tagIds = tagIds(p.listOrNull("tags", at).orEmpty(), "$at.tags"),
                 level = level(p.longOrNull("selectedLevel", at), "$at.selectedLevel") ?: PassageLevel.ONE,
                 maxLevel = level(p.longOrNull("maxLevel", at), "$at.maxLevel") ?: PassageLevel.ONE,

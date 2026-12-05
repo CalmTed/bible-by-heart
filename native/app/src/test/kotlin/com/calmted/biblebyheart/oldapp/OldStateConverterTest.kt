@@ -40,11 +40,12 @@ class OldStateConverterTest {
         val data = convert()
         val john = data.passages[0]
         assertEquals(Address(42, 3, 16, 3, 17), john.address)
-        assertEquals(
-            "For God so loved the world, that he gave his only Son. Whoever believes in him should not perish but have eternal life.",
-            john.text,
-        )
         assertEquals("esv", john.translationId)
+        assertEquals("", john.text)
+        assertEquals(
+            mapOf(john.id to "For God so loved the world, that he gave his only Son. Whoever believes in him should not perish but have eternal life."),
+            data.esvTexts,
+        )
         assertEquals(1_796_029_200_000, john.createdAt)
         assertEquals(1_796_029_300_000, john.updatedAt)
         assertEquals(PassageLevel.TWO, john.level)
@@ -69,6 +70,11 @@ class OldStateConverterTest {
         assertEquals(PassageLevel.ONE, psalm.level)
         assertEquals(emptyMap<PassageLevel, Long>(), psalm.levelReachedAt)
         assertNull(psalm.repeatEveryDays)
+    }
+
+    @Test
+    fun aPassageInAnotherTranslationKeepsItsOwnText() {
+        assertEquals("Господь мій пастир, тож не матиму нестатку.", convert().passages[1].text)
     }
 
     @Test

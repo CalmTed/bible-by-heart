@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.data
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.translations.TranslationText
 
 /**
  * A passage the person learns: an address in a translation, its text and its tags.
@@ -8,6 +9,11 @@ import com.calmted.biblebyheart.address.Address
  * [updatedAt] moves on every change and decides which copy wins in a sync. A deleted passage
  * stays as a tombstone ([deleted]) so the deletion reaches the other devices; its history stays.
  * When the passage was last trained is not stored here: it is read from the history.
+ *
+ * An ESV passage keeps no text of its own, so all ESV text on the device stays within the
+ * limit of [com.calmted.biblebyheart.translations.EsvAllowance], and a sync carries only its
+ * address: its [text] is empty, and its text is the kept or fetched one of its address
+ * (see [com.calmted.biblebyheart.translations.PassageTextCache]).
  */
 data class Passage(
     val id: String,
@@ -32,4 +38,8 @@ data class Passage(
     val repeatReminderOn: Boolean = false,
     /** The list shows the passage folded to its address. */
     val collapsed: Boolean = false,
-)
+) {
+    init {
+        require(translationId != TranslationText.ESV || text.isEmpty()) { "ESV passage $id keeps no text of its own" }
+    }
+}

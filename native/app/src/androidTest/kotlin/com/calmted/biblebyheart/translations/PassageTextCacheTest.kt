@@ -19,7 +19,7 @@ class PassageTextCacheTest {
     private var now = 1_000L
 
     private fun passage(id: String, address: Address, tagIds: List<String> = emptyList()) =
-        Passage(id = id, updatedAt = 0, createdAt = 0, translationId = "esv", address = address, text = "text", tagIds = tagIds)
+        Passage(id = id, updatedAt = 0, createdAt = 0, translationId = "esv", address = address, text = "", tagIds = tagIds)
 
     @Test
     fun esvTextMakesRoomOnlyByDroppingTextNoPassageInUseNeeds() {

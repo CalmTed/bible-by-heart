@@ -75,6 +75,29 @@ class AppSchemaTest {
     }
 
     @Test
+    fun throughTheFourthVersionAnEsvPassageLetsGoOfItsTextAndOthersKeepTheirs() {
+        val file = newFile("app-v3-to-v4")
+        MigrationHarness.migrateOneStep(file, AppSchema.schema, from = 3) { db ->
+            insertEveryPart(db)
+            db.execSQL(
+                "INSERT INTO passages (id, updated_at, created_at, translation_id, book, start_chapter, " +
+                    "start_verse, text, level, max_level, level_up_available, repeat_reminder_on, collapsed) " +
+                    "VALUES ('p2', 1, 1, 'esv', 42, 3, 16, 'For God so loved the world', 1, 1, 0, 0, 0)",
+            )
+            insertPassageText(db, "NULL, NULL")
+        }.use { db ->
+            assertEquals(4, db.version)
+            assertEquals(
+                listOf(listOf("p1", "Бо так полюбив Бог світ"), listOf("p2", "")),
+                rows(db, "SELECT id, text FROM passages ORDER BY id"),
+            )
+            assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            assertEquals(listOf(listOf("ukr-turk", "Бо так")), rows(db, "SELECT translation_id, text FROM passage_texts"))
+        }
+    }
+
+    @Test
     fun aPassageTextIsKeptOncePerTranslationAndAddress() {
         fresh("app-passage-texts").use { db ->
             insertPassageText(db, "NULL, NULL")

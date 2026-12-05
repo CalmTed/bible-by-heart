@@ -6,8 +6,9 @@ import com.calmted.biblebyheart.address.Address
 
 /**
  * Passage text this device has fetched, by translation and address, never synced. A cache: the
- * text of a person's own passage lives in the passage itself, never only here. Disk work: run it
- * on the [TaskExecutor], through [Storage].
+ * text of a person's own passage lives in the passage itself, except an ESV passage's, whose text
+ * lives only here, within the ESV limit, or is fetched again. Disk work: run it on the
+ * [TaskExecutor], through [Storage].
  */
 class PassageTextStore internal constructor(private val db: SQLiteDatabase, private val clock: () -> Long) {
     /** The kept text of [address] in [translationId], or null when it was never fetched. */

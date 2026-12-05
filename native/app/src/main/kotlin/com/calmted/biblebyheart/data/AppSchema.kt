@@ -141,7 +141,15 @@ object AppSchema {
             "(translation_id, book, start_chapter, start_verse, IFNULL(end_chapter, 0), IFNULL(end_verse, 0))",
     )
 
-    val schema = Schema(listOf(parts, namedTranslationsAndDevice, passageTexts))
+    /**
+     * An ESV passage keeps no text of its own: its text is the cached one of its address, kept
+     * within the ESV limit, or fetched. The API serves the text again whenever it is needed.
+     */
+    private val esvPassagesWithoutText = Migration(
+        "UPDATE passages SET text = '' WHERE translation_id = 'esv'",
+    )
+
+    val schema = Schema(listOf(parts, namedTranslationsAndDevice, passageTexts, esvPassagesWithoutText))
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"
