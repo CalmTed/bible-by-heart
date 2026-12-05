@@ -6,9 +6,9 @@ import com.calmted.biblebyheart.data.BookNameLanguage
  * The order a picker offers suggested passages in to a person reading the translation
  * [translationId], whose books are named in [language]. Before any choice it is the passages'
  * popularity among people reading in that language. Each chosen passage then lifts the passages
- * learned with it above any passage that is only more popular, and lifts those of its theme a little,
- * so a theme the person keeps choosing comes forward step by step. Passages the translation lacks
- * are never offered.
+ * learned with it above every passage learned with fewer choices, and lifts those of its theme a
+ * little, so a theme the person keeps choosing comes forward a few steps but never past a passage
+ * learned with a choice. Passages the translation lacks are never offered.
  */
 class SuggestionOrder(
     private val suggestions: Suggestions,
@@ -33,9 +33,10 @@ class SuggestionOrder(
         return offered.withIndex()
             .filter { (_, passage) -> passage.id !in chosenIds }
             .sortedByDescending { (rank, passage) ->
+                val themeLift = minOf(THEME_TENTHS * (themes[passage.theme] ?: 0), THEME_CAP_TENTHS)
                 TENTHS * (steps - rank) +
                     LINK_TENTHS * steps * (links[passage.id] ?: 0) +
-                    THEME_TENTHS * steps * (themes[passage.theme] ?: 0)
+                    themeLift * steps
             }
             .map { it.value }
     }
@@ -44,10 +45,16 @@ class SuggestionOrder(
         /** The popularity range counts this many tenths per step, from the least popular up. */
         const val TENTHS = 10
 
-        /** A link to a chosen passage: the whole popularity range, so it outweighs any difference. */
-        const val LINK_TENTHS = 10
-
         /** Each chosen passage of the same theme: three tenths of the popularity range. */
         const val THEME_TENTHS = 3
+
+        /** A theme lifts a passage by at most six tenths of the popularity range, two choices' worth. */
+        const val THEME_CAP_TENTHS = 6
+
+        /**
+         * A link to a chosen passage: more than the whole popularity range and the largest theme
+         * lift together, so it outweighs both.
+         */
+        const val LINK_TENTHS = TENTHS + THEME_CAP_TENTHS
     }
 }

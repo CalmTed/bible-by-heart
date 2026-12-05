@@ -218,3 +218,6 @@ Onboarding Start now saves the chosen passages (one transaction, order chosen, b
 
 ### 2026-12-05 17:50
 Finished the cut-off run: dataset addresses in Огієнко, Хоменко, Куліш (psalm titles as own verses, Куліш ranges), their text bundled; every shipped translation now offered ≥100 passages. Found: bbh-api's Хоменко loses verse 1 of many psalms (23:1 is only «Давида.»), so 12 whole psalms are kept out of the Хоменко picker until the data is fixed (reported, not fixed). Text-overlap check of every address: 21 flags, all false. 442 tests, lint green, review clean. No emulator check (data only).
+
+### 2026-12-05 17:58
+Suggestion order: a shared theme now lifts at most 0.6 of the popularity range (0.3 per choice, two choices' worth), and a link to a choice weighs the whole range plus that cap, so a theme never outranks a passage learned with a choice. 2 new tests (both fail on the old scoring), 444 green, lint green, review clean. Cap of two choices is my pick; Fedir may tune it. No emulator check (ordering logic only).

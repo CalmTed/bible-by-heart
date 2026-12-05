@@ -71,6 +71,24 @@ class SuggestionOrderTest {
     }
 
     @Test
+    fun aThemeChosenManyTimesNeverLiftsAPassagePastOneLearnedWithAChoice() {
+        // p0 to p4 speak of hope, the rest of wisdom; p9, the least popular, is learned with p3.
+        val set = dataset(themes = List(5) { "hope" } + List(5) { "wisdom" }, links = listOf(3 to 9))
+        val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv").after(set.passages.take(4))
+        assertEquals(listOf(9, 4, 5, 6, 7, 8), order.map { set.passages.indexOf(it) })
+    }
+
+    @Test
+    fun aThemeLiftsAPassageByAtMostTwoChoicesWorth() {
+        // p0 to p2 and p9 speak of hope, the rest of wisdom; two hope choices bring p9 level with p3.
+        val set = dataset(themes = List(3) { "hope" } + List(6) { "wisdom" } + "hope", links = emptyList())
+        val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv")
+        fun ranked(chosen: Int) = order.after(set.passages.take(chosen)).map { set.passages.indexOf(it) }
+        assertEquals(listOf(2, 3, 9, 4, 5, 6, 7, 8), ranked(2))
+        assertEquals(listOf(3, 9, 4, 5, 6, 7, 8), ranked(3))
+    }
+
+    @Test
     fun aPassageChosenTwiceCountsOnce() {
         // p8 is learned with p0, p2 with p1; counted twice, p0's link would put p8 ahead of p2.
         val set = dataset(themes = List(10) { "trust" }, links = listOf(0 to 8, 1 to 2))
