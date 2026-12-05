@@ -13,6 +13,13 @@
     <string name="move_missed_later">Later</string>
     <string name="move_missed_report_subject">Bible by Heart: my data was not moved</string>
     <string name="move_missed_report_intro">My passages from the earlier version of the app were not moved. What the app found:</string>
+    <string name="copy_moved_title">Your passages are here</string>
+    <string name="copy_moved_body">The latest changes could not be read, so the app brought over its daily copy from %1$s. What you did after that may be missing. Your days in a row are kept.</string>
+    <string name="copy_moved_body_undated">The latest changes could not be read, so the app brought over its daily copy. What you did shortly before may be missing. Your days in a row are kept.</string>
+    <string name="copy_moved_continue">Continue</string>
+    <string name="copy_moved_report">Send a report</string>
+    <string name="copy_moved_report_subject">Bible by Heart: only the daily copy was moved</string>
+    <string name="copy_moved_report_intro">The latest data from the earlier version of the app could not be read, so its daily copy was moved. What the app found:</string>
     <string name="welcome_title">Welcome</string>
     <string name="welcome_greeting">Bible by Heart helps you learn Bible passages: the words, and where they are written.</string>
     <string name="welcome_for">What it is for</string>

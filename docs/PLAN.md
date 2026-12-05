@@ -17,7 +17,6 @@
 
 ---
 
-- When only the old app's day-old copy could be read: move it, keep the day streak, then a short calm note with the copy's date and Send a report, EN and UK
 - Cache ESV text on the device too: at most 500 verses and half of any one book; past that fetch, or free room by dropping archived passages' ESV text
 - Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
@@ -44,7 +43,7 @@
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
-- Port the stats engine from `src/utils/getStats.ts` with tests: streak, active-day averages, timezone and DST cases
+- Port the stats engine from `src/utils/getStats.ts` with tests: streak (kept over `OldAppCopy.keptSpan` after a move from the old app's daily copy), active-day averages, timezone and DST cases
 - Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
 - Home illustration: port the manger from `src/svg/manger.tsx` with gentle movement

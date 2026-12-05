@@ -13,6 +13,13 @@
     <string name="move_missed_later">Пізніше</string>
     <string name="move_missed_report_subject">Біблія напам\'ять: мої дані не перенеслися</string>
     <string name="move_missed_report_intro">Мої уривки з попередньої версії застосунку не перенеслися. Що знайшов застосунок:</string>
+    <string name="copy_moved_title">Твої уривки тут</string>
+    <string name="copy_moved_body">Останні зміни не вдалося прочитати, тож застосунок переніс свою щоденну копію від %1$s. Зроблене після цього може бути відсутнім. Твої дні поспіль збережено.</string>
+    <string name="copy_moved_body_undated">Останні зміни не вдалося прочитати, тож застосунок переніс свою щоденну копію. Зроблене незадовго до цього може бути відсутнім. Твої дні поспіль збережено.</string>
+    <string name="copy_moved_continue">Далі</string>
+    <string name="copy_moved_report">Надіслати звіт</string>
+    <string name="copy_moved_report_subject">Біблія напам\'ять: перенеслася лише щоденна копія</string>
+    <string name="copy_moved_report_intro">Останні дані з попередньої версії застосунку не вдалося прочитати, тож перенеслася їхня щоденна копія. Що знайшов застосунок:</string>
     <string name="welcome_title">Вітаю</string>
     <string name="welcome_greeting">«Біблія напам\'ять» допомагає вивчати уривки з Біблії: слова і те, де вони записані.</string>
     <string name="welcome_for">Для чого це</string>

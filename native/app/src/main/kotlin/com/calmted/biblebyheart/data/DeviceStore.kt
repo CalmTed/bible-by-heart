@@ -9,23 +9,42 @@ import android.database.sqlite.SQLiteDatabase
  */
 class DeviceStore internal constructor(private val db: SQLiteDatabase) {
     /** When the old app's data was moved over, or found absent; null while that is still to do. */
-    fun oldAppMovedAt(): Long? =
-        db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(OLD_APP_MOVED_AT)).use { cursor ->
+    fun oldAppMovedAt(): Long? = time(OLD_APP_MOVED_AT)
+
+    fun setOldAppMovedAt(at: Long) = setTime(OLD_APP_MOVED_AT, at)
+
+    /**
+     * When the old app's daily copy was last changed, if only that copy could be moved; null when
+     * its latest data was moved, or nothing was.
+     */
+    fun oldAppCopiedAt(): Long? = time(OLD_APP_COPIED_AT)
+
+    fun setOldAppCopiedAt(at: Long) = setTime(OLD_APP_COPIED_AT, at)
+
+    /** When the person went on from the note about the old app's daily copy; null while it is unseen. */
+    fun copyNoteSeenAt(): Long? = time(COPY_NOTE_SEEN_AT)
+
+    fun setCopyNoteSeenAt(at: Long) = setTime(COPY_NOTE_SEEN_AT, at)
+
+    private fun time(key: String): Long? =
+        db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(key)).use { cursor ->
             if (!cursor.moveToFirst()) return null
             val text = cursor.getString(0)
-            text.toLongOrNull() ?: throw StoredDataException("unreadable $OLD_APP_MOVED_AT: $text")
+            text.toLongOrNull() ?: throw StoredDataException("unreadable $key: $text")
         }
 
-    fun setOldAppMovedAt(at: Long) {
+    private fun setTime(key: String, at: Long) {
         val values = ContentValues().apply {
-            put("key", OLD_APP_MOVED_AT)
+            put("key", key)
             put("value", at.toString())
         }
         db.insertWithOnConflict("device", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     private companion object {
-        /** Never renamed: a device that has moved its old data keeps this row. */
+        // Never renamed: a device that has moved its old data keeps these rows.
         const val OLD_APP_MOVED_AT = "old-app-moved-at"
+        const val OLD_APP_COPIED_AT = "old-app-copied-at"
+        const val COPY_NOTE_SEEN_AT = "copy-note-seen-at"
     }
 }

@@ -164,3 +164,6 @@ Live with Fedir: welcome text may take up to 65% of the height; the picture keep
 
 ### 2026-12-05 09:17
 Old-data miss screen: "Your passages are safe", Try again (stays and says so on a second miss), Send a report (share sheet: reason, app and Android version, to the old app's address), Later (home). StartRoute.find returns Home/Onboarding/MoveMissed(reason). 368 JVM + 57 device tests; emulator with a planted bad RKStorage: all three ways work, old file kept. Bench 280 ms, janky 5.7% vs 3.8%. Review: a store failure on retry went home silently, fixed. A live session deleted RUNNING meanwhile; retaken.
+
+### 2026-12-05 10:58
+Finished a cut-off run: only the old app's daily copy read → moved, its date kept (lastChange or newest test), a calm note with the date, Continue and Send a report (EN, UK); OldAppCopy.keptSpan for the stats port. Added: Continue was never saved (MainActivity wiring) and a device test that expected home too early. 61 device tests, JVM green. Bench 330 ms, janky 18.3% vs 11.4%. Friction: Pixel on adb too (ANDROID_SERIAL); a quick-boot snapshot froze the splash layer, cold boot fixed it.

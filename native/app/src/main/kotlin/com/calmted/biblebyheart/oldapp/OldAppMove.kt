@@ -2,6 +2,8 @@ package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.json.JsonInteger
+import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.oldapp.OldAppStorage.OldState
 import java.io.File
 
@@ -11,6 +13,9 @@ import java.io.File
  * transaction. Before that transaction ends, every record is read back and compared with what
  * was written, and the move is remembered as done; any difference, or any failure, undoes all
  * of it, so a later try starts from an empty store. The old file is only ever read.
+ *
+ * When only the old app's daily copy could be read, the time of that copy is remembered with
+ * the move, so the day streak can be kept over the hours the copy lacks (see [OldAppCopy]).
  *
  * Disk work: run it on the executor, through [Storage].
  */
@@ -22,8 +27,14 @@ object OldAppMove {
         /** The old app left nothing on this phone; remembered, so it is not looked for again. */
         data object NothingToMove : Outcome
 
-        /** Every record arrived. [row] and [skipped] are as [OldState.Found] gave them. */
-        data class Moved(val row: String, val skipped: String?) : Outcome
+        /**
+         * Every record arrived. [row] and [skipped] are as [OldState.Found] gave them. For the
+         * daily copy, [copiedAt] is when the copy was last changed, or null if it never was.
+         */
+        data class Moved(val row: String, val skipped: String?, val copiedAt: Long? = null) : Outcome {
+            /** Only the old app's daily copy could be read, so what was done after it is not here. */
+            val fromCopy: Boolean get() = row == OldAppStorage.BACKUP_ROW
+        }
 
         /** Nothing was stored and the move is still to do; [reason] says why, for a report. */
         data class Missed(val reason: String) : Outcome
@@ -40,13 +51,15 @@ object OldAppMove {
                 is OldState.Unreadable -> Outcome.Missed(old.reason)
                 is OldState.Found -> {
                     val data = OldStateConverter.convert(old.state, now, newId)
+                    val copiedAt = if (old.row == OldAppStorage.BACKUP_ROW) copiedAt(old.state, data) else null
                     parts.inTransaction {
                         // Checked again inside the transaction: a move that ran meanwhile on
                         // another thread has stored everything already.
                         if (parts.device.oldAppMovedAt() != null) return@inTransaction Outcome.AlreadyDone
                         store(parts, data)
                         parts.device.setOldAppMovedAt(now)
-                        Outcome.Moved(old.row, old.skipped)
+                        if (copiedAt != null) parts.device.setOldAppCopiedAt(copiedAt)
+                        Outcome.Moved(old.row, old.skipped, copiedAt)
                     }
                 }
             }
@@ -56,6 +69,16 @@ object OldAppMove {
             // A state too large for this phone is reported, not left to crash every start.
             return missed(e)
         }
+    }
+
+    /**
+     * When the copy was last changed: the old state's own record of its last change, or its
+     * newest finished test if that is later; null when it holds neither.
+     */
+    private fun copiedAt(state: JsonObject, data: OldAppData): Long? {
+        val lastChange = (state["lastChange"] as? JsonInteger)?.value ?: 0L
+        val newestTest = data.history.flatMap { it.tries }.maxOfOrNull { it.finishedAt } ?: 0L
+        return maxOf(lastChange, newestTest).takeIf { it > 0 }
     }
 
     private fun missed(e: Throwable) = Outcome.Missed(listOfNotNull(e.javaClass.simpleName, e.message).joinToString(": "))

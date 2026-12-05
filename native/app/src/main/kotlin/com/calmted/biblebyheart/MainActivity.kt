@@ -39,7 +39,7 @@ class MainActivity : Activity() {
         val theme = Theme.of(this)
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
-        val screens = AppScreens({ theme }, clock, ::findRoute)
+        val screens = AppScreens({ theme }, clock, ::findRoute, ::copyNoteSeen)
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
         if (restored != null) {
@@ -82,6 +82,16 @@ class MainActivity : Activity() {
             routing = null
             onFound(found)
         }
+    }
+
+    /**
+     * Remembers on a worker that the person went on from the note about the old app's daily
+     * copy, so a later start does not show it again. A failed write only means the note comes
+     * back once more.
+     */
+    private fun copyNoteSeen() {
+        val now = System.currentTimeMillis()
+        storage().run({ it.device.setCopyNoteSeenAt(now) }) {}
     }
 
     /** Puts [stack] on the display and lets back follow it. */
