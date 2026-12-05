@@ -1,9 +1,6 @@
 package com.calmted.biblebyheart.oldapp
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -115,33 +112,12 @@ class MoveMissedScreen(
         out.putBoolean(MISSED_AGAIN, missedAgain)
     }
 
-    /** Opens the share sheet with a report of the reason and the versions, which the person reads before sending. */
-    private fun report(context: Context) {
-        val text = MoveReport.text(
-            intro = context.getString(R.string.move_missed_report_intro),
-            reason = reason,
-            appVersion = appVersion(context),
-            androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-        )
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_EMAIL, arrayOf(MoveReport.ADDRESS))
-            .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.move_missed_report_subject))
-            .putExtra(Intent.EXTRA_TEXT, text)
-        context.startActivity(Intent.createChooser(send, null))
-    }
-
-    private fun appVersion(context: Context): String = try {
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        }
-        info.versionName ?: "?"
-    } catch (e: PackageManager.NameNotFoundException) {
-        "?"
-    }
+    private fun report(context: Context) = ReportSheet.open(
+        context,
+        subject = context.getString(R.string.move_missed_report_subject),
+        intro = context.getString(R.string.move_missed_report_intro),
+        reason = reason,
+    )
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,

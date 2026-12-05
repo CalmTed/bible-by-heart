@@ -104,5 +104,7 @@ object OldAppStorage {
 
     private const val TABLE = "catalystLocalStorage"
     private const val DATA_ROW = "data"
-    private const val BACKUP_ROW = "backup"
+
+    /** The row of the rolling daily copy: the state as it was up to a day earlier. */
+    const val BACKUP_ROW = "backup"
 }

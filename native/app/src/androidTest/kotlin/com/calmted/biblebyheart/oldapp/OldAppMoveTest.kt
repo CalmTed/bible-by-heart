@@ -130,7 +130,55 @@ class OldAppMoveTest {
             val outcome = move(s, file) as Outcome.Moved
             assertEquals("backup", outcome.row)
             assertTrue(outcome.skipped.orEmpty(), outcome.skipped.orEmpty().startsWith("data: "))
+            assertTrue(outcome.fromCopy)
             assertEquals(2, s.parts.passages.all().size)
+        }
+    }
+
+    @Test
+    fun aMoveFromTheCopyRemembersWhenTheCopyWasLastChanged() {
+        val s = store("copied-at")
+        s.db.use {
+            // The copy's own last change is later than its newest test.
+            val changed = sampleState.replaceFirst("\"version\": \"0.1.1\",", "\"version\": \"0.1.1\", \"lastChange\": 1796030000000,")
+            val file = oldFile("copied-at", mapOf("backup" to """{"rawData":$changed}"""))
+            assertEquals(Outcome.Moved("backup", null, 1_796_030_000_000L), move(s, file))
+            assertEquals(1_796_030_000_000L, s.parts.device.oldAppCopiedAt())
+        }
+    }
+
+    @Test
+    fun aCopyWithNoRecordOfItsLastChangeIsDatedByItsNewestTest() {
+        val s = store("copied-at-test")
+        s.db.use {
+            val file = oldFile("copied-at-test", mapOf("backup" to """{"rawData":$sampleState}"""))
+            assertEquals(Outcome.Moved("backup", null, 1_796_029_220_000L), move(s, file))
+            assertEquals(1_796_029_220_000L, s.parts.device.oldAppCopiedAt())
+        }
+    }
+
+    @Test
+    fun aMoveOfTheLatestDataRemembersNoCopy() {
+        val s = store("no-copy")
+        s.db.use {
+            val outcome = move(s, oldFileWith("no-copy")) as Outcome.Moved
+            assertEquals(false, outcome.fromCopy)
+            assertNull(outcome.copiedAt)
+            assertNull(s.parts.device.oldAppCopiedAt())
+        }
+    }
+
+    @Test
+    fun aStartThatMovesOnlyTheCopySaysFromWhenAndWhy() {
+        val s = store("start-copy")
+        s.db.use {
+            val file = oldFile("start-copy", mapOf("data" to """{"rawData":""", "backup" to """{"rawData":$sampleState}"""))
+            val route = StartRoute.find(s.parts, file, now)
+            assertTrue("$route", route is StartRoute.Route.MovedFromCopy && route.reason.startsWith("data: "))
+            assertEquals(1_796_029_220_000L, (route as StartRoute.Route.MovedFromCopy).copiedAt)
+            assertEquals(StartRoute.Route.MovedFromCopy(1_796_029_220_000L, ""), StartRoute.find(s.parts, file, now))
+            s.parts.device.setCopyNoteSeenAt(now)
+            assertEquals(StartRoute.Route.Home, StartRoute.find(s.parts, file, now))
         }
     }
 

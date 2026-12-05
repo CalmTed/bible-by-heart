@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.DesignPreview
@@ -21,17 +22,19 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * A first start greets in two welcome steps, what the app is for and then what it is not; the
  * second leads to choosing passages or straight home. A start whose old app data could not be
- * moved says so first. Onboarding hands over to a first training session with home below it.
+ * moved says so first; one that moved only the old app's daily copy says from when it is. Onboarding hands over to a first training session with home below it.
  * A finished session hands over to its summary, which goes back to wherever the session was
  * started from.
  *
  * [findRoute] moves the old app data again and calls back on the main thread with what it found.
+ * [copyNoteSeen] remembers that the person went on from the note about the old app's daily copy.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val findRoute: (onFound: (Result<Route>) -> Unit) -> Unit,
+    private val copyNoteSeen: () -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -40,7 +43,17 @@ class AppScreens(
         Route.Home -> home()
         Route.Onboarding -> welcome()
         is Route.MoveMissed -> moveMissed(route.reason)
+        is Route.MovedFromCopy -> copyMoved(route.copiedAt, route.reason)
     }
+
+    /** Only the old app's daily copy was moved: a note naming its date, then home. */
+    fun copyMoved(copiedAt: Long?, reason: String): Screen = CopyMovedScreen(
+        COPY_MOVED, theme, clock, copiedAt, reason,
+        next = {
+            copyNoteSeen()
+            navigator.replace(listOf(home()))
+        },
+    )
 
     /** Old app data that could not be moved: try again, report it, or go home for now. */
     fun moveMissed(reason: String, missedAgain: Boolean = false): Screen = MoveMissedScreen(
@@ -127,13 +140,20 @@ class AppScreens(
         override fun parts(): List<View> = view?.parts.orEmpty()
     }
 
-    /** Only the missed-move screen saves anything, its reason and whether a try missed again; the others are built again from their kind alone. */
-    override fun create(kind: String, state: Bundle): Screen? =
-        if (kind == MOVE_MISSED) moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state)) else screen(kind)
+    /**
+     * Only the old-data screens save anything: the missed move its reason and whether a try missed
+     * again, the copy note its date and reason. The others are built again from their kind alone.
+     */
+    override fun create(kind: String, state: Bundle): Screen? = when (kind) {
+        MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
+        COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
+        else -> screen(kind)
+    }
 
     /** A new screen of [kind]; null for a kind this app does not know. */
     fun screen(kind: String): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed("")
+        COPY_MOVED -> copyMoved(null, "")
         WELCOME -> welcome()
         WELCOME_NOT -> welcomeNot()
         ONBOARDING -> onboarding()
@@ -152,6 +172,7 @@ class AppScreens(
 
     companion object {
         const val MOVE_MISSED = "move_missed"
+        const val COPY_MOVED = "copy_moved"
         const val WELCOME = "welcome"
         const val WELCOME_NOT = "welcome_not"
         const val ONBOARDING = "onboarding"

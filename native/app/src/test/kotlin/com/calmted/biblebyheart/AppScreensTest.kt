@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart
 
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.PlaceholderScreen
@@ -17,7 +18,14 @@ class AppScreensTest {
     /** What a retry of the old data move calls back with; held until [finishRetry]. */
     private var retry: ((Result<Route>) -> Unit)? = null
 
-    private val screens = AppScreens({ error("no views in these tests") }, FrameClock({}, { 0L })) { retry = it }
+    /** How many times the note about the old app's daily copy was gone on from. */
+    private var copyNotesSeen = 0
+
+    private val screens = AppScreens(
+        { error("no views in these tests") }, FrameClock({}, { 0L }),
+        findRoute = { retry = it },
+        copyNoteSeen = { copyNotesSeen++ },
+    )
 
     private fun finishRetry(route: Route) = finishRetry(Result.success(route))
 
@@ -62,6 +70,26 @@ class AppScreensTest {
         assertEquals(AppScreens.HOME, screens.first(Route.Home).kind)
         assertEquals(AppScreens.WELCOME, screens.first(Route.Onboarding).kind)
         assertEquals(AppScreens.MOVE_MISSED, screens.first(Route.MoveMissed("why")).kind)
+        assertEquals(AppScreens.COPY_MOVED, screens.first(Route.MovedFromCopy(1L, "why")).kind)
+    }
+
+    @Test
+    fun aNoteAboutTheDailyCopyGoesHomeForGood() {
+        val navigator = start(screens.copyMoved(1L, "why"))
+        (navigator.top as CopyMovedScreen).actions.single { it.label == R.string.copy_moved_continue }.run()
+        assertEquals(1, copyNotesSeen)
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+        assertFalse(navigator.canGoBack)
+    }
+
+    @Test
+    fun aMissedMoveThatMovesOnlyTheDailyCopyOnTryingAgainSaysSo() {
+        val navigator = start(screens.moveMissed("why"))
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        finishRetry(Route.MovedFromCopy(1L, "data: broken"))
+        val screen = navigator.top as CopyMovedScreen
+        assertEquals(1L, screen.copiedAt)
+        assertEquals("data: broken", screen.reason)
     }
 
     @Test
@@ -187,7 +215,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.MOVE_MISSED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
+            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
             AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })

@@ -8,7 +8,8 @@ import java.io.File
  * Where the app opens when there is no saved stack to restore: the old app's data is moved
  * first, so a person coming from it lands home with their passages; a person with no passages
  * starts at onboarding. A person whose old data could not be moved is told so calmly, and the
- * move is tried again on the next start.
+ * move is tried again on the next start. A person of whose old data only the daily copy could be
+ * moved is told from when that copy is, on every start until they go on from the note.
  */
 object StartRoute {
     sealed interface Route {
@@ -17,6 +18,12 @@ object StartRoute {
 
         /** The old app's data is there but was not moved; [reason] says why, for a report. */
         data class MoveMissed(val reason: String) : Route
+
+        /**
+         * Only the old app's daily copy could be moved: [copiedAt] is when it was last changed,
+         * null if never; [reason] says why the newer data could not be read, for a report.
+         */
+        data class MovedFromCopy(val copiedAt: Long?, val reason: String) : Route
     }
 
     /**
@@ -25,6 +32,13 @@ object StartRoute {
     fun find(parts: Storage.Parts, oldFile: File, now: Long): Route {
         val move = OldAppMove.run(parts, oldFile, now)
         if (move is OldAppMove.Outcome.Missed) return Route.MoveMissed(move.reason.take(MAX_REASON))
+        if (move is OldAppMove.Outcome.Moved && move.fromCopy) {
+            return Route.MovedFromCopy(move.copiedAt, move.skipped.orEmpty().take(MAX_REASON))
+        }
+        // A note left without going on (the app closed meanwhile) comes back; why the newer
+        // data could not be read is known only on the start that moved it.
+        val copiedAt = parts.device.oldAppCopiedAt()
+        if (copiedAt != null && parts.device.copyNoteSeenAt() == null) return Route.MovedFromCopy(copiedAt, "")
         return if (parts.passages.isEmpty()) Route.Onboarding else Route.Home
     }
 
