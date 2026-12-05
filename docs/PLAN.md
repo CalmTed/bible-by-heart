@@ -17,7 +17,6 @@
 
 ---
 
-- Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch
 - ESV passages: apply Fedir's answer on whether their own text counts toward the ESV limit, and whether text no passage uses may be dropped — waits for Fedir
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap

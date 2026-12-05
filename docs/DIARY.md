@@ -170,3 +170,6 @@ Finished a cut-off run: only the old app's daily copy read → moved, its date k
 
 ### 2026-12-05 11:16
 ESV text is now cached: EsvAllowance keeps at most 500 verses and half a book (a verse counted once), freeing room only by dropping archived passages' cached ESV text that no active passage shares; else fetched each time. Archive = tag named "Archived", as in the old app. Asked: does a passage's own ESV text count (it lives in the passage, unlimited), and may text no passage uses be dropped; plan line waits. 12 JVM + 2 device tests (63 green). Review: needless earlier drop fixed.
+
+### 2026-12-05 11:45
+Suggested passages' text is bundled: scripts/bundleSuggestionTexts.mjs takes it from bbh-api's files with the API's own normalizeVerseText (verses joined by a space, as served) into assets/suggestion-texts.json (700 KB: turk 312, syn 320, kjv 320). SuggestionTexts reads it; 6 JVM tests check completeness, typeability and that the bundle matches the dataset's addresses (a planted mismatch fails). Not wired into the picker yet: that is its own task. 393 JVM tests, lint green.
