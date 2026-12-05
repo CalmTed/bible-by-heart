@@ -3,6 +3,8 @@ package com.calmted.biblebyheart
 import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -13,9 +15,11 @@ import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.oldapp.OldAppStorage
+import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
@@ -30,7 +34,12 @@ class MainActivity : Activity() {
     /** The route being found, at start or on a retry of the old data move; cancelled if the activity goes before it arrives. */
     private var routing: TaskExecutor.Task? = null
 
+    /** The phone's first language, which may be one the interface is not in; null when it names none. */
+    private var phoneLanguage: String? = null
+
     override fun attachBaseContext(newBase: Context) {
+        val locales = newBase.resources.configuration.locales
+        phoneLanguage = if (locales.isEmpty) null else locales[0].language
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
 
@@ -39,7 +48,12 @@ class MainActivity : Activity() {
         val theme = Theme.of(this)
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
-        val screens = AppScreens({ theme }, clock, ::findRoute, ::copyNoteSeen)
+        val interfaceLanguage = BookNameLanguage.of(resources.configuration.locales[0].language) ?: BookNameLanguage.ENGLISH
+        val screens = AppScreens(
+            { theme }, clock, ::findRoute, ::copyNoteSeen,
+            ShippedTranslations.inOrder(interfaceLanguage),
+            { ShippedTranslations.defaultFor(phoneLanguage, isOnline()) },
+        )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
         if (restored != null) {
@@ -92,6 +106,13 @@ class MainActivity : Activity() {
     private fun copyNoteSeen() {
         val now = System.currentTimeMillis()
         storage().run({ it.device.setCopyNoteSeenAt(now) }) {}
+    }
+
+    /** Whether the phone has a network that reaches the internet now. */
+    private fun isOnline(): Boolean {
+        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     /** Puts [stack] on the display and lets back follow it. */

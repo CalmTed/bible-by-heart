@@ -3,7 +3,8 @@
     <string name="app_name">Bible by Heart</string>
 
     <string name="placeholder_being_built">This screen is still being built.</string>
-    <string name="onboarding_title">Welcome</string>
+    <string name="onboarding_title">Choose passages</string>
+    <string name="onboarding_translation">Translation</string>
     <string name="onboarding_start">Start training</string>
     <string name="move_missed_title">Your passages are safe</string>
     <string name="move_missed_body">This time the app could not bring over your passages, history and settings from its earlier version. Nothing is lost: they stay on this phone untouched, and the app tries again each time it starts.</string>
