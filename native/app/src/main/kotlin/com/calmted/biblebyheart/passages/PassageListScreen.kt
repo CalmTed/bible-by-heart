@@ -16,8 +16,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.art.FilterIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
 import com.calmted.biblebyheart.ui.art.SortIcon
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
@@ -37,6 +39,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * stored. A tap on a card runs [open] with its passage's id; a long
  * press shows its whole text, or only its first line again, and [showWholeText] stores that and
  * calls back on the main thread once it is stored.
+ * The funnel beside the search runs [filters]; the passages the stored filter hides, or the one
+ * [filterBy] hands over, are left out, and a line under the cards says how many and why.
  * The plus beside the title runs [add], the bug runs [report].
  */
 class PassageListScreen(
@@ -47,6 +51,7 @@ class PassageListScreen(
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
     val open: (id: String) -> Unit,
+    val filters: () -> Unit,
     val add: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
@@ -55,6 +60,16 @@ class PassageListScreen(
     /** Every saved passage, in [order]; null until they are loaded. */
     private var all: List<ListedPassage>? = null
     private var order = PassageOrder.ADDRESS
+    /** What the list hides. */
+    var filter = PassageFilter()
+        private set
+
+    /** The filter the list shows, once it is known: loaded from the store or handed over; null before. */
+    val knownFilter: PassageFilter?
+        get() = if (all != null || filterHandedOver) filter else null
+
+    /** The filter was handed over by [filterBy], so the stored one, still loading, does not replace it. */
+    private var filterHandedOver = false
 
     /** The order being stored, while a write is under way; one write at a time, so they land in order. */
     private var storingOrder: PassageOrder? = null
@@ -64,6 +79,7 @@ class PassageListScreen(
 
     private var search: Input? = null
     private var empty: Label? = null
+    private var hidden: Label? = null
     private var adapter: CardAdapter? = null
 
     /** Passages whose whole-text choice is being stored; one write each at a time, so they land in order. */
@@ -102,6 +118,8 @@ class PassageListScreen(
             addView(search, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             val side = theme.dp(IconButton.SIZE)
             addView(sort, LinearLayout.LayoutParams(side, side).apply { marginStart = theme.dp(Metrics.SPACE_S) })
+            val funnel = IconButton(context, theme, clock, FilterIcon.of(p.text), R.string.passage_filters_title, filters)
+            addView(funnel, LinearLayout.LayoutParams(side, side))
         }
         column.addView(searchRow, edged(edge, theme.dp(Metrics.SPACE_L)))
 
@@ -112,8 +130,16 @@ class PassageListScreen(
         val adapter = CardAdapter(theme)
         this.adapter = adapter
         val bottom = theme.dp(Metrics.SPACE_XXXL)
+        val hidden = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, theme.dp(Metrics.SPACE_S), 0, 0)
+            visibility = View.GONE
+        }
+        this.hidden = hidden
         val list = ListView(context).apply {
             id = LIST
+            // A plain view in a frame, so hiding the line leaves no room behind.
+            addFooterView(FrameLayout(context).apply { addView(hidden, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)) }, null, false)
             this.adapter = adapter
             divider = ColorDrawable(Color.TRANSPARENT)
             dividerHeight = theme.dp(Metrics.SPACE_M)
@@ -145,6 +171,7 @@ class PassageListScreen(
             loaded.fold(
                 onSuccess = {
                     order = it.order
+                    if (!filterHandedOver) filter = it.filter
                     all = PassageList.sorted(it.passages, order)
                 },
                 onFailure = { error ->
@@ -190,14 +217,31 @@ class PassageListScreen(
         }
     }
 
-    /** Shows the passages the search finds, or a line saying why there is none. */
+    /** Leaves out the passages [chosen] hides from now on. */
+    fun filterBy(chosen: PassageFilter) {
+        filterHandedOver = true
+        if (chosen == filter) return
+        filter = chosen
+        showFound()
+    }
+
+    /**
+     * Shows the passages the search finds and the filter does not hide, a line saying why there
+     * is none, and a line under them naming how many are hidden and why.
+     */
     private fun showFound() {
         val all = all ?: return
-        val found = PassageList.search(all, search?.text?.toString().orEmpty())
-        adapter?.show(found)
+        val shown = PassageList.show(all, filter, search?.text?.toString().orEmpty())
+        adapter?.show(shown.shown)
         empty?.apply {
-            visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
+            visibility = if (shown.shown.isEmpty()) View.VISIBLE else View.GONE
             setText(if (all.isEmpty()) R.string.passage_list_empty else R.string.passage_list_nothing_found)
+            // With no search typed, the line under the cards says why the list is empty.
+            if (all.isNotEmpty() && search?.text.isNullOrEmpty()) visibility = View.GONE
+        }
+        hidden?.apply {
+            visibility = if (shown.hidden > 0) View.VISIBLE else View.GONE
+            if (shown.hidden > 0) text = hiddenLine(context, shown)
         }
     }
 
@@ -256,6 +300,24 @@ class PassageListScreen(
     }
 
     private companion object {
+        /** "3 passages hidden: archived, level", in the interface language. */
+        fun hiddenLine(context: Context, shown: ShownPassages): String {
+            val count = context.resources.getQuantityString(R.plurals.passage_list_hidden, shown.hidden, shown.hidden)
+            val reasons = shown.reasons.joinToString(", ") { context.getString(REASONS.getValue(it)) }
+            return context.getString(R.string.passage_list_hidden_by, count, reasons)
+        }
+
+        /** How the line under the cards names each reason. */
+        val REASONS = mapOf(
+            HideReason.SEARCH to R.string.passage_list_hidden_search,
+            HideReason.ARCHIVED to R.string.passage_list_hidden_archived,
+            HideReason.UNTAGGED to R.string.passage_list_hidden_untagged,
+            HideReason.TAGS to R.string.passage_list_hidden_tags,
+            HideReason.LEVEL to R.string.passage_list_hidden_level,
+            HideReason.MAX_LEVEL to R.string.passage_list_hidden_max_level,
+            HideReason.TRANSLATION to R.string.passage_list_hidden_translation,
+        )
+
         /** Below the status bar, as on the other screens. */
         const val TOP = 48
         const val SEARCH = 1

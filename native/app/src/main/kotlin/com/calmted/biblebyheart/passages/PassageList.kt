@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
@@ -21,6 +22,11 @@ data class ListedPassage(
     /** The passage's text; empty while none is on the device. */
     val text: String,
     val tagNames: List<String>,
+    /** The ids of the tags the passage carries, the archive tag left out. */
+    val tagIds: List<String>,
+    /** The passage carries the archive tag. */
+    val archived: Boolean,
+    val translationId: String?,
     /** The card shows the whole text, not only its first line. */
     val wholeText: Boolean,
     val level: PassageLevel,
@@ -30,8 +36,32 @@ data class ListedPassage(
     val trainedAt: Long?,
 )
 
-/** The saved passages, and the order the person chose for the list. */
-data class SavedPassages(val passages: List<ListedPassage>, val order: PassageOrder)
+/** The saved passages, the order and the filter the person chose for the list, and what the filter offers. */
+data class SavedPassages(
+    val passages: List<ListedPassage>,
+    val order: PassageOrder,
+    val filter: PassageFilter,
+    val choices: FilterChoices,
+)
+
+/** A tag or translation the filter offers to hide, by [id], with its [name]. */
+data class FilterChoice(val id: String, val name: String)
+
+/** What the filter offers to hide besides the levels. */
+data class FilterChoices(
+    /** Some passage is archived. */
+    val archived: Boolean,
+    val tags: List<FilterChoice>,
+    /** Some passages carry tags and some carry none, so hiding the untagged ones separates something. */
+    val untagged: Boolean,
+    val translations: List<FilterChoice>,
+)
+
+/** Why passages are not in the list, in the order the list names them. */
+enum class HideReason { SEARCH, ARCHIVED, UNTAGGED, TAGS, LEVEL, MAX_LEVEL, TRANSLATION }
+
+/** The passages the list shows, how many it hides and every reason that hides one. */
+data class ShownPassages(val shown: List<ListedPassage>, val hidden: Int, val reasons: List<HideReason>)
 
 /** What the passage list shows: the saved passages, their order, and which ones a search finds. */
 object PassageList {
@@ -51,6 +81,7 @@ object PassageList {
         trainedAt: (id: String) -> Long? = { null },
     ): List<ListedPassage> {
         val tagNames = tags.associate { it.id to it.name }
+        val archiveTagIds = tags.filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
         val namedLanguages = namedTranslations.associate { it.id to it.bookNames }
         return passages.sortedByDescending { it.address }.map { passage ->
             val translationId = passage.translationId
@@ -63,6 +94,9 @@ object PassageList {
                 interfaceTitle = passage.address.format(interfaceLanguage),
                 text = passage.text.ifEmpty { translationId?.let { keptText(it, passage.address) }.orEmpty() },
                 tagNames = passage.tagIds.mapNotNull(tagNames::get),
+                tagIds = passage.tagIds.filter { it in tagNames && it !in archiveTagIds },
+                archived = passage.tagIds.any { it in archiveTagIds },
+                translationId = translationId,
                 wholeText = passage.collapsed,
                 level = passage.level,
                 maxLevel = passage.maxLevel,
@@ -103,21 +137,88 @@ object PassageList {
     }
 
     /**
+     * The passages of [items] that [query] finds (see [search]) and [filter] does not hide, in the
+     * order of [items], with how many are left out and every reason that leaves one out.
+     */
+    fun show(items: List<ListedPassage>, filter: PassageFilter, query: String): ShownPassages {
+        val found = search(items, query).mapTo(HashSet()) { it.id }
+        val reasons = sortedSetOf<HideReason>()
+        val shown = items.filter { item ->
+            val hiddenBy = reasons(item, filter)
+            val isFound = item.id in found
+            if (!isFound) reasons += HideReason.SEARCH
+            reasons += hiddenBy
+            isFound && hiddenBy.isEmpty()
+        }
+        return ShownPassages(shown, items.size - shown.size, reasons.toList())
+    }
+
+    /** Every reason [filter] hides [item] for; none when it is shown. */
+    fun reasons(item: ListedPassage, filter: PassageFilter): Set<HideReason> = buildSet {
+        if (filter.hideArchived && item.archived) add(HideReason.ARCHIVED)
+        if (filter.hideUntagged && !item.archived && item.tagIds.isEmpty()) add(HideReason.UNTAGGED)
+        if (item.tagIds.any { it in filter.hiddenTagIds }) add(HideReason.TAGS)
+        if (item.level in filter.hiddenLevels) add(HideReason.LEVEL)
+        if (item.maxLevel in filter.hiddenMaxLevels) add(HideReason.MAX_LEVEL)
+        if (item.translationId != null && item.translationId in filter.hiddenTranslationIds) add(HideReason.TRANSLATION)
+    }
+
+    /**
+     * What [filter] offers to hide among [items]: the archive, when a passage is archived; the
+     * [tags] some passage carries or [filter] hides, by name; the untagged passages, when some
+     * carry tags and some do not, or [filter] hides them; and the translations some passage is in or [filter] hides, in
+     * the order of [ShippedTranslations.ALL] with the [namedTranslations] before the Russian
+     * one, which is always last.
+     */
+    fun choices(
+        items: List<ListedPassage>,
+        filter: PassageFilter,
+        tags: List<Tag>,
+        namedTranslations: List<NamedTranslation>,
+    ): FilterChoices {
+        val carried = items.flatMapTo(HashSet()) { it.tagIds } + filter.hiddenTagIds
+        val tagChoices = tags.filter { !it.deleted && it.name != Tag.ARCHIVED_NAME && it.id in carried }
+            .map { FilterChoice(it.id, it.name) }
+            .sortedBy { it.name.lowercase() }
+        val used = items.mapNotNullTo(HashSet()) { it.translationId } + filter.hiddenTranslationIds
+        val shipped = ShippedTranslations.ALL.filter { it.id in used }.map { FilterChoice(it.id, it.name) }
+        val named = namedTranslations.filter { !it.deleted && it.id in used }.map { FilterChoice(it.id, it.name) }
+        val (russian, others) = shipped.partition { ShippedTranslations.of(it.id)?.language == BookNameLanguage.RUSSIAN }
+        return FilterChoices(
+            archived = items.any { it.archived },
+            tags = tagChoices,
+            untagged = filter.hideUntagged ||
+                items.any { !it.archived && it.tagIds.isEmpty() } && items.any { it.archived || it.tagIds.isNotEmpty() },
+            translations = others + named + russian,
+        )
+    }
+
+    /**
      * Reads the saved passages from [parts] as [items] lists them, with the list order from the
      * settings. Disk work: run it through [Storage].
      */
     fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage): SavedPassages {
         val trained = parts.history.lastTrainedAt()
+        val tags = parts.tags.all()
+        val namedTranslations = parts.namedTranslations.all()
         val passages = items(
-            parts.passages.all(), parts.tags.all(), parts.namedTranslations.all(), interfaceLanguage,
-            parts.passageTexts::get, trained::get,
+            parts.passages.all(), tags, namedTranslations, interfaceLanguage, parts.passageTexts::get, trained::get,
         )
-        return SavedPassages(passages, parts.settings.read().passageListOrder)
+        val settings = parts.settings.read()
+        val filter = settings.passageListFilter
+        return SavedPassages(
+            passages, settings.passageListOrder, filter, choices(passages, filter, tags, namedTranslations),
+        )
     }
 
     /** Stores [order] as the list order. Disk work: run it through [Storage]. */
     fun chooseOrder(parts: Storage.Parts, order: PassageOrder) {
         parts.inTransaction { parts.settings.save(parts.settings.read().copy(passageListOrder = order)) }
+    }
+
+    /** Stores [filter] as what the list hides. Disk work: run it through [Storage]. */
+    fun chooseFilter(parts: Storage.Parts, filter: PassageFilter) {
+        parts.inTransaction { parts.settings.save(parts.settings.read().copy(passageListFilter = filter)) }
     }
 
     /**

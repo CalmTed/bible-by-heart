@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
@@ -11,6 +12,7 @@ import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.suggestions.SuggestionData
@@ -41,8 +43,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
- * order [chooseOrder] stores; [showWholeText] stores whether a card shows its whole text. Both
- * call back on the main thread once stored.
+ * order [chooseOrder] stores, without the passages the filter [chooseFilter] stores hides;
+ * [showWholeText] stores whether a card shows its whole text. All three call back on the main
+ * thread once stored. A filter chosen reaches the passage list below at once.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
@@ -61,6 +64,7 @@ class AppScreens(
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
+    private val chooseFilter: (filter: PassageFilter, onStored: () -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -147,8 +151,16 @@ class AppScreens(
     fun passageList(): Screen = PassageListScreen(
         PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText,
         open = { navigator.push(passage()) },
+        filters = { navigator.push(passageFilters()) },
         add = { navigator.push(passage()) },
         report = reportFrom(PASSAGE_LIST),
+    )
+
+    fun passageFilters(): Screen = PassageFilterScreen(
+        PASSAGE_FILTERS, theme, clock, loadPassages, chooseFilter,
+        changed = { filter -> navigator.screens.filterIsInstance<PassageListScreen>().forEach { it.filterBy(filter) } },
+        shown = { navigator.screens.filterIsInstance<PassageListScreen>().lastOrNull()?.knownFilter },
+        report = reportFrom(PASSAGE_FILTERS),
     )
 
     fun passage(): Screen = placeholder(
@@ -219,6 +231,7 @@ class AppScreens(
         ONBOARDING -> onboarding()
         HOME -> home()
         PASSAGE_LIST -> passageList()
+        PASSAGE_FILTERS -> passageFilters()
         PASSAGE -> passage()
         TRAINING -> training()
         FINISH -> finish()
@@ -239,6 +252,7 @@ class AppScreens(
         const val ONBOARDING = "onboarding"
         const val HOME = "home"
         const val PASSAGE_LIST = "passage_list"
+        const val PASSAGE_FILTERS = "passage_filters"
         const val PASSAGE = "passage"
         const val TRAINING = "training"
         const val FINISH = "finish"

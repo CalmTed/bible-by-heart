@@ -26,6 +26,8 @@ data class Settings(
     val developerMode: Boolean = false,
     /** The order of the passage list. */
     val passageListOrder: PassageOrder = PassageOrder.ADDRESS,
+    /** What the passage list hides. */
+    val passageListFilter: PassageFilter = PassageFilter(),
 ) {
     /** The name each setting is stored under. Never renamed: stored records and syncs use it. */
     enum class Key(val code: String) {
@@ -39,7 +41,8 @@ data class Settings(
         WEEKLY_METRIC("weekly-metric"),
         ACTIVE_TRAIN_MODE_ID("active-train-mode-id"),
         DEVELOPER_MODE("developer-mode"),
-        PASSAGE_LIST_ORDER("passage-list-order");
+        PASSAGE_LIST_ORDER("passage-list-order"),
+        PASSAGE_LIST_FILTER("passage-list-filter");
 
         companion object {
             fun of(code: String): Key? = entries.firstOrNull { it.code == code }

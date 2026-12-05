@@ -1,12 +1,15 @@
 package com.calmted.biblebyheart
 
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.data.PassageFilter
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -44,6 +47,7 @@ class AppScreensTest {
         loadPassages = {},
         chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
+        chooseFilter = { _, _ -> },
     )
 
     /** The reports handed over to be kept, as text and the screen they name. */
@@ -270,6 +274,21 @@ class AppScreensTest {
     }
 
     @Test
+    fun theFiltersOpenFromThePassageListAndTheirChoiceReachesIt() {
+        val navigator = start(screens.home())
+        navigator.press(R.string.home_passages)
+        val list = navigator.top as PassageListScreen
+        list.filters()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_FILTERS), navigator.kinds())
+        val filters = navigator.top as PassageFilterScreen
+        val chosen = PassageFilter(hiddenLevels = setOf(PassageLevel.TWO), hideArchived = false)
+        filters.changed(chosen)
+        assertEquals(chosen, list.filter)
+        filters.report()
+        assertEquals(AppScreens.PASSAGE_FILTERS, (navigator.top as ReportScreen).from)
+    }
+
+    @Test
     fun settingsOpensFromHomeAndLeadsToTheDesignPreview() {
         val navigator = start(screens.home())
         navigator.press(R.string.home_settings)
@@ -281,7 +300,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
-            AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))
