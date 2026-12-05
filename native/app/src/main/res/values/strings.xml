@@ -56,6 +56,26 @@
     <string name="passage_list_level">Level %1$d</string>
     <string name="passage_list_max_level">Highest level %1$d</string>
     <string name="passage_list_never_trained">Never trained</string>
+    <plurals name="passage_list_hidden">
+        <item quantity="one">%1$d passage hidden</item>
+        <item quantity="other">%1$d passages hidden</item>
+    </plurals>
+    <string name="passage_list_hidden_by">%1$s: %2$s</string>
+    <string name="passage_list_hidden_search">search</string>
+    <string name="passage_list_hidden_archived">archived</string>
+    <string name="passage_list_hidden_untagged">no tags</string>
+    <string name="passage_list_hidden_tags">tags</string>
+    <string name="passage_list_hidden_level">level</string>
+    <string name="passage_list_hidden_max_level">highest level</string>
+    <string name="passage_list_hidden_translation">translation</string>
+    <string name="passage_filters_title">Filters</string>
+    <string name="passage_filters_intro">Tap to hide passages from the list, tap again to show them.</string>
+    <string name="passage_filters_tags">Tags</string>
+    <string name="passage_filters_archived">Archived</string>
+    <string name="passage_filters_untagged">No tags</string>
+    <string name="passage_filters_no_tags">Put tags on passages to hide them here.</string>
+    <string name="passage_filters_translations">Translations</string>
+    <string name="passage_filters_not_loaded">The filters could not be loaded. Try again later.</string>
     <string name="passage_title">Passage</string>
     <string name="passage_train">Train this passage</string>
     <string name="training_title">Training</string>

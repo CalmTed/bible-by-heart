@@ -3,8 +3,11 @@ package com.calmted.biblebyheart.data
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.json.JsonArray
 import com.calmted.biblebyheart.json.JsonBoolean
 import com.calmted.biblebyheart.json.JsonException
+import com.calmted.biblebyheart.json.JsonInteger
+import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
 import com.calmted.biblebyheart.ui.AppLanguage
@@ -73,6 +76,7 @@ class SettingsStore internal constructor(
         Settings.Key.ACTIVE_TRAIN_MODE_ID -> settings.activeTrainModeId.toJson()
         Settings.Key.DEVELOPER_MODE -> JsonBoolean(settings.developerMode)
         Settings.Key.PASSAGE_LIST_ORDER -> JsonString(settings.passageListOrder.code)
+        Settings.Key.PASSAGE_LIST_FILTER -> encodeFilter(settings.passageListFilter)
     }
 
     private fun decode(key: Settings.Key, settings: Settings, value: JsonValue): Settings = when (key) {
@@ -95,5 +99,43 @@ class SettingsStore internal constructor(
         Settings.Key.PASSAGE_LIST_ORDER -> settings.copy(
             passageListOrder = stored(PassageOrder.of(value.asString()), "passage list order $value"),
         )
+        Settings.Key.PASSAGE_LIST_FILTER -> settings.copy(passageListFilter = decodeFilter(value.asObject()))
+    }
+
+    /** Sorted, so an unchanged filter encodes to the same text and is not written again. */
+    private fun encodeFilter(filter: PassageFilter): JsonValue = JsonObject(
+        mapOf(
+            LEVELS to levels(filter.hiddenLevels),
+            MAX_LEVELS to levels(filter.hiddenMaxLevels),
+            TAGS to JsonArray(filter.hiddenTagIds.sorted().map(::JsonString)),
+            ARCHIVED to JsonBoolean(filter.hideArchived),
+            UNTAGGED to JsonBoolean(filter.hideUntagged),
+            TRANSLATIONS to JsonArray(filter.hiddenTranslationIds.sorted().map(::JsonString)),
+        ),
+    )
+
+    private fun levels(levels: Set<PassageLevel>): JsonValue =
+        JsonArray(levels.map { it.number }.sorted().map { JsonInteger(it.toLong()) })
+
+    private fun decodeFilter(value: JsonObject): PassageFilter = PassageFilter(
+        hiddenLevels = levelsOf(value.required(LEVELS)),
+        hiddenMaxLevels = levelsOf(value.required(MAX_LEVELS)),
+        hiddenTagIds = value.required(TAGS).asArray().mapTo(HashSet()) { it.asString() },
+        hideArchived = value.required(ARCHIVED).asBoolean(),
+        hideUntagged = value.required(UNTAGGED).asBoolean(),
+        hiddenTranslationIds = value.required(TRANSLATIONS).asArray().mapTo(HashSet()) { it.asString() },
+    )
+
+    private fun levelsOf(value: JsonValue): Set<PassageLevel> =
+        value.asArray().mapTo(HashSet()) { stored(PassageLevel.of(it.asInt()), "level $it") }
+
+    /** The member names of the stored filter. Never renamed: stored records and syncs use them. */
+    private companion object {
+        const val LEVELS = "levels"
+        const val MAX_LEVELS = "max-levels"
+        const val TAGS = "tags"
+        const val ARCHIVED = "archived"
+        const val UNTAGGED = "untagged"
+        const val TRANSLATIONS = "translations"
     }
 }

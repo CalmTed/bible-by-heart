@@ -241,6 +241,14 @@ class StorageTest {
                 activeTrainModeId = "m2",
                 developerMode = true,
                 passageListOrder = PassageOrder.LEVEL,
+                passageListFilter = PassageFilter(
+                    hiddenLevels = setOf(PassageLevel.ONE, PassageLevel.FIVE),
+                    hiddenMaxLevels = setOf(PassageLevel.TWO),
+                    hiddenTagIds = setOf("t2", "t1"),
+                    hideArchived = false,
+                    hideUntagged = true,
+                    hiddenTranslationIds = setOf("esv"),
+                ),
             )
             // Every setting differs from its default, so this test covers each one.
             Settings.Key.entries.forEach { key ->
@@ -386,6 +394,7 @@ class StorageTest {
             Settings.Key.ACTIVE_TRAIN_MODE_ID -> defaults.copy(activeTrainModeId = settings.activeTrainModeId)
             Settings.Key.DEVELOPER_MODE -> defaults.copy(developerMode = settings.developerMode)
             Settings.Key.PASSAGE_LIST_ORDER -> defaults.copy(passageListOrder = settings.passageListOrder)
+            Settings.Key.PASSAGE_LIST_FILTER -> defaults.copy(passageListFilter = settings.passageListFilter)
         }
     }
 }

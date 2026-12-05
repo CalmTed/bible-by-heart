@@ -4,12 +4,14 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -176,5 +178,95 @@ class PassageListTest {
     fun aSearchDoesNotFindATagAcrossTwoTagNames() {
         val listed = items(listOf(passage("g", genesis11, text = "", tagIds = listOf("t1", "t2"))))
         assertTrue(PassageList.search(listed, "gospelcomfort").isEmpty())
+    }
+
+    private val archive = Tag("a", 1L, name = Tag.ARCHIVED_NAME)
+
+    /** One passage for each thing a filter hides by, and one it never hides. */
+    private val filterable by lazy {
+        items(
+            listOf(
+                passage("archived", genesis11, tagIds = listOf("a")),
+                passage("gospel", john316, tagIds = listOf("t1")),
+                passage("bare", psalm23),
+                passage("five", romans828, level = PassageLevel.FIVE, tagIds = listOf("t2")),
+                passage("esv", Address(39, 5, 3), TranslationText.ESV, text = "", maxLevel = PassageLevel.THREE, tagIds = listOf("t2")),
+            ),
+            tags = listOf(gospel, comfort, archive),
+        )
+    }
+
+    private fun shownIds(filter: PassageFilter, query: String = "") =
+        PassageList.show(filterable, filter, query).shown.map { it.id }
+
+    @Test
+    fun archivedPassagesAreHiddenUntilShown() {
+        val shown = PassageList.show(filterable, PassageFilter(), "")
+        assertEquals(listOf("five", "gospel", "esv", "bare"), shown.shown.map { it.id })
+        assertEquals(1, shown.hidden)
+        assertEquals(listOf(HideReason.ARCHIVED), shown.reasons)
+        assertEquals(5, PassageList.show(filterable, PassageFilter(hideArchived = false), "").shown.size)
+    }
+
+    @Test
+    fun theArchiveIsNotATagNorDoesItMakeAPassageUntagged() {
+        val archived = filterable.single { it.id == "archived" }
+        assertTrue(archived.archived)
+        assertTrue(archived.tagIds.isEmpty())
+        assertEquals(setOf(HideReason.ARCHIVED), PassageList.reasons(archived, PassageFilter(hideUntagged = true)))
+    }
+
+    @Test
+    fun eachKindOfFilterHidesOnlyWhatItNames() {
+        val open = PassageFilter(hideArchived = false)
+        assertEquals(listOf("five", "gospel", "esv", "archived"), shownIds(open.copy(hideUntagged = true)))
+        assertEquals(listOf("gospel", "bare", "archived"), shownIds(open.copy(hiddenTagIds = setOf("t2"))))
+        assertEquals(listOf("gospel", "esv", "bare", "archived"), shownIds(open.copy(hiddenLevels = setOf(PassageLevel.FIVE))))
+        assertEquals(listOf("five", "gospel", "bare", "archived"), shownIds(open.copy(hiddenMaxLevels = setOf(PassageLevel.THREE))))
+        assertEquals(listOf("five", "gospel", "bare", "archived"), shownIds(open.copy(hiddenTranslationIds = setOf(TranslationText.ESV))))
+    }
+
+    @Test
+    fun theHiddenCountNamesEveryReasonThatHidOne() {
+        val filter = PassageFilter(hiddenLevels = setOf(PassageLevel.FIVE), hiddenTranslationIds = setOf("unused"))
+        val shown = PassageList.show(filterable, filter, "gosp")
+        assertEquals(listOf("gospel"), shown.shown.map { it.id })
+        assertEquals(4, shown.hidden)
+        assertEquals(listOf(HideReason.SEARCH, HideReason.ARCHIVED, HideReason.LEVEL), shown.reasons)
+    }
+
+    @Test
+    fun nothingHiddenNamesNoReason() {
+        val shown = PassageList.show(filterable, PassageFilter(hideArchived = false), "")
+        assertEquals(0, shown.hidden)
+        assertTrue(shown.reasons.isEmpty())
+    }
+
+    @Test
+    fun theFilterOffersWhatThePassagesHaveAndWhatItHides() {
+        val named = NamedTranslation("mine", 1L, name = "Mine", bookNames = BookNameLanguage.ENGLISH)
+        val listed = filterable + items(
+            listOf(passage("syn", genesis11, ShippedTranslations.SYNODAL), passage("own", genesis11, "mine")),
+            named = listOf(named),
+        )
+        val unused = Tag("t3", 1L, name = "Unused")
+        val hiddenGone = Tag("t4", 1L, name = "Hidden")
+        val choices = PassageList.choices(
+            listed, PassageFilter(hiddenTagIds = setOf("t4")), listOf(gospel, comfort, archive, unused, hiddenGone), listOf(named),
+        )
+        assertTrue(choices.archived)
+        assertEquals(listOf("Comfort", "Gospel", "Hidden"), choices.tags.map { it.name })
+        assertTrue(choices.untagged)
+        assertEquals(listOf("ESV", "KJV", "Mine", "Синодальний"), choices.translations.map { it.name })
+    }
+
+    @Test
+    fun noTagsIsOfferedOnlyWhereItSeparatesSomething() {
+        val untagged = items(listOf(passage("a", genesis11), passage("b", john316)))
+        assertFalse(PassageList.choices(untagged, PassageFilter(), listOf(gospel), emptyList()).untagged)
+        assertTrue(PassageList.choices(untagged, PassageFilter(hideUntagged = true), listOf(gospel), emptyList()).untagged)
+        val allTagged = items(listOf(passage("a", genesis11, tagIds = listOf("t1"))))
+        assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel), emptyList()).untagged)
+        assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel), emptyList()).archived)
     }
 }

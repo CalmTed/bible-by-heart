@@ -254,3 +254,6 @@ Split the passage-list task in four; moved the waiting picker tasks and the mile
 
 ### 2026-12-05 21:55
 Passage list sort: a sort icon beside the search opens a dialog (new ChoiceDialog in the kit) with Address, Level, Highest level, Newest, Longest untrained; the choice is a synced setting (passage-list-order), ties keep address order; cards show the level, date or "Never trained". Last training read from history. 6 unit + 1 device test, 75 device green, lint green; review: 4 of 5 fixed. Not done: back closes the screen, not the dialog. Emulator slow today (cold start 927 ms): dialog 60% janky vs 56% for a screen push.
+
+### 2026-12-05 21:51
+Passage list filters: a funnel beside sort opens Filters (chips for level, highest level, Archived/tags/No tags, translations; filled = shown, tap hides); one synced setting passage-list-filter, archived hidden by default; a line under the list names how many are hidden and why. 8 unit + 1 device test (500 unit, 76 device green), lint green; review: 3 found, 2 fixed (stale filter on quick reopen, "Nothing found." when only filters hid). Emulator slow: cold start 926 ms, filters push 54% janky.

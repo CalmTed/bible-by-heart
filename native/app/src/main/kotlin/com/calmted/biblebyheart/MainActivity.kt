@@ -21,6 +21,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
@@ -78,6 +79,7 @@ class MainActivity : Activity() {
             { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
             ::chooseOrder,
             ::showWholeText,
+            ::chooseFilter,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -148,6 +150,14 @@ class MainActivity : Activity() {
     private fun chooseOrder(order: PassageOrder, onStored: () -> Unit) {
         storage().run({ PassageList.chooseOrder(it, order) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Passage list order not stored", it) }
+            onStored()
+        }
+    }
+
+    /** Stores on a worker what the passage list hides, then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun chooseFilter(filter: PassageFilter, onStored: () -> Unit) {
+        storage().run({ PassageList.chooseFilter(it, filter) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Passage list filter not stored", it) }
             onStored()
         }
     }

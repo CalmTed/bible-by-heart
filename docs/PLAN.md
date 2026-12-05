@@ -17,7 +17,6 @@
 
 ---
 
-- Passage list filters: a screen hiding by level, highest level, tag and translation, remembered; under the list how many are hidden and by what
 - Passage list cards swipe: one way puts on or takes off the chosen tag, the other archives, or removes an archived passage after a confirm
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir

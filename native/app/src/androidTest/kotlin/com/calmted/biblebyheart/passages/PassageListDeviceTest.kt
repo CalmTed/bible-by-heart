@@ -7,6 +7,8 @@ import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageFilter
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -100,6 +102,27 @@ class PassageListDeviceTest {
             parts.passages.delete("genesis")
             PassageList.showWholeText(parts, "genesis", true)
             assertNull(parts.passages.get("genesis"))
+        }
+    }
+
+    @Test
+    fun theListHidesArchivedPassagesUntilAStoredFilterShowsThem() {
+        Database.open(newFile("passage-list-filter"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            parts.tags.save(Tag("archive", 0, name = Tag.ARCHIVED_NAME))
+            parts.passages.save(
+                Passage(id = "old", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = genesis11, text = "x", tagIds = listOf("archive")),
+            )
+            val first = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            assertEquals(PassageFilter(), first.filter)
+            assertTrue(first.choices.archived)
+            assertTrue(PassageList.show(first.passages, first.filter, "").shown.isEmpty())
+
+            val shown = PassageFilter(hideArchived = false, hiddenLevels = setOf(PassageLevel.TWO))
+            PassageList.chooseFilter(parts, shown)
+            val again = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            assertEquals(shown, again.filter)
+            assertEquals(listOf("old"), PassageList.show(again.passages, again.filter, "").shown.map { it.id })
         }
     }
 }
