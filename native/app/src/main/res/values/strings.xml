@@ -47,6 +47,15 @@
     <string name="passage_list_search">Search</string>
     <string name="passage_list_empty">No passages yet. Add one with the plus above.</string>
     <string name="passage_list_nothing_found">Nothing found.</string>
+    <string name="passage_list_sort">Sort</string>
+    <string name="passage_list_sort_address">Address</string>
+    <string name="passage_list_sort_level">Level</string>
+    <string name="passage_list_sort_max_level">Highest level</string>
+    <string name="passage_list_sort_newest">Newest</string>
+    <string name="passage_list_sort_untrained">Longest untrained</string>
+    <string name="passage_list_level">Level %1$d</string>
+    <string name="passage_list_max_level">Highest level %1$d</string>
+    <string name="passage_list_never_trained">Never trained</string>
     <string name="passage_title">Passage</string>
     <string name="passage_train">Train this passage</string>
     <string name="training_title">Training</string>

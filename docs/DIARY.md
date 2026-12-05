@@ -251,3 +251,6 @@ Report form: a bug icon by the title of home and the placeholder screens and onb
 
 ### 2026-12-05 21:18
 Split the passage-list task in four; moved the waiting picker tasks and the milestone below them. Done: the list reads saved passages as cards (address in the translation's book names, text on one line, ESV text from the kept cache), a long press shows the whole text and is stored, search over both address languages, text and tags, a + beside the bug. 10 new tests (486 unit, 74 device green), lint green; review: 1 important (write order) fixed, 4 nits left. Old sort by address is Revelation-first: kept, asked.
+
+### 2026-12-05 21:55
+Passage list sort: a sort icon beside the search opens a dialog (new ChoiceDialog in the kit) with Address, Level, Highest level, Newest, Longest untrained; the choice is a synced setting (passage-list-order), ties keep address order; cards show the level, date or "Never trained". Last training read from history. 6 unit + 1 device test, 75 device green, lint green; review: 4 of 5 fixed. Not done: back closes the screen, not the dialog. Emulator slow today (cold start 927 ms): dialog 60% janky vs 56% for a screen push.

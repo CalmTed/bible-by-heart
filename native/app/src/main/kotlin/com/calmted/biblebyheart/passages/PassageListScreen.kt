@@ -7,15 +7,20 @@ import android.os.Build
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.BaseAdapter
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.PlusIcon
+import com.calmted.biblebyheart.ui.art.SortIcon
+import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
@@ -26,8 +31,10 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * The person's saved passages, which [loadPassages] hands over, as cards (see [PassageList]),
- * with a search field above them. A tap on a card runs [open] with its passage's id; a long
+ * The person's saved passages, which [loadPassages] hands over with the chosen order, as cards
+ * (see [PassageList]), with a search field above them and a button beside it that opens the
+ * choice of order; [chooseOrder] stores a new order and calls back on the main thread once it is
+ * stored. A tap on a card runs [open] with its passage's id; a long
  * press shows its whole text, or only its first line again, and [showWholeText] stores that and
  * calls back on the main thread once it is stored.
  * The plus beside the title runs [add], the bug runs [report].
@@ -36,7 +43,8 @@ class PassageListScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
-    private val loadPassages: (onLoaded: (Result<List<ListedPassage>>) -> Unit) -> Unit,
+    private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
+    private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
     val open: (id: String) -> Unit,
     val add: () -> Unit,
@@ -44,8 +52,15 @@ class PassageListScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
 
-    /** Every saved passage, in the list's order; null until they are loaded. */
+    /** Every saved passage, in [order]; null until they are loaded. */
     private var all: List<ListedPassage>? = null
+    private var order = PassageOrder.ADDRESS
+
+    /** The order being stored, while a write is under way; one write at a time, so they land in order. */
+    private var storingOrder: PassageOrder? = null
+
+    /** The choice of order while it is open. */
+    private var sortDialog: ChoiceDialog? = null
 
     private var search: Input? = null
     private var empty: Label? = null
@@ -58,11 +73,12 @@ class PassageListScreen(
         val theme = theme()
         val p = theme.palette
         val edge = theme.dp(Metrics.SCREEN_EDGE)
+        val root = FrameLayout(context).apply { setBackgroundColor(p.background) }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(p.background)
             setPadding(0, theme.dp(TOP), 0, 0)
         }
+        root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.passage_list_title) }
         val plus = IconButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add, add)
         val titleRow = ReportButton.titleRow(context, theme, clock, title, report, listOf(plus))
@@ -79,7 +95,15 @@ class PassageListScreen(
             })
         }
         this.search = search
-        column.addView(search, edged(edge, theme.dp(Metrics.SPACE_L)))
+        val sort = IconButton(context, theme, clock, SortIcon.of(p.text), R.string.passage_list_sort) { openSort(root) }
+        val searchRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(search, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val side = theme.dp(IconButton.SIZE)
+            addView(sort, LinearLayout.LayoutParams(side, side).apply { marginStart = theme.dp(Metrics.SPACE_S) })
+        }
+        column.addView(searchRow, edged(edge, theme.dp(Metrics.SPACE_L)))
 
         val empty = Label(context, theme, TextStyle.BODY, p.textSecond).apply { visibility = View.GONE }
         this.empty = empty
@@ -99,7 +123,7 @@ class PassageListScreen(
             setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom)
         }
         column.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        parts = listOf(titleRow, search, list)
+        parts = listOf(titleRow, searchRow, list)
 
         // The window reaches under the navigation bar from Android 15 on: the last card scrolls clear of it.
         column.setOnApplyWindowInsetsListener { _, insets ->
@@ -119,7 +143,10 @@ class PassageListScreen(
 
         loadPassages { loaded ->
             loaded.fold(
-                onSuccess = { all = it },
+                onSuccess = {
+                    order = it.order
+                    all = PassageList.sorted(it.passages, order)
+                },
                 onFailure = { error ->
                     Log.e(LOG_TAG, "Passages not loaded", error)
                     all = emptyList()
@@ -127,7 +154,40 @@ class PassageListScreen(
             )
             showFound()
         }
-        return column
+        return root
+    }
+
+    /**
+     * Opens the choice of order over the screen, once the passages and their stored order are
+     * loaded, so the loaded order never replaces a choice; one at a time.
+     */
+    private fun openSort(root: FrameLayout) {
+        if (all == null || sortDialog?.isAttachedToWindow == true) return
+        val options = ORDERS.map { root.context.getString(it.second) }
+        val chosen = ORDERS.indexOfFirst { it.first == order }
+        sortDialog = ChoiceDialog(root.context, theme(), clock, R.string.passage_list_sort, options, chosen) { index ->
+            sortBy(ORDERS[index].first)
+        }.also { it.showIn(root) }
+    }
+
+    /** Shows the passages in [chosen] order and stores it. */
+    private fun sortBy(chosen: PassageOrder) {
+        if (chosen == order) return
+        order = chosen
+        all = all?.let { PassageList.sorted(it, chosen) }
+        showFound()
+        storeOrder()
+    }
+
+    /** Stores the shown order, and again if it changed while being stored. */
+    private fun storeOrder() {
+        if (storingOrder != null) return
+        val storing = order
+        storingOrder = storing
+        chooseOrder(storing) {
+            storingOrder = null
+            if (order != storing) storeOrder()
+        }
     }
 
     /** Shows the passages the search finds, or a line saying why there is none. */
@@ -190,7 +250,7 @@ class PassageListScreen(
                     true
                 }
             }
-            card.show(shown[position])
+            card.show(shown[position], order)
             return card
         }
     }
@@ -201,5 +261,14 @@ class PassageListScreen(
         const val SEARCH = 1
         const val LIST = 2
         const val LOG_TAG = "PassageList"
+
+        /** The orders the list offers, in the order the choice lists them, with their names. */
+        val ORDERS = listOf(
+            PassageOrder.ADDRESS to R.string.passage_list_sort_address,
+            PassageOrder.LEVEL to R.string.passage_list_sort_level,
+            PassageOrder.MAX_LEVEL to R.string.passage_list_sort_max_level,
+            PassageOrder.RECENTLY_CREATED to R.string.passage_list_sort_newest,
+            PassageOrder.OLDEST_TRAINED to R.string.passage_list_sort_untrained,
+        )
     }
 }

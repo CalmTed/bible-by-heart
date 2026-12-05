@@ -47,6 +47,15 @@
     <string name="passage_list_search">Пошук</string>
     <string name="passage_list_empty">Уривків ще немає. Додай перший плюсом угорі.</string>
     <string name="passage_list_nothing_found">Нічого не знайдено.</string>
+    <string name="passage_list_sort">Сортування</string>
+    <string name="passage_list_sort_address">Адреса</string>
+    <string name="passage_list_sort_level">Рівень</string>
+    <string name="passage_list_sort_max_level">Найвищий рівень</string>
+    <string name="passage_list_sort_newest">Найновіші</string>
+    <string name="passage_list_sort_untrained">Найдовше без тренування</string>
+    <string name="passage_list_level">Рівень %1$d</string>
+    <string name="passage_list_max_level">Найвищий рівень %1$d</string>
+    <string name="passage_list_never_trained">Ще не тренувався</string>
     <string name="passage_title">Уривок</string>
     <string name="passage_train">Тренувати цей уривок</string>
     <string name="training_title">Тренування</string>
