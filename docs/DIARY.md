@@ -203,3 +203,6 @@ Onboarding screen: translation chips (ShippedTranslations catalog), default by p
 
 ### 2026-12-05 12:54
 Picker task split in three (order logic, picker on screen, start). Done: SuggestionOrder ranks the language's popular passages the translation has; each choice adds a full popularity range to passages learned with it and 0.3 to its theme, in integer tenths so ties stay in popularity order. 8 JVM tests (a planted mutation fails 2), 423 green, lint green. Review: duplicate choices counted twice, fixed; theme lift is unbounded (4 same-theme choices outrank a link), left for Fedir.
+
+### 2026-12-05 13:19
+Picker split: text for translations without a bundle (ESV, Огієнко…) is the next task; ESV shows addresses only for now. Done: PassagePicker (8 at a time, choices never move cards in sight, Show more follows choices, translation switch keeps choices on top) and cards with check marks; Start rises once something is chosen, above the nav bar. 10 tests (mutation fails 2), 426 green, cold start 398 ms, picker 2.1% janky. Bench's Settings reference failed to report.

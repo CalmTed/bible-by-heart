@@ -17,7 +17,7 @@
 
 ---
 
-- Onboarding passage picker on screen: suggested passages with their text to tap, chosen ones marked, the ones not yet in sight reordering as the person chooses
+- Onboarding picker: the text of suggested passages in translations with no bundled text (ESV, Огієнко…), fetched when online, the address alone until it comes
 - Onboarding start: the chosen passages saved at once with their bundled text, then the first training opens
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
 - [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor

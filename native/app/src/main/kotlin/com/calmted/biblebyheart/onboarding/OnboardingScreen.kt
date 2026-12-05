@@ -1,19 +1,28 @@
 package com.calmted.biblebyheart.onboarding
 
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
+import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.suggestions.SuggestedPassage
+import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -21,6 +30,11 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Where a new person chooses what to learn. The translation comes first, because a passage's
  * address and text depend on it: [translationId] starts as the one the phone's language
  * suggests, and every other of [translations] is in sight, a single tap away.
+ *
+ * Under it are suggested passages to tap, from the bundled data [loadSuggestions] hands over
+ * (see [PassagePicker]); more come into sight on request. The start button rises from the bottom,
+ * in reach of the thumb, once a passage is chosen. [shownIds] and [chosenIds] restore the
+ * picker as it was left.
  */
 class OnboardingScreen(
     override val kind: String,
@@ -28,7 +42,10 @@ class OnboardingScreen(
     private val clock: FrameClock,
     private val translations: List<ShippedTranslation>,
     translationId: String,
+    private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     val start: () -> Unit,
+    private val shownIds: List<String> = emptyList(),
+    private val chosenIds: List<String> = emptyList(),
 ) : Screen() {
     /** The chosen translation's id. */
     var translationId: String = translationId
@@ -37,20 +54,31 @@ class OnboardingScreen(
     private var parts: List<View> = emptyList()
     private var chips: Map<String, Chip> = emptyMap()
 
+    private var data: SuggestionData? = null
+    private var picker: PassagePicker? = null
+    private var cards: LinearLayout? = null
+    private var more: Button? = null
+    private var startButton: Button? = null
+    private var startShown: AnimatedValue? = null
+
     /** Chooses the translation [id], one of [translations]. */
     fun choose(id: String) {
-        if (translations.none { it.id == id }) return
+        val translation = translations.firstOrNull { it.id == id } ?: return
         translationId = id
         chips.forEach { (chipId, chip) -> chip.isSelected = chipId == id }
+        val picker = picker ?: return
+        picker.switchTo(translation)
+        showPassages(picker.shown, replace = true)
     }
 
     override fun createView(context: Context): View {
         val theme = theme()
         val p = theme.palette
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+        val startRoom = theme.dp(Metrics.BUTTON_HEIGHT + 2 * Metrics.SCREEN_EDGE)
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            val edge = theme.dp(Metrics.SCREEN_EDGE)
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, startRoom)
         }
         column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.onboarding_title) })
         column.addView(
@@ -68,28 +96,137 @@ class OnboardingScreen(
         chips.values.forEach(flow::addView)
         column.addView(flow, spaced(theme, Metrics.SPACE_M))
         column.addView(
-            Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.placeholder_being_built) },
+            Label(context, theme, TextStyle.OVERLINE, p.accent).apply { setText(R.string.onboarding_passages) },
             spaced(theme, Metrics.SPACE_XXL),
         )
         column.addView(
-            Button(context, theme, clock).apply {
-                setText(R.string.onboarding_start)
-                setOnClickListener { start() }
-            },
-            spaced(theme, Metrics.SPACE_XXL),
+            Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.onboarding_passages_hint) },
+            spaced(theme, Metrics.SPACE_XS),
         )
-        parts = (0 until column.childCount).map(column::getChildAt)
-        return ScrollView(context).apply {
-            setBackgroundColor(p.background)
-            isFillViewport = true
-            addView(column)
+        val cards = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        this.cards = cards
+        column.addView(cards, spaced(theme, Metrics.SPACE_XS))
+        val more = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            setText(R.string.onboarding_more)
+            visibility = View.GONE
+            setOnClickListener { picker?.let { showPassages(it.showMore(), replace = false) } }
         }
+        this.more = more
+        column.addView(more, spaced(theme, Metrics.SPACE_L))
+        parts = (0 until column.childCount).map(column::getChildAt)
+
+        val startButton = Button(context, theme, clock).apply {
+            setText(R.string.onboarding_start)
+            isEnabled = false
+            visibility = View.INVISIBLE
+            setOnClickListener { start() }
+        }
+        this.startButton = startButton
+        val startParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
+        ).apply { setMargins(edge, 0, edge, edge) }
+        val root = FrameLayout(context).apply {
+            setBackgroundColor(p.background)
+            addView(ScrollView(context).apply {
+                // An id lets the platform keep the scroll position when the screen is built again.
+                id = SCROLL
+                isFillViewport = true
+                addView(column)
+            })
+            addView(startButton, startParams)
+        }
+        // The window reaches under the navigation bar from Android 15 on: the button sits above it.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                0
+            }
+            startParams.bottomMargin = edge + bar
+            startButton.layoutParams = startParams
+            column.setPadding(edge, theme.dp(TOP), edge, startRoom + bar)
+            insets
+        }
+        // The navigator adds the screen after the window handed out its insets: ask for them again.
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
+        // Down is the button's height and margins below the screen's edge, and out of the way of touches.
+        startShown = AnimatedValue(clock, 0f, threshold = 0.001f) { shown ->
+            val hidden = startButton.height + startParams.bottomMargin + edge
+            startButton.translationY = (1f - shown) * (if (hidden > edge) hidden else startRoom)
+            startButton.visibility = if (shown > 0f) View.VISIBLE else View.INVISIBLE
+        }
+
+        loadSuggestions { loaded -> loaded.fold(::showSuggestions) { showMissing(context, theme, it) } }
+        return root
+    }
+
+    private fun showSuggestions(data: SuggestionData) {
+        val translation = translations.firstOrNull { it.id == translationId } ?: return
+        this.data = data
+        val picker = PassagePicker(data.suggestions, translation, shownIds, chosenIds)
+        this.picker = picker
+        showPassages(picker.shown, replace = true)
+    }
+
+    /** The bundled suggestions could not be read: a calm line in their place, and nothing to choose. */
+    private fun showMissing(context: Context, theme: Theme, error: Throwable) {
+        Log.e(LOG_TAG, "Suggestions could not be read", error)
+        cards?.addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
+            setText(R.string.onboarding_suggestions_missing)
+        })
+    }
+
+    /**
+     * Puts cards for [passages] in sight: in place of all the cards when [replace], otherwise
+     * under them. New cards rise in on the move spring, each from a little further down than the
+     * one above, so they arrive one after another.
+     */
+    private fun showPassages(passages: List<SuggestedPassage>, replace: Boolean) {
+        val cards = cards ?: return
+        val data = data ?: return
+        val picker = picker ?: return
+        val theme = theme()
+        val translation = picker.translation
+        if (replace) cards.removeAllViews()
+        val rise = theme.dp(Metrics.SPACE_XXL).toFloat()
+        passages.forEachIndexed { i, passage ->
+            val address = passage.addressIn(translation.id)?.format(translation.language).orEmpty()
+            val card = SuggestionCard(cards.context, theme, clock, address, data.texts.text(translation.id, passage)).apply {
+                isSelected = picker.isChosen(passage)
+                setOnClickListener {
+                    isSelected = picker.toggle(passage)
+                    followChoices()
+                }
+            }
+            cards.addView(card, spaced(theme, Metrics.SPACE_M))
+            val from = rise * (i + 1)
+            card.alpha = 0f
+            AnimatedValue(clock, 0f, threshold = 0.001f) { arrived ->
+                card.translationY = (1f - arrived) * from
+                card.alpha = arrived.coerceIn(0f, 1f)
+            }.animateTo(1f, Motion.MOVE)
+        }
+        more?.visibility = if (picker.hasMore) View.VISIBLE else View.GONE
+        followChoices()
+    }
+
+    /** The start button is up while some passage is chosen, and down while none is. */
+    private fun followChoices() {
+        val anyChosen = picker?.chosen?.isNotEmpty() == true
+        startButton?.isEnabled = anyChosen
+        startShown?.animateTo(if (anyChosen) 1f else 0f, Motion.MOVE)
     }
 
     override fun parts(): List<View> = parts
 
     override fun save(out: Bundle) {
         out.putString(TRANSLATION, translationId)
+        val picker = picker
+        out.putStringArrayList(SHOWN, ArrayList(picker?.shown?.map { it.id } ?: shownIds))
+        out.putStringArrayList(CHOSEN, ArrayList(picker?.chosen?.map { it.id } ?: chosenIds))
     }
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
@@ -100,8 +237,18 @@ class OnboardingScreen(
         /** Below the status bar, as on the other screens. */
         private const val TOP = 48
         private const val TRANSLATION = "translation"
+        private const val SHOWN = "shown"
+        private const val CHOSEN = "chosen"
+        private const val LOG_TAG = "Onboarding"
+        private const val SCROLL = 1
 
         /** The translation [save] wrote, or null when it wrote none. */
         fun translationId(state: Bundle): String? = state.getString(TRANSLATION)
+
+        /** The passages [save] wrote as in sight, top to bottom. */
+        fun shownIds(state: Bundle): List<String> = state.getStringArrayList(SHOWN).orEmpty()
+
+        /** The passages [save] wrote as chosen, in the order they were chosen. */
+        fun chosenIds(state: Bundle): List<String> = state.getStringArrayList(CHOSEN).orEmpty()
     }
 }

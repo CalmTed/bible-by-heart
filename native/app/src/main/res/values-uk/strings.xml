@@ -6,6 +6,10 @@
     <string name="onboarding_title">Обери уривки</string>
     <string name="onboarding_translation">Переклад</string>
     <string name="onboarding_start">Почати тренування</string>
+    <string name="onboarding_passages">Уривки</string>
+    <string name="onboarding_passages_hint">Торкнись тих, які хочеш вивчити.</string>
+    <string name="onboarding_more">Показати ще</string>
+    <string name="onboarding_suggestions_missing">Не вдалося відкрити запропоновані уривки. Повернись назад і перейди на головну: там уривки можна додати вручну.</string>
     <string name="move_missed_title">Твої уривки в безпеці</string>
     <string name="move_missed_body">Цього разу застосунок не зміг перенести твої уривки, історію та налаштування зі своєї попередньої версії. Нічого не втрачено: вони лишаються на цьому телефоні недоторкані, і застосунок пробує знову під час кожного запуску.</string>
     <string name="move_missed_again">Не вдалося й цього разу. Твої дані досі в безпеці.</string>
