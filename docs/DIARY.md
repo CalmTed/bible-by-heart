@@ -95,3 +95,6 @@ JSON codec in package `json`: JsonValue (null, boolean, integer as Long, decimal
 
 ### 2026-12-05 01:12
 Stores: Storage.run hands the parts to work on the executor, opening the db on a worker. PartStore (passages, tags, train modes): all/get skip tombstones, save stamps updatedAt always past the stored one, delete marks deleted. SettingsStore writes only changed keys, values as JSON. HistoryStore appends; its lists are JSON, id lists in part rows stay comma-joined as the schema says. Appearance and AppLanguage got stored codes. 15 device + 6 JVM tests. Review: damaged rows can be deleted now. Friction: none.
+
+### 2026-12-05 01:17
+Wrote docs/old-app-data.md: old state lives in sqlite `databases/RKStorage`, table catalystLocalStorage, key `data`, as {"rawData": state} (also `backup`, `preConvertBackup`); tokens in expo SecureStore, not migrated. Shape 0.1.1 with samples made by the old reducer (throwaway jest script, deleted). Found: train mode `length` is saved as a string ("5"…"19", "Infinity") once edited; history rows carry null errorNumber/errorType leftovers. No code, no review needed.

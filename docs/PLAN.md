@@ -17,7 +17,6 @@
 
 ---
 
-- Find where the old app stores its data on the device and write down its shape, with sample records
 - Migrate the old app's data on first start: passages, tags, settings, train modes, history; check every record arrived; on a miss a calm screen with Try again and Send a report; tests
 - Port address logic from `src/utils/address.ts` with tests (format, parse, equals, distance, order, verse counts)
 - Port passage-text logic from `src/utils/passage.ts` with tests (sentences, words, typeable folding and comparison)
