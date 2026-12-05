@@ -1,6 +1,8 @@
 package com.calmted.biblebyheart
 
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.feedback.Report
+import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
@@ -37,7 +39,20 @@ class AppScreensTest {
         loadSuggestions = {},
         texts = TextRequests { _, _, _ -> },
         savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
+        keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
     )
+
+    /** The reports handed over to be kept, as text and the screen they name. */
+    private val reports = mutableListOf<Pair<String, String>>()
+
+    /** What the report being kept calls back with; held until [finishKeeping]. */
+    private var keeping: ((Result<Unit>) -> Unit)? = null
+
+    private fun finishKeeping(kept: Result<Unit>) {
+        val onKept = keeping ?: error("no report is being kept")
+        keeping = null
+        onKept(kept)
+    }
 
     private fun finishRetry(route: Route) = finishRetry(Result.success(route))
 
@@ -250,9 +265,77 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
-            AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW,
+            AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))
+    }
+
+    @Test
+    fun theBugOnAScreenOpensTheReportFormNamingThatScreen() {
+        val navigator = start(screens.home())
+        navigator.press(R.string.home_settings)
+        (navigator.top as PlaceholderScreen).report?.invoke()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.SETTINGS, AppScreens.REPORT), navigator.kinds())
+        assertEquals(AppScreens.SETTINGS, (navigator.top as ReportScreen).from)
+    }
+
+    @Test
+    fun theWelcomeStepsAndOnboardingHaveTheBugToo() {
+        val navigator = start(screens.welcome())
+        (navigator.top as WelcomeScreen).report()
+        assertEquals(AppScreens.WELCOME, (navigator.top as ReportScreen).from)
+        navigator.back()
+        navigator.pressWelcome(R.string.welcome_next)
+        (navigator.top as WelcomeScreen).report()
+        assertEquals(AppScreens.WELCOME_NOT, (navigator.top as ReportScreen).from)
+        navigator.back()
+        navigator.pressWelcome(R.string.welcome_choose_passages)
+        (navigator.top as OnboardingScreen).report()
+        assertEquals(AppScreens.ONBOARDING, (navigator.top as ReportScreen).from)
+    }
+
+    @Test
+    fun aKeptReportThanksAndItsButtonGoesBackToTheScreenItCameFrom() {
+        val navigator = start(screens.home())
+        (navigator.top as PlaceholderScreen).report?.invoke()
+        val form = navigator.top as ReportScreen
+        form.send("  The verse is cut off  ")
+        assertEquals(listOf("The verse is cut off" to AppScreens.HOME), reports)
+        assertFalse(form.sent)
+        finishKeeping(Result.success(Unit))
+        assertTrue(form.sent)
+        form.close()
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+    }
+
+    @Test
+    fun anEmptyReportIsNotSentAndASecondPressWhileKeepingSendsNothingMore() {
+        val form = screens.report(AppScreens.HOME) as ReportScreen
+        form.send("   \n\t ")
+        assertTrue(reports.isEmpty())
+        form.send("one")
+        form.send("one")
+        assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun aReportNotKeptCanBeSentAgainAndASentOneNotAtAll() {
+        val form = screens.report(AppScreens.HOME) as ReportScreen
+        form.send("one")
+        finishKeeping(Result.failure(IllegalStateException("disk")))
+        assertFalse(form.sent)
+        form.send("one")
+        finishKeeping(Result.success(Unit))
+        form.send("one")
+        assertEquals(2, reports.size)
+        assertTrue(form.sent)
+    }
+
+    @Test
+    fun aReportTooLongForTheApiIsCutToFit() {
+        val form = screens.report(AppScreens.HOME) as ReportScreen
+        form.send("a".repeat(Report.TEXT_MAX + 10))
+        assertEquals(Report.TEXT_MAX, reports.single().first.length)
     }
 }

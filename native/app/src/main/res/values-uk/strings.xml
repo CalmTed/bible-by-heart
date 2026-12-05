@@ -86,4 +86,13 @@
     <string name="suggestion_theme_life">Життя з Богом</string>
     <string name="suggestion_theme_praise">Хвала</string>
     <string name="suggestion_theme_hope">Надія</string>
+    <string name="report_open">Повідомити про проблему чи побажання</string>
+    <string name="report_title">Напиши нам</string>
+    <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android: без акаунта, нічого більше.</string>
+    <string name="report_hint">Що сталося або що допомогло б?</string>
+    <string name="report_send">Надіслати</string>
+    <string name="report_not_kept">Звіт не вдалося зберегти. Спробуй ще раз.</string>
+    <string name="report_thanks_title">Дякуємо!</string>
+    <string name="report_thanks">Твій звіт уже в дорозі. Без інтернету він чекає на телефоні й піде, щойно з\'явиться зв\'язок.</string>
+    <string name="report_back">Назад</string>
 </resources>

@@ -3,8 +3,10 @@ package com.calmted.biblebyheart.onboarding
 import android.content.Context
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
@@ -16,8 +18,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * One step of the welcome a person with no passages sees: a picture over at least a third of
- * the screen and whatever room the words leave, then an optional [title] and [intro], a [heading] with its
- * [points], and the ways on. The first action is the likely one and gets the filled button.
+ * the screen and whatever room the words leave, then an optional [title] and [intro], a [heading]
+ * with its [points], and the ways on. The first action is the likely one and gets the filled
+ * button. The bug in the picture's corner runs [report].
  *
  * The picture and the marks beside the points are placeholders until their artwork is drawn.
  */
@@ -30,6 +33,7 @@ class WelcomeScreen(
     private val heading: Int,
     private val points: List<Int>,
     val actions: List<Action>,
+    val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
 
@@ -41,13 +45,15 @@ class WelcomeScreen(
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
-        column.addView(
-            View(context).apply {
-                background = theme.rounded(p.surface, Metrics.CORNER)
-                minimumHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
-            },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f),
-        )
+        val picture = FrameLayout(context).apply {
+            background = theme.rounded(p.surface, Metrics.CORNER)
+            minimumHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
+            addView(
+                ReportButton(context, theme, clock, report),
+                FrameLayout.LayoutParams(theme.dp(ReportButton.SIZE), theme.dp(ReportButton.SIZE), Gravity.TOP or Gravity.END),
+            )
+        }
+        column.addView(picture, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         title?.let { column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(it) }, spaced(theme, Metrics.SPACE_XXL)) }
         intro?.let {
             column.addView(Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(it) }, spaced(theme, Metrics.SPACE_S))

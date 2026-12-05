@@ -86,4 +86,13 @@
     <string name="suggestion_theme_life">Life with God</string>
     <string name="suggestion_theme_praise">Praise</string>
     <string name="suggestion_theme_hope">Hope</string>
+    <string name="report_open">Report a problem or a wish</string>
+    <string name="report_title">Write to us</string>
+    <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it: no account, nothing else.</string>
+    <string name="report_hint">What happened, or what would help?</string>
+    <string name="report_send">Send</string>
+    <string name="report_not_kept">The report could not be saved. Try again.</string>
+    <string name="report_thanks_title">Thank you!</string>
+    <string name="report_thanks">Your report is on its way. Without internet it waits on the phone and goes as soon as the phone is online.</string>
+    <string name="report_back">Back</string>
 </resources>

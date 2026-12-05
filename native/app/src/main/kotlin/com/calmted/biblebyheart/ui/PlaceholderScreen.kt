@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -16,7 +17,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
 /**
  * A screen whose content is not built yet: its title, a line saying so, and a button for each
  * way on from it, so the flow between screens can be walked before the screens exist. The first
- * action is the likely next one and gets the filled button.
+ * action is the likely next one and gets the filled button. With [report], the bug beside the
+ * title opens the report form.
  */
 class PlaceholderScreen(
     override val kind: String,
@@ -24,6 +26,7 @@ class PlaceholderScreen(
     val actions: List<Action>,
     private val theme: () -> Theme,
     private val clock: FrameClock,
+    val report: (() -> Unit)? = null,
 ) : Screen() {
 
     /** A way on from the screen: the button's label and what it does. */
@@ -39,7 +42,8 @@ class PlaceholderScreen(
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, theme.dp(48), edge, theme.dp(Metrics.SPACE_XXXL))
         }
-        column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(title) })
+        val heading = Label(context, theme, TextStyle.TITLE).apply { setText(title) }
+        column.addView(report?.let { ReportButton.titleRow(context, theme, clock, heading, it) } ?: heading)
         column.addView(
             Label(context, theme, TextStyle.BODY, p.textSecond).apply {
                 setText(R.string.placeholder_being_built)
