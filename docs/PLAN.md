@@ -44,8 +44,7 @@
 - Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
 - Home illustration: gentle movement for the manger
-- Propose the home's progress area to Fedir as demo screenshots: several weeks of the streak, a graph of time spent learning, records
-- Home screen: the chosen bottom toolbar, the days-in-a-row line, the week activity graph plus changing records (best streak, passages mastered, recent level-ups)
+- Home screen: toolbar A, the days-in-a-row line, and the progress area Fedir picks from the three shown — waits for Fedir
 - Stats and calendar screens
 - Propose seasonal home illustrations, our own drawings after Fedir's references: Easter (empty tomb, rolled stone, green hill, sunrise) and Good Friday (crown of thorns around a cross, purple)
 - Test that no screen renders an error count

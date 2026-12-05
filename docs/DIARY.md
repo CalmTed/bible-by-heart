@@ -185,3 +185,6 @@ Fedir, live: the manger copied from the old app. A Node script turned src/svg/ma
 
 ### 2026-12-05 12:25
 ESV cache keeps text only for the address of a saved (not deleted) ESV passage; any kept ESV text no saved passage uses is dropped whenever ESV text is kept (lazily, not on passage delete). Old-app move saves passages before caching, so it is unaffected. 2 new device tests (68 green). Friction: Fedir's phone was attached over adb beside the emulator; ANDROID_SERIAL picked the emulator. Review: none.
+
+### 2026-12-05 12:30
+Fedir, live: confirmed toolbar A and asked to fill the room under the manger. Demo of three progress areas (this week's bars big; the week plus records; four weeks plus records), the old home's verses-per-day graph given room, shot light and dark and installed on his phone. Asked which one, and whether the bars keep a minutes option. Code restored; demo kept in native/build/screenshots/progress. Found: a scheduled session did the ESV task meanwhile; no files overlapped.
