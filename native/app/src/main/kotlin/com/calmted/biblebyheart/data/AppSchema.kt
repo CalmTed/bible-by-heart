@@ -96,7 +96,30 @@ object AppSchema {
         neverDeleted("train_modes"),
     )
 
-    val schema = Schema(listOf(parts))
+    /**
+     * Translations the person named, as a part of their own, and the facts this device keeps
+     * about its own copy, which never sync.
+     */
+    private val namedTranslationsAndDevice = Migration(
+        """
+        CREATE TABLE named_translations (
+            id TEXT PRIMARY KEY NOT NULL,
+            updated_at INTEGER NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+            name TEXT NOT NULL,
+            book_names TEXT NOT NULL
+        )
+        """,
+        neverDeleted("named_translations"),
+        """
+        CREATE TABLE device (
+            key TEXT PRIMARY KEY NOT NULL,
+            value TEXT NOT NULL
+        )
+        """,
+    )
+
+    val schema = Schema(listOf(parts, namedTranslationsAndDevice))
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"

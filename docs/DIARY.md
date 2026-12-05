@@ -110,3 +110,6 @@ OldStateConverter: a 0.1.1 state to passages, tags, train modes, settings, histo
 
 ### 2026-12-05 02:17
 OldStateUpgrade brings states 0.0.4…0.1.0 to 0.1.1 hop by hop, as the old converters did; OldStateConverter runs it first. Fixed old losses: pre-0.0.7 states get the 0.0.7-era ESV(1)/UCVNTR(2), not today's drifted factory list; autoIncreeseLevel kept; a 0.0.7 test with no tries list gets one try. Bundled translations of 0.1.1 not merged (nothing refers to them). Reading helpers moved to OldJson.kt. 18 JVM tests from the old fixtures. Review: a tries-less unfinished test no longer blocks it. Clock: previous entry is stamped later than now.
+
+### 2026-12-05 02:35
+OldAppMove: reads, converts and stores the old data in one transaction, reads every record back and compares before it ends, and marks the move done in a new device-only table; any miss undoes all. Added a named_translations part (old translations without a source had no home) in migration 2. 9 device tests, migration test. Review: done flag rechecked inside the transaction; OOM reported. Not done: nothing calls it at start yet (no app Storage). Phone was on adb too; tests pinned to the emulator.

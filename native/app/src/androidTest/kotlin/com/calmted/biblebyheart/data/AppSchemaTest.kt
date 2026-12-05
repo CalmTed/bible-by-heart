@@ -18,7 +18,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("history", "passages", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("device", "history", "named_translations", "passages", "settings", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -34,6 +34,24 @@ class AppSchemaTest {
             assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
             assertEquals(listOf(listOf("m1", "oldest-trained")), rows(db, "SELECT id, passage_order FROM train_modes"))
             assertEquals(listOf(listOf("h1", "p1", "10")), rows(db, "SELECT id, passage_id, level FROM history"))
+            assertEquals(listOf(listOf("n1", "Моя", "uk")), rows(db, "SELECT id, name, book_names FROM named_translations"))
+        }
+    }
+
+    @Test
+    fun theRecordsOfTheFirstVersionKeepThroughTheNextOne() {
+        val file = newFile("app-v1-to-v2")
+        MigrationHarness.migrateOneStep(file, AppSchema.schema, from = 1) { db ->
+            insertEveryPart(db, namedTranslation = false)
+        }.use { db ->
+            assertEquals(2, db.version)
+            assertEquals(listOf(listOf("haptics", "false")), rows(db, "SELECT key, value FROM settings"))
+            assertEquals(listOf(listOf("p1", "t1,t2")), rows(db, "SELECT id, tag_ids FROM passages"))
+            assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
+            assertEquals(listOf(listOf("m1")), rows(db, "SELECT id FROM train_modes"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            assertEquals(emptyList<Any>(), rows(db, "SELECT * FROM named_translations"))
+            assertEquals(emptyList<Any>(), rows(db, "SELECT * FROM device"))
         }
     }
 
@@ -41,7 +59,7 @@ class AppSchemaTest {
     fun partsAreMarkedDeletedNeverRemoved() {
         fresh("app-tombstones").use { db ->
             insertEveryPart(db)
-            for (table in listOf("passages", "tags", "train_modes")) {
+            for (table in listOf("passages", "tags", "train_modes", "named_translations")) {
                 assertRefused(AppSchema.NEVER_DELETED) { db.execSQL("DELETE FROM $table") }
                 db.execSQL("UPDATE $table SET deleted = 1, updated_at = 2")
                 assertEquals(listOf(listOf("1", "2")), rows(db, "SELECT deleted, updated_at FROM $table"))
@@ -77,7 +95,7 @@ class AppSchemaTest {
         assertTrue("refused with '$message', got $error", error?.message?.contains(message) == true)
     }
 
-    private fun insertEveryPart(db: SQLiteDatabase) {
+    private fun insertEveryPart(db: SQLiteDatabase, namedTranslation: Boolean = true) {
         db.execSQL("INSERT INTO settings VALUES ('haptics', 'false', 1)")
         db.execSQL(
             "INSERT INTO passages (id, updated_at, created_at, translation_id, book, start_chapter, " +
@@ -90,6 +108,9 @@ class AppSchemaTest {
                 "VALUES ('m1', 1, 'Default', 1, 1, 10, 'oldest-trained')",
         )
         insertHistory(db, "h1")
+        if (namedTranslation) {
+            db.execSQL("INSERT INTO named_translations (id, updated_at, name, book_names) VALUES ('n1', 1, 'Моя', 'uk')")
+        }
     }
 
     private fun insertHistory(db: SQLiteDatabase, id: String) {
