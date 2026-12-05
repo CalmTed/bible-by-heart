@@ -289,8 +289,8 @@ class OldStateConverterTest {
     }
 
     @Test
-    fun anotherStateVersionIsRefused() {
-        assertTrue(refused(sampleState().replace("\"0.1.1\"", "\"0.1.0\"")).message.orEmpty().contains("0.1.0"))
+    fun aStateVersionTheOldAppNeverWroteIsRefused() {
+        assertTrue(refused(sampleState().replace("\"0.1.1\"", "\"0.0.3\"")).message.orEmpty().contains("0.0.3"))
     }
 
     @Test

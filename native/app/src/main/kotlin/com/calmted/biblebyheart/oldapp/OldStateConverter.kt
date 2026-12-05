@@ -15,8 +15,6 @@ import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.data.WrongWord
-import com.calmted.biblebyheart.json.JsonArray
-import com.calmted.biblebyheart.json.JsonBoolean
 import com.calmted.biblebyheart.json.JsonInteger
 import com.calmted.biblebyheart.json.JsonNull
 import com.calmted.biblebyheart.json.JsonObject
@@ -50,23 +48,18 @@ data class NamedTranslation(val id: String, val name: String, val addressLanguag
 class OldStateException(message: String) : IllegalStateException(message)
 
 /**
- * Converts an old state of shape `0.1.1` (the `rawData` of the old app's `data` row). Pure: it
- * reads only [state] and makes ids with [newId], so it runs anywhere and twice gives the same
- * records but for the ids. Any record it cannot read stops it with an [OldStateException]:
- * a record is never dropped or guessed at.
+ * Converts an old state (the `rawData` of the old app's `data` row), first bringing an older
+ * shape up to `0.1.1` with [OldStateUpgrade]. Pure: it reads only [state] and makes ids with
+ * [newId], so it runs anywhere and twice gives the same records but for the ids. Any record it
+ * cannot read stops it with an [OldStateException]: a record is never dropped or guessed at.
  *
  * Not carried over: the unfinished training session (`testsActive`), the passage-list filters
  * and sort, the stats range, reminder times, and fields the old app never read.
  */
 object OldStateConverter {
-    const val VERSION = "0.1.1"
-
     /** [now] stamps the records that hold no time of their own (tags, train modes, settings). */
-    fun convert(state: JsonObject, now: Long, newId: () -> String = RecordId::random): OldAppData {
-        val version = state["version"]
-        if (version != JsonString(VERSION)) throw OldStateException("state version $version, expected $VERSION")
-        return Conversion(state, now, newId).run()
-    }
+    fun convert(state: JsonObject, now: Long, newId: () -> String = RecordId::random): OldAppData =
+        Conversion(OldStateUpgrade.toCurrent(state, now), now, newId).run()
 
     private class Conversion(private val state: JsonObject, private val now: Long, private val newId: () -> String) {
         private val settingsJson = state.obj("settings", "state")
@@ -296,37 +289,4 @@ object OldStateConverter {
 
     private fun int(value: Long, at: String): Int =
         if (value in Int.MIN_VALUE..Int.MAX_VALUE) value.toInt() else throw OldStateException("$at: too large: $value")
-
-    // Reading the old JSON, each kind checked; `at` names the place for the report.
-
-    private fun JsonValue.obj(at: String): JsonObject = this as? JsonObject ?: throw OldStateException("$at: not an object")
-
-    private fun JsonValue.list(at: String): List<JsonValue> = (this as? JsonArray)?.items ?: throw OldStateException("$at: not a list")
-
-    private fun JsonValue.long(at: String): Long = (this as? JsonInteger)?.value ?: throw OldStateException("$at: not a whole number: $this")
-
-    private fun JsonValue.string(at: String): String = (this as? JsonString)?.value ?: throw OldStateException("$at: not a text: $this")
-
-    private fun JsonObject.present(key: String): JsonValue? = this[key]?.takeIf { it != JsonNull }
-
-    private fun JsonObject.need(key: String, at: String): JsonValue = present(key) ?: throw OldStateException("$at: no $key")
-
-    private fun JsonObject.obj(key: String, at: String): JsonObject = need(key, at).obj("$at.$key")
-
-    private fun JsonObject.objOrNull(key: String, at: String): JsonObject? = present(key)?.obj("$at.$key")
-
-    private fun JsonObject.list(key: String, at: String): List<JsonValue> = need(key, at).list("$at.$key")
-
-    private fun JsonObject.listOrNull(key: String, at: String): List<JsonValue>? = present(key)?.list("$at.$key")
-
-    private fun JsonObject.long(key: String, at: String): Long = need(key, at).long("$at.$key")
-
-    private fun JsonObject.longOrNull(key: String, at: String): Long? = present(key)?.long("$at.$key")
-
-    private fun JsonObject.string(key: String, at: String): String = need(key, at).string("$at.$key")
-
-    private fun JsonObject.stringOrNull(key: String, at: String): String? = present(key)?.string("$at.$key")
-
-    private fun JsonObject.booleanOrNull(key: String, at: String): Boolean? =
-        present(key)?.let { (it as? JsonBoolean)?.value ?: throw OldStateException("$at.$key: not true or false: $it") }
 }
