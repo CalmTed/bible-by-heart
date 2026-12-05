@@ -17,7 +17,6 @@
 
 ---
 
-- ESV cache: keep text only for addresses a saved passage uses, so text fetched for nothing that is learned never takes room
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited

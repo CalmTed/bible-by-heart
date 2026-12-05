@@ -182,3 +182,6 @@ Home toolbar proposal: a canvas demo of three variants (A floating pill Passages
 
 ### 2026-12-05 12:10
 Fedir, live: the manger copied from the old app. A Node script turned src/svg/manger.tsx into ui/art/Manger.kt (Artwork data; the rotated shadow ellipse as four cubic arcs): colored with shadow on a trained day, outline in the text color before, as the old app. 3 JVM tests (all paths read, inside the canvas, both looks). Shown in the toolbar demo on the emulator (light, dark) and Fedir's phone; tap the manger to switch looks. Demo code restored again. Review: none. Movement stays a plan task.
+
+### 2026-12-05 12:25
+ESV cache keeps text only for the address of a saved (not deleted) ESV passage; any kept ESV text no saved passage uses is dropped whenever ESV text is kept (lazily, not on passage delete). Old-app move saves passages before caching, so it is unaffected. 2 new device tests (68 green). Friction: Fedir's phone was attached over adb beside the emulator; ANDROID_SERIAL picked the emulator. Review: none.
