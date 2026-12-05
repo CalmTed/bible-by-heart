@@ -122,3 +122,6 @@ BookTitles: long and short titles of the 66 books in English, Ukrainian, Russian
 
 ### 2026-12-05 05:13
 BookAliases: 313 spellings (en, uk) generated from src/utils/bookAliases.ts; BookTitles.spellings adds them to a language's own titles. Address.parse(text, numbering): any case, abbreviation dot, after a quote, longest spelling wins, verses checked in the translation's numbering. Deliberate: verse 0 and backward ranges refused, "3:16-16" is one verse (old built invalid ones). 16 JVM tests, one per alias. Review: dedup fixed; open: "Ps 119:1760" reads as 119:176, and two refs pick the longer title (both as in old app).
+
+### 2026-12-05 05:34
+Moved the waiting migration-miss task below this one. PassageText (text package): sentences, ranges, context, words, sameWord, typeable folding (NFC + 1:1 lookalikes), typedEquals/PrefixLength/StartsWith, firstWords. 38 JVM tests from the old suite. Deliberate: a range past an edited text is cut to it; contextAfter no longer says "truncated" when the rest fit exactly; typedStartsWith counts the composed typed text. Not ported: countEnglishVerses (needs translations), verse count (Address has it). Review: 3 nits fixed.

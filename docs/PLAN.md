@@ -18,7 +18,6 @@
 ---
 
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
-- Port passage-text logic from `src/utils/passage.ts` with tests (sentences, words, typeable folding and comparison)
 - API client on `HttpURLConnection` mirroring `bbh-shared` types, with the API version compatibility check
 - Fetch translation text from bbh-api, cache it on the device, report characters outside the typeable whitelist
 - [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others

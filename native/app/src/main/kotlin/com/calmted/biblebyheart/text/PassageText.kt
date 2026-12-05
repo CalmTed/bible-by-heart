@@ -1,0 +1,174 @@
+package com.calmted.biblebyheart.text
+
+import java.text.Normalizer
+
+/** A few sentences shown around a range; [truncated] means more were left out on that side. */
+data class SentenceContext(val text: String, val truncated: Boolean)
+
+/**
+ * Everything the app knows about the text of a passage: its sentences, its words, and how what
+ * the person typed is compared with it. Test generators and the screens that show a test both
+ * ask here, so a stored sentence range or word index means the same text on both sides.
+ *
+ * A sentence range is an [IntRange] of sentence indexes, first and last included; null means
+ * the whole passage.
+ */
+object PassageText {
+    /** How many words a test shows as the prompt when it shows the opening instead of the address. */
+    const val FIRST_FEW_WORDS = 4
+
+    /** A sentence is a run of text up to and including its closing punctuation. */
+    private val SENTENCE = Regex("[^.!?;]+[.!?;]*")
+
+    /** Whitespace as a person sees it: also the Unicode spaces a stored text may carry. */
+    private const val WHITESPACE = "[\\s\\p{Z}\\uFEFF]"
+    private val WHITESPACE_RUN = Regex("$WHITESPACE+")
+    private val WHITESPACE_RUN_OF_TWO = Regex("$WHITESPACE{2,}")
+
+    private val NOT_LETTER_OR_DIGIT = Regex("[^\\p{L}\\p{N}]")
+
+    /** Punctuation the typed comparison never grades, plus the ellipsis the 1:1 fold cannot carry. */
+    private val IGNORED_PUNCTUATION = Regex("[-,.:;!?'\"…]")
+
+    /**
+     * Each entry is what the keyboard produces and the characters that look exactly like it.
+     * Written as escapes: half are invisible in an editor, the other half look identical on
+     * purpose. Strictly one character for one, so folding keeps the length of the composed text
+     * and an index in the folded text is the same index in the composed one.
+     *
+     * Only Cyrillic letters identical to a Latin one in both cases are here, and no two fold
+     * onto the same Latin letter, so two different Ukrainian letters never become equal.
+     */
+    private val TYPING_EQUIVALENTS: List<Pair<Char, String>> = listOf(
+        // hyphen, non-breaking hyphen, figure dash, en dash, em dash, horizontal bar, minus sign
+        '-' to "‐‑‒–—―−",
+        // curly, low and high-reversed double quotes, guillemets, double prime
+        '"' to "“”„‟«»″",
+        // curly, low and high-reversed single quotes, prime, acute, backtick: the Ukrainian
+        // apostrophe arrives as any of these
+        '\'' to "‘’‚‛′´`",
+        // spaces that are not the space bar: no-break, narrow no-break, thin, figure, tab
+        ' ' to "    \u0009",
+        'a' to "а", 'A' to "А",
+        'c' to "с", 'C' to "С",
+        'e' to "е", 'E' to "Е",
+        'i' to "і", 'I' to "І",
+        'o' to "о", 'O' to "О",
+        'p' to "р", 'P' to "Р",
+        'x' to "х", 'X' to "Х",
+        'y' to "у", 'Y' to "У",
+    )
+
+    private val LOOKALIKES: Map<Char, Char> =
+        TYPING_EQUIVALENTS.flatMap { (plain, lookalikes) -> lookalikes.map { it to plain } }.toMap()
+
+    /** The sentences of [text], closing punctuation kept, trimmed, empty ones dropped. */
+    fun sentences(text: String): List<String> =
+        SENTENCE.findAll(text).map { it.value.trim() }.filter { it.isNotEmpty() }.toList()
+
+    /** Sentences joined back into readable text. */
+    fun joinSentences(sentences: List<String>): String = sentences.joinToString(" ")
+
+    /** The text a sentence [range] points at: what the person has to recall. */
+    fun rangeText(text: String, range: IntRange?): String {
+        if (range == null) return text
+        return joinSentences(sentences(text).within(range.first, range.last + 1))
+    }
+
+    /** The same slice for reading: "..." on each side the passage continues beyond it. */
+    fun rangeDisplayText(text: String, range: IntRange?): String {
+        if (range == null) return text
+        val all = sentences(text)
+        val start = range.first.coerceIn(0, all.size)
+        val end = (range.last + 1).coerceIn(start, all.size)
+        if (start == end) return ""
+        val before = if (start == 0) "" else "..."
+        val after = if (end == all.size) "" else "..."
+        return before + joinSentences(all.within(start, end)) + after
+    }
+
+    /** Up to [maxSentences] sentences before [range]; null when nothing comes before it. */
+    fun contextBefore(text: String, range: IntRange?, maxSentences: Int): SentenceContext? {
+        val all = sentences(text)
+        val start = range?.first?.coerceAtMost(all.size) ?: return null
+        if (start <= 0) return null
+        val truncated = start > maxSentences
+        val from = if (truncated) start - maxSentences else 0
+        return SentenceContext(joinSentences(all.within(from, start)), truncated)
+    }
+
+    /** Up to [maxSentences] sentences after [range]; null when nothing comes after it. */
+    fun contextAfter(text: String, range: IntRange?, maxSentences: Int): SentenceContext? {
+        val all = sentences(text)
+        val end = range?.last?.plus(1) ?: return null
+        if (end >= all.size) return null
+        val until = minOf(end + maxSentences, all.size)
+        return SentenceContext(joinSentences(all.within(end, until)), truncated = until < all.size)
+    }
+
+    /** The items from [from] until [until], cut to the list: a range outlives an edited text. */
+    private fun List<String>.within(from: Int, until: Int): List<String> {
+        val start = from.coerceIn(0, size)
+        return subList(start, until.coerceIn(start, size))
+    }
+
+    /**
+     * The words of [text], as stored word indexes mean them: runs of whitespace collapse, so
+     * index N is the same word for the generator and for the screen.
+     */
+    fun words(text: String): List<String> {
+        val collapsed = text.replace(WHITESPACE_RUN_OF_TWO, " ").trim()
+        return if (collapsed.isEmpty()) emptyList() else collapsed.split(" ")
+    }
+
+    /**
+     * Whether two words are the same word to read and to type: only letters and digits count,
+     * case does not. Equality of letters, not similarity: a misspelling is still a different
+     * word. Two words with no letters at all are never the same word.
+     */
+    fun sameWord(a: String, b: String): Boolean {
+        val left = lettersOf(a)
+        return left.isNotEmpty() && left == lettersOf(b)
+    }
+
+    private fun lettersOf(word: String): String = word.replace(NOT_LETTER_OR_DIGIT, "").lowercase()
+
+    /**
+     * [text] composed (a letter written as base + combining mark becomes one character), then
+     * every lookalike folded to the character a keyboard has, one character for one.
+     */
+    fun foldTypeable(text: String): String {
+        val composed = Normalizer.normalize(text, Normalizer.Form.NFC)
+        return String(CharArray(composed.length) { LOOKALIKES[composed[it]] ?: composed[it] })
+    }
+
+    /** The comparison form: folded, case-blind, ungraded punctuation dropped, whitespace collapsed. */
+    private fun typedForm(text: String): String =
+        foldTypeable(text).lowercase().replace(IGNORED_PUNCTUATION, "").replace(WHITESPACE_RUN, " ").trim()
+
+    /** Whether what was typed is the passage, lookalikes, case and ungraded punctuation forgiven. */
+    fun typedEquals(typed: String, target: String): Boolean = typedForm(typed) == typedForm(target)
+
+    /**
+     * How many characters of [target] were typed right from the start, lookalikes and case
+     * forgiven. Counted in the composed target, [foldTypeable]'s length.
+     */
+    fun typedPrefixLength(typed: String, target: String): Int {
+        val foldedTyped = foldTypeable(typed)
+        val foldedTarget = foldTypeable(target)
+        val limit = minOf(foldedTyped.length, foldedTarget.length)
+        var matched = 0
+        while (matched < limit && foldedTyped[matched].lowercaseChar() == foldedTarget[matched].lowercaseChar()) {
+            matched++
+        }
+        return matched
+    }
+
+    /** Whether [target] begins with everything [typed] so far, forgiving as [typedPrefixLength]. */
+    fun typedStartsWith(target: String, typed: String): Boolean =
+        typedPrefixLength(typed, target) == foldTypeable(typed).length
+
+    /** The opening [count] words, trailing space kept: the person types on from there. */
+    fun firstWords(text: String, count: Int = FIRST_FEW_WORDS): String =
+        text.split(" ").take(count).joinToString(" ") + " "
+}
