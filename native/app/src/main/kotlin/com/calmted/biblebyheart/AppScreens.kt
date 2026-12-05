@@ -3,6 +3,8 @@ package com.calmted.biblebyheart
 import android.content.Context
 import android.os.Bundle
 import android.view.View
+import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.DesignPreview
 import com.calmted.biblebyheart.ui.PlaceholderScreen
@@ -18,13 +20,40 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * actions lead, and is built again here from its kind when the stack is restored.
  *
  * A first start greets in two welcome steps, what the app is for and then what it is not; the
- * second leads to choosing passages or straight home. Onboarding hands over to a first training session with home below it. A finished session
- * hands over to its summary, which goes back to wherever the session was started from.
+ * second leads to choosing passages or straight home. A start whose old app data could not be
+ * moved says so first. Onboarding hands over to a first training session with home below it.
+ * A finished session hands over to its summary, which goes back to wherever the session was
+ * started from.
  *
+ * [findRoute] moves the old app data again and calls back on the main thread with what it found.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
-class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) : SavedStack.Factory {
+class AppScreens(
+    private val theme: () -> Theme,
+    private val clock: FrameClock,
+    private val findRoute: (onFound: (Result<Route>) -> Unit) -> Unit,
+) : SavedStack.Factory {
     lateinit var navigator: Navigator
+
+    /** The first screen of a start that found [route]. */
+    fun first(route: Route): Screen = when (route) {
+        Route.Home -> home()
+        Route.Onboarding -> welcome()
+        is Route.MoveMissed -> moveMissed(route.reason)
+    }
+
+    /** Old app data that could not be moved: try again, report it, or go home for now. */
+    fun moveMissed(reason: String, missedAgain: Boolean = false): Screen = MoveMissedScreen(
+        MOVE_MISSED, theme, clock, reason, missedAgain,
+        tryAgain = { onMissedAgain ->
+            findRoute { found ->
+                // A store that fails on a retry has moved nothing either: the screen stays.
+                val route = found.getOrElse { Route.MoveMissed(StartRoute.reasonOf(it)) }
+                if (route is Route.MoveMissed) onMissedAgain(route.reason) else navigator.replace(listOf(first(route)))
+            }
+        },
+        later = { navigator.replace(listOf(home())) },
+    )
 
     fun welcome(): Screen = WelcomeScreen(
         WELCOME, theme, clock,
@@ -98,11 +127,13 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
         override fun parts(): List<View> = view?.parts.orEmpty()
     }
 
-    /** No screen saves anything yet: each is built again from its kind alone. */
-    override fun create(kind: String, state: Bundle): Screen? = screen(kind)
+    /** Only the missed-move screen saves anything, its reason and whether a try missed again; the others are built again from their kind alone. */
+    override fun create(kind: String, state: Bundle): Screen? =
+        if (kind == MOVE_MISSED) moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state)) else screen(kind)
 
     /** A new screen of [kind]; null for a kind this app does not know. */
     fun screen(kind: String): Screen? = when (kind) {
+        MOVE_MISSED -> moveMissed("")
         WELCOME -> welcome()
         WELCOME_NOT -> welcomeNot()
         ONBOARDING -> onboarding()
@@ -120,6 +151,7 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
         PlaceholderScreen(kind, title, actions.toList(), theme, clock)
 
     companion object {
+        const val MOVE_MISSED = "move_missed"
         const val WELCOME = "welcome"
         const val WELCOME_NOT = "welcome_not"
         const val ONBOARDING = "onboarding"

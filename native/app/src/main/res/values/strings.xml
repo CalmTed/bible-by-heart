@@ -5,6 +5,14 @@
     <string name="placeholder_being_built">This screen is still being built.</string>
     <string name="onboarding_title">Welcome</string>
     <string name="onboarding_start">Start training</string>
+    <string name="move_missed_title">Your passages are safe</string>
+    <string name="move_missed_body">This time the app could not bring over your passages, history and settings from its earlier version. Nothing is lost: they stay on this phone untouched, and the app tries again each time it starts.</string>
+    <string name="move_missed_again">It did not work this time either. Your data is still safe.</string>
+    <string name="move_missed_try_again">Try again</string>
+    <string name="move_missed_report">Send a report</string>
+    <string name="move_missed_later">Later</string>
+    <string name="move_missed_report_subject">Bible by Heart: my data was not moved</string>
+    <string name="move_missed_report_intro">My passages from the earlier version of the app were not moved. What the app found:</string>
     <string name="welcome_title">Welcome</string>
     <string name="welcome_greeting">Bible by Heart helps you learn Bible passages: the words, and where they are written.</string>
     <string name="welcome_for">What it is for</string>

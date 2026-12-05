@@ -13,7 +13,6 @@ import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.oldapp.OldAppStorage
@@ -28,7 +27,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
 class MainActivity : Activity() {
     private lateinit var navigator: Navigator
 
-    /** The start route being found; cancelled if the activity goes before it arrives. */
+    /** The route being found, at start or on a retry of the old data move; cancelled if the activity goes before it arrives. */
     private var routing: TaskExecutor.Task? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -40,7 +39,7 @@ class MainActivity : Activity() {
         val theme = Theme.of(this)
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
-        val screens = AppScreens({ theme }, clock)
+        val screens = AppScreens({ theme }, clock, ::findRoute)
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
         if (restored != null) {
@@ -69,16 +68,19 @@ class MainActivity : Activity() {
                 return true
             }
         })
+        findRoute { found ->
+            ready = true
+            start(root, screens, listOf(screens.first(StartRoute.of(found))))
+        }
+    }
+
+    /** Moves the old app data on a worker, then hands [onFound] what it found, on the main thread. */
+    private fun findRoute(onFound: (Result<StartRoute.Route>) -> Unit) {
         val oldFile = getDatabasePath(OldAppStorage.FILE_NAME)
         val now = System.currentTimeMillis()
-        routing = storage().run({ StartRoute.hasPassages(it, oldFile, now) }) { found ->
+        routing = storage().run({ StartRoute.find(it, oldFile, now) }) { found ->
             routing = null
-            ready = true
-            val first = when (StartRoute.of(found)) {
-                Route.HOME -> screens.home()
-                Route.ONBOARDING -> screens.welcome()
-            }
-            start(root, screens, listOf(first))
+            onFound(found)
         }
     }
 

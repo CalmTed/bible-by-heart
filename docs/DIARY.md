@@ -161,3 +161,6 @@ Live with Fedir: welcome is two steps (greeting + what it is for, then what it i
 
 ### 2026-12-05 09:12
 Live with Fedir: welcome text may take up to 65% of the height; the picture keeps at least 35% and grows into whatever room the words leave. Checked at font scale 1.3: the picture shrinks, everything still fits without scrolling. 57 device tests green; installed on the Pixel.
+
+### 2026-12-05 09:17
+Old-data miss screen: "Your passages are safe", Try again (stays and says so on a second miss), Send a report (share sheet: reason, app and Android version, to the old app's address), Later (home). StartRoute.find returns Home/Onboarding/MoveMissed(reason). 368 JVM + 57 device tests; emulator with a planted bad RKStorage: all three ways work, old file kept. Bench 280 ms, janky 5.7% vs 3.8%. Review: a store failure on retry went home silently, fixed. A live session deleted RUNNING meanwhile; retaken.
