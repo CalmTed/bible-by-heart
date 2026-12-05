@@ -38,6 +38,7 @@ class Storage(
         val namedTranslations = PartStore(db, clock, "named_translations", PartRowShapes.namedTranslations)
         val history = HistoryStore(db)
         val device = DeviceStore(db)
+        val passageTexts = PassageTextStore(db, clock)
 
         /**
          * Runs [work] in one transaction: if it throws, none of its writes are kept. Each store

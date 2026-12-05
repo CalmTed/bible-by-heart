@@ -35,6 +35,24 @@ class TranslationText(
         data class Unavailable(val reason: String) : Answer
     }
 
+    /**
+     * The text of [address] in [translationId], from [cached] when this device has it, otherwise
+     * fetched and handed to [keep]. ESV text is never kept: its server is a proxy that stores
+     * none, and the device follows the same line.
+     */
+    fun text(
+        translationId: String,
+        address: Address,
+        cached: (String, Address) -> String?,
+        keep: (String, Address, String) -> Unit,
+    ): Answer {
+        val cacheable = translationId != ESV
+        if (cacheable) cached(translationId, address)?.let { return Answer.Text(it) }
+        val answer = fetch(translationId, address)
+        if (cacheable && answer is Answer.Text) keep(translationId, address, answer.text)
+        return answer
+    }
+
     /** The text of [address] in the translation the API knows as [translationId]. */
     fun fetch(translationId: String, address: Address): Answer =
         when (val result = api.call(ApiClient.Method.GET, ApiEndpoint.TRANSLATION_PASSAGE, query = query(translationId, address))) {
@@ -84,5 +102,6 @@ class TranslationText(
     private companion object {
         const val LOG_TAG = "TranslationText"
         const val NOT_FOUND = 404
+        const val ESV = "esv"
     }
 }

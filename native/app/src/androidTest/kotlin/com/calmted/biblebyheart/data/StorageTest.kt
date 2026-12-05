@@ -313,6 +313,31 @@ class StorageTest {
         assertEquals(listOf(Tag("t1", 7_000, name = "Hope")), result?.getOrThrow())
     }
 
+    @Test
+    fun passageTextIsKeptByTranslationAndAddressAndReplacedWhenFetchedAgain() {
+        val (db, parts) = open("store-passage-texts")
+        db.use {
+            val texts = parts.passageTexts
+            val range = Address(42, 3, 16, 3, 17)
+            assertNull(texts.get("ukr-turk", Address(42, 3, 16)))
+
+            texts.keep("ukr-turk", Address(42, 3, 16), "Бо так полюбив Бог світ")
+            texts.keep("ukr-turk", range, "Бо так полюбив Бог світ… Бо Бог не послав")
+            texts.keep("kjv", Address(42, 3, 16), "For God so loved the world")
+            now = 2_000L
+            texts.keep("ukr-turk", Address(42, 3, 16), "Бо Бог так полюбив світ")
+
+            assertEquals("Бо Бог так полюбив світ", texts.get("ukr-turk", Address(42, 3, 16)))
+            assertEquals("Бо так полюбив Бог світ… Бо Бог не послав", texts.get("ukr-turk", range))
+            assertEquals("For God so loved the world", texts.get("kjv", Address(42, 3, 16)))
+            assertNull(texts.get("ukr-turk", Address(42, 3, 17)))
+            assertEquals(
+                listOf(listOf("kjv", "1000"), listOf("ukr-turk", "2000"), listOf("ukr-turk", "1000")),
+                rows(db, "SELECT translation_id, fetched_at FROM passage_texts ORDER BY translation_id, end_verse"),
+            )
+        }
+    }
+
     private fun onlySetting(settings: Settings, key: Settings.Key): Settings {
         val defaults = Settings()
         return when (key) {
