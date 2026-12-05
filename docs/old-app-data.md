@@ -96,6 +96,9 @@ profile, all `null` without an account), `broadcastMessages`, `updateMessages`,
 
 - `verseTranslation` is the `id` of an entry in `settings.translations`, or `null` for
   "other" (no translation named).
+- `verseText` is stored as the user saw it, not normalized: text fetched from the ESV can hold
+  a heading line, `\r\n` line breaks and `[13]` verse markers, for example
+  `"ESV\r\n[13] But we ought always to give thanks to God for you, …"`.
 - `upgradeDates` maps each passage level to the time it was reached, `0` if never.
 - `minIntervalDaysNum` + `isReminderOn`: the passage's own "repeat every N days".
 - `isCollapsed`: the row is collapsed in the list.
@@ -189,7 +192,16 @@ Short keys, to keep a long history small:
 - `langCode`: `en` or `ua` (Ukrainian is `ua`, not `uk`). `theme`: `auto`, `dark`, `light`.
 - `translations`: the shipped ones have fixed ids (`esv` 1, `ukr-hom` 3, `ukr-kul` 4,
   `ukr-ogi` 5, `ukr-turk` 6, `rus-syn` 7). A translation the user named has `editable: true`,
-  `sourceId: null` and a random id. `addressLanguage` is `en`, `ua` or `ru`.
+  `sourceId: null` and a random id. `addressLanguage` is `en`, `ua` or `ru`. Id 2 is the
+  Ukrainian name older installs shipped with (`"UCVNTR"`, `editable: false`); it has no text
+  source, so in `0.1.1` it carries `sourceId: null`. In `0.1.0` no entry has `sourceId` at all:
+
+```json
+"translations": [
+  { "id": 1, "editable": false, "name": "ESV®", "addressLanguage": "en", "isDefault": true },
+  { "id": 2, "editable": false, "name": "UCVNTR", "addressLanguage": "ua", "isDefault": false }
+]
+```
 - `remindersList[]`: `{ "id", "enabled", "timeInSec" (seconds from midnight),
   "days": { "dayMO" … "daySU": boolean } }`.
 - Train mode: `length` is the number `10` until the user changes it; the settings screen then
@@ -210,6 +222,40 @@ Short keys, to keep a long history small:
 ```
 
 `statsDateRange` is never read by the old app.
+
+## Files the user exported
+
+The old app also writes two kinds of file to a folder the user picks. They are not read by the
+first-start migration, but a user may bring one to the native app later.
+
+**Backup file** (`BibleByHeartBackup_<state version>_<date>.bbhbackup`; older copies end in
+`.json`): the whole state in an envelope, written by `serializeBackup` in
+`src/utils/backupFile.ts` as JSON indented by one space.
+
+```json
+{
+ "app": "bible-by-heart",
+ "exportedAt": 1787962771058,
+ "stateVersion": "0.1.0",
+ "state": { "version": "0.1.0", "passages": [ … ], "testsHistory": [ … ], "settings": { … }, "…": "…" }
+}
+```
+
+`state` has exactly the shape of the `data` row's `rawData`, in whatever version it was saved.
+The old app's restore also accepts a bare state with no envelope (its developer export).
+
+**Passage export** (`BibleByHeartPassages_<date>.txt`, `passagesToLSV` in
+`src/utils/handlePassageExport.ts`): passages only, no ids, levels or history. One line per
+passage, `|` between cells, a header line first:
+
+```
+address|verseText|verseTranslation|tags
+Даниїла 8:9|Ьажаєвївєцбцьі ч чдвжсєчжібц в чґієвє|UCVNTR|
+```
+
+- `address` is the formatted address (1-based, book named in the translation's address
+  language), `verseTranslation` the translation's name, `tags` comma-joined.
+- A `|` inside a cell is written as `_`; a line break inside a cell as `%2F`.
 
 ## Points for the migration
 

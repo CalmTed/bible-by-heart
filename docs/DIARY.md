@@ -98,3 +98,6 @@ Stores: Storage.run hands the parts to work on the executor, opening the db on a
 
 ### 2026-12-05 01:17
 Wrote docs/old-app-data.md: old state lives in sqlite `databases/RKStorage`, table catalystLocalStorage, key `data`, as {"rawData": state} (also `backup`, `preConvertBackup`); tokens in expo SecureStore, not migrated. Shape 0.1.1 with samples made by the old reducer (throwaway jest script, deleted). Found: train mode `length` is saved as a string ("5"…"19", "Infinity") once edited; history rows carry null errorNumber/errorType leftovers. No code, no review needed.
+
+### 2026-12-05 01:21
+Fedir sent a real backup file (0.1.0) and a passage export. Added both formats to old-app-data.md: backup = {app, exportedAt, stateVersion, state}, passage export = pipe-separated lines with %2F for line breaks. Corrected: id 2 is the shipped "UCVNTR" with no text source; 0.1.0 translations have no sourceId; one-verse passages as start==end confirmed; ESV text keeps "\r\n" and [13] markers. Live follow-up, own plan line.
