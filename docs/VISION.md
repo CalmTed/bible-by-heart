@@ -76,9 +76,9 @@ In priority order:
    default translations, so the very first session works without internet.
 3. **Train one passage.** Add a passage by hand and train just that one, right away. It
    counts toward history, stats and the daily streak like any other session.
-4. **Stats that motivate honestly.** The home screen shows changing progress: the week graph
-   plus records and milestones (best streak, passages mastered, recent level-ups), picked by
-   what is meaningful for this user now. The finish screen shows what was trained, for how
+4. **Stats that motivate honestly.** The home screen shows this week's graph with a
+   summary line; records and milestones (best streak, passages mastered, recent level-ups) live
+   on the stats screen. The finish screen shows what was trained, for how
    long, level-ups and what needs repeating, **never error counts**, and offers a level-up
    the moment it is earned.
 5. **Accounts** (optional, never required): email/password and Google.
@@ -172,6 +172,9 @@ a floating pill (warm card color) with Passages, a wide gradient Train in the mi
 Stats. Settings and the report button are small icons at the top of home. With more than one
 train mode, Train grows up into a sheet listing them. The toolbar rises in on the move spring;
 its items sink on the quick spring when pressed. The line of days trained in a row stays.
+Between the manger and the toolbar, this week's bars fill the room: one bar per day with its
+number, today in bold, no heading, and a summary line under them (total, days trained, best
+day). What the bars count is set in settings (verses by default), never switched on home.
 
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration (the manger) is kept and gains gentle movement. Seasonal variants

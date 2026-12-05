@@ -188,3 +188,6 @@ ESV cache keeps text only for the address of a saved (not deleted) ESV passage; 
 
 ### 2026-12-05 12:30
 Fedir, live: confirmed toolbar A and asked to fill the room under the manger. Demo of three progress areas (this week's bars big; the week plus records; four weeks plus records), the old home's verses-per-day graph given room, shot light and dark and installed on his phone. Asked which one, and whether the bars keep a minutes option. Code restored; demo kept in native/build/screenshots/progress. Found: a scheduled session did the ESV task meanwhile; no files overlapped.
+
+### 2026-12-05 12:35
+Fedir, live: chose progress option 1, this week's bars big, without the heading and without the metric switch on home (the metric is set in settings, verses by default); the summary line under the bars stays. VISION (one-hand section and the stats direction: records move to the stats screen) and the home-screen task updated; question removed. No code changed.
