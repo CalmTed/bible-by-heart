@@ -263,3 +263,6 @@ Passage list swipe: a SwipeRow in the kit (drag follows the finger, resists past
 
 ### 2026-12-05 22:26
 Moved the address-picker proposal above the waiting picker tasks and the milestone. Demo: translations in a sideways row above the books (renaming them at once), Old/New Testament headings, one tap a verse with Add rising, a second tap a range, Whole chapter, "Go on into chapter N" across chapters; steps slide. Shot light, dark, Турконяк; code restored, demo in native/build/screenshots/address-picker. Asked Fedir; the build task waits. Not shown: the too-long limit, Ukrainian labels. Found: Joshua's Ukrainian short name reads "І Н".
+
+### 2026-12-05 22:58
+Moved the editor proposal above the waiting picker tasks and the milestone. Demo: one screen for a new and a saved passage; address as title, translation chip, text as scripture with Edit (field, Done, put back the text), level as five steps with "Level 3 is ready", repeat −/+, tag chips, "About this passage", Add or "Train this passage" at the bottom; changes kept as made. Error counts dropped: hard words marked, "often mixed up with" without numbers. Shot light, dark; code restored, demo in native/build/screenshots/passage-editor. Asked Fedir; the editor task waits.
