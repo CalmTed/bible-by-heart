@@ -10,6 +10,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import javax.net.ssl.HttpsURLConnection
 
 /**
@@ -38,9 +39,22 @@ class ApiClient(
     private var knownServerVersion: String? = null
     private var knownAtMillis = 0L
 
-    /** Calls [endpoint], sending [body] as JSON when given. */
-    fun call(method: Method, endpoint: ApiEndpoint, body: JsonValue? = null): ApiResult =
-        checkVersion() ?: exchange(method, endpoint, body)
+    /** Calls [endpoint] with [query] added to its path, sending [body] as JSON when given. */
+    fun call(
+        method: Method,
+        endpoint: ApiEndpoint,
+        body: JsonValue? = null,
+        query: List<Pair<String, String>> = emptyList(),
+    ): ApiResult = checkVersion() ?: exchange(method, endpoint.path + queryString(query), body)
+
+    private fun queryString(query: List<Pair<String, String>>): String =
+        if (query.isEmpty()) {
+            ""
+        } else {
+            query.joinToString("&", prefix = "?") { (key, value) -> "${encode(key)}=${encode(value)}" }
+        }
+
+    private fun encode(text: String): String = URLEncoder.encode(text, Charsets.UTF_8.name())
 
     /**
      * Null when the server is compatible; otherwise why the call cannot go ahead. The check holds
@@ -52,7 +66,7 @@ class ApiClient(
         val version = if (known != null && age in 0 until VERSION_CHECK_INTERVAL_MS) {
             known
         } else {
-            val answer = exchange(Method.GET, ApiEndpoint.API_VERSION, null)
+            val answer = exchange(Method.GET, ApiEndpoint.API_VERSION.path, null)
             if (answer !is ApiResult.Ok) return answer
             val read = readVersion(answer.body)
                 ?: return ApiResult.NoAnswer("the version answer is not the API's")
@@ -69,9 +83,9 @@ class ApiClient(
         null
     }
 
-    private fun exchange(method: Method, endpoint: ApiEndpoint, body: JsonValue?): ApiResult {
+    private fun exchange(method: Method, path: String, body: JsonValue?): ApiResult {
         val connection = try {
-            open(URL(host + endpoint.path))
+            open(URL(host + path))
         } catch (e: IOException) {
             return ApiResult.NoAnswer(e.toString())
         }
