@@ -1,0 +1,68 @@
+package com.calmted.biblebyheart.onboarding
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TranslationText
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class OnboardingStartTest {
+    private val john316 = Address(42, 3, 16)
+    private val psalm23 = Address(18, 23, 1, 23, 6)
+    private val romans828 = Address(44, 8, 28)
+
+    private var ids = 0
+    private fun newId() = "id${++ids}"
+
+    private fun passages(translationId: String, chosen: List<ChosenPassage>, saved: List<Passage> = emptyList()) =
+        OnboardingStart.passages(translationId, chosen, saved, now = 77L, newId = ::newId)
+
+    @Test
+    fun chosenPassagesBecomeNewPassagesWithTheirTextInTheOrderChosen() {
+        val made = passages(
+            ShippedTranslations.KJV,
+            listOf(ChosenPassage(psalm23, "The LORD is my shepherd"), ChosenPassage(john316, "For God so loved")),
+        )
+        assertEquals(
+            listOf(
+                Passage("id1", 77L, createdAt = 77L, translationId = ShippedTranslations.KJV, address = psalm23, text = "The LORD is my shepherd"),
+                Passage("id2", 77L, createdAt = 77L, translationId = ShippedTranslations.KJV, address = john316, text = "For God so loved"),
+            ),
+            made,
+        )
+        assertEquals(listOf(PassageLevel.ONE, PassageLevel.ONE), made.map { it.level })
+    }
+
+    @Test
+    fun anEsvPassageKeepsNoTextOfItsOwnEvenWhenThePickerHadIt() {
+        val made = passages(TranslationText.ESV, listOf(ChosenPassage(john316, "For God so loved"), ChosenPassage(romans828, null)))
+        assertEquals(listOf("", ""), made.map { it.text })
+        assertEquals(listOf(john316, romans828), made.map { it.address })
+    }
+
+    @Test
+    fun aPassageAlreadySavedInTheSameTranslationAndAddressIsNotAddedAgain() {
+        val saved = passages(ShippedTranslations.KJV, listOf(ChosenPassage(john316, "For God so loved")))
+        val again = passages(
+            ShippedTranslations.KJV,
+            listOf(ChosenPassage(john316, "For God so loved"), ChosenPassage(romans828, "And we know")),
+            saved,
+        )
+        assertEquals(listOf(romans828), again.map { it.address })
+    }
+
+    @Test
+    fun theSameAddressInAnotherTranslationIsADifferentPassage() {
+        val saved = passages(ShippedTranslations.KJV, listOf(ChosenPassage(john316, "For God so loved")))
+        val made = passages(ShippedTranslations.TURKONIAK, listOf(ChosenPassage(john316, "Бо так полюбив Бог світ")), saved)
+        assertEquals(listOf(ShippedTranslations.TURKONIAK), made.map { it.translationId })
+    }
+
+    @Test
+    fun aPassageChosenTwiceIsAddedOnce() {
+        val made = passages(ShippedTranslations.KJV, listOf(ChosenPassage(john316, "a"), ChosenPassage(john316, "a")))
+        assertEquals(1, made.size)
+    }
+}

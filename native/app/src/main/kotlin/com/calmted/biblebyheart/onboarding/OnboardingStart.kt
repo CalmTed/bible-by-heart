@@ -1,0 +1,58 @@
+package com.calmted.biblebyheart.onboarding
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.RecordId
+import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.translations.PassageTextCache
+import com.calmted.biblebyheart.translations.TranslationText
+
+/** A passage chosen in onboarding: its [address] and the [text] the picker has for it, null when none came. */
+data class ChosenPassage(val address: Address, val text: String?)
+
+/**
+ * The passages a person chose in onboarding, saved as the passages they learn, in the order they
+ * were chosen. A passage already saved in the same translation and address is not saved twice,
+ * so a start tapped again after the app was closed mid-way adds nothing new.
+ */
+object OnboardingStart {
+    /**
+     * The passages to save for [chosen] in [translationId], given those already [saved]. An ESV
+     * passage keeps no text of its own; any other keeps the text the picker had, which is the
+     * bundled one: the ESV is the only translation the picker offers passages in without it.
+     */
+    fun passages(
+        translationId: String,
+        chosen: List<ChosenPassage>,
+        saved: List<Passage>,
+        now: Long,
+        newId: () -> String = RecordId::random,
+    ): List<Passage> {
+        val taken = saved.filter { it.translationId == translationId }.mapTo(HashSet()) { it.address }
+        return chosen.filter { taken.add(it.address) }.map { passage ->
+            Passage(
+                id = newId(),
+                updatedAt = now,
+                createdAt = now,
+                translationId = translationId,
+                address = passage.address,
+                text = if (translationId == TranslationText.ESV) "" else passage.text.orEmpty(),
+            )
+        }
+    }
+
+    /**
+     * Saves [chosen] in [translationId], whole or not at all, and returns the passages it added.
+     * ESV text the picker had fetched is kept on the device as for any saved ESV passage, so the
+     * first training needs no network for it. Disk work: run it through [Storage].
+     */
+    fun save(parts: Storage.Parts, translationId: String, chosen: List<ChosenPassage>, now: Long): List<Passage> =
+        parts.inTransaction {
+            val added = passages(translationId, chosen, parts.passages.all(), now).map(parts.passages::save)
+            if (translationId == TranslationText.ESV) {
+                val cache = PassageTextCache(parts)
+                chosen.forEach { passage -> passage.text?.let { cache.keep(translationId, passage.address, it) } }
+            }
+            added
+        }
+}

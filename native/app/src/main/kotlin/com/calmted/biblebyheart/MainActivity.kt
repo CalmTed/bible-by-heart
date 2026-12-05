@@ -24,6 +24,8 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.oldapp.OldAppStorage
+import com.calmted.biblebyheart.onboarding.ChosenPassage
+import com.calmted.biblebyheart.onboarding.OnboardingStart
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -64,6 +66,7 @@ class MainActivity : Activity() {
             { ShippedTranslations.defaultFor(phoneLanguage, isOnline()) },
             ::loadSuggestions,
             textRequests(),
+            ::savePassages,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -117,6 +120,12 @@ class MainActivity : Activity() {
     private fun copyNoteSeen() {
         val now = System.currentTimeMillis()
         storage().run({ it.device.setCopyNoteSeenAt(now) }) {}
+    }
+
+    /** Saves the passages chosen in onboarding on a worker (see [OnboardingStart]), then calls [onSaved] on the main thread. */
+    private fun savePassages(translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) {
+        val now = System.currentTimeMillis()
+        storage().run({ OnboardingStart.save(it, translationId, chosen, now) }) { saved -> onSaved(saved.map {}) }
     }
 
     /**

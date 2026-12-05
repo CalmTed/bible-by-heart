@@ -36,6 +36,7 @@ class AppScreensTest {
         defaultTranslation = { defaultTranslation },
         loadSuggestions = {},
         texts = TextRequests { _, _, _ -> },
+        savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
     )
 
     private fun finishRetry(route: Route) = finishRetry(Result.success(route))
