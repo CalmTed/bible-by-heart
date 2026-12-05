@@ -230,3 +230,6 @@ Remembered parts written by hand for Турконяк (312 passages) and Огі�
 
 ### 2026-12-05 19:40
 Remembered parts for Хоменко (308 passages) and Куліш і Пулюй (320), each its own translation's words, checked as whole words of the bundled text; the Ukrainian-parts test now covers all four. 451 green, lint green, review clean. Drafted by matching the Огієнко part, then every line read and many rewritten by hand. Found, not fixed: bbh-api's Хоменко Matthew 6:9 lacks «Отче наш… святиться ім'я» (starts «Тож моліться так: Хай прийде»), so that part is «Хліб наш щоденний». No UI.
+
+### 2026-12-05 19:30
+Remembered parts for the Синодальний (all 320 passages), written from the Synodal wording and checked as whole words of the bundled text (2 of 320 needed a fix: no colon in «нарекут имя Ему Еммануил», capital «Многие»). 1 new test, 452 green, lint green, review clean. The remembered-part dataset now covers every bundled translation. Proverbs 1:7 and Psalm 111 share «Начало мудрости - страх Господень», as in the KJV parts. No UI.

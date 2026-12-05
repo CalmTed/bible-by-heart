@@ -17,7 +17,6 @@
 
 ---
 
-- Suggestion dataset: the remembered part of each passage in the Синодальний
 - Propose the onboarding picker's shape to Fedir as a demo: the views switch (place, look, swipe), cards with the remembered part, add button, tap to expand
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text

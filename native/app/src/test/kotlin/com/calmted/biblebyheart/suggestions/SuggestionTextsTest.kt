@@ -130,6 +130,15 @@ class SuggestionTextsTest {
     }
 
     @Test
+    fun theSynodalHasARememberedPartForEveryPassage() {
+        assertEquals("так возлюбил Бог мир", shipped.part("rus-syn", passage("john-3-16")))
+        assertEquals("Господь - Пастырь мой; я ни в чем не буду нуждаться", shipped.part("rus-syn", passage("psalm-23")))
+        suggestions.passages.forEach { passage ->
+            assertTrue("rus-syn ${passage.id} has no part", shipped.part("rus-syn", passage) != null)
+        }
+    }
+
+    @Test
     fun aTranslationWithPartsHasOneForEachPassageItHasTextFor() {
         json("src/main/assets/${SuggestionTexts.PARTS_ASSET}").members.keys.forEach { translation ->
             suggestions.passages.filter { shipped.text(translation, it) != null }.forEach { passage ->
