@@ -23,4 +23,16 @@
     <string name="preview_row_appearance_detail">Follows the phone</string>
     <string name="preview_row_sync">Sync</string>
     <string name="preview_row_sync_detail">Needs an account</string>
+
+    <string name="suggestion_theme_gospel">The gospel</string>
+    <string name="suggestion_theme_christ">Jesus Christ</string>
+    <string name="suggestion_theme_love">Love</string>
+    <string name="suggestion_theme_trust">Trust and peace</string>
+    <string name="suggestion_theme_strength">Strength and courage</string>
+    <string name="suggestion_theme_prayer">Prayer</string>
+    <string name="suggestion_theme_word">God\'s Word</string>
+    <string name="suggestion_theme_wisdom">Wisdom</string>
+    <string name="suggestion_theme_life">Life with God</string>
+    <string name="suggestion_theme_praise">Praise</string>
+    <string name="suggestion_theme_hope">Hope</string>
 </resources>

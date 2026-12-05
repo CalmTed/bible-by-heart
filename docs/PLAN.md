@@ -17,11 +17,11 @@
 
 ---
 
+- Add Fedir's list (`docs/seed-passages.md`) to the suggestion dataset: themes, links, addresses in all three numberings checked with `scripts/showSuggestions.mjs`
+- [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others — waits for Fedir
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
-- [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others
 - Cache ESV text on the device too, capped within Crossway's API terms — waits for Fedir
-- Build the bundled recommendation dataset: popular memory passages per language (`docs/seed-passages.md` included), each with a theme group tag, and "learned together" links
-- Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch
+- Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch — waits for Fedir
 - Screen skeleton on our navigator: onboarding, home, passage list, passage, training, finish, settings
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap

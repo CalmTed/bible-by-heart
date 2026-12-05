@@ -134,3 +134,9 @@ Moved the waiting migration-miss task down again. Split the text task: cache is 
 
 ### 2026-12-05 07:05
 passage_texts table (migration 3, never synced, unique per translation+address via IFNULL index), PassageTextStore get/keep, TranslationText.text: cache first, keeps only fetched text. ESV never kept (server proxies it on purpose; Crossway terms) — asked Fedir, plan line waits. Device test caught a real bug: IFNULL has no type, so a bound '0' never matched; cast fixed. 4 JVM + 3 device tests. Friction: emulator start piped into Select-Object hung 25 min; Pixel also on adb, so ANDROID_SERIAL needed.
+
+### 2026-12-05 07:12
+No commit. KJV task: the text is not on this machine (bbh-api has the 4 Ukrainian files and the Synodal, no generating script), and downloading needs Fedir's yes. Asked where it may come from (recommended eBible.org eng-kjv + a Node converter). Plan reordered: dataset task on top; KJV and the bundling task (needs KJV text) marked waiting. Note for the KJV task: a controller test uses "kjv" as the unknown id; pick an id that does not clash.
+
+### 2026-12-05 07:39
+Split the task: Fedir's seed list is the next line. Done: assets/suggestions.json (~150 passages, 11 themes EN/UK, links both ways, popular lists en/uk/ru), suggestions package reader that refuses any defect, scripts/showSuggestions.mjs printing each passage in Турконяк and Синодальний. Found: Турконяк follows the LXX (Jeremiah moved, Lam 3:22-23, Isa 26:3, Prov 16:3/9 absent). Огієнко etc. get no addresses yet. Turk text has lost drop caps ("осподь"). 13 JVM tests. Review: 3 nits fixed.
