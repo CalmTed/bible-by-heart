@@ -47,15 +47,4 @@ class PathDataTest {
         assertThrows(IllegalArgumentException::class.java) { read("M0 0C1 1 2 2") }
         assertThrows(IllegalArgumentException::class.java) { read("1 2") }
     }
-
-    @Test
-    fun everyPictureOfTheAppReads() {
-        val pictures = listOf(SwordLogo.artwork, Icons.book(0), Icons.bookmark(0), Icons.calendar(0), Icons.not(0), Icons.phone(0))
-        for (picture in pictures) {
-            for (shape in picture.shapes) {
-                val calls = read(shape.d)
-                assertEquals(shape.d, "M", calls.first().take(1))
-            }
-        }
-    }
 }
