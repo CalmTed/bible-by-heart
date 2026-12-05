@@ -236,3 +236,6 @@ Remembered parts for the Синодальний (all 320 passages), written from
 
 ### 2026-12-05 19:36
 Picker proposal: a demo of the three views side by side, swiped under the finger, with the switch as a pill under the translations (A), a pill at the bottom (B) or the names as heading (C); translations in one sideways row; cards with the remembered part, a round + at the right, a tap opens the whole text with the part in bold amber. Shot light and dark on the emulator; code restored, demo in native/build/screenshots/picker-views. Asked Fedir (A recommended); both build tasks wait. Not seen: Ukrainian, Fedir's phone.
+
+### 2026-12-05 20:13
+[api] POST /api/feedback/report: a feedback table (id from the phone, so a resend is a no-op), 10 reports per address per hour in memory, 500 a day in all counted from the table; the text is never logged. TRUSTED_PROXY_HOPS env tells it how many proxies sit in front. 21 new tests, 192 green, lint and tsc green, review clean. Friction: a test's row generator compared a number to text, never stopped, and grew data/test.db to 12 GB; restored from git. Email field still waits for Fedir.

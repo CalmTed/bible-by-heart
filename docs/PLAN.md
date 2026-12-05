@@ -17,7 +17,6 @@
 
 ---
 
-- [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor
