@@ -23,4 +23,16 @@
     <string name="preview_row_appearance_detail">Як на телефоні</string>
     <string name="preview_row_sync">Синхронізація</string>
     <string name="preview_row_sync_detail">Потрібен обліковий запис</string>
+
+    <string name="suggestion_theme_gospel">Добра звістка</string>
+    <string name="suggestion_theme_christ">Ісус Христос</string>
+    <string name="suggestion_theme_love">Любов</string>
+    <string name="suggestion_theme_trust">Довіра і спокій</string>
+    <string name="suggestion_theme_strength">Сила і мужність</string>
+    <string name="suggestion_theme_prayer">Молитва</string>
+    <string name="suggestion_theme_word">Боже Слово</string>
+    <string name="suggestion_theme_wisdom">Мудрість</string>
+    <string name="suggestion_theme_life">Життя з Богом</string>
+    <string name="suggestion_theme_praise">Хвала</string>
+    <string name="suggestion_theme_hope">Надія</string>
 </resources>
