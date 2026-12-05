@@ -242,3 +242,6 @@ Picker proposal: a demo of the three views side by side, swiped under the finger
 
 ### 2026-12-05 20:35
 [api] Admin page /admin listing the reports newest first: ADMIN_PASSWORD (16+ chars) and ADMIN_TOTP_SECRET (authenticator-app code, RFC 6238 on node crypto, each code once) from the env, else 404; session cookie in memory for an hour; 5 sign-ins per 15 min. `npm run adminSecret` makes the secret. 34 new tests, 226 green, lint and tsc green; review: 4 nits, none changed. Moved the two waiting picker tasks below it. Friction: eslint and prettier fight over quotes.
+
+### 2026-12-05 21:05
+Split the report task: this one keeps reports in a new `reports` table (migration 5) and sends them oldest first whenever the phone comes online (also at start); 400 drops a report (logged by id), anything else waits. feedbackReport added to bbh-shared. 15 new unit tests (469 green), 72 device tests green, lint green; review: 2 nits, 1 fixed. Not done: the form and bug icon (next task). Note: a 429 while online waits for the next network change or start.
