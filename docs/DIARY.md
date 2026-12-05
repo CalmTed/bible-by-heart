@@ -233,3 +233,6 @@ Remembered parts for Хоменко (308 passages) and Куліш і Пулюй 
 
 ### 2026-12-05 19:30
 Remembered parts for the Синодальний (all 320 passages), written from the Synodal wording and checked as whole words of the bundled text (2 of 320 needed a fix: no colon in «нарекут имя Ему Еммануил», capital «Многие»). 1 new test, 452 green, lint green, review clean. The remembered-part dataset now covers every bundled translation. Proverbs 1:7 and Psalm 111 share «Начало мудрости - страх Господень», as in the KJV parts. No UI.
+
+### 2026-12-05 19:36
+Picker proposal: a demo of the three views side by side, swiped under the finger, with the switch as a pill under the translations (A), a pill at the bottom (B) or the names as heading (C); translations in one sideways row; cards with the remembered part, a round + at the right, a tap opens the whole text with the part in bold amber. Shot light and dark on the emulator; code restored, demo in native/build/screenshots/picker-views. Asked Fedir (A recommended); both build tasks wait. Not seen: Ukrainian, Fedir's phone.

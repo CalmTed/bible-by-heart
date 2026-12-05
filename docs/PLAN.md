@@ -17,10 +17,9 @@
 
 ---
 
-- Propose the onboarding picker's shape to Fedir as a demo: the views switch (place, look, swipe), cards with the remembered part, add button, tap to expand
-- Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away
-- Onboarding picker cards: the remembered part, the add button, a tap opens the whole text
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
+- Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
+- Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor
 - Report button (bug icon) on almost every screen: a short form that sends the report, kept on the phone and sent later when offline, EN and UK
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
