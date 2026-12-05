@@ -58,6 +58,17 @@ data class Address(
         return restOfStartChapter + chaptersBetween + endVerse
     }
 
+    /** Every verse the address spans, as (chapter, verse) pairs in order, in [numbering]. */
+    fun verses(numbering: Numbering): List<Pair<Int, Int>> {
+        val endChapter = endChapter ?: return listOf(startChapter to startVerse)
+        val endVerse = endVerse ?: return listOf(startChapter to startVerse)
+        return (startChapter..endChapter).flatMap { chapter ->
+            val first = if (chapter == startChapter) startVerse else 1
+            val last = if (chapter == endChapter) endVerse else numbering.lastVerse(book, chapter)
+            (first..last).map { chapter to it }
+        }
+    }
+
     /**
      * The address as people write it, with the book's full title in [language]: "John 3:16",
      * "John 3:16-18" within a chapter, "John 3:16-4:2" across chapters.

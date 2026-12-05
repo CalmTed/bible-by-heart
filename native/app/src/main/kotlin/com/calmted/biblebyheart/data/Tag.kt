@@ -9,4 +9,9 @@ data class Tag(
     val updatedAt: Long,
     val deleted: Boolean = false,
     val name: String,
-)
+) {
+    companion object {
+        /** The name of the built-in archive tag: a passage carrying it is archived. */
+        const val ARCHIVED_NAME = "Archived"
+    }
+}

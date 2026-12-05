@@ -157,13 +157,13 @@ class TranslationTextTest {
     }
 
     @Test
-    fun esvTextIsNeverKeptNorReadFromTheCache() {
-        kept["esv" to Address(42, 3, 17)] = "stale"
+    fun esvTextIsReadFromTheCacheAndHandedOnToBeKept() {
+        kept["esv" to Address(42, 3, 17)] = "For God did not send his Son"
         serve(200, """{"language":"en","text":"For God so loved the world"}""")
 
+        assertEquals(TranslationText.Answer.Text("For God did not send his Son"), text("esv", Address(42, 3, 17)))
         assertEquals(TranslationText.Answer.Text("For God so loved the world"), text("esv", john316))
-        assertEquals(TranslationText.Answer.Text("For God so loved the world"), text("esv", Address(42, 3, 17)))
-        assertEquals(mapOf(("esv" to Address(42, 3, 17)) to "stale"), kept)
-        assertEquals(2, server.calls(ApiEndpoint.TRANSLATION_PASSAGE))
+        assertEquals("For God so loved the world", kept["esv" to john316])
+        assertEquals(1, server.calls(ApiEndpoint.TRANSLATION_PASSAGE))
     }
 }

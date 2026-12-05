@@ -45,6 +45,15 @@ class NumberingTest {
     }
 
     @Test
+    fun aBookCountsTheVersesOfAllItsChapters() {
+        assertEquals(1533, Numbering.KJV.verseCount(0))
+        assertEquals(879, Numbering.KJV.verseCount(42))
+        assertEquals(25, Numbering.KJV.verseCount(64))
+        assertEquals(31102, (0 until Address.BOOK_COUNT).sumOf(Numbering.KJV::verseCount))
+        assertEquals(0, Numbering.KJV.verseCount(Address.BOOK_COUNT))
+    }
+
+    @Test
     fun everyShippedTranslationHasItsOwnNumbering() {
         shippedIds.forEach { assertNotSame(it, Numbering.KJV, Numbering.of(it)) }
     }
