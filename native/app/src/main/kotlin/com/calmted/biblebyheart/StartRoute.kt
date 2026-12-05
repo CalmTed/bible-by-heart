@@ -7,26 +7,37 @@ import java.io.File
 /**
  * Where the app opens when there is no saved stack to restore: the old app's data is moved
  * first, so a person coming from it lands home with their passages; a person with no passages
- * starts at onboarding. A person whose old data could not be moved is not new either: they go
- * home, and the move is tried again on the next start.
+ * starts at onboarding. A person whose old data could not be moved is told so calmly, and the
+ * move is tried again on the next start.
  */
 object StartRoute {
-    enum class Route { ONBOARDING, HOME }
+    sealed interface Route {
+        data object Onboarding : Route
+        data object Home : Route
 
-    /**
-     * Moves the old app's data, then reports whether the person has passages: stored ones, or
-     * old ones that could not be moved. Disk work: run it through [Storage].
-     */
-    fun hasPassages(parts: Storage.Parts, oldFile: File, now: Long): Boolean {
-        if (OldAppMove.run(parts, oldFile, now) is OldAppMove.Outcome.Missed) return true
-        return !parts.passages.isEmpty()
+        /** The old app's data is there but was not moved; [reason] says why, for a report. */
+        data class MoveMissed(val reason: String) : Route
     }
 
     /**
-     * The route for what [hasPassages] found. When the store cannot be read at all, the person
-     * goes home rather than to onboarding: they may well have passages, and onboarding would
-     * ask them to start over.
+     * Moves the old app's data, then finds where to open. Disk work: run it through [Storage].
      */
-    fun of(hasPassages: Result<Boolean>): Route =
-        if (hasPassages.getOrDefault(true)) Route.HOME else Route.ONBOARDING
+    fun find(parts: Storage.Parts, oldFile: File, now: Long): Route {
+        val move = OldAppMove.run(parts, oldFile, now)
+        if (move is OldAppMove.Outcome.Missed) return Route.MoveMissed(move.reason.take(MAX_REASON))
+        return if (parts.passages.isEmpty()) Route.Onboarding else Route.Home
+    }
+
+    /**
+     * The route [find] found. When the store cannot be read at all, the person goes home rather
+     * than to onboarding: they may well have passages, and onboarding would ask them to start over.
+     */
+    fun of(found: Result<Route>): Route = found.getOrDefault(Route.Home)
+
+    /** A reason for a report, from what made finding the route fail. */
+    fun reasonOf(e: Throwable): String =
+        listOfNotNull(e.javaClass.simpleName, e.message).joinToString(": ").take(MAX_REASON)
+
+    /** The longest reason kept: it travels in the saved stack and in a report the person reads. */
+    const val MAX_REASON = 1000
 }

@@ -193,7 +193,7 @@ class OldAppMoveTest {
     fun aStartMovesTheOldPassagesBeforeLookingForPassages() {
         val s = store("start-old")
         s.db.use {
-            assertTrue(StartRoute.hasPassages(s.parts, oldFileWith("start-old"), now))
+            assertEquals(StartRoute.Route.Home, StartRoute.find(s.parts, oldFileWith("start-old"), now))
             assertEquals(now, s.parts.device.oldAppMovedAt())
         }
     }
@@ -202,16 +202,17 @@ class OldAppMoveTest {
     fun aStartWithNoOldAppAndNoPassagesFindsNone() {
         val s = store("start-none")
         s.db.use {
-            assertEquals(false, StartRoute.hasPassages(s.parts, oldFile("start-none", emptyMap()), now))
+            assertEquals(StartRoute.Route.Onboarding, StartRoute.find(s.parts, oldFile("start-none", emptyMap()), now))
             assertEquals(now, s.parts.device.oldAppMovedAt())
         }
     }
 
     @Test
-    fun aStartWhoseOldDataCannotBeMovedCountsAsHavingPassages() {
+    fun aStartWhoseOldDataCannotBeMovedSaysWhy() {
         val s = store("start-missed")
         s.db.use {
-            assertTrue(StartRoute.hasPassages(s.parts, oldFile("start-missed", mapOf("data" to "not json")), now))
+            val route = StartRoute.find(s.parts, oldFile("start-missed", mapOf("data" to "not json")), now)
+            assertTrue(route is StartRoute.Route.MoveMissed && route.reason.isNotEmpty())
             assertNull(s.parts.device.oldAppMovedAt())
         }
     }

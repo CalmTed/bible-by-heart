@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart
 
+import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -8,10 +10,22 @@ import com.calmted.biblebyheart.ui.nav.Screen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppScreensTest {
-    private val screens = AppScreens({ error("no views in these tests") }, FrameClock({}, { 0L }))
+    /** What a retry of the old data move calls back with; held until [finishRetry]. */
+    private var retry: ((Result<Route>) -> Unit)? = null
+
+    private val screens = AppScreens({ error("no views in these tests") }, FrameClock({}, { 0L })) { retry = it }
+
+    private fun finishRetry(route: Route) = finishRetry(Result.success(route))
+
+    private fun finishRetry(found: Result<Route>) {
+        val onFound = retry ?: error("no retry is running")
+        retry = null
+        onFound(found)
+    }
 
     private val display = object : Navigator.Display {
         override fun show(screen: Screen) {}
@@ -36,6 +50,76 @@ class AppScreensTest {
     private fun Navigator.pressWelcome(label: Int) {
         val screen = top as WelcomeScreen
         screen.actions.single { it.label == label }.run()
+    }
+
+    private fun Navigator.pressMoveMissed(label: Int) {
+        val screen = top as MoveMissedScreen
+        screen.actions.single { it.label == label }.run()
+    }
+
+    @Test
+    fun eachRouteOpensItsFirstScreen() {
+        assertEquals(AppScreens.HOME, screens.first(Route.Home).kind)
+        assertEquals(AppScreens.WELCOME, screens.first(Route.Onboarding).kind)
+        assertEquals(AppScreens.MOVE_MISSED, screens.first(Route.MoveMissed("why")).kind)
+    }
+
+    @Test
+    fun aMissedMoveThatWorksOnTryingAgainGoesWhereTheDataLeads() {
+        val navigator = start(screens.moveMissed("why"))
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        assertTrue((navigator.top as MoveMissedScreen).trying)
+        finishRetry(Route.Home)
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+        assertFalse(navigator.canGoBack)
+    }
+
+    @Test
+    fun aMissedMoveWithNoPassagesAfterAllGoesToTheWelcome() {
+        val navigator = start(screens.moveMissed("why"))
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        finishRetry(Route.Onboarding)
+        assertEquals(listOf(AppScreens.WELCOME), navigator.kinds())
+    }
+
+    @Test
+    fun aMoveThatMissesAgainStaysAndSaysSoWithTheNewReason() {
+        val navigator = start(screens.moveMissed("first"))
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        finishRetry(Route.MoveMissed("second"))
+        val screen = navigator.top as MoveMissedScreen
+        assertEquals(listOf(AppScreens.MOVE_MISSED), navigator.kinds())
+        assertTrue(screen.missedAgain)
+        assertFalse(screen.trying)
+        assertEquals("second", screen.reason)
+    }
+
+    @Test
+    fun aStoreThatFailsOnTryingAgainKeepsTheScreenWithThatReason() {
+        val navigator = start(screens.moveMissed("first"))
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        finishRetry(Result.failure(IllegalStateException("disk")))
+        val screen = navigator.top as MoveMissedScreen
+        assertEquals(listOf(AppScreens.MOVE_MISSED), navigator.kinds())
+        assertTrue(screen.missedAgain)
+        assertEquals("IllegalStateException: disk", screen.reason)
+    }
+
+    @Test
+    fun aSecondPressWhileTryingStartsNoSecondTry() {
+        val navigator = start(screens.moveMissed("why"))
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        retry = null
+        navigator.pressMoveMissed(R.string.move_missed_try_again)
+        assertNull(retry)
+    }
+
+    @Test
+    fun aMissedMoveCanWaitWhileThePersonGoesHome() {
+        val navigator = start(screens.moveMissed("why"))
+        navigator.pressMoveMissed(R.string.move_missed_later)
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+        assertFalse(navigator.canGoBack)
     }
 
     @Test
@@ -103,7 +187,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
+            AppScreens.MOVE_MISSED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
             AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })

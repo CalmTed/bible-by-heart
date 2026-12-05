@@ -5,6 +5,14 @@
     <string name="placeholder_being_built">Цей екран ще будується.</string>
     <string name="onboarding_title">Вітаю</string>
     <string name="onboarding_start">Почати тренування</string>
+    <string name="move_missed_title">Твої уривки в безпеці</string>
+    <string name="move_missed_body">Цього разу застосунок не зміг перенести твої уривки, історію та налаштування зі своєї попередньої версії. Нічого не втрачено: вони лишаються на цьому телефоні недоторкані, і застосунок пробує знову під час кожного запуску.</string>
+    <string name="move_missed_again">Не вдалося й цього разу. Твої дані досі в безпеці.</string>
+    <string name="move_missed_try_again">Спробувати знову</string>
+    <string name="move_missed_report">Надіслати звіт</string>
+    <string name="move_missed_later">Пізніше</string>
+    <string name="move_missed_report_subject">Біблія напам\'ять: мої дані не перенеслися</string>
+    <string name="move_missed_report_intro">Мої уривки з попередньої версії застосунку не перенеслися. Що знайшов застосунок:</string>
     <string name="welcome_title">Вітаю</string>
     <string name="welcome_greeting">«Біблія напам\'ять» допомагає вивчати уривки з Біблії: слова і те, де вони записані.</string>
     <string name="welcome_for">Для чого це</string>

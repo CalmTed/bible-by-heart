@@ -6,17 +6,13 @@ import org.junit.Test
 
 class StartRouteTest {
     @Test
-    fun aPersonWithPassagesOpensHome() {
-        assertEquals(Route.HOME, StartRoute.of(Result.success(true)))
-    }
-
-    @Test
-    fun aPersonWithoutPassagesOpensOnboarding() {
-        assertEquals(Route.ONBOARDING, StartRoute.of(Result.success(false)))
+    fun aFoundRouteIsKept() {
+        assertEquals(Route.Onboarding, StartRoute.of(Result.success(Route.Onboarding)))
+        assertEquals(Route.MoveMissed("why"), StartRoute.of(Result.success(Route.MoveMissed("why"))))
     }
 
     @Test
     fun anUnreadableStoreOpensHomeNotOnboarding() {
-        assertEquals(Route.HOME, StartRoute.of(Result.failure(IllegalStateException("disk"))))
+        assertEquals(Route.Home, StartRoute.of(Result.failure(IllegalStateException("disk"))))
     }
 }
