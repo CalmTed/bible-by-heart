@@ -21,6 +21,10 @@ class PartStore<T : Any> internal constructor(
     /** Every record that is not deleted, in the order they were first saved. */
     fun all(): List<T> = query("SELECT * FROM $table WHERE deleted = 0 ORDER BY rowid")
 
+    /** Whether there is no record that is not deleted; reads no record. */
+    fun isEmpty(): Boolean =
+        db.rawQuery("SELECT 1 FROM $table WHERE deleted = 0 LIMIT 1", null).use { !it.moveToFirst() }
+
     /** The record with [id]; null when there is none or it is deleted. */
     fun get(id: String): T? = query("SELECT * FROM $table WHERE id = ? AND deleted = 0", id).firstOrNull()
 

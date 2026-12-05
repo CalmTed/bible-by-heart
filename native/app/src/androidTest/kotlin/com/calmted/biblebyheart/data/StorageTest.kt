@@ -111,6 +111,18 @@ class StorageTest {
     }
 
     @Test
+    fun aPartWithOnlyTombstonesIsEmpty() {
+        val (db, parts) = open("store-empty")
+        db.use {
+            assertTrue(parts.passages.isEmpty())
+            parts.passages.save(john316)
+            assertFalse(parts.passages.isEmpty())
+            parts.passages.delete("p1")
+            assertTrue(parts.passages.isEmpty())
+        }
+    }
+
+    @Test
     fun savingATombstonedIdBringsItBack() {
         val (db, parts) = open("store-revive")
         db.use {
