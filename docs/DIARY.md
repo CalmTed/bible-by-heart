@@ -140,3 +140,6 @@ No commit. KJV task: the text is not on this machine (bbh-api has the 4 Ukrainia
 
 ### 2026-12-05 07:39
 Split the task: Fedir's seed list is the next line. Done: assets/suggestions.json (~150 passages, 11 themes EN/UK, links both ways, popular lists en/uk/ru), suggestions package reader that refuses any defect, scripts/showSuggestions.mjs printing each passage in Турконяк and Синодальний. Found: Турконяк follows the LXX (Jeremiah moved, Lam 3:22-23, Isa 26:3, Prov 16:3/9 absent). Огієнко etc. get no addresses yet. Turk text has lost drop caps ("осподь"). 13 JVM tests. Review: 3 nits fixed.
+
+### 2026-12-05 08:25
+Fedir's list is in the dataset: 175 new passages (12 were already there and got links), themes, links, all three popular lists (appended at the end). Checked every address by reading Турконяк, Синодальний and Огієнко text. Found: Синодальний Prov 13:20 is 13:21; Турконяк lacks Prov 19:2, 22:6, Lam 3:22-23 and Job 28:28 (the LXX has 28:28: likely a gap in our file). Ezekiel 14:3, 6 split into two linked passages; whole psalms skip title-only verses. 1 new JVM test. Review: clean.

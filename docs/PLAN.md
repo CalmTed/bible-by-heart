@@ -17,7 +17,6 @@
 
 ---
 
-- Add Fedir's list (`docs/seed-passages.md`) to the suggestion dataset: themes, links, addresses in all three numberings checked with `scripts/showSuggestions.mjs`
 - [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others — waits for Fedir
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
 - Cache ESV text on the device too, capped within Crossway's API terms — waits for Fedir

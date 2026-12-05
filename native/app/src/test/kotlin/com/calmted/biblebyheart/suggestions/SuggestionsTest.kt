@@ -39,6 +39,14 @@ class SuggestionsTest {
     }
 
     @Test
+    fun aVerseNumberedDifferentlyInOneTranslationKeepsItsNumberInTheOthers() {
+        val proverb = shipped("proverbs-13-20")
+        assertEquals(Address(PROV, 13, 20), proverb.addressIn("esv"))
+        assertEquals(Address(PROV, 13, 20), proverb.addressIn("ukr-turk"))
+        assertEquals(Address(PROV, 13, 21), proverb.addressIn("rus-syn"))
+    }
+
+    @Test
     fun aPassageATranslationLacksHasNoAddressThere() {
         val lamentations = shipped("lamentations-3-22-23")
         assertNull(lamentations.addressIn("ukr-turk"))
@@ -139,6 +147,7 @@ class SuggestionsTest {
 
     private companion object {
         const val PS = 18
+        const val PROV = 19
         const val LAM = 24
         const val JOHN = 42
     }
