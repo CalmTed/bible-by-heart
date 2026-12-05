@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
@@ -40,6 +41,8 @@ class AppScreensTest {
         texts = TextRequests { _, _, _ -> },
         savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
         keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
+        loadPassages = {},
+        showWholeText = { _, _, _ -> },
     )
 
     /** The reports handed over to be kept, as text and the screen they name. */
@@ -242,7 +245,7 @@ class AppScreensTest {
     fun aSessionOfOnePassageContinuesBackToThatPassage() {
         val navigator = start(screens.home())
         navigator.press(R.string.home_passages)
-        navigator.press(R.string.passage_list_add)
+        (navigator.top as PassageListScreen).open("p1")
         navigator.press(R.string.passage_train)
         navigator.press(R.string.training_finish)
         assertEquals(
@@ -251,6 +254,18 @@ class AppScreensTest {
         )
         navigator.press(R.string.finish_continue)
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE), navigator.kinds())
+    }
+
+    @Test
+    fun thePassageListAddsAPassageAndHasTheBug() {
+        val navigator = start(screens.home())
+        navigator.press(R.string.home_passages)
+        val list = navigator.top as PassageListScreen
+        list.add()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE), navigator.kinds())
+        navigator.back()
+        list.report()
+        assertEquals(AppScreens.PASSAGE_LIST, (navigator.top as ReportScreen).from)
     }
 
     @Test

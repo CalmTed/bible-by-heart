@@ -248,3 +248,6 @@ Split the report task: this one keeps reports in a new `reports` table (migratio
 
 ### 2026-12-05 20:59
 Report form: a bug icon by the title of home and the placeholder screens and onboarding, in the welcome picture's corner; it opens "Write to us" (text, Send), keeps the report in the database and sends at once when online; then a thank-you. EN and UK. 8 new tests (477 green), lint green; review: 1 important (report built on the main thread) and 1 nit fixed, 3 nits left. Checked on the emulator offline, test report cleared. Not done: old-app screens keep the share sheet. Android version reaches the API as "16API36".
+
+### 2026-12-05 21:18
+Split the passage-list task in four; moved the waiting picker tasks and the milestone below them. Done: the list reads saved passages as cards (address in the translation's book names, text on one line, ESV text from the kept cache), a long press shows the whole text and is stored, search over both address languages, text and tags, a + beside the bug. 10 new tests (486 unit, 74 device green), lint green; review: 1 important (write order) fixed, 4 nits left. Old sort by address is Revelation-first: kept, asked.
