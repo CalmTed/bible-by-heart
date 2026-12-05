@@ -125,3 +125,6 @@ BookAliases: 313 spellings (en, uk) generated from src/utils/bookAliases.ts; Boo
 
 ### 2026-12-05 05:34
 Moved the waiting migration-miss task below this one. PassageText (text package): sentences, ranges, context, words, sameWord, typeable folding (NFC + 1:1 lookalikes), typedEquals/PrefixLength/StartsWith, firstWords. 38 JVM tests from the old suite. Deliberate: a range past an edited text is cut to it; contextAfter no longer says "truncated" when the rest fit exactly; typedStartsWith counts the composed typed text. Not ported: countEnglishVerses (needs translations), verse count (Address has it). Review: 3 nits fixed.
+
+### 2026-12-05 06:20
+Moved the waiting migration-miss task below this one. api package: ApiClient (HttpURLConnection, https only, no redirects, 4 MB cap, version checked once a minute, incompatible server never called), ApiResult (Ok/Refused/NoAnswer/Incompatible), ApiVersion, ApiEndpoint, auth wire types with secrets masked in toString. INTERNET permission added. 24 JVM tests, fake connection, no socket; mirror tests compare with bbh-shared but skip in CI. Not done: host choice, token refresh, primitives (app types cover them). Review: 3 nits fixed.

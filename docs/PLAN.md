@@ -18,7 +18,6 @@
 ---
 
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
-- API client on `HttpURLConnection` mirroring `bbh-shared` types, with the API version compatibility check
 - Fetch translation text from bbh-api, cache it on the device, report characters outside the typeable whitelist
 - [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others
 - Build the bundled recommendation dataset: popular memory passages per language (`docs/seed-passages.md` included), each with a theme group tag, and "learned together" links
