@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart
 
+import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
@@ -29,6 +30,23 @@ class AppScreensTest {
     private fun Navigator.press(label: Int) {
         val screen = top as PlaceholderScreen
         screen.actions.single { it.label == label }.run()
+    }
+
+    @Test
+    fun welcomeLeadsToChoosingPassagesAndBack() {
+        val navigator = start(screens.welcome())
+        (navigator.top as WelcomeScreen).choosePassages()
+        assertEquals(listOf(AppScreens.WELCOME, AppScreens.ONBOARDING), navigator.kinds())
+        navigator.back()
+        assertEquals(listOf(AppScreens.WELCOME), navigator.kinds())
+    }
+
+    @Test
+    fun welcomeGoesHomeForGood() {
+        val navigator = start(screens.welcome())
+        (navigator.top as WelcomeScreen).goHome()
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+        assertFalse(navigator.canGoBack)
     }
 
     @Test
@@ -77,7 +95,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
+            AppScreens.WELCOME, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
             AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })

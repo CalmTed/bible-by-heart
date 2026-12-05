@@ -3,6 +3,7 @@ package com.calmted.biblebyheart
 import android.content.Context
 import android.os.Bundle
 import android.view.View
+import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.DesignPreview
 import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
@@ -16,13 +17,20 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The app's screens and the ways between them: each screen is built here, knows where its
  * actions lead, and is built again here from its kind when the stack is restored.
  *
- * Onboarding hands over to a first training session with home below it. A finished session
+ * A first start greets on the welcome screen, which leads to choosing passages or straight
+ * home. Onboarding hands over to a first training session with home below it. A finished session
  * hands over to its summary, which goes back to wherever the session was started from.
  *
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) : SavedStack.Factory {
     lateinit var navigator: Navigator
+
+    fun welcome(): Screen = WelcomeScreen(
+        WELCOME, theme, clock,
+        choosePassages = { navigator.push(onboarding()) },
+        goHome = { navigator.replace(listOf(home())) },
+    )
 
     fun onboarding(): Screen = placeholder(
         ONBOARDING, R.string.onboarding_title,
@@ -80,6 +88,7 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
 
     /** A new screen of [kind]; null for a kind this app does not know. */
     fun screen(kind: String): Screen? = when (kind) {
+        WELCOME -> welcome()
         ONBOARDING -> onboarding()
         HOME -> home()
         PASSAGE_LIST -> passageList()
@@ -95,6 +104,7 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
         PlaceholderScreen(kind, title, actions.toList(), theme, clock)
 
     companion object {
+        const val WELCOME = "welcome"
         const val ONBOARDING = "onboarding"
         const val HOME = "home"
         const val PASSAGE_LIST = "passage_list"
