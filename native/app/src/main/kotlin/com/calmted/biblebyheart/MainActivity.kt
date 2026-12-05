@@ -4,9 +4,13 @@ import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
@@ -15,12 +19,16 @@ import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
@@ -55,6 +63,7 @@ class MainActivity : Activity() {
             ShippedTranslations.inOrder(interfaceLanguage),
             { ShippedTranslations.defaultFor(phoneLanguage, isOnline()) },
             ::loadSuggestions,
+            textRequests(),
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -121,6 +130,48 @@ class MainActivity : Activity() {
             loaded.onSuccess { suggestions = it }
             onLoaded(loaded)
         }
+    }
+
+    /**
+     * The process's one [TextRequests]: text from the API, kept on the device as
+     * [PassageTextCache] allows and taken from there when kept. Waiting text is fetched again
+     * whenever the phone comes online.
+     */
+    private fun textRequests(): TextRequests = texts ?: run {
+        val source = TranslationText(ApiClient(API_HOST))
+        // Held for the whole process: it holds the storage, never this activity.
+        val storage = storage()
+        val requests = TextRequests { translationId, address, onAnswer ->
+            storage.run({ parts ->
+                val cache = PassageTextCache(parts)
+                source.text(translationId, address, cache::get, cache::keep)
+            }) { result ->
+                onAnswer(
+                    result.getOrElse { error ->
+                        Log.w(LOG_TAG, "Text of $translationId not fetched", error)
+                        TranslationText.Answer.Unavailable(error.toString())
+                    },
+                )
+            }
+        }
+        applicationContext.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
+            object : ConnectivityManager.NetworkCallback() {
+                private var online = false
+
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                    val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    if (now && !online) requests.retry()
+                    online = now
+                }
+
+                override fun onLost(network: Network) {
+                    online = false
+                }
+            },
+            Handler(Looper.getMainLooper()),
+        )
+        texts = requests
+        requests
     }
 
     /** Whether the phone has a network that reaches the internet now. */
@@ -216,11 +267,16 @@ class MainActivity : Activity() {
     private companion object {
         const val STACK = "navigator"
         const val DATABASE = "bible-by-heart.db"
+        const val LOG_TAG = "MainActivity"
+
+        /** bbh-api, which serves passage text read-only to every build. */
+        const val API_HOST = "https://biblebyheart.app/"
 
         /** One per process, so an activity started again shares the workers, the open database and the read suggestions. */
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private var storage: Storage? = null
         private var suggestions: SuggestionData? = null
+        private var texts: TextRequests? = null
     }
 
     private fun storage(): Storage =

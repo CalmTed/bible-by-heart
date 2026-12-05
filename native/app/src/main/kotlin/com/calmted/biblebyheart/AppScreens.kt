@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
+import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.ui.DesignPreview
 import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
@@ -32,7 +33,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [findRoute] moves the old app data again and calls back on the main thread with what it found.
  * [copyNoteSeen] remembers that the person went on from the note about the old app's daily copy.
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
- * and the suggested passages [loadSuggestions] hands over.
+ * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts].
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -43,6 +44,7 @@ class AppScreens(
     private val translations: List<ShippedTranslation>,
     private val defaultTranslation: () -> String,
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
+    private val texts: TextRequests,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -109,6 +111,7 @@ class AppScreens(
         ONBOARDING, theme, clock, translations,
         translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
         loadSuggestions,
+        texts,
         start = { navigator.replace(listOf(home(), training())) },
         shownIds = shownIds,
         chosenIds = chosenIds,

@@ -11,20 +11,22 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * A suggested passage to choose with one tap: its [address] beside a round mark, and the start
- * of its [text] under it, when there is text to show. A chosen card gets the gradient outline
- * and a filled mark with a check.
+ * of its text under it, when there is text to show: [text] at once, or later through [showText].
+ * A chosen card gets the gradient outline and a filled mark with a check.
  */
 class SuggestionCard(
     context: Context,
     private val theme: Theme,
-    clock: FrameClock,
+    private val clock: FrameClock,
     address: String,
     text: String?,
 ) : LinearLayout(context) {
@@ -35,6 +37,9 @@ class SuggestionCard(
         theme.style(this, TextStyle.CAPTION_STRONG, theme.palette.text)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
+
+    /** Declared above the initializer, which may add the text and so set it. */
+    private var hasText = false
 
     init {
         orientation = VERTICAL
@@ -53,19 +58,32 @@ class SuggestionCard(
             addView(mark, LayoutParams(size, size).apply { marginStart = theme.dp(Metrics.SPACE_S) })
         }
         addView(top)
-        if (text != null) {
-            addView(
-                Label(context, theme, TextStyle.SCRIPTURE).apply {
-                    this.text = text
-                    maxLines = TEXT_LINES
-                    ellipsize = TextUtils.TruncateAt.END
-                },
-                LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = theme.dp(Metrics.SPACE_S)
-                },
-            )
-        }
+        if (text != null) addText(text)
         paint()
+    }
+
+    /** Puts [text] under the address, fading in on the gentle spring; a card that has text keeps it. */
+    fun showText(text: String) {
+        if (hasText) return
+        val label = addText(text)
+        label.alpha = 0f
+        AnimatedValue(clock, 0f, threshold = 0.001f) { label.alpha = it.coerceIn(0f, 1f) }.animateTo(1f, Motion.GENTLE)
+    }
+
+    private fun addText(text: String): Label {
+        hasText = true
+        val label = Label(context, theme, TextStyle.SCRIPTURE).apply {
+            this.text = text
+            maxLines = TEXT_LINES
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        addView(
+            label,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_S)
+            },
+        )
+        return label
     }
 
     override fun setSelected(selected: Boolean) {

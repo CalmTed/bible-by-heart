@@ -14,6 +14,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
+import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
@@ -25,6 +26,7 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.lang.ref.WeakReference
 
 /**
  * Where a new person chooses what to learn. The translation comes first, because a passage's
@@ -33,7 +35,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * Under it are suggested passages to tap, from the bundled data [loadSuggestions] hands over
  * (see [PassagePicker]); more come into sight on request. The start button rises from the bottom,
- * in reach of the thumb, once a passage is chosen. [shownIds] and [chosenIds] restore the
+ * in reach of the thumb, once a passage is chosen. A passage whose text is not bundled in the
+ * translation shows its address alone until [texts] brings the text, which may be only once the
+ * phone is online. [shownIds] and [chosenIds] restore the
  * picker as it was left.
  */
 class OnboardingScreen(
@@ -43,6 +47,7 @@ class OnboardingScreen(
     private val translations: List<ShippedTranslation>,
     translationId: String,
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
+    private val texts: TextRequests,
     val start: () -> Unit,
     private val shownIds: List<String> = emptyList(),
     private val chosenIds: List<String> = emptyList(),
@@ -60,6 +65,9 @@ class OnboardingScreen(
     private var more: Button? = null
     private var startButton: Button? = null
     private var startShown: AnimatedValue? = null
+
+    /** The waits for the text of the cards in sight, let go when the cards are replaced. */
+    private val waits = mutableListOf<TextRequests.Waiting>()
 
     /** Chooses the translation [id], one of [translations]. */
     fun choose(id: String) {
@@ -190,16 +198,26 @@ class OnboardingScreen(
         val picker = picker ?: return
         val theme = theme()
         val translation = picker.translation
-        if (replace) cards.removeAllViews()
+        if (replace) {
+            cards.removeAllViews()
+            waits.forEach { it.cancel() }
+            waits.clear()
+        }
         val rise = theme.dp(Metrics.SPACE_XXL).toFloat()
         passages.forEachIndexed { i, passage ->
-            val address = passage.addressIn(translation.id)?.format(translation.language).orEmpty()
-            val card = SuggestionCard(cards.context, theme, clock, address, data.texts.text(translation.id, passage)).apply {
+            val address = passage.addressIn(translation.id)
+            val text = data.texts.text(translation.id, passage) ?: address?.let { texts.text(translation.id, it) }
+            val card = SuggestionCard(cards.context, theme, clock, address?.format(translation.language).orEmpty(), text).apply {
                 isSelected = picker.isChosen(passage)
                 setOnClickListener {
                     isSelected = picker.toggle(passage)
                     followChoices()
                 }
+            }
+            if (text == null && address != null) {
+                // The wait outlives the screen when no text comes: it holds the card only weakly.
+                val held = WeakReference(card)
+                texts.ask(translation.id, address) { held.get()?.showText(it) }?.let(waits::add)
             }
             cards.addView(card, spaced(theme, Metrics.SPACE_M))
             val from = rise * (i + 1)

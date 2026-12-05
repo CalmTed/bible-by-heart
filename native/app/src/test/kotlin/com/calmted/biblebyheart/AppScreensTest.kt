@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -34,6 +35,7 @@ class AppScreensTest {
         translations = ShippedTranslations.ALL,
         defaultTranslation = { defaultTranslation },
         loadSuggestions = {},
+        texts = TextRequests { _, _, _ -> },
     )
 
     private fun finishRetry(route: Route) = finishRetry(Result.success(route))

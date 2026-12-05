@@ -206,3 +206,6 @@ Picker task split in three (order logic, picker on screen, start). Done: Suggest
 
 ### 2026-12-05 13:19
 Picker split: text for translations without a bundle (ESV, Огієнко…) is the next task; ESV shows addresses only for now. Done: PassagePicker (8 at a time, choices never move cards in sight, Show more follows choices, translation switch keeps choices on top) and cards with check marks; Start rises once something is chosen, above the nav bar. 10 tests (mutation fails 2), 426 green, cold start 398 ms, picker 2.1% janky. Bench's Settings reference failed to report.
+
+### 2026-12-05 13:38
+Picker: ESV cards show the address, then the text fades in once fetched; offline they wait and fill in when the phone comes online (checked on the emulator). TextRequests: one fetch per passage, remembered per process. ESV text never stored. Found: Огієнко, Хоменко, Куліш show no passages at all (dataset has no addresses in their numberings): split into its own task. API host: biblebyheart.app for all builds. 8 tests, 434 green; cold start 422 ms. Review: activity leak and lost retry fixed.

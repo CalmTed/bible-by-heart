@@ -17,8 +17,8 @@
 
 ---
 
-- Onboarding picker: the text of suggested passages in translations with no bundled text (ESV, Огієнко…), fetched when online, the address alone until it comes
 - Onboarding start: the chosen passages saved at once with their bundled text, then the first training opens
+- Suggestion dataset: addresses in the Огієнко, Хоменко and Куліш і Пулюй numberings, so their picker offers passages too (it is empty there now)
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
 - [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor
 - Report button (bug icon) on almost every screen: a short form that sends the report, kept on the phone and sent later when offline, EN and UK
