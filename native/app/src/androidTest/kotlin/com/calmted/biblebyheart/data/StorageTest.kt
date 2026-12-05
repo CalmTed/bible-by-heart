@@ -1,0 +1,331 @@
+package com.calmted.biblebyheart.data
+
+import android.database.sqlite.SQLiteDatabase
+import android.os.Looper
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.MigrationHarness.newFile
+import com.calmted.biblebyheart.data.MigrationHarness.rows
+import com.calmted.biblebyheart.ui.AppLanguage
+import com.calmted.biblebyheart.ui.theme.Theme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** The stores of every part, on the phone's own sqlite. */
+class StorageTest {
+    /** The time the stores see; tests move it by hand. */
+    private var now = 1_000L
+
+    private fun open(name: String): Pair<SQLiteDatabase, Storage.Parts> {
+        val db = Database.open(newFile(name), AppSchema.schema)
+        return db to Storage.Parts(db) { now }
+    }
+
+    private val john316 = Passage(
+        id = "p1",
+        updatedAt = 0,
+        createdAt = 500,
+        translationId = "ukr-turk",
+        address = Address(42, 3, 16),
+        text = "Бо так полюбив Бог світ",
+        tagIds = listOf("t1", "t2"),
+    )
+
+    @Test
+    fun aPassageWithEveryFieldSetReadsBackAsSaved() {
+        val (db, parts) = open("store-passage")
+        db.use {
+            val passage = john316.copy(
+                address = Address(42, 3, 16, 4, 2),
+                level = PassageLevel.THREE,
+                maxLevel = PassageLevel.FOUR,
+                levelUpAvailable = true,
+                levelReachedAt = mapOf(PassageLevel.ONE to 10L, PassageLevel.FOUR to 40L),
+                repeatEveryDays = 7,
+                repeatReminderOn = true,
+                collapsed = true,
+            )
+            val saved = parts.passages.save(passage)
+            assertEquals(passage.copy(updatedAt = now), saved)
+            assertEquals(listOf(saved), parts.passages.all())
+            assertEquals(saved, parts.passages.get("p1"))
+        }
+    }
+
+    @Test
+    fun aPassageWithEveryOptionalFieldEmptyReadsBackAsSaved() {
+        val (db, parts) = open("store-passage-empty")
+        db.use {
+            val passage = john316.copy(translationId = null, tagIds = emptyList())
+            assertEquals(listOf(parts.passages.save(passage)), parts.passages.all())
+        }
+    }
+
+    @Test
+    fun savingAgainReplacesTheRecordAndMovesItsTime() {
+        val (db, parts) = open("store-replace")
+        db.use {
+            parts.passages.save(john316)
+            now = 2_000
+            val changed = parts.passages.save(john316.copy(text = "Бо так Бог полюбив світ"))
+            assertEquals(2_000, changed.updatedAt)
+            assertEquals(listOf(changed), parts.passages.all())
+        }
+    }
+
+    @Test
+    fun aClockSetBackStillMovesTheTimeForward() {
+        val (db, parts) = open("store-clock")
+        db.use {
+            parts.tags.save(Tag("t1", 0, name = "Hope"))
+            now = 10
+            assertEquals(1_001, parts.tags.save(Tag("t1", 0, name = "Faith")).updatedAt)
+            parts.tags.delete("t1")
+            assertEquals(listOf(listOf("1", "1002")), rows(db, "SELECT deleted, updated_at FROM tags"))
+        }
+    }
+
+    @Test
+    fun deletingLeavesATombstoneThatReadingSkips() {
+        val (db, parts) = open("store-tombstone")
+        db.use {
+            parts.passages.save(john316)
+            parts.passages.save(john316.copy(id = "p2"))
+            now = 3_000
+            assertTrue(parts.passages.delete("p1"))
+            assertEquals(listOf("p2"), parts.passages.all().map { it.id })
+            assertNull(parts.passages.get("p1"))
+            assertEquals(
+                listOf(listOf("p1", "1", "3000", "Бо так полюбив Бог світ"), listOf("p2", "0", "1000", "Бо так полюбив Бог світ")),
+                rows(db, "SELECT id, deleted, updated_at, text FROM passages ORDER BY id"),
+            )
+            assertFalse("a tombstone is not deleted twice", parts.passages.delete("p1"))
+            assertFalse(parts.passages.delete("missing"))
+        }
+    }
+
+    @Test
+    fun savingATombstonedIdBringsItBack() {
+        val (db, parts) = open("store-revive")
+        db.use {
+            parts.tags.save(Tag("t1", 0, name = "Hope"))
+            parts.tags.delete("t1")
+            now = 5_000
+            val back = parts.tags.save(Tag("t1", 0, deleted = true, name = "Hope"))
+            assertFalse(back.deleted)
+            assertEquals(listOf(back), parts.tags.all())
+        }
+    }
+
+    @Test
+    fun trainModesReadBackAsSaved() {
+        val (db, parts) = open("store-modes")
+        db.use {
+            val builtIn = TrainMode("m1", 0, name = "Default", builtIn = true)
+            val custom = TrainMode(
+                id = "m2",
+                updatedAt = 0,
+                name = "Psalms",
+                enabled = false,
+                sessionLength = null,
+                translationId = "ukr-ogi",
+                includeTagIds = listOf("t1"),
+                excludeTagIds = listOf("t2", "t3"),
+                testAsLevel = PassageLevel.FIVE,
+                order = PassageOrder.ADDRESS,
+            )
+            val saved = listOf(parts.trainModes.save(builtIn), parts.trainModes.save(custom))
+            assertEquals(saved, parts.trainModes.all())
+        }
+    }
+
+    @Test
+    fun anUnreadableRowIsReportedNotGuessed() {
+        val (db, parts) = open("store-damaged")
+        db.use {
+            parts.passages.save(john316)
+            db.execSQL("UPDATE passages SET level = 9")
+            assertThrows(StoredDataException::class.java) { parts.passages.all() }
+            assertTrue("a damaged record can still be deleted", parts.passages.delete("p1"))
+            assertEquals(emptyList<Passage>(), parts.passages.all())
+        }
+    }
+
+    @Test
+    fun historyEntriesReadBackOldestFirst() {
+        val (db, parts) = open("store-history")
+        db.use {
+            val later = HistoryEntry(
+                id = "h2",
+                createdAt = 2_000,
+                sessionId = "s1",
+                passageId = "p1",
+                level = TestLevel.L21,
+                tries = listOf(TestTry(1_900, 1_950), TestTry(1_960, 2_000)),
+                question = TestQuestion(addressOptions = listOf(Address(42, 3, 16), Address(0, 1, 1)), showsAddress = true),
+                errorCount = 1,
+                errorKinds = listOf(TestErrorKind.WRONG_ADDRESS_FOR_TEXT),
+                wrongAddresses = listOf(Address(0, 1, 1)),
+                wrongPassageIds = listOf("p9"),
+                wrongWords = listOf(WrongWord(2, "любив")),
+            )
+            val earlier = HistoryEntry(
+                id = "h1",
+                createdAt = 1_000,
+                sessionId = "s1",
+                passageId = "p1",
+                level = TestLevel.L10,
+                tries = listOf(TestTry(900, 1_000)),
+                question = TestQuestion(),
+                errorCount = 0,
+            )
+            parts.history.append(later)
+            parts.history.append(earlier)
+            assertEquals(listOf(earlier, later), parts.history.all())
+        }
+    }
+
+    @Test
+    fun aHistoryEntryIsNeverAddedTwice() {
+        val (db, parts) = open("store-history-twice")
+        db.use {
+            val entry = HistoryEntry("h1", 1, "s1", "p1", TestLevel.L10, listOf(TestTry(0, 1)), TestQuestion(), 0)
+            parts.history.append(entry)
+            assertThrows(Exception::class.java) { parts.history.append(entry.copy(errorCount = 3)) }
+            assertEquals(listOf(entry), parts.history.all())
+        }
+    }
+
+    @Test
+    fun settingsNeverStoredReadAsDefaults() {
+        val (db, parts) = open("settings-defaults")
+        db.use {
+            assertEquals(Settings(), parts.settings.read())
+            parts.settings.save(Settings())
+            assertEquals("saving the defaults stores nothing", emptyList<List<String?>>(), rows(db, "SELECT key FROM settings"))
+        }
+    }
+
+    @Test
+    fun everySettingReadsBackAsSaved() {
+        val (db, parts) = open("settings-all")
+        db.use {
+            val settings = Settings(
+                language = AppLanguage.UKRAINIAN,
+                appearance = Theme.Appearance.DARK,
+                haptics = false,
+                autoLevelUp = false,
+                swipeTagId = "t1",
+                reminders = false,
+                smartReminderTime = false,
+                weeklyMetric = WeeklyMetric.MINUTES,
+                activeTrainModeId = "m2",
+                developerMode = true,
+            )
+            // Every setting differs from its default, so this test covers each one.
+            Settings.Key.entries.forEach { key ->
+                assertNotEquals(key.code, Settings(), onlySetting(settings, key))
+            }
+            parts.settings.save(settings)
+            assertEquals(settings, parts.settings.read())
+            assertEquals(Settings.Key.entries.size, rows(db, "SELECT key FROM settings").size)
+        }
+    }
+
+    @Test
+    fun onlyAChangedSettingGetsANewTime() {
+        val (db, parts) = open("settings-changed")
+        db.use {
+            parts.settings.save(Settings(haptics = false, appearance = Theme.Appearance.LIGHT))
+            now = 2_000
+            parts.settings.save(Settings(haptics = false, appearance = Theme.Appearance.DARK))
+            assertEquals(
+                listOf(listOf("appearance", "\"dark\"", "2000"), listOf("haptics", "false", "1000")),
+                rows(db, "SELECT key, value, updated_at FROM settings ORDER BY key"),
+            )
+            now = 3_000
+            parts.settings.save(Settings(appearance = Theme.Appearance.DARK))
+            assertEquals(
+                "a setting set back to its default is stored as the change it is",
+                listOf("haptics", "true", "3000"),
+                rows(db, "SELECT key, value, updated_at FROM settings WHERE key = 'haptics'").single(),
+            )
+        }
+    }
+
+    @Test
+    fun aSettingFromANewerAppIsKeptAndSkipped() {
+        val (db, parts) = open("settings-newer")
+        db.use {
+            db.execSQL("INSERT INTO settings VALUES ('font-size', '18', 1)")
+            db.execSQL("INSERT INTO settings VALUES ('haptics', 'false', 1)")
+            assertEquals(Settings(haptics = false), parts.settings.read())
+            parts.settings.save(Settings(haptics = true))
+            assertEquals(listOf(listOf("18")), rows(db, "SELECT value FROM settings WHERE key = 'font-size'"))
+        }
+    }
+
+    @Test
+    fun aTransactionThatFailsKeepsNoneOfItsWrites() {
+        val (db, parts) = open("store-transaction")
+        db.use {
+            runCatching {
+                parts.inTransaction {
+                    parts.tags.save(Tag("t1", 0, name = "Hope"))
+                    parts.passages.save(john316)
+                    error("stop")
+                }
+            }
+            assertEquals(emptyList<Tag>(), parts.tags.all())
+            assertEquals(emptyList<Passage>(), parts.passages.all())
+        }
+    }
+
+    @Test
+    fun storageOpensTheDatabaseOnAWorkerAndAnswersOnTheMainThread() {
+        val file = newFile("storage-run")
+        val mainThread = Looper.getMainLooper().thread
+        val storage = Storage(file, TaskExecutor.forApp(), clock = { 7_000 })
+        val done = CountDownLatch(1)
+        var workThread: Thread? = null
+        var resultThread: Thread? = null
+        var result: Result<List<Tag>>? = null
+        storage.run(
+            { parts ->
+                workThread = Thread.currentThread()
+                parts.tags.save(Tag("t1", 0, name = "Hope"))
+                parts.tags.all()
+            },
+        ) {
+            resultThread = Thread.currentThread()
+            result = it
+            done.countDown()
+        }
+        assertTrue("no answer in time", done.await(10, TimeUnit.SECONDS))
+        assertNotEquals(mainThread, workThread)
+        assertEquals(mainThread, resultThread)
+        assertEquals(listOf(Tag("t1", 7_000, name = "Hope")), result?.getOrThrow())
+    }
+
+    private fun onlySetting(settings: Settings, key: Settings.Key): Settings {
+        val defaults = Settings()
+        return when (key) {
+            Settings.Key.LANGUAGE -> defaults.copy(language = settings.language)
+            Settings.Key.APPEARANCE -> defaults.copy(appearance = settings.appearance)
+            Settings.Key.HAPTICS -> defaults.copy(haptics = settings.haptics)
+            Settings.Key.AUTO_LEVEL_UP -> defaults.copy(autoLevelUp = settings.autoLevelUp)
+            Settings.Key.SWIPE_TAG_ID -> defaults.copy(swipeTagId = settings.swipeTagId)
+            Settings.Key.REMINDERS -> defaults.copy(reminders = settings.reminders)
+            Settings.Key.SMART_REMINDER_TIME -> defaults.copy(smartReminderTime = settings.smartReminderTime)
+            Settings.Key.WEEKLY_METRIC -> defaults.copy(weeklyMetric = settings.weeklyMetric)
+            Settings.Key.ACTIVE_TRAIN_MODE_ID -> defaults.copy(activeTrainModeId = settings.activeTrainModeId)
+            Settings.Key.DEVELOPER_MODE -> defaults.copy(developerMode = settings.developerMode)
+        }
+    }
+}

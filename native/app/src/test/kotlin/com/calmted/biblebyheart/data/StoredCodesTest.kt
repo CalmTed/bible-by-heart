@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart.data
 
+import com.calmted.biblebyheart.ui.AppLanguage
+import com.calmted.biblebyheart.ui.theme.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -22,6 +24,8 @@ class StoredCodesTest {
         assertRoundTrip(TestErrorKind.entries, { it.code }, TestErrorKind::of)
         assertRoundTrip(WeeklyMetric.entries, { it.code }, WeeklyMetric::of)
         assertRoundTrip(Settings.Key.entries, { it.code }, Settings.Key::of)
+        assertRoundTrip(Theme.Appearance.entries, { it.code }, Theme.Appearance::of)
+        assertRoundTrip(AppLanguage.entries, { it.code }, AppLanguage::of)
     }
 
     @Test
@@ -30,6 +34,8 @@ class StoredCodesTest {
         assertNull(TestLevel.of(12))
         assertNull(PassageOrder.of("errors"))
         assertNull(Settings.Key.of("theme"))
+        assertNull(Theme.Appearance.of("SYSTEM"))
+        assertNull(AppLanguage.of("ru"))
     }
 
     @Test

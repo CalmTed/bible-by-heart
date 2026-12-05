@@ -1,0 +1,47 @@
+package com.calmted.biblebyheart.data
+
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
+
+/**
+ * The app's stored state, one store per part. The stores are reached only inside [run], which
+ * does the work on the [TaskExecutor] and hands the result back on the main thread, so no disk
+ * work ever runs on the main thread.
+ *
+ * The database is opened, and migrated, by the first work that needs it, on a worker thread.
+ * A failure to open reaches that work's result, and the next work tries again.
+ */
+class Storage(
+    private val file: File,
+    private val executor: TaskExecutor,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private var parts: Parts? = null
+
+    /** Runs [work] with the stores on a worker thread; its result arrives on the main thread. */
+    fun <T> run(work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
+        executor.run({ work(openParts()) }, onResult)
+
+    private fun openParts(): Parts = synchronized(this) {
+        parts ?: Parts(Database.open(file, AppSchema.schema), clock).also { parts = it }
+    }
+
+    /**
+     * The stores of every part. sqlite serializes writes from the worker threads; a write that
+     * spans parts runs in [inTransaction] so it is stored whole or not at all.
+     */
+    class Parts internal constructor(private val db: SQLiteDatabase, clock: () -> Long) {
+        val settings = SettingsStore(db, clock)
+        val passages = PartStore(db, clock, "passages", PartRowShapes.passages)
+        val tags = PartStore(db, clock, "tags", PartRowShapes.tags)
+        val trainModes = PartStore(db, clock, "train_modes", PartRowShapes.trainModes)
+        val history = HistoryStore(db)
+
+        /**
+         * Runs [work] in one transaction: if it throws, none of its writes are kept. Each store
+         * call is a transaction inside it, so a store call that fails undoes the whole of [work]
+         * at its end, even when [work] catches the failure and goes on.
+         */
+        fun <T> inTransaction(work: () -> T): T = db.inTransaction(work)
+    }
+}
