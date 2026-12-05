@@ -3,7 +3,8 @@
     <string name="app_name">Біблія напам\'ять</string>
 
     <string name="placeholder_being_built">Цей екран ще будується.</string>
-    <string name="onboarding_title">Вітаю</string>
+    <string name="onboarding_title">Обери уривки</string>
+    <string name="onboarding_translation">Переклад</string>
     <string name="onboarding_start">Почати тренування</string>
     <string name="move_missed_title">Твої уривки в безпеці</string>
     <string name="move_missed_body">Цього разу застосунок не зміг перенести твої уривки, історію та налаштування зі своєї попередньої версії. Нічого не втрачено: вони лишаються на цьому телефоні недоторкані, і застосунок пробує знову під час кожного запуску.</string>

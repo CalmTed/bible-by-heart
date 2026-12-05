@@ -197,3 +197,6 @@ Fedir, live: four weeks are nice sometimes, better as a GitHub-like heatmap. Dem
 
 ### 2026-12-05 12:50
 Fedir, live: not together. Home shows this week's bars only; the heatmap ("matrix") comes later as the other choice, never both at once. Home-screen task unblocked, a later heatmap task added after the stats screens, VISION updated, question removed. No code changed.
+
+### 2026-12-05 13:32
+Onboarding screen: translation chips (ShippedTranslations catalog), default by phone language (uk Турконяк, ru Синодальний, else ESV online / KJV offline, via ConnectivityManager: new ACCESS_NETWORK_STATE permission); interface language first, Russian last; choice kept on recreate. Chip and ChipFlow in the kit. 9 new JVM tests, 417 green; bench 453 ms. Not verified on device: Russian phone (per-app ru showed English UI, system locale switch failed). Review: ChipFlow unbounded width fixed.

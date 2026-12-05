@@ -3,7 +3,10 @@ package com.calmted.biblebyheart
 import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
+import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
@@ -21,10 +24,15 @@ class AppScreensTest {
     /** How many times the note about the old app's daily copy was gone on from. */
     private var copyNotesSeen = 0
 
+    /** The translation onboarding starts from when it is built. */
+    private var defaultTranslation = ShippedTranslations.TURKONIAK
+
     private val screens = AppScreens(
         { error("no views in these tests") }, FrameClock({}, { 0L }),
         findRoute = { retry = it },
         copyNoteSeen = { copyNotesSeen++ },
+        translations = ShippedTranslations.ALL,
+        defaultTranslation = { defaultTranslation },
     )
 
     private fun finishRetry(route: Route) = finishRetry(Result.success(route))
@@ -172,11 +180,33 @@ class AppScreensTest {
     @Test
     fun onboardingHandsOverToAFirstSessionWithHomeBelowIt() {
         val navigator = start(screens.onboarding())
-        navigator.press(R.string.onboarding_start)
+        (navigator.top as OnboardingScreen).start()
         assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
         navigator.back()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
         assertFalse(navigator.canGoBack)
+    }
+
+    @Test
+    fun onboardingStartsFromTheDefaultTranslationAndAnotherIsChosenWithOneCall() {
+        defaultTranslation = TranslationText.ESV
+        val onboarding = screens.onboarding() as OnboardingScreen
+        assertEquals(TranslationText.ESV, onboarding.translationId)
+        onboarding.choose(ShippedTranslations.KJV)
+        assertEquals(ShippedTranslations.KJV, onboarding.translationId)
+    }
+
+    @Test
+    fun onboardingIgnoresATranslationItDoesNotOffer() {
+        val onboarding = screens.onboarding() as OnboardingScreen
+        onboarding.choose("unknown")
+        assertEquals(ShippedTranslations.TURKONIAK, onboarding.translationId)
+    }
+
+    @Test
+    fun onboardingBuiltAgainKeepsTheChosenTranslationUnlessTheAppNoLongerOffersIt() {
+        assertEquals(ShippedTranslations.SYNODAL, (screens.onboarding(ShippedTranslations.SYNODAL) as OnboardingScreen).translationId)
+        assertEquals(ShippedTranslations.TURKONIAK, (screens.onboarding("gone") as OnboardingScreen).translationId)
     }
 
     @Test

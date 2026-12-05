@@ -17,7 +17,6 @@
 
 ---
 
-- Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training
 - [api] Feedback: an endpoint that keeps a person's report (their text, the screen, app and Android version), no account needed, rate-limited
 - [api] Bare-bones admin page listing the reports, behind a password from the env file and a one-time-code second factor
