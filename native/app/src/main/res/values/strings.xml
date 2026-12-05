@@ -2,6 +2,23 @@
 <resources>
     <string name="app_name">Bible by Heart</string>
 
+    <string name="placeholder_being_built">This screen is still being built.</string>
+    <string name="onboarding_title">Welcome</string>
+    <string name="onboarding_start">Start training</string>
+    <string name="home_train">Train</string>
+    <string name="home_passages">Passages</string>
+    <string name="home_settings">Settings</string>
+    <string name="passage_list_title">Passages</string>
+    <string name="passage_list_add">Add a passage</string>
+    <string name="passage_title">Passage</string>
+    <string name="passage_train">Train this passage</string>
+    <string name="training_title">Training</string>
+    <string name="training_finish">Finish</string>
+    <string name="finish_title">Well done</string>
+    <string name="finish_continue">Continue</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_design_preview">Design preview</string>
+
     <string name="preview_today">Friday</string>
     <string name="preview_title">Ready to learn</string>
     <string-array name="preview_week_days">

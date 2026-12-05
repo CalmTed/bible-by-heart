@@ -17,11 +17,11 @@
 
 ---
 
+- Start route: on start move the old app data, then open onboarding when there are no passages, else home; the first frame waits for it
 - [api] Serve the public-domain KJV as a translation, normalized to the typeable whitelist like the others — waits for Fedir
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted — waits for Fedir
 - Cache ESV text on the device too, capped within Crossway's API terms — waits for Fedir
 - Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch — waits for Fedir
-- Screen skeleton on our navigator: onboarding, home, passage list, passage, training, finish, settings
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training

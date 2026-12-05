@@ -161,6 +161,48 @@ class NavigatorTest {
     }
 
     @Test
+    fun replaceBringsTheNewTopInAndBackLeadsThroughTheNewStack() {
+        val leaving = Plain()
+        val below = Plain()
+        val next = Plain()
+        navigator.push(leaving)
+        navigator.replace(listOf(root, below, next))
+        assertSame(next, navigator.top)
+        assertEquals(listOf(root, below, next), navigator.screens)
+        assertTrue(navigator.back())
+        assertSame(below, navigator.top)
+        assertTrue(navigator.back())
+        assertSame(root, navigator.top)
+        assertEquals(listOf(root, leaving, next, below, root), shown)
+        assertEquals(listOf("show", "push", "push", "pop", "pop"), moves)
+    }
+
+    @Test
+    fun replaceAnnouncesCanGoBackOnlyWhenItChanges() {
+        val home = Plain()
+        navigator.replace(listOf(home))
+        assertEquals(emptyList<Boolean>(), canGoBackChanges)
+        navigator.replace(listOf(home, Plain()))
+        assertEquals(listOf(true), canGoBackChanges)
+        navigator.replace(listOf(Plain()))
+        assertEquals(listOf(true, false), canGoBackChanges)
+        assertFalse(navigator.canGoBack)
+    }
+
+    @Test
+    fun replaceNeedsANewTopAndEachScreenOnce() {
+        val next = Plain()
+        navigator.push(next)
+        assertThrows(IllegalArgumentException::class.java) { navigator.replace(emptyList()) }
+        assertThrows(IllegalArgumentException::class.java) { navigator.replace(listOf(root, next)) }
+        val twice = Plain()
+        assertThrows(IllegalArgumentException::class.java) {
+            navigator.replace(listOf(twice, twice, Plain()))
+        }
+        assertEquals(listOf(root, next), navigator.screens)
+    }
+
+    @Test
     fun aStackIsRestoredOnlyWithARootAndEachScreenOnce() {
         assertThrows(IllegalArgumentException::class.java) { Navigator(emptyList(), display) }
         val twice = Plain()

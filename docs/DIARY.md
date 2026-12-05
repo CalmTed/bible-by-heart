@@ -143,3 +143,6 @@ Split the task: Fedir's seed list is the next line. Done: assets/suggestions.jso
 
 ### 2026-12-05 08:25
 Fedir's list is in the dataset: 175 new passages (12 were already there and got links), themes, links, all three popular lists (appended at the end). Checked every address by reading Турконяк, Синодальний and Огієнко text. Found: Синодальний Prov 13:20 is 13:21; Турконяк lacks Prov 19:2, 22:6, Lam 3:22-23 and Job 28:28 (the LXX has 28:28: likely a gap in our file). Ezekiel 14:3, 6 split into two linked passages; whole psalms skip title-only verses. 1 new JVM test. Review: clean.
+
+### 2026-12-05 08:30
+Screen skeleton: AppScreens builds the seven screens as PlaceholderScreens (title, "being built", buttons), restores them by kind; Navigator.replace (onboarding → home+training, training → finish; finish goes back). App starts at onboarding; design preview moved under settings. Plan: waiting tasks moved below; added "Start route" (old-data move, onboarding vs home). 8 JVM tests. Emulator walk OK; bench: cold start 212 ms, janky 4.8% vs Settings 4.1%. Friction: Theme can't load in JVM tests, so AppScreens takes it lazily.
