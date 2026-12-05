@@ -152,3 +152,6 @@ Start route: a fresh start moves the old data on a worker (StartRoute), then ope
 
 ### 2026-12-05 08:55
 Live with Fedir. Welcome screen for a first start: sword logo, greeting, "what it is for / not", each point with a line icon, then Choose passages or Go to home (EN, UK). Own small SVG-path drawing (PathData, ArtworkView, SwordLogo, Icons). Recorded: after 1.0 a web version and 2FA admin; before it a bug-icon report button plus [api] feedback and bare admin page (plan lines); Easter and Good Friday art from his references. Bench 277 ms. Installed on the Pixel. Friction: emulator start hung again; bash ate backslashes.
+
+### 2026-12-05 09:10
+[api] KJV served as eng-kjv: scripts/convertKjv.mjs reads eBible.org's eng-kjv USFM (66 books only), reuses BIBLE_BOOKS and normalizeVerseText (Node 24 imports the TS), fails on any untypeable char. 31102 verses, 1189 chapters. Psalm titles (\d, 116) left out of verse 1; pilcrows dropped, æ spelled ae. Checked every verse against eBible's VPL file: only the titles differ. 3 KJV tests, lists updated; 166 green. Review: 2 nits fixed. Found: em dash folds to "sin-;" (Exo 32:32).

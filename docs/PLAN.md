@@ -17,7 +17,6 @@
 
 ---
 
-- [api] Serve the public-domain KJV (eBible.org `eng-kjv`, converted by a Node script) as a translation, normalized to the typeable whitelist like the others
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted
 - When only the old app's day-old copy could be read: move it, keep the day streak, then a short calm note with the copy's date and Send a report, EN and UK
 - Cache ESV text on the device too: at most 500 verses and half of any one book; past that fetch, or free room by dropping archived passages' ESV text
