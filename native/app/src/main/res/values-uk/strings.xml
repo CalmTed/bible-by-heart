@@ -44,6 +44,9 @@
     <string name="home_settings">Налаштування</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>
+    <string name="passage_list_search">Пошук</string>
+    <string name="passage_list_empty">Уривків ще немає. Додай перший плюсом угорі.</string>
+    <string name="passage_list_nothing_found">Нічого не знайдено.</string>
     <string name="passage_title">Уривок</string>
     <string name="passage_train">Тренувати цей уривок</string>
     <string name="training_title">Тренування</string>

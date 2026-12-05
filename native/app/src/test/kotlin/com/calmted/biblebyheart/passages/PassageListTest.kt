@@ -1,0 +1,117 @@
+package com.calmted.biblebyheart.passages
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.NamedTranslation
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TranslationText
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PassageListTest {
+    private val john316 = Address(42, 3, 16)
+    private val genesis11 = Address(0, 1, 1)
+    private val psalm23 = Address(18, 23, 1, 23, 6)
+
+    private fun passage(
+        id: String,
+        address: Address,
+        translationId: String? = ShippedTranslations.KJV,
+        text: String = "text of $id",
+        tagIds: List<String> = emptyList(),
+        collapsed: Boolean = false,
+    ) = Passage(
+        id = id, updatedAt = 1L, createdAt = 1L, translationId = translationId, address = address,
+        text = text, tagIds = tagIds, collapsed = collapsed,
+    )
+
+    private val gospel = Tag("t1", 1L, name = "Gospel")
+    private val comfort = Tag("t2", 1L, name = "Comfort")
+
+    private fun items(
+        passages: List<Passage>,
+        tags: List<Tag> = listOf(gospel, comfort),
+        named: List<NamedTranslation> = emptyList(),
+        interfaceLanguage: BookNameLanguage = BookNameLanguage.ENGLISH,
+        kept: Map<Pair<String, Address>, String> = emptyMap(),
+    ) = PassageList.items(passages, tags, named, interfaceLanguage) { id, address -> kept[id to address] }
+
+    @Test
+    fun passagesAreListedFromTheEndOfTheBibleBackToItsStart() {
+        val listed = items(listOf(passage("g", genesis11), passage("j", john316), passage("p", psalm23)))
+        assertEquals(listOf("j", "p", "g"), listed.map { it.id })
+    }
+
+    @Test
+    fun theBookIsNamedInTheLanguageOfThePassagesTranslation() {
+        val listed = items(
+            listOf(
+                passage("uk", john316, ShippedTranslations.TURKONIAK),
+                passage("en", john316, ShippedTranslations.KJV),
+                passage("own", john316, "named", text = "typed"),
+                passage("none", john316, null, text = "typed"),
+            ),
+            named = listOf(NamedTranslation("named", 1L, name = "Mine", bookNames = BookNameLanguage.RUSSIAN)),
+            interfaceLanguage = BookNameLanguage.UKRAINIAN,
+        ).associate { it.id to it.title }
+        assertEquals(john316.format(BookNameLanguage.UKRAINIAN), listOf(listed["uk"], listed["none"]).distinct().single())
+        assertEquals(john316.format(BookNameLanguage.ENGLISH), listed["en"])
+        assertEquals(john316.format(BookNameLanguage.RUSSIAN), listed["own"])
+    }
+
+    @Test
+    fun aPassageWithoutTextOfItsOwnShowsTheTextKeptForItsAddress() {
+        val listed = items(
+            listOf(passage("esv", john316, TranslationText.ESV, text = ""), passage("bare", genesis11, text = "")),
+            kept = mapOf((TranslationText.ESV to john316) to "For God so loved the world"),
+        ).associate { it.id to it.text }
+        assertEquals("For God so loved the world", listed["esv"])
+        assertEquals("", listed["bare"])
+    }
+
+    @Test
+    fun tagsAreNamedAndOnesNoLongerKnownAreLeftOut() {
+        val listed = items(listOf(passage("j", john316, tagIds = listOf("t2", "gone", "t1")))).single()
+        assertEquals(listOf("Comfort", "Gospel"), listed.tagNames)
+    }
+
+    @Test
+    fun theWholeTextChoiceIsCarriedOver() {
+        val listed = items(listOf(passage("a", john316, collapsed = true), passage("b", genesis11)))
+        assertEquals(listOf(true, false), listed.map { it.wholeText })
+    }
+
+    @Test
+    fun anEmptySearchFindsEveryPassageInOrder() {
+        val listed = items(listOf(passage("g", genesis11), passage("j", john316)))
+        assertEquals(listed, PassageList.search(listed, ""))
+    }
+
+    @Test
+    fun aSearchFindsByAddressInEitherLanguageByTextAndByTagInAnyCase() {
+        val listed = items(
+            listOf(
+                passage("j", john316, ShippedTranslations.TURKONIAK, text = "Бо так Бог полюбив світ"),
+                passage("g", genesis11, text = "In the beginning", tagIds = listOf("t1")),
+                passage("p", psalm23, text = "The Lord is my shepherd"),
+            ),
+            interfaceLanguage = BookNameLanguage.ENGLISH,
+        )
+        fun found(query: String) = PassageList.search(listed, query).map { it.id }
+        assertEquals(listOf("j"), found("John 3"))
+        assertEquals(listOf("j"), found(john316.format(BookNameLanguage.UKRAINIAN).uppercase()))
+        assertEquals(listOf("j"), found("бог"))
+        assertEquals(listOf("p"), found("SHEPHERD"))
+        assertEquals(listOf("g"), found("gosp"))
+        assertTrue(found("nowhere").isEmpty())
+    }
+
+    @Test
+    fun aSearchDoesNotFindATagAcrossTwoTagNames() {
+        val listed = items(listOf(passage("g", genesis11, text = "", tagIds = listOf("t1", "t2"))))
+        assertTrue(PassageList.search(listed, "gospelcomfort").isEmpty())
+    }
+}

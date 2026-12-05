@@ -36,7 +36,7 @@ data class Passage(
     /** The passage is due again this many days after its last training; null for never. */
     val repeatEveryDays: Int? = null,
     val repeatReminderOn: Boolean = false,
-    /** The list shows the passage folded to its address. */
+    /** The passage list shows the passage's whole text; otherwise only its first line. */
     val collapsed: Boolean = false,
 ) {
     init {

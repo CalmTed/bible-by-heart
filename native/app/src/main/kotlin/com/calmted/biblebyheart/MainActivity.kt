@@ -30,6 +30,8 @@ import com.calmted.biblebyheart.feedback.ReportSender
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
+import com.calmted.biblebyheart.passages.ListedPassage
+import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -72,6 +74,8 @@ class MainActivity : Activity() {
             textRequests(),
             ::savePassages,
             ::keepReport,
+            { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
+            ::showWholeText,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -131,6 +135,22 @@ class MainActivity : Activity() {
     private fun savePassages(translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) {
         val now = System.currentTimeMillis()
         storage().run({ OnboardingStart.save(it, translationId, chosen, now) }) { saved -> onSaved(saved.map {}) }
+    }
+
+    /** Reads the saved passages as the passage list shows them on a worker, then calls [onLoaded] on the main thread. */
+    private fun loadPassages(interfaceLanguage: BookNameLanguage, onLoaded: (Result<List<ListedPassage>>) -> Unit) {
+        storage().run({ PassageList.load(it, interfaceLanguage) }, onLoaded)
+    }
+
+    /**
+     * Stores on a worker whether the passage list shows the whole text of the passage [id], then
+     * calls [onStored] on the main thread; a failed write is only logged.
+     */
+    private fun showWholeText(id: String, whole: Boolean, onStored: () -> Unit) {
+        storage().run({ PassageList.showWholeText(it, id, whole) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Whole-text choice not stored", it) }
+            onStored()
+        }
     }
 
     /**
