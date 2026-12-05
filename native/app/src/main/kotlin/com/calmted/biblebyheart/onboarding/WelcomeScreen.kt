@@ -15,8 +15,8 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * One step of the welcome a person with no passages sees: a picture over at least half the
- * screen, so the words stay few, then an optional [title] and [intro], a [heading] with its
+ * One step of the welcome a person with no passages sees: a picture over at least a third of
+ * the screen and whatever room the words leave, then an optional [title] and [intro], a [heading] with its
  * [points], and the ways on. The first action is the likely one and gets the filled button.
  *
  * The picture and the marks beside the points are placeholders until their artwork is drawn.
@@ -44,7 +44,7 @@ class WelcomeScreen(
         column.addView(
             View(context).apply {
                 background = theme.rounded(p.surface, Metrics.CORNER)
-                minimumHeight = context.resources.displayMetrics.heightPixels / 2 - theme.dp(TOP)
+                minimumHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
             },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f),
         )
@@ -102,5 +102,8 @@ class WelcomeScreen(
         /** Below the status bar, as on the other screens. */
         const val TOP = 48
         const val MARK_SIZE = 28
+
+        /** The least share of the screen's height the picture takes, so the words take at most the rest. */
+        const val PICTURE_SHARE = 0.35f
     }
 }
