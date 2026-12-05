@@ -44,7 +44,7 @@
 - Port the stats engine from `src/utils/getStats.ts` with tests: streak (kept over `OldAppCopy.keptSpan` after a move from the old app's daily copy), active-day averages, timezone and DST cases
 - Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
-- Home illustration: port the manger from `src/svg/manger.tsx` with gentle movement
+- Home illustration: gentle movement for the manger
 - Propose the home's progress area to Fedir as demo screenshots: several weeks of the streak, a graph of time spent learning, records
 - Home screen: the chosen bottom toolbar, the days-in-a-row line, the week activity graph plus changing records (best streak, passages mastered, recent level-ups)
 - Stats and calendar screens
