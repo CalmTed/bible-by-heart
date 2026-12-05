@@ -7,20 +7,29 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowInsetsController
 import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
+import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
 
 class MainActivity : Activity() {
     private lateinit var navigator: Navigator
+
+    /** The start route being found; cancelled if the activity goes before it arrives. */
+    private var routing: TaskExecutor.Task? = null
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -33,9 +42,50 @@ class MainActivity : Activity() {
         val root = NavigatorView(this, clock)
         val screens = AppScreens({ theme }, clock)
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
-        navigator = Navigator(restored ?: listOf(screens.onboarding()), root)
-        screens.navigator = navigator
         setContentView(root)
+        if (restored != null) {
+            start(root, screens, restored)
+        } else {
+            route(root, screens)
+        }
+        if (!theme.isDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(dark, dark)
+        }
+    }
+
+    /**
+     * Finds where a fresh start opens (see [StartRoute]) on a worker thread. No frame is drawn
+     * until it is known, so the system's starting window stays up and the person never sees a
+     * screen that is not theirs.
+     */
+    private fun route(root: NavigatorView, screens: AppScreens) {
+        var ready = false
+        root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready) return false
+                root.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        val oldFile = getDatabasePath(OldAppStorage.FILE_NAME)
+        val now = System.currentTimeMillis()
+        routing = storage().run({ StartRoute.hasPassages(it, oldFile, now) }) { found ->
+            routing = null
+            ready = true
+            val first = when (StartRoute.of(found)) {
+                Route.HOME -> screens.home()
+                Route.ONBOARDING -> screens.onboarding()
+            }
+            start(root, screens, listOf(first))
+        }
+    }
+
+    /** Puts [stack] on the display and lets back follow it. */
+    private fun start(root: NavigatorView, screens: AppScreens, stack: List<Screen>) {
+        navigator = Navigator(stack, root)
+        screens.navigator = navigator
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Registered only while there is a screen to go back to. At the root screen the
             // system handles back itself and can show its own leave-the-app animation.
@@ -57,16 +107,17 @@ class MainActivity : Activity() {
             navigator.onCanGoBackChanged = follow
             if (navigator.canGoBack) follow(true)
         }
-        if (!theme.isDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(dark, dark)
-        }
     }
 
+    override fun onDestroy() {
+        routing?.cancel()
+        super.onDestroy()
+    }
+
+    /** Before the route is known there is no stack to save; the next start finds the route again. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBundle(STACK, SavedStack.save(navigator.screens))
+        if (::navigator.isInitialized) outState.putBundle(STACK, SavedStack.save(navigator.screens))
     }
 
     /**
@@ -107,7 +158,7 @@ class MainActivity : Activity() {
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
             keyCode == KeyEvent.KEYCODE_BACK && event.isTracking && !event.isCanceled &&
-            navigator.back()
+            ::navigator.isInitialized && navigator.back()
         ) {
             return true
         }
@@ -116,5 +167,12 @@ class MainActivity : Activity() {
 
     private companion object {
         const val STACK = "navigator"
+        const val DATABASE = "bible-by-heart.db"
+
+        /** One per process, so an activity started again shares the open database and its workers. */
+        private var storage: Storage? = null
     }
+
+    private fun storage(): Storage =
+        storage ?: Storage(getDatabasePath(DATABASE), TaskExecutor.forApp()).also { storage = it }
 }

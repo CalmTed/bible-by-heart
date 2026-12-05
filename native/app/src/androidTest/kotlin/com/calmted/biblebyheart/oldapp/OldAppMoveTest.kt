@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.oldapp
 
 import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.DeviceTestRunner
+import com.calmted.biblebyheart.StartRoute
 import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
@@ -185,6 +186,33 @@ class OldAppMoveTest {
             val outcome = move(s, oldFileWith("fails"))
             assertTrue("$outcome", outcome is Outcome.Missed && outcome.reason.contains("disk full"))
             assertEquals(empty, counts(s.db))
+        }
+    }
+
+    @Test
+    fun aStartMovesTheOldPassagesBeforeLookingForPassages() {
+        val s = store("start-old")
+        s.db.use {
+            assertTrue(StartRoute.hasPassages(s.parts, oldFileWith("start-old"), now))
+            assertEquals(now, s.parts.device.oldAppMovedAt())
+        }
+    }
+
+    @Test
+    fun aStartWithNoOldAppAndNoPassagesFindsNone() {
+        val s = store("start-none")
+        s.db.use {
+            assertEquals(false, StartRoute.hasPassages(s.parts, oldFile("start-none", emptyMap()), now))
+            assertEquals(now, s.parts.device.oldAppMovedAt())
+        }
+    }
+
+    @Test
+    fun aStartWhoseOldDataCannotBeMovedCountsAsHavingPassages() {
+        val s = store("start-missed")
+        s.db.use {
+            assertTrue(StartRoute.hasPassages(s.parts, oldFile("start-missed", mapOf("data" to "not json")), now))
+            assertNull(s.parts.device.oldAppMovedAt())
         }
     }
 

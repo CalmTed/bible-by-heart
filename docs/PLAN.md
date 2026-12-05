@@ -17,7 +17,6 @@
 
 ---
 
-- Start route: on start move the old app data, then open onboarding when there are no passages, else home; the first frame waits for it
 - [api] Serve the public-domain KJV (eBible.org `eng-kjv`, converted by a Node script) as a translation, normalized to the typeable whitelist like the others
 - On an old-data migration miss, a calm screen with Try again and Send a report (share sheet), EN and UK; the old data is never deleted
 - When only the old app's day-old copy could be read: move it, keep the day streak, then a short calm note with the copy's date and Send a report, EN and UK

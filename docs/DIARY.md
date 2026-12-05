@@ -146,3 +146,6 @@ Fedir's list is in the dataset: 175 new passages (12 were already there and got 
 
 ### 2026-12-05 08:30
 Screen skeleton: AppScreens builds the seven screens as PlaceholderScreens (title, "being built", buttons), restores them by kind; Navigator.replace (onboarding → home+training, training → finish; finish goes back). App starts at onboarding; design preview moved under settings. Plan: waiting tasks moved below; added "Start route" (old-data move, onboarding vs home). 8 JVM tests. Emulator walk OK; bench: cold start 212 ms, janky 4.8% vs Settings 4.1%. Friction: Theme can't load in JVM tests, so AppScreens takes it lazily.
+
+### 2026-12-05 08:45
+Start route: a fresh start moves the old data on a worker (StartRoute), then opens home if passages exist, else onboarding; no frame is drawn until then (pre-draw listener, splash stays). Old-data miss or unreadable store → home, not onboarding. Restored stacks skip it. DB file bible-by-heart.db, one Storage per process. PartStore.isEmpty. 3 JVM + 4 device tests; emulator: fresh → onboarding, planted RKStorage → home, 2 passages moved. Bench: cold start 238 ms (was 212), janky 5.5% vs 4.1%.
