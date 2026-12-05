@@ -22,7 +22,10 @@ class SuggestionTextsTest {
     }
     private val bundleFile: JsonObject by lazy { json("src/main/assets/${SuggestionTexts.ASSET}") }
     private val shipped: SuggestionTexts by lazy {
-        SuggestionTexts.read(File("src/main/assets/${SuggestionTexts.ASSET}").readText())
+        SuggestionTexts.read(
+            File("src/main/assets/${SuggestionTexts.ASSET}").readText(),
+            File("src/main/assets/${SuggestionTexts.PARTS_ASSET}").readText(),
+        )
     }
 
     private fun json(path: String): JsonObject = Json.decode(File(path).readText()) as JsonObject
@@ -101,7 +104,77 @@ class SuggestionTextsTest {
             """{"eng-kjv": {"john-3-16": "For God"}}""",
             """{"eng-kjv": {"john-3-16": {"at": "John 3:16"}}}""",
         ).forEach { text ->
-            assertThrows(text, StoredDataException::class.java) { SuggestionTexts.read(text) }
+            assertThrows(text, StoredDataException::class.java) { SuggestionTexts.read(text, "{}") }
         }
+    }
+
+    @Test
+    fun theKjvHasARememberedPartForEveryPassage() {
+        assertEquals("God so loved the world", shipped.part("eng-kjv", passage("john-3-16")))
+        suggestions.passages.forEach { passage ->
+            assertTrue("eng-kjv ${passage.id} has no part", shipped.part("eng-kjv", passage) != null)
+        }
+    }
+
+    @Test
+    fun aTranslationWithPartsHasOneForEachPassageItHasTextFor() {
+        json("src/main/assets/${SuggestionTexts.PARTS_ASSET}").members.keys.forEach { translation ->
+            suggestions.passages.filter { shipped.text(translation, it) != null }.forEach { passage ->
+                assertTrue("$translation ${passage.id} has no part", shipped.part(translation, passage) != null)
+            }
+        }
+    }
+
+    @Test
+    fun aRememberedPartIsShortAndStartsAndEndsWithALetter() {
+        SuggestionTexts.TRANSLATIONS.forEach { translation ->
+            suggestions.passages.forEach { passage ->
+                shipped.part(translation, passage)?.let {
+                    assertTrue("$translation ${passage.id}:  is long", it.length <= 80)
+                    assertTrue("$translation ${passage.id}: ", it.first().isLetter() && it.last().isLetter())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aPartIsNullWhereNoneIsWritten() {
+        assertNull(shipped.part("esv", passage("john-3-16")))
+        assertNull(SuggestionTexts.read(KJV_JOHN_3_16, "{}").part("eng-kjv", passage("john-3-16")))
+    }
+
+    @Test
+    fun aPartThatIsNotWholeWordsOfItsTextIsRefused() {
+        assertEquals(
+            "so loved",
+            SuggestionTexts.read(KJV_JOHN_3_16, """{"eng-kjv": {"john-3-16": "so loved"}}""").part("eng-kjv", passage("john-3-16")),
+        )
+        listOf(
+            """{"eng-kjv": {"john-3-16": "so love"}}""",
+            """{"eng-kjv": {"john-3-16": "od so loved"}}""",
+            """{"eng-kjv": {"john-3-16": "loved the world so"}}""",
+            """{"eng-kjv": {"john-3-16": ""}}""",
+            """{"eng-kjv": {"john-3-16": " so loved"}}""",
+            """{"eng-kjv": {"john-3-16": "so loved the world,"}}""",
+            """{"eng-kjv": {"john-3-16": 3}}""",
+            """{"eng-kjv": {"romans-3-23": "For all"}}""",
+            """{"ukr-turk": {"john-3-16": "so loved"}}""",
+        ).forEach { parts ->
+            assertThrows(parts, StoredDataException::class.java) { SuggestionTexts.read(KJV_JOHN_3_16, parts) }
+        }
+    }
+
+    @Test
+    fun anApostropheBelongsToItsWord() {
+        val lords = """{"eng-kjv": {"john-3-16": {"at": "John 3:16", "text": "It is of the LORD's mercies"}}}"""
+        val whole = """{"eng-kjv": {"john-3-16": "the LORD's mercies"}}"""
+        assertEquals("the LORD's mercies", SuggestionTexts.read(lords, whole).part("eng-kjv", passage("john-3-16")))
+        listOf("""{"eng-kjv": {"john-3-16": "the LORD"}}""", """{"eng-kjv": {"john-3-16": "s mercies"}}""").forEach { parts ->
+            assertThrows(parts, StoredDataException::class.java) { SuggestionTexts.read(lords, parts) }
+        }
+    }
+
+    private companion object {
+        const val KJV_JOHN_3_16 = """{"eng-kjv": {"john-3-16": {"at": "John 3:16", "text": "For God so loved the world, that he gave"}}}"""
     }
 }

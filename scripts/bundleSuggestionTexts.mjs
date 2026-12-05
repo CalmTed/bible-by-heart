@@ -6,7 +6,9 @@
 //
 // Usage: node scripts/bundleSuggestionTexts.mjs
 // Run it again whenever suggestions.json or a translation file changes; the app's tests refuse a
-// bundle that no longer matches the dataset.
+// bundle that no longer matches the dataset. The hand-written remembered parts in
+// suggestion-parts.json must stay whole words of this text: the tests and the app refuse one that
+// does not.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
