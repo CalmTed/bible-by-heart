@@ -17,7 +17,6 @@
 
 ---
 
-- Suggestion dataset: addresses in the Огієнко, Хоменко and Куліш і Пулюй numberings, so their picker offers passages too (it is empty there now)
 - Suggestion order: a shared theme lifts gently, never above a passage learned together with a choice (with tests)
 - Suggestion dataset: the part each passage is remembered for (its key verse, words from its middle allowed), in every bundled translation
 - Propose the onboarding picker's shape to Fedir as a demo: the views switch (place, look, swipe), cards with the remembered part, add button, tap to expand

@@ -7,9 +7,10 @@ import com.calmted.biblebyheart.data.required
 import com.calmted.biblebyheart.json.Json
 
 /**
- * The suggested passages' text, bundled in the translations a first launch may open in, so the
- * first session works without internet. The text is exactly what bbh-api serves for the same
- * address; `scripts/bundleSuggestionTexts.mjs` writes the file from the API's translations.
+ * The suggested passages' text, bundled in every translation the onboarding picker offers except
+ * the ESV (whose text may not be bundled), so the first session works without internet. The text
+ * is exactly what bbh-api serves for the same address; `scripts/bundleSuggestionTexts.mjs` writes
+ * the file from the API's translations.
  */
 class SuggestionTexts private constructor(private val texts: Map<String, Map<String, String>>) {
     /** The text of [passage] in [translationId], or null when it is not bundled there. */
@@ -19,7 +20,7 @@ class SuggestionTexts private constructor(private val texts: Map<String, Map<Str
         const val ASSET = "suggestion-texts.json"
 
         /** The translations whose text is bundled. */
-        val TRANSLATIONS = listOf("ukr-turk", "rus-syn", "eng-kjv")
+        val TRANSLATIONS = listOf("ukr-turk", "ukr-ogi", "ukr-hom", "ukr-kul", "rus-syn", "eng-kjv")
 
         /** The bundled texts. It reads a file: run it on the task executor. */
         fun load(assets: AssetManager): SuggestionTexts =

@@ -1,6 +1,5 @@
 package com.calmted.biblebyheart.suggestions
 
-import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonArray
@@ -8,6 +7,8 @@ import com.calmted.biblebyheart.json.JsonNull
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.text.Typeable
+import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TranslationText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -62,15 +63,11 @@ class SuggestionTextsTest {
 
     @Test
     fun everyBundledTextIsTypeableInItsLanguage() {
-        val languages = mapOf(
-            "ukr-turk" to BookNameLanguage.UKRAINIAN,
-            "rus-syn" to BookNameLanguage.RUSSIAN,
-            "eng-kjv" to BookNameLanguage.ENGLISH,
-        )
         SuggestionTexts.TRANSLATIONS.forEach { translation ->
+            val language = ShippedTranslations.of(translation)?.language ?: error("$translation is not shipped")
             suggestions.passages.forEach { passage ->
                 shipped.text(translation, passage)?.let {
-                    assertEquals("$translation ${passage.id}", emptyList<String>(), Typeable.untypeable(it, languages.getValue(translation)))
+                    assertEquals("$translation ${passage.id}", emptyList<String>(), Typeable.untypeable(it, language))
                 }
             }
         }
@@ -81,12 +78,20 @@ class SuggestionTextsTest {
         val psalm = passage("psalm-23")
         assertEquals("The LORD is my shepherd", shipped.text("eng-kjv", psalm)?.take(23))
         assertEquals("Господь - Пастырь мой", shipped.text("rus-syn", psalm)?.take(21))
+        assertTrue(shipped.text("ukr-ogi", passage("psalm-51-10")).orEmpty().startsWith("Серце чисте створи мені"))
+    }
+
+    @Test
+    fun everyShippedTranslationButTheEsvIsBundled() {
+        assertEquals(
+            ShippedTranslations.ALL.map { it.id }.filter { it != TranslationText.ESV }.toSet(),
+            SuggestionTexts.TRANSLATIONS.toSet(),
+        )
     }
 
     @Test
     fun aTranslationWithoutABundleHasNoText() {
         assertNull(shipped.text("esv", passage("john-3-16")))
-        assertNull(shipped.text("ukr-ogi", passage("john-3-16")))
     }
 
     @Test

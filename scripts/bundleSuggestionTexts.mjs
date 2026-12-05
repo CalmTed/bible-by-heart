@@ -1,5 +1,5 @@
-// Writes the text of every suggested passage in the translations a first launch may open in
-// (Турконяк, Синодальний, KJV) into native/app/src/main/assets/suggestion-texts.json, so the
+// Writes the text of every suggested passage in every translation the onboarding picker offers
+// except the ESV into native/app/src/main/assets/suggestion-texts.json, so the
 // first session works without internet. The text is taken from bbh-api's translation files and
 // made typeable by bbh-api's own normalizeVerseText, verse by verse, then joined with a space:
 // exactly the text the API serves for the same address.
@@ -26,6 +26,9 @@ const bookCodes = [...readFileSync(join(api, "bibleBooks.ts"), "utf8")
 /** The bundled translations, each with the dataset numbering its addresses are written in. */
 const translations = [
   { id: "ukr-turk", numbering: "ukr-turk" },
+  { id: "ukr-ogi", numbering: "ukr-ogi" },
+  { id: "ukr-hom", numbering: "ukr-hom" },
+  { id: "ukr-kul", numbering: "ukr-kul" },
   { id: "rus-syn", numbering: "rus-syn" },
   { id: "eng-kjv", numbering: null },
 ];

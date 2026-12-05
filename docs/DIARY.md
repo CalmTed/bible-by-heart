@@ -215,3 +215,6 @@ Fedir, live: onboarding picker ideas planned. VISION: opens on recommendations (
 
 ### 2026-12-05 13:54
 Onboarding Start now saves the chosen passages (one transaction, order chosen, bundled text; ESV keeps none, its fetched text goes to the cache), then home + training opens. A save tapped again adds no duplicates. Failure: a Toast and the button again (look for Fedir). 5 JVM + 2 device tests; 70 device tests OK; checked on emulator (ESV rows, cache rows). Open: a non-ESV card with no text would save empty text; the Огієнко numbering task must decide.
+
+### 2026-12-05 17:50
+Finished the cut-off run: dataset addresses in Огієнко, Хоменко, Куліш (psalm titles as own verses, Куліш ranges), their text bundled; every shipped translation now offered ≥100 passages. Found: bbh-api's Хоменко loses verse 1 of many psalms (23:1 is only «Давида.»), so 12 whole psalms are kept out of the Хоменко picker until the data is fixed (reported, not fixed). Text-overlap check of every address: 21 flags, all false. 442 tests, lint green, review clean. No emulator check (data only).
