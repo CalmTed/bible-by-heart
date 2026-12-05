@@ -158,3 +158,6 @@ Live with Fedir. Welcome screen for a first start: sword logo, greeting, "what i
 
 ### 2026-12-05 09:10
 Live with Fedir: welcome is two steps (greeting + what it is for, then what it is not + Choose passages / Go to home). A placeholder picture over at least half the height, placeholder marks for icons; sword and icon artwork removed (Fedir draws art later), the path renderer stays for it. His wording: address first, "not a game" as real learning, offline first with optional sync. Bench 256 ms. On the Pixel. A scheduled session committed KJV meanwhile. Open: "65% PER text" unclear, asked.
+
+### 2026-12-05 09:12
+Live with Fedir: welcome text may take up to 65% of the height; the picture keeps at least 35% and grows into whatever room the words leave. Checked at font scale 1.3: the picture shrinks, everything still fits without scrolling. 57 device tests green; installed on the Pixel.
