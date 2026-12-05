@@ -194,3 +194,6 @@ Fedir, live: chose progress option 1, this week's bars big, without the heading 
 
 ### 2026-12-05 12:45
 Fedir, live: four weeks are nice sometimes, better as a GitHub-like heatmap. Demo: bars only (heading and switch removed as chosen), heatmap only (14 weeks, four amber shades, today outlined, months above, summary line), or both (bars plus a 20-week compact heatmap). Shot light and dark, installed on his phone; asked which. Dark shades are not yet ordered by depth. Code restored; demo in native/build/screenshots/heatmap.
+
+### 2026-12-05 12:50
+Fedir, live: not together. Home shows this week's bars only; the heatmap ("matrix") comes later as the other choice, never both at once. Home-screen task unblocked, a later heatmap task added after the stats screens, VISION updated, question removed. No code changed.

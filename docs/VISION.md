@@ -175,6 +175,8 @@ its items sink on the quick spring when pressed. The line of days trained in a r
 Between the manger and the toolbar, this week's bars fill the room: one bar per day with its
 number, today in bold, no heading, and a summary line under them (total, days trained, best
 day). What the bars count is set in settings (verses by default), never switched on home.
+Later a heatmap of training days comes as the other choice to the bars: one or the other, never
+both together.
 
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration (the manger) is kept and gains gentle movement. Seasonal variants
