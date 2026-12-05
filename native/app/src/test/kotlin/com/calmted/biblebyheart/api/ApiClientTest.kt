@@ -3,64 +3,17 @@ package com.calmted.biblebyheart.api
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
-import java.net.URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ApiClientTest {
-    private class Answer(val status: Int, val body: String = "", val failure: IOException? = null)
-
-    /** Stands in for the network: answers by path and keeps every connection it opened. */
-    private class FakeServer {
-        val answers = mutableMapOf<String, Answer>()
-        val opened = mutableListOf<FakeConnection>()
-
-        fun open(url: URL): HttpURLConnection {
-            val answer = answers[url.path.removePrefix("/")] ?: Answer(404, "Not found")
-            return FakeConnection(url, answer).also { opened += it }
-        }
-
-        fun calls(endpoint: ApiEndpoint) = opened.count { it.url.path == "/" + endpoint.path }
-    }
-
-    private class FakeConnection(url: URL, private val answer: Answer) : HttpURLConnection(url) {
-        val sent = ByteArrayOutputStream()
-        var disconnected = false
-
-        override fun connect() = Unit
-        override fun usingProxy() = false
-        override fun disconnect() {
-            disconnected = true
-        }
-
-        override fun getResponseCode(): Int {
-            answer.failure?.let { throw it }
-            return answer.status
-        }
-
-        override fun getInputStream(): InputStream =
-            if (answer.status in 200..299) answer.body.byteInputStream() else throw IOException("status ${answer.status}")
-
-        override fun getErrorStream(): InputStream? =
-            if (answer.status in 200..299) null else answer.body.byteInputStream()
-
-        override fun getOutputStream(): OutputStream = sent
-    }
-
     private val server = FakeServer()
     private var now = 1_000L
     private val client = ApiClient("https://api.test/", server::open) { now }
 
-    private fun serverVersion(version: String) {
-        server.answers[ApiEndpoint.API_VERSION.path] = Answer(200, """{"version":"$version"}""")
-    }
+    private fun serverVersion(version: String) = server.speaks(version)
 
     @Test
     fun aCompatibleServerIsCalledAndItsAnswerReturned() {
@@ -177,6 +130,23 @@ class ApiClientTest {
         assertEquals("application/json", sent.getRequestProperty("Accept"))
         assertEquals(false, sent.instanceFollowRedirects)
         assertEquals(body, Json.decode(sent.sent.toString(Charsets.UTF_8.name())))
+    }
+
+    @Test
+    fun aQueryIsAddedToThePathEncoded() {
+        serverVersion(ApiVersion.CURRENT)
+        server.answers[ApiEndpoint.TRANSLATION_PASSAGE.path] = Answer(200, "{}")
+
+        client.call(
+            ApiClient.Method.GET,
+            ApiEndpoint.TRANSLATION_PASSAGE,
+            query = listOf("translationId" to "a b&c", "bookIndex" to "42"),
+        )
+
+        assertEquals(
+            "https://api.test/api/translation/getPassage?translationId=a+b%26c&bookIndex=42",
+            server.opened.last().url.toString(),
+        )
     }
 
     @Test

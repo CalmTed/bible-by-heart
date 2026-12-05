@@ -128,3 +128,6 @@ Moved the waiting migration-miss task below this one. PassageText (text package)
 
 ### 2026-12-05 06:20
 Moved the waiting migration-miss task below this one. api package: ApiClient (HttpURLConnection, https only, no redirects, 4 MB cap, version checked once a minute, incompatible server never called), ApiResult (Ok/Refused/NoAnswer/Incompatible), ApiVersion, ApiEndpoint, auth wire types with secrets masked in toString. INTERNET permission added. 24 JVM tests, fake connection, no socket; mirror tests compare with bbh-shared but skip in CI. Not done: host choice, token refresh, primitives (app types cover them). Review: 3 nits fixed.
+
+### 2026-12-05 06:15
+Moved the waiting migration-miss task down again. Split the text task: cache is its own line (new table + migration). Done: TranslationText fetches getPassage (0-based query), keeps text as served, reports untypeable chars with address via Log.w; Typeable whitelist (uk/ru/en) in text package; ApiClient takes a query; FakeServer shared by tests. [shared] translationPassage added to API_ENDPOINTS (mirror test demanded it; dist rebuilt, api pins v0.0.1). 35 new JVM tests. Review: comment fixed.
