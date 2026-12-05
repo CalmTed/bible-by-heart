@@ -37,8 +37,7 @@ class TranslationText(
 
     /**
      * The text of [address] in [translationId], from [cached] when this device has it, otherwise
-     * fetched and handed to [keep]. ESV text is never kept: its server is a proxy that stores
-     * none, and the device follows the same line.
+     * fetched and handed to [keep], which decides whether to keep it.
      */
     fun text(
         translationId: String,
@@ -46,10 +45,9 @@ class TranslationText(
         cached: (String, Address) -> String?,
         keep: (String, Address, String) -> Unit,
     ): Answer {
-        val cacheable = translationId != ESV
-        if (cacheable) cached(translationId, address)?.let { return Answer.Text(it) }
+        cached(translationId, address)?.let { return Answer.Text(it) }
         val answer = fetch(translationId, address)
-        if (cacheable && answer is Answer.Text) keep(translationId, address, answer.text)
+        if (answer is Answer.Text) keep(translationId, address, answer.text)
         return answer
     }
 
@@ -99,9 +97,10 @@ class TranslationText(
         return Answer.Text(text)
     }
 
-    private companion object {
-        const val LOG_TAG = "TranslationText"
-        const val NOT_FOUND = 404
+    companion object {
+        /** The id of the ESV, whose text the API proxies from Crossway. */
         const val ESV = "esv"
+        private const val LOG_TAG = "TranslationText"
+        private const val NOT_FOUND = 404
     }
 }

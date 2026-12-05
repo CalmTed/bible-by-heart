@@ -96,6 +96,14 @@ class AddressTest {
     }
 
     @Test
+    fun aRangeListsEveryVerseItSpansAcrossChapters() {
+        assertEquals(listOf(3 to 16), Address(42, 3, 16).verses(Numbering.KJV))
+        assertEquals(listOf(3 to 35, 3 to 36, 4 to 1, 4 to 2), Address(42, 3, 35, 4, 2).verses(Numbering.KJV))
+        assertEquals(31, Address(26, 3, 1, 4, 1).verses(Numbering.KJV).size)
+        assertEquals(101, Address(26, 3, 1, 4, 1).verses(Numbering.of("rus-syn")).size)
+    }
+
+    @Test
     fun aRangeEndsAfterItStarts() {
         assertTrue(refused { Address(0, 1, 5, 1, 5) })
         assertTrue(refused { Address(0, 1, 5, 1, 4) })

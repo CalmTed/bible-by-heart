@@ -167,3 +167,6 @@ Old-data miss screen: "Your passages are safe", Try again (stays and says so on 
 
 ### 2026-12-05 10:58
 Finished a cut-off run: only the old app's daily copy read → moved, its date kept (lastChange or newest test), a calm note with the date, Continue and Send a report (EN, UK); OldAppCopy.keptSpan for the stats port. Added: Continue was never saved (MainActivity wiring) and a device test that expected home too early. 61 device tests, JVM green. Bench 330 ms, janky 18.3% vs 11.4%. Friction: Pixel on adb too (ANDROID_SERIAL); a quick-boot snapshot froze the splash layer, cold boot fixed it.
+
+### 2026-12-05 11:16
+ESV text is now cached: EsvAllowance keeps at most 500 verses and half a book (a verse counted once), freeing room only by dropping archived passages' cached ESV text that no active passage shares; else fetched each time. Archive = tag named "Archived", as in the old app. Asked: does a passage's own ESV text count (it lives in the passage, unlimited), and may text no passage uses be dropped; plan line waits. 12 JVM + 2 device tests (63 green). Review: needless earlier drop fixed.

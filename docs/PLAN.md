@@ -17,8 +17,8 @@
 
 ---
 
-- Cache ESV text on the device too: at most 500 verses and half of any one book; past that fetch, or free room by dropping archived passages' ESV text
 - Bundle the suggested passages' text in Турконяк, Синодальний and KJV for an offline first launch
+- ESV passages: apply Fedir's answer on whether their own text counts toward the ESV limit, and whether text no passage uses may be dropped — waits for Fedir
 - Propose the home bottom toolbar to Fedir (one-hand use): its items, look and motion, as demo screenshots
 - Onboarding: translation preselected from the phone language, changeable in one tap
 - Onboarding passage picker: tap to choose, each choice reorders the next suggestions, add several at once, then start training

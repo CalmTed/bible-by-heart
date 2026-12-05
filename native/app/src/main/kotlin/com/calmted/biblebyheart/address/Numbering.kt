@@ -20,10 +20,13 @@ class Numbering private constructor(private val books: List<IntArray>) {
      */
     fun lastVerse(book: Int, chapter: Int): Int = books.getOrNull(book)?.getOrNull(chapter - 1) ?: 0
 
+    /** How many verses the book has, as the sum of its chapters' highest verse numbers. */
+    fun verseCount(book: Int): Int = books.getOrNull(book)?.sum() ?: 0
+
     companion object {
         /**
          * The KJV table. It answers for every translation with no numbering of its own: one the
-         * person named, ESV (proxied, so nothing holds its text to count), and a reference read
+         * person named, ESV (which numbers its verses as the KJV does), and a reference read
          * before any translation is chosen.
          */
         val KJV: Numbering by lazy { decode(NumberingTables.KJV) }
