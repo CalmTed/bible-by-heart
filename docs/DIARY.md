@@ -155,3 +155,6 @@ Live with Fedir. Welcome screen for a first start: sword logo, greeting, "what i
 
 ### 2026-12-05 09:10
 [api] KJV served as eng-kjv: scripts/convertKjv.mjs reads eBible.org's eng-kjv USFM (66 books only), reuses BIBLE_BOOKS and normalizeVerseText (Node 24 imports the TS), fails on any untypeable char. 31102 verses, 1189 chapters. Psalm titles (\d, 116) left out of verse 1; pilcrows dropped, æ spelled ae. Checked every verse against eBible's VPL file: only the titles differ. 3 KJV tests, lists updated; 166 green. Review: 2 nits fixed. Found: em dash folds to "sin-;" (Exo 32:32).
+
+### 2026-12-05 09:10
+Live with Fedir: welcome is two steps (greeting + what it is for, then what it is not + Choose passages / Go to home). A placeholder picture over at least half the height, placeholder marks for icons; sword and icon artwork removed (Fedir draws art later), the path renderer stays for it. His wording: address first, "not a game" as real learning, offline first with optional sync. Bench 256 ms. On the Pixel. A scheduled session committed KJV meanwhile. Open: "65% PER text" unclear, asked.

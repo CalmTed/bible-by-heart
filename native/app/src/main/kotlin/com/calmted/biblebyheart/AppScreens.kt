@@ -17,8 +17,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The app's screens and the ways between them: each screen is built here, knows where its
  * actions lead, and is built again here from its kind when the stack is restored.
  *
- * A first start greets on the welcome screen, which leads to choosing passages or straight
- * home. Onboarding hands over to a first training session with home below it. A finished session
+ * A first start greets in two welcome steps, what the app is for and then what it is not; the
+ * second leads to choosing passages or straight home. Onboarding hands over to a first training session with home below it. A finished session
  * hands over to its summary, which goes back to wherever the session was started from.
  *
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
@@ -28,8 +28,23 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
 
     fun welcome(): Screen = WelcomeScreen(
         WELCOME, theme, clock,
-        choosePassages = { navigator.push(onboarding()) },
-        goHome = { navigator.replace(listOf(home())) },
+        title = R.string.welcome_title,
+        intro = R.string.welcome_greeting,
+        heading = R.string.welcome_for,
+        points = listOf(R.string.welcome_for_address, R.string.welcome_for_text, R.string.welcome_for_daily),
+        actions = listOf(Action(R.string.welcome_next) { navigator.push(welcomeNot()) }),
+    )
+
+    fun welcomeNot(): Screen = WelcomeScreen(
+        WELCOME_NOT, theme, clock,
+        title = null,
+        intro = null,
+        heading = R.string.welcome_not,
+        points = listOf(R.string.welcome_not_game, R.string.welcome_not_reader, R.string.welcome_offline),
+        actions = listOf(
+            Action(R.string.welcome_choose_passages) { navigator.push(onboarding()) },
+            Action(R.string.welcome_go_home) { navigator.replace(listOf(home())) },
+        ),
     )
 
     fun onboarding(): Screen = placeholder(
@@ -89,6 +104,7 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
     /** A new screen of [kind]; null for a kind this app does not know. */
     fun screen(kind: String): Screen? = when (kind) {
         WELCOME -> welcome()
+        WELCOME_NOT -> welcomeNot()
         ONBOARDING -> onboarding()
         HOME -> home()
         PASSAGE_LIST -> passageList()
@@ -105,6 +121,7 @@ class AppScreens(private val theme: () -> Theme, private val clock: FrameClock) 
 
     companion object {
         const val WELCOME = "welcome"
+        const val WELCOME_NOT = "welcome_not"
         const val ONBOARDING = "onboarding"
         const val HOME = "home"
         const val PASSAGE_LIST = "passage_list"

@@ -32,19 +32,27 @@ class AppScreensTest {
         screen.actions.single { it.label == label }.run()
     }
 
+    /** Presses the welcome step's button labelled [label]. */
+    private fun Navigator.pressWelcome(label: Int) {
+        val screen = top as WelcomeScreen
+        screen.actions.single { it.label == label }.run()
+    }
+
     @Test
-    fun welcomeLeadsToChoosingPassagesAndBack() {
+    fun welcomeStepsLeadToChoosingPassagesAndBack() {
         val navigator = start(screens.welcome())
-        (navigator.top as WelcomeScreen).choosePassages()
-        assertEquals(listOf(AppScreens.WELCOME, AppScreens.ONBOARDING), navigator.kinds())
+        navigator.pressWelcome(R.string.welcome_next)
+        navigator.pressWelcome(R.string.welcome_choose_passages)
+        assertEquals(listOf(AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING), navigator.kinds())
         navigator.back()
-        assertEquals(listOf(AppScreens.WELCOME), navigator.kinds())
+        assertEquals(listOf(AppScreens.WELCOME, AppScreens.WELCOME_NOT), navigator.kinds())
     }
 
     @Test
     fun welcomeGoesHomeForGood() {
         val navigator = start(screens.welcome())
-        (navigator.top as WelcomeScreen).goHome()
+        navigator.pressWelcome(R.string.welcome_next)
+        navigator.pressWelcome(R.string.welcome_go_home)
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
         assertFalse(navigator.canGoBack)
     }
@@ -95,7 +103,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.WELCOME, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
+            AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
             AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
