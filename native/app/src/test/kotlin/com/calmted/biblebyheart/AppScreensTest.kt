@@ -33,6 +33,7 @@ class AppScreensTest {
         copyNoteSeen = { copyNotesSeen++ },
         translations = ShippedTranslations.ALL,
         defaultTranslation = { defaultTranslation },
+        loadSuggestions = {},
     )
 
     private fun finishRetry(route: Route) = finishRetry(Result.success(route))

@@ -19,6 +19,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.oldapp.OldAppStorage
+import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
             { theme }, clock, ::findRoute, ::copyNoteSeen,
             ShippedTranslations.inOrder(interfaceLanguage),
             { ShippedTranslations.defaultFor(phoneLanguage, isOnline()) },
+            ::loadSuggestions,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -106,6 +108,19 @@ class MainActivity : Activity() {
     private fun copyNoteSeen() {
         val now = System.currentTimeMillis()
         storage().run({ it.device.setCopyNoteSeenAt(now) }) {}
+    }
+
+    /**
+     * Hands [onLoaded] the bundled suggestions: at once when this process has read them, else
+     * read on a worker and handed over on the main thread.
+     */
+    private fun loadSuggestions(onLoaded: (Result<SuggestionData>) -> Unit) {
+        suggestions?.let { return onLoaded(Result.success(it)) }
+        val assets = assets
+        executor.run({ SuggestionData.load(assets) }) { loaded ->
+            loaded.onSuccess { suggestions = it }
+            onLoaded(loaded)
+        }
     }
 
     /** Whether the phone has a network that reaches the internet now. */
@@ -202,10 +217,12 @@ class MainActivity : Activity() {
         const val STACK = "navigator"
         const val DATABASE = "bible-by-heart.db"
 
-        /** One per process, so an activity started again shares the open database and its workers. */
+        /** One per process, so an activity started again shares the workers, the open database and the read suggestions. */
+        private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private var storage: Storage? = null
+        private var suggestions: SuggestionData? = null
     }
 
     private fun storage(): Storage =
-        storage ?: Storage(getDatabasePath(DATABASE), TaskExecutor.forApp()).also { storage = it }
+        storage ?: Storage(getDatabasePath(DATABASE), executor).also { storage = it }
 }

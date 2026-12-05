@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.ui.DesignPreview
 import com.calmted.biblebyheart.ui.PlaceholderScreen
@@ -30,7 +31,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * [findRoute] moves the old app data again and calls back on the main thread with what it found.
  * [copyNoteSeen] remembers that the person went on from the note about the old app's daily copy.
- * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built.
+ * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
+ * and the suggested passages [loadSuggestions] hands over.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -40,6 +42,7 @@ class AppScreens(
     private val copyNoteSeen: () -> Unit,
     private val translations: List<ShippedTranslation>,
     private val defaultTranslation: () -> String,
+    private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -94,11 +97,21 @@ class AppScreens(
         ),
     )
 
-    /** Choosing what to learn, in the translation [translationId], or the default one when null. */
-    fun onboarding(translationId: String? = null): Screen = OnboardingScreen(
+    /**
+     * Choosing what to learn, in the translation [translationId], or the default one when null;
+     * [shownIds] and [chosenIds] are the suggested passages in sight and chosen when it was left.
+     */
+    fun onboarding(
+        translationId: String? = null,
+        shownIds: List<String> = emptyList(),
+        chosenIds: List<String> = emptyList(),
+    ): Screen = OnboardingScreen(
         ONBOARDING, theme, clock, translations,
         translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
+        loadSuggestions,
         start = { navigator.replace(listOf(home(), training())) },
+        shownIds = shownIds,
+        chosenIds = chosenIds,
     )
 
     fun home(): Screen = placeholder(
@@ -149,13 +162,15 @@ class AppScreens(
 
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
-     * again, the copy note its date and reason, onboarding its translation. The others are built
+     * again, the copy note its date and reason, onboarding its translation and passages. The others are built
      * again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
-        ONBOARDING -> onboarding(OnboardingScreen.translationId(state))
+        ONBOARDING -> onboarding(
+            OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
+        )
         else -> screen(kind)
     }
 
