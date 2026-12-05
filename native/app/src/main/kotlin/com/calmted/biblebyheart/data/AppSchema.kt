@@ -3,7 +3,112 @@ package com.calmted.biblebyheart.data
 /**
  * The app's own database. Every change to its tables is a [Migration] appended here, with a
  * device test that a database at the previous version keeps its records through it.
+ *
+ * One table per part of the state, so each part syncs on its own. Times are epoch
+ * milliseconds; booleans are 0 or 1; lists of ids are joined by commas, which a random id never
+ * holds. Rows of a part are never deleted, only marked `deleted`, and history rows are never
+ * changed or deleted: sqlite itself refuses both.
  */
 object AppSchema {
-    val schema = Schema(emptyList())
+    private val parts = Migration(
+        """
+        CREATE TABLE settings (
+            key TEXT PRIMARY KEY NOT NULL,
+            value TEXT NOT NULL,
+            updated_at INTEGER NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE passages (
+            id TEXT PRIMARY KEY NOT NULL,
+            updated_at INTEGER NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+            created_at INTEGER NOT NULL,
+            translation_id TEXT,
+            book INTEGER NOT NULL,
+            start_chapter INTEGER NOT NULL,
+            start_verse INTEGER NOT NULL,
+            end_chapter INTEGER,
+            end_verse INTEGER,
+            text TEXT NOT NULL,
+            tag_ids TEXT NOT NULL DEFAULT '',
+            level INTEGER NOT NULL,
+            max_level INTEGER NOT NULL,
+            level_up_available INTEGER NOT NULL CHECK (level_up_available IN (0, 1)),
+            level_1_reached_at INTEGER,
+            level_2_reached_at INTEGER,
+            level_3_reached_at INTEGER,
+            level_4_reached_at INTEGER,
+            level_5_reached_at INTEGER,
+            repeat_every_days INTEGER,
+            repeat_reminder_on INTEGER NOT NULL CHECK (repeat_reminder_on IN (0, 1)),
+            collapsed INTEGER NOT NULL CHECK (collapsed IN (0, 1))
+        )
+        """,
+        """
+        CREATE TABLE tags (
+            id TEXT PRIMARY KEY NOT NULL,
+            updated_at INTEGER NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+            name TEXT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE train_modes (
+            id TEXT PRIMARY KEY NOT NULL,
+            updated_at INTEGER NOT NULL,
+            deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+            name TEXT NOT NULL,
+            built_in INTEGER NOT NULL CHECK (built_in IN (0, 1)),
+            enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+            session_length INTEGER,
+            translation_id TEXT,
+            include_tag_ids TEXT NOT NULL DEFAULT '',
+            exclude_tag_ids TEXT NOT NULL DEFAULT '',
+            test_as_level INTEGER,
+            passage_order TEXT NOT NULL
+        )
+        """,
+        // The lists of a test (tries, question, errors) are one encoded text each: they are
+        // written once, read whole and never searched.
+        """
+        CREATE TABLE history (
+            id TEXT PRIMARY KEY NOT NULL,
+            created_at INTEGER NOT NULL,
+            session_id TEXT NOT NULL,
+            passage_id TEXT NOT NULL,
+            level INTEGER NOT NULL,
+            tries TEXT NOT NULL,
+            question TEXT NOT NULL,
+            error_count INTEGER NOT NULL,
+            error_kinds TEXT NOT NULL,
+            wrong_addresses TEXT NOT NULL,
+            wrong_passage_ids TEXT NOT NULL,
+            wrong_words TEXT NOT NULL
+        )
+        """,
+        "CREATE INDEX history_passage ON history (passage_id, created_at)",
+        "CREATE INDEX history_created ON history (created_at)",
+        appendOnly("history"),
+        neverDeleted("history"),
+        neverDeleted("passages"),
+        neverDeleted("tags"),
+        neverDeleted("train_modes"),
+    )
+
+    val schema = Schema(listOf(parts))
+
+    /** sqlite's message when a part's row is deleted instead of marked deleted. */
+    const val NEVER_DELETED = "rows are marked deleted, never removed"
+
+    /** sqlite's message when a history row is changed. */
+    const val APPEND_ONLY = "history rows are never changed"
+
+    private fun appendOnly(table: String) =
+        "CREATE TRIGGER ${table}_append_only BEFORE UPDATE ON $table " +
+            "BEGIN SELECT RAISE(ABORT, '$APPEND_ONLY'); END"
+
+    private fun neverDeleted(table: String) =
+        "CREATE TRIGGER ${table}_never_deleted BEFORE DELETE ON $table " +
+            "BEGIN SELECT RAISE(ABORT, '$NEVER_DELETED'); END"
 }

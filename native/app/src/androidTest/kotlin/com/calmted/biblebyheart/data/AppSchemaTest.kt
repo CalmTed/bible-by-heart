@@ -1,14 +1,100 @@
 package com.calmted.biblebyheart.data
 
+import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
+import com.calmted.biblebyheart.data.MigrationHarness.rows
+import com.calmted.biblebyheart.data.MigrationHarness.tables
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The app's real migrations run on the phone's own sqlite. */
 class AppSchemaTest {
+    private fun fresh(name: String): SQLiteDatabase = Database.open(newFile(name), AppSchema.schema)
+
     @Test
     fun buildsFromNothing() {
         val schema = AppSchema.schema
-        Database.open(newFile("app-fresh"), schema).use { db -> assertEquals(schema.version, db.version) }
+        fresh("app-fresh").use { db ->
+            assertEquals(schema.version, db.version)
+            assertEquals(listOf("history", "passages", "settings", "tags", "train_modes"), tables(db))
+        }
+    }
+
+    @Test
+    fun aRowOfEveryPartIsStoredAndReadBack() {
+        fresh("app-rows").use { db ->
+            insertEveryPart(db)
+            assertEquals(listOf(listOf("haptics", "false")), rows(db, "SELECT key, value FROM settings"))
+            assertEquals(
+                listOf(listOf("p1", "0", "42", "3", "16", null, null, "t1,t2")),
+                rows(db, "SELECT id, deleted, book, start_chapter, start_verse, end_chapter, end_verse, tag_ids FROM passages"),
+            )
+            assertEquals(listOf(listOf("t1", "Hope")), rows(db, "SELECT id, name FROM tags"))
+            assertEquals(listOf(listOf("m1", "oldest-trained")), rows(db, "SELECT id, passage_order FROM train_modes"))
+            assertEquals(listOf(listOf("h1", "p1", "10")), rows(db, "SELECT id, passage_id, level FROM history"))
+        }
+    }
+
+    @Test
+    fun partsAreMarkedDeletedNeverRemoved() {
+        fresh("app-tombstones").use { db ->
+            insertEveryPart(db)
+            for (table in listOf("passages", "tags", "train_modes")) {
+                assertRefused(AppSchema.NEVER_DELETED) { db.execSQL("DELETE FROM $table") }
+                db.execSQL("UPDATE $table SET deleted = 1, updated_at = 2")
+                assertEquals(listOf(listOf("1", "2")), rows(db, "SELECT deleted, updated_at FROM $table"))
+            }
+        }
+    }
+
+    @Test
+    fun historyIsOnlyAppended() {
+        fresh("app-history").use { db ->
+            insertEveryPart(db)
+            assertRefused(AppSchema.APPEND_ONLY) { db.execSQL("UPDATE history SET error_count = 0") }
+            assertRefused(AppSchema.NEVER_DELETED) { db.execSQL("DELETE FROM history") }
+            insertHistory(db, "h2")
+            assertEquals(
+                listOf(listOf("h1", "2"), listOf("h2", "2")),
+                rows(db, "SELECT id, error_count FROM history ORDER BY id"),
+            )
+        }
+    }
+
+    @Test
+    fun aDeletedFlagOtherThanZeroOrOneIsRefused() {
+        fresh("app-check").use { db ->
+            insertEveryPart(db)
+            val error = runCatching { db.execSQL("UPDATE tags SET deleted = 2") }.exceptionOrNull()
+            assertTrue("refused by the check, got $error", error is SQLiteConstraintException)
+        }
+    }
+
+    private fun assertRefused(message: String, write: () -> Unit) {
+        val error = runCatching(write).exceptionOrNull()
+        assertTrue("refused with '$message', got $error", error?.message?.contains(message) == true)
+    }
+
+    private fun insertEveryPart(db: SQLiteDatabase) {
+        db.execSQL("INSERT INTO settings VALUES ('haptics', 'false', 1)")
+        db.execSQL(
+            "INSERT INTO passages (id, updated_at, created_at, translation_id, book, start_chapter, " +
+                "start_verse, text, tag_ids, level, max_level, level_up_available, repeat_reminder_on, collapsed) " +
+                "VALUES ('p1', 1, 1, 'ukr-turk', 42, 3, 16, 'Бо так полюбив Бог світ', 't1,t2', 1, 1, 0, 0, 0)",
+        )
+        db.execSQL("INSERT INTO tags (id, updated_at, name) VALUES ('t1', 1, 'Hope')")
+        db.execSQL(
+            "INSERT INTO train_modes (id, updated_at, name, built_in, enabled, session_length, passage_order) " +
+                "VALUES ('m1', 1, 'Default', 1, 1, 10, 'oldest-trained')",
+        )
+        insertHistory(db, "h1")
+    }
+
+    private fun insertHistory(db: SQLiteDatabase, id: String) {
+        db.execSQL(
+            "INSERT INTO history VALUES ('$id', 1, 's1', 'p1', 10, '[]', '{}', 2, '[]', '[]', '[]', '[]')",
+        )
     }
 }
