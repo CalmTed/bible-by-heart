@@ -7,6 +7,8 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.feedback.ReportScreen
+import com.calmted.biblebyheart.home.HomeScreen
+import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.ChosenPassage
@@ -49,6 +51,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * to a passage. All four call back on the main thread once stored. A filter chosen reaches the passage list below at once.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
+ * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -67,6 +70,7 @@ class AppScreens(
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
     private val chooseFilter: (filter: PassageFilter, onStored: () -> Unit) -> Unit,
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
+    private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -143,11 +147,14 @@ class AppScreens(
         chosenIds = chosenIds,
     )
 
-    fun home(): Screen = placeholder(
-        HOME, R.string.app_name,
-        Action(R.string.home_train) { navigator.push(training()) },
-        Action(R.string.home_passages) { navigator.push(passageList()) },
-        Action(R.string.home_settings) { navigator.push(settings()) },
+    fun home(): Screen = HomeScreen(
+        HOME, theme, clock, loadHome,
+        train = { navigator.push(training()) },
+        addPassages = { navigator.push(passageList()) },
+        passages = { navigator.push(passageList()) },
+        stats = { navigator.push(stats()) },
+        settings = { navigator.push(settings()) },
+        report = reportFrom(HOME),
     )
 
     fun passageList(): Screen = PassageListScreen(
@@ -181,6 +188,8 @@ class AppScreens(
         FINISH, R.string.finish_title,
         Action(R.string.finish_continue) { navigator.back() },
     )
+
+    fun stats(): Screen = placeholder(STATS, R.string.stats_title)
 
     fun settings(): Screen = placeholder(
         SETTINGS, R.string.settings_title,
@@ -237,6 +246,7 @@ class AppScreens(
         PASSAGE -> passage()
         TRAINING -> training()
         FINISH -> finish()
+        STATS -> stats()
         SETTINGS -> settings()
         PREVIEW -> preview()
         REPORT -> report(HOME)
@@ -258,6 +268,7 @@ class AppScreens(
         const val PASSAGE = "passage"
         const val TRAINING = "training"
         const val FINISH = "finish"
+        const val STATS = "stats"
         const val SETTINGS = "settings"
         const val PREVIEW = "preview"
         const val REPORT = "report"

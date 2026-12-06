@@ -17,6 +17,9 @@ data class TextStyle(
         /** A small heading above a group, such as the day of the week. */
         val OVERLINE = TextStyle(Font.SANS_MEDIUM, 13f, allCaps = true, letterSpacing = 0.06f)
 
+        /** The app's name under home's picture. */
+        val DISPLAY = TextStyle(Font.SANS_BOLD, 34f)
+
         /** A screen's heading: bold and uppercase. */
         val TITLE = TextStyle(Font.SANS_BOLD, 24f, allCaps = true)
 

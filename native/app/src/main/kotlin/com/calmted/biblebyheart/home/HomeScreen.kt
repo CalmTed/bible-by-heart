@@ -1,0 +1,232 @@
+package com.calmted.biblebyheart.home
+
+import android.content.Context
+import android.os.Build
+import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.Space
+import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.art.ArtworkView
+import com.calmted.biblebyheart.ui.art.Manger
+import com.calmted.biblebyheart.ui.art.SettingsIcon
+import com.calmted.biblebyheart.ui.kit.IconButton
+import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Theme
+
+/**
+ * Home: the manger, in color once today is trained and only its outline before, the app's name
+ * and the days trained in a row under it; settings and the bug at the top; the toolbar at the
+ * bottom (see [HomeToolbar]). The room between the name and the toolbar is kept for this week.
+ *
+ * [loadSummary] hands over what it shows, on the main thread; it is asked each time home comes
+ * into sight, so a session just finished shows at once. Train runs [train], or [addPassages]
+ * when there are no passages to train; Passages runs [passages], Stats [stats], the sliders
+ * [settings] and the bug [report].
+ */
+class HomeScreen(
+    override val kind: String,
+    private val theme: () -> Theme,
+    private val clock: FrameClock,
+    private val loadSummary: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
+    val train: () -> Unit,
+    val addPassages: () -> Unit,
+    val passages: () -> Unit,
+    val stats: () -> Unit,
+    val settings: () -> Unit,
+    val report: () -> Unit,
+) : Screen() {
+    private var parts: List<View> = emptyList()
+
+    /** What home shows; null until it is first loaded. */
+    var summary: HomeSummary? = null
+        private set
+
+    /** Counts the loads asked for, so only the newest one's answer is shown. */
+    private var loads = 0
+
+    private var builtTheme: Theme? = null
+    private var manger: FrameLayout? = null
+    private var days: Label? = null
+    private var toolbar: HomeToolbar? = null
+
+    /** Whether the manger on screen is the trained-today one. */
+    private var mangerTrained = false
+
+    /** Starts training, or opens the passages to add some when there is nothing to train. */
+    fun trainOrAdd() = if (summary?.hasPassages == false) addPassages() else train()
+
+    /** Shows [summary]: the manger's look, the days in a row, and what Train does. */
+    fun show(summary: HomeSummary) {
+        this.summary = summary
+        showManger(summary.streak.today)
+        days?.let { line ->
+            line.text = line.resources.getString(R.string.home_days_in_a_row, summary.streak.days)
+            line.visibility = View.VISIBLE
+        }
+        toolbar?.showTrain(summary.hasPassages)
+    }
+
+    /**
+     * Draws the manger in color when [trainedToday], else its outline. Its paths are long, so the
+     * picture is built again only when its look changes.
+     */
+    private fun showManger(trainedToday: Boolean) {
+        val theme = builtTheme ?: return
+        val holder = manger ?: return
+        if (holder.childCount == 0 || mangerTrained != trainedToday) {
+            holder.removeAllViews()
+            holder.addView(ArtworkView(holder.context, Manger.of(trainedToday, theme.palette.text), 0))
+            mangerTrained = trainedToday
+        }
+        holder.visibility = View.VISIBLE
+    }
+
+    override fun createView(context: Context): View {
+        val theme = theme()
+        builtTheme = theme
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+
+        val manger = FrameLayout(context).apply { visibility = View.INVISIBLE }
+        this.manger = manger
+        val root = object : FrameLayout(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                // The picture is a share of the screen, so it is a picture on a small phone and
+                // not a stamp on a tablet; its size follows the screen's, before anything is measured.
+                val height = logoHeight(
+                    MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec), theme.dp(1f),
+                )
+                manger.layoutParams.height = height
+                manger.layoutParams.width = (height * Manger.WIDTH / Manger.HEIGHT).toInt()
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }
+        root.setBackgroundColor(theme.palette.background)
+
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val sliders = IconButton(context, theme, clock, SettingsIcon.of(theme.palette.textSecond), R.string.home_settings, settings)
+        val top = ReportButton.titleRow(context, theme, clock, Space(context), report, listOf(sliders))
+        column.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = edge
+            marginEnd = edge
+        })
+        column.addView(Space(context), LinearLayout.LayoutParams(0, 0, ABOVE))
+
+        val name = Label(context, theme, TextStyle.DISPLAY).apply {
+            setText(R.string.app_name)
+            gravity = Gravity.CENTER
+        }
+        val days = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
+            gravity = Gravity.CENTER
+            visibility = View.INVISIBLE
+        }
+        this.days = days
+        val block = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(manger, LinearLayout.LayoutParams(0, 0))
+            addView(name, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_S)
+            })
+            addView(days, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_XS)
+            })
+        }
+        column.addView(block, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = edge
+            marginEnd = edge
+        })
+        column.addView(Space(context), LinearLayout.LayoutParams(0, 0, BELOW))
+
+        val toolbar = HomeToolbar(context, theme, clock, passages, ::trainOrAdd, stats)
+        this.toolbar = toolbar
+        val side = theme.dp(Metrics.SPACE_L)
+        val toolbarParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, theme.dp(HomeToolbar.HEIGHT), Gravity.BOTTOM).apply {
+            leftMargin = side
+            rightMargin = side
+        }
+        root.addView(toolbar, toolbarParams)
+
+        // The window reaches under the system bars from Android 15 on: the toolbar sits above the navigation bar.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                0
+            }
+            toolbarParams.bottomMargin = theme.dp(Metrics.SPACE_M) + bar
+            toolbar.layoutParams = toolbarParams
+            column.setPadding(0, theme.dp(TOP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
+            insets
+        }
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                // The navigator adds the screen after the window handed out its insets: ask for them again.
+                view.requestApplyInsets()
+                load()
+            }
+
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
+
+        parts = listOf(top, block, toolbar)
+        summary?.let(::show)
+        return root
+    }
+
+    override fun parts(): List<View> = parts
+
+    private fun load() {
+        val load = ++loads
+        loadSummary { loaded ->
+            if (load != loads) return@loadSummary
+            loaded.onSuccess(::show).onFailure { error ->
+                Log.w(LOG_TAG, "Home summary not loaded", error)
+                // Home is never left without its picture: the outline until a load succeeds.
+                if (summary == null) showManger(trainedToday = false)
+            }
+        }
+    }
+
+    companion object {
+        private const val LOG_TAG = "Home"
+
+        /** Room above the top row for the status bar, in dp. */
+        private const val TOP = 48
+
+        /** The room left over goes a quarter above the picture and the rest below it. */
+        private const val ABOVE = 1f
+        private const val BELOW = 3f
+
+        /** The picture's share of the screen's height. */
+        private const val LOGO_SHARE = 0.2f
+
+        /** The smallest the picture gets, in dp, so on a short phone it is still a picture. */
+        private const val LOGO_MIN = 96f
+
+        /** The widest the column around the picture gets, in dp, as on an unfolded foldable. */
+        private const val CONTENT_MAX = 560f
+
+        /** At least this much room beside the picture, in dp. */
+        private const val LOGO_SIDE = 20f
+
+        /**
+         * The picture's height on a screen of [width] by [height] pixels at [density] pixels per
+         * dp: a fifth of the height, narrower than the column it stands in, never under [LOGO_MIN].
+         */
+        fun logoHeight(width: Int, height: Int, density: Float): Int {
+            val byWidth = (minOf(width.toFloat(), CONTENT_MAX * density) - LOGO_SIDE * 2 * density) * Manger.HEIGHT / Manger.WIDTH
+            return maxOf(LOGO_MIN * density, minOf(height * LOGO_SHARE, byWidth)).toInt()
+        }
+    }
+}
