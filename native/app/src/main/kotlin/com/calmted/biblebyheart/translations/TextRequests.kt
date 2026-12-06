@@ -31,6 +31,7 @@ class TextRequests(
         private val translationId: String,
         private val address: Address,
         internal val onText: (String) -> Unit,
+        internal val onMissing: () -> Unit,
     ) {
         fun cancel() {
             val key = Key(translationId, address)
@@ -45,12 +46,13 @@ class TextRequests(
 
     /**
      * Hands [onText] the text of [address] in [translationId] once it arrives: at once when it
-     * has. Null when the translation has no such passage, so no text will ever come.
+     * has. Null when the translation is known to have no such passage, so no text will ever come;
+     * [onMissing] runs when that is found out while waiting.
      */
-    fun ask(translationId: String, address: Address, onText: (String) -> Unit): Waiting? {
+    fun ask(translationId: String, address: Address, onMissing: () -> Unit = {}, onText: (String) -> Unit): Waiting? {
         val key = Key(translationId, address)
         if (key in notFound) return null
-        val wait = Waiting(translationId, address, onText)
+        val wait = Waiting(translationId, address, onText, onMissing)
         arrived[key]?.let { text ->
             onText(text)
             return wait
@@ -78,7 +80,7 @@ class TextRequests(
                 }
                 TranslationText.Answer.NotFound -> {
                     notFound += key
-                    waiting.remove(key)
+                    waiting.remove(key)?.forEach { it.onMissing() }
                 }
                 is TranslationText.Answer.Unavailable -> if (again && key in waiting) start(key)
             }

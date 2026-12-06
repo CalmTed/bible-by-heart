@@ -28,8 +28,8 @@ class TextRequestsTest {
     fun textArrivesForEveryoneWaitingAndIsRememberedAfter() {
         val first = mutableListOf<String>()
         val second = mutableListOf<String>()
-        requests.ask(TranslationText.ESV, john, first::add)
-        requests.ask(TranslationText.ESV, john, second::add)
+        requests.ask(TranslationText.ESV, john, onText = first::add)
+        requests.ask(TranslationText.ESV, john, onText = second::add)
         assertEquals("one fetch however many wait", 1, fetchCount)
         assertNull(requests.text(TranslationText.ESV, john))
 
@@ -39,7 +39,7 @@ class TextRequestsTest {
         assertEquals(listOf("For God so loved"), second)
         assertEquals("For God so loved", requests.text(TranslationText.ESV, john))
         val later = mutableListOf<String>()
-        requests.ask(TranslationText.ESV, john, later::add)
+        requests.ask(TranslationText.ESV, john, onText = later::add)
         assertEquals(listOf("For God so loved"), later)
         assertEquals("arrived text is not fetched again", 1, fetchCount)
     }
@@ -58,7 +58,7 @@ class TextRequestsTest {
     @Test
     fun textThatCouldNotComeIsFetchedAgainOnRetry() {
         val got = mutableListOf<String>()
-        requests.ask("ukr-ogi", john, got::add)
+        requests.ask("ukr-ogi", john, onText = got::add)
         answerNext(Answer.Unavailable("offline"))
         assertTrue(got.isEmpty())
 
@@ -78,7 +78,7 @@ class TextRequestsTest {
     @Test
     fun aRetryAskedWhileAFetchFailsFetchesAgainAfterIt() {
         val got = mutableListOf<String>()
-        requests.ask("ukr-ogi", john, got::add)
+        requests.ask("ukr-ogi", john, onText = got::add)
         requests.retry()
         answerNext(Answer.Unavailable("offline"))
         assertEquals(2, fetchCount)
@@ -98,8 +98,8 @@ class TextRequestsTest {
     fun aCancelledWaitGetsNoTextButOthersStillDo() {
         val cancelled = mutableListOf<String>()
         val kept = mutableListOf<String>()
-        requests.ask("ukr-ogi", john, cancelled::add)?.cancel()
-        requests.ask("ukr-ogi", john, kept::add)
+        requests.ask("ukr-ogi", john, onText = cancelled::add)?.cancel()
+        requests.ask("ukr-ogi", john, onText = kept::add)
         answerNext(Answer.Text("Так бо Бог"))
         assertTrue(cancelled.isEmpty())
         assertEquals(listOf("Так бо Бог"), kept)
@@ -108,8 +108,10 @@ class TextRequestsTest {
     @Test
     fun aPassageTheTranslationDoesNotHaveIsNeverAskedForAgain() {
         val got = mutableListOf<String>()
-        requests.ask("ukr-kul", john, got::add)
+        var missing = 0
+        requests.ask("ukr-kul", john, onMissing = { missing++ }, onText = got::add)
         answerNext(Answer.NotFound)
+        assertEquals("the one waiting hears no text will come", 1, missing)
         requests.retry()
         assertNull(requests.ask("ukr-kul", john) {})
         assertEquals(1, fetchCount)

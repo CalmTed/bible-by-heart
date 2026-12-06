@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.address.Numbering
@@ -18,6 +19,7 @@ import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.passages.PassageChange
+import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
@@ -179,7 +181,7 @@ class AppScreens(
         PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText, changePassage,
         open = { navigator.push(passage()) },
         filters = { navigator.push(passageFilters()) },
-        add = { navigator.push(passage()) },
+        add = { navigator.push(addressPicker()) },
         report = reportFrom(PASSAGE_LIST),
     )
 
@@ -197,16 +199,51 @@ class AppScreens(
     )
 
     /**
+     * A new passage at [address] in the translation [translationId], or the default one when null
+     * or not offered. The address and the translation open the address picker at the address; once
+     * the passage is added, the passage list below is built again, so it shows it.
+     */
+    fun passageEditor(translationId: String? = null, address: Address? = null): Screen {
+        lateinit var editor: Screen
+        editor = PassageEditorScreen(
+            PASSAGE_EDITOR, theme, clock,
+            translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
+            address,
+            texts,
+            changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
+            save = savePassages,
+            // Saving takes a moment; the editor closes only if it is still where the person is.
+            added = {
+                if (navigator.top === editor) {
+                    val below = navigator.screens.dropLast(1)
+                    if (below.lastOrNull()?.kind == PASSAGE_LIST) navigator.replace(below.dropLast(1) + passageList()) else navigator.pop()
+                }
+            },
+            report = reportFrom(PASSAGE_EDITOR),
+        )
+        return editor
+    }
+
+    /**
      * Picking an address in the translation [translationId], or the default one when null or not
      * offered, from [pick], or from the books when it does not fit that translation. A picked
-     * address closes the picker.
+     * address goes back to the passage editor right below the picker; with none there, the picker
+     * becomes a new passage's editor.
      */
     fun addressPicker(translationId: String? = null, pick: AddressPick = AddressPick()): Screen {
         val id = translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation()
         return AddressPickerScreen(
             ADDRESS_PICKER, theme, clock, translations, id,
             pick.takeIf { it.fits(Numbering.of(id)) } ?: AddressPick(),
-            picked = { _, _ -> navigator.pop() },
+            picked = { pickedId, address ->
+                val editor = navigator.screens.dropLast(1).lastOrNull() as? PassageEditorScreen
+                if (editor != null) {
+                    editor.pick(pickedId, address)
+                    navigator.pop()
+                } else {
+                    navigator.replace(navigator.screens.dropLast(1) + passageEditor(pickedId, address))
+                }
+            },
             report = reportFrom(ADDRESS_PICKER),
         )
     }
@@ -254,7 +291,7 @@ class AppScreens(
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding its translation and passages, the address
-     * picker its translation and pick, the report form where it was opened from and whether it
+     * picker its translation and pick, the passage editor its translation and address, the report form where it was opened from and whether it
      * was sent. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
@@ -262,6 +299,7 @@ class AppScreens(
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
         REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state))
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
+        PASSAGE_EDITOR -> passageEditor(PassageEditorScreen.translationId(state), PassageEditorScreen.address(state))
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state),
@@ -281,6 +319,7 @@ class AppScreens(
         PASSAGE_FILTERS -> passageFilters()
         PASSAGE -> passage()
         ADDRESS_PICKER -> addressPicker()
+        PASSAGE_EDITOR -> passageEditor()
         TRAINING -> training()
         FINISH -> finish()
         STATS -> stats()
@@ -304,6 +343,7 @@ class AppScreens(
         const val PASSAGE_FILTERS = "passage_filters"
         const val PASSAGE = "passage"
         const val ADDRESS_PICKER = "address_picker"
+        const val PASSAGE_EDITOR = "passage_editor"
         const val TRAINING = "training"
         const val FINISH = "finish"
         const val STATS = "stats"

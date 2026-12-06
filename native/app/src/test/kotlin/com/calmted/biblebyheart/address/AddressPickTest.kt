@@ -35,6 +35,20 @@ class AddressPickTest {
     }
 
     @Test
+    fun aPickOfAnAddressShowsItPickedInTheChapterItEndsIn() {
+        val verse = Address(JOHN, 3, 16)
+        assertEquals(verse, AddressPick.of(verse).address)
+        assertEquals(3, AddressPick.of(verse).chapter)
+        val across = Address(JOHN, 3, 35, 4, 2)
+        val pick = AddressPick.of(across)
+        assertEquals(across, pick.address)
+        assertEquals(4, pick.chapter)
+        assertEquals(Mark.END, pick.mark(2))
+        assertEquals(Mark.INSIDE, pick.mark(1))
+        assertTrue(pick.fits(kjv))
+    }
+
+    @Test
     fun aTapOnAnEarlierVerseMovesTheStart() {
         assertEquals(Address(JOHN, 3, 14), john3.tap(16).tap(14).address)
     }

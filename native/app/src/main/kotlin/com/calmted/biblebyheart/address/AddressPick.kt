@@ -121,6 +121,17 @@ data class AddressPick(
         /** The most verses one passage can hold. */
         const val MAX_VERSES = 500
 
+        /** The pick that shows [address] picked, in sight in the chapter it ends in. */
+        fun of(address: Address): AddressPick {
+            val end = address.endChapter?.let { chapter -> address.endVerse?.let { chapter to it } }
+            return AddressPick(
+                book = address.book,
+                chapter = end?.first ?: address.startChapter,
+                start = address.startChapter to address.startVerse,
+                end = end,
+            )
+        }
+
         private fun before(a: Pair<Int, Int>, b: Pair<Int, Int>) =
             a.first < b.first || (a.first == b.first && a.second < b.second)
     }
