@@ -383,3 +383,6 @@ Split level 2 into four tasks; did the first: AddressPickerView holds the steps,
 
 ### 2026-12-07 00:21
 Level 20: the text in the card, "Pick the address ›" raises AddressSheet (the picker without translations, "Check …" checks at once); right fills, wrong shows the right address ringed and the picked one crossed out. TrainingRun now holds an Answer (option or address); passages at level 2+ are asked at level 20 (HIGHEST_ASKED = 2). 10 new tests (802), lint green; review: 1 fixed, 3 left. Emulator via a throwaway all-L20 build: sheet, back steps, wrong, right, look-back. Not done: 21, steps back.
+
+### 2026-12-07 00:32
+Level 21: the address large on top, a field above the keyboard (opens by itself), up to three passages of the same translation from two letters, typed part bold amber; wrong: right one ringed, picked crossed out, "It is Amos 5:4.". Level 2 now picks 20 or 21 by coin. 11 new tests (813), lint green; review: 2 fixed (field clipped on small phones), 2 left (same-start passages look alike; typed words lost on look-back). Emulator: light, dark, small 360dp, look-back. Not done: steps back.

@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Level 21 screen, as approved in DESIGNS.md: the address large on top, the field above the keyboard, at most three matching passages from two letters, the typed part in bold amber
 - Level sheet, as changed by Fedir in DESIGNS.md: another level replaces the test once and its answer counts; levels up to 2 can be picked; the step-back line after a third miss
 - Level 30 screen, as approved in DESIGNS.md
 - Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md

@@ -124,3 +124,47 @@ class AskedTestTest {
         assertEquals("...That whosoever believeth in him should not perish, but have everlasting life....", part)
     }
 }
+
+class AskedFirstWordsTest {
+    private val john = passage("john", Address(42, 3, 16), text = GeneratorFixtures.LONG_TEXT)
+    private val fear = passage("fear", Address(55, 1, 7), text = "For God hath not given us the spirit of fear.")
+    private val textless = passage("textless", Address(1, 1, 1), text = "")
+    private val ukrainian = passage("ukrainian", Address(42, 3, 16), translationId = ShippedTranslations.TURKONIAK, text = "Бо Бог так полюбив світ.")
+    private val gone = passage("gone", Address(1, 1, 2), text = "For God created the heaven.", deleted = true)
+    private val planned = PlannedTest("john", TestLevel.L21, TestQuestion())
+
+    private fun asked() = AskedTest.firstWordsOf(
+        planned, john, listOf(fear, john, textless, ukrainian, gone), { it.text }, BookNameLanguage.ENGLISH, LevelStanding(john, perfectRun = 0),
+    )
+
+    @Test
+    fun showsTheAddressAndTheStartOfTheRightPassage() {
+        val asked = asked()
+        assertEquals("John 3:16", asked.prompt)
+        assertEquals(listOf("For God so loved the world, that he gave his onl..."), asked.options)
+        assertFalse(asked.choosesText)
+    }
+
+    @Test
+    fun findsAmongLivePassagesWithTextInItsOwnTranslation() {
+        assertEquals(listOf("fear", "john"), asked().firstWords?.passages?.map { it.passageId })
+    }
+
+    @Test
+    fun takesAFoundPassageAndIsRightOnlyForItsOwn() {
+        val asked = asked()
+        assertTrue(asked.takes(Answer.Found("fear")))
+        assertFalse(asked.takes(Answer.Found("ukrainian")))
+        assertFalse(asked.takes(Answer.Option(0)))
+        assertFalse(asked.takes(Answer.At(Address(42, 3, 16))))
+        assertTrue(asked.isRight(Answer.Found("john")))
+        assertFalse(asked.isRight(Answer.Found("fear")))
+    }
+
+    @Test
+    fun aPassageWithoutTextCannotBeFound() {
+        assertThrows(IllegalArgumentException::class.java) {
+            AskedTest.firstWordsOf(planned, textless, listOf(textless, fear), { it.text }, BookNameLanguage.ENGLISH, LevelStanding(textless, perfectRun = 0))
+        }
+    }
+}
