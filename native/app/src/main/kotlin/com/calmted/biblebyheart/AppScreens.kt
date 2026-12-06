@@ -218,7 +218,7 @@ class AppScreens(
      * again, so it shows it.
      *
      * With [passageId], the saved passage opens in it instead, or the changes made to it, when the
-     * other values are given; Save keeps them, and the passage list below is built again likewise.
+     * other values are given; Save keeps them, and the passage list below is built again likewise, as it is once an archived passage is deleted there.
      */
     fun passageEditor(
         translationId: String? = null,
@@ -243,8 +243,8 @@ class AppScreens(
             } else {
                 { id, chosen, chosenTags, picked, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, onSaved) }
             },
-            // Saving takes a moment; the editor closes only if it is still where the person is.
-            added = {
+            // Saving or deleting takes a moment; the editor closes only if it is still where the person is.
+            done = {
                 if (navigator.top === editor) {
                     val below = navigator.screens.dropLast(1)
                     if (below.lastOrNull()?.kind == PASSAGE_LIST) navigator.replace(below.dropLast(1) + passageList()) else navigator.pop()
@@ -256,6 +256,7 @@ class AppScreens(
             load = { onLoaded -> passageId?.let { loadPassage(it, onLoaded) } },
             train = { navigator.push(training()) },
             leave = { if (navigator.top === editor) navigator.pop() },
+            delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
         )
         return editor
     }

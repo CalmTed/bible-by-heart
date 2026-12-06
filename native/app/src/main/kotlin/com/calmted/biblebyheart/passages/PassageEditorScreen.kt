@@ -59,7 +59,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * that takes one off, the others plain, put on with a tap; "+ New tag" opens a field for a new
  * one, which is made only when the passage is saved.
  * The button at the bottom, in thumb reach, says what it adds and hands the passage to [save]
- * once the text is there; [added] runs once it is saved. The bug runs [report].
+ * once the text is there; [done] runs once it is saved. The bug runs [report].
  *
  * With no address yet, the title asks for one.
  *
@@ -69,6 +69,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Its changes are kept only by Save in the header, which hands the passage to [save]
  * too; with nothing changed, Save only leaves. While something is changed, back asks first whether
  * to discard it. Its bottom button runs [train].
+ * At the end, Archive puts it in the archive, or takes it out, kept by Save like the other
+ * changes; while it is archived, Delete asks first and then hands it to [delete], and [done] runs
+ * once it is deleted.
  */
 class PassageEditorScreen(
     override val kind: String,
@@ -85,7 +88,7 @@ class PassageEditorScreen(
     private val save: (
         translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
-    private val added: () -> Unit,
+    private val done: () -> Unit,
     val report: () -> Unit,
     /** The saved passage's id; null for a new passage. */
     val passageId: String? = null,
@@ -94,6 +97,7 @@ class PassageEditorScreen(
     private val load: (onLoaded: (Result<Passage?>) -> Unit) -> Unit = {},
     val train: () -> Unit = {},
     private val leave: () -> Unit = {},
+    private val delete: (onDeleted: () -> Unit) -> Unit = {},
 ) : Screen() {
     /** The passage's translation, one of [ShippedTranslations.ALL] or [OwnText.ID]. */
     var translationId: String = translationId
@@ -155,6 +159,10 @@ class PassageEditorScreen(
     private var levelBlock: View? = null
     private var levelSteps: LevelSteps? = null
     private var readyChip: Chip? = null
+    private var archiveBlock: View? = null
+    private var archiveButton: Button? = null
+    private var deleteButton: Button? = null
+    private var deleteDialog: ConfirmDialog? = null
 
     private val language: BookNameLanguage
         get() = OwnText.language(translationId, interfaceLanguage) ?: BookNameLanguage.ENGLISH
@@ -241,7 +249,12 @@ class PassageEditorScreen(
         column.addView(levelBlock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock)
+        val archiveBlock = archiveBlock(context, theme)
+        this.archiveBlock = archiveBlock
+        column.addView(archiveBlock, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
+        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock, archiveBlock)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -290,6 +303,7 @@ class PassageEditorScreen(
                 emptyList()
             }
             renderTags()
+            refreshArchive()
         }
         if (passageId != null) load(::opened)
         return root
@@ -331,7 +345,7 @@ class PassageEditorScreen(
 
     /** The dialogs the editor may show, the last one on top. */
     private val dialogs: List<ConfirmDialog>
-        get() = listOfNotNull(putBackDialog, dropDialog, discardDialog).filter { it.isAttachedToWindow && !it.isClosing }
+        get() = listOfNotNull(putBackDialog, dropDialog, discardDialog, deleteDialog).filter { it.isAttachedToWindow && !it.isClosing }
 
     /** Back closes a question that is open, and asks before changes to a saved passage are lost. */
     override val canStepBack: Boolean
@@ -398,6 +412,77 @@ class PassageEditorScreen(
                 chip.text = chip.context.getString(R.string.passage_editor_level_ready, ready.number)
                 chip.contentDescription = chip.context.getString(R.string.passage_editor_level_take, ready.number)
             }
+        }
+    }
+
+    /** Archive, or taking out of the archive, and beside it Delete while the passage is archived. */
+    private fun archiveBlock(context: Context, theme: Theme): View {
+        val archive = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            setOnClickListener { switchArchive() }
+        }
+        archiveButton = archive
+        val delete = Button(context, theme, clock, Button.Kind.DANGER).apply {
+            setText(R.string.passage_swipe_delete)
+            setOnClickListener { askDelete() }
+        }
+        deleteButton = delete
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(archive, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(delete, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = theme.dp(Metrics.SPACE_M)
+            })
+        }
+    }
+
+    /** Whether the passage is archived as the editor shows it; false until the tags are read. */
+    val archived: Boolean
+        get() = savedTags?.let(tags::archived) == true
+
+    /** Puts the passage in the archive, or takes it out, once Save keeps it; known only once the tags are read. */
+    fun switchArchive() {
+        val savedTags = savedTags ?: return
+        if (saving || saved == null) return
+        tags = tags.archivedAs(!archived, savedTags)
+        refreshArchive()
+    }
+
+    /** Asks before deleting the archived passage; one question at a time. */
+    private fun askDelete() {
+        val root = root ?: return
+        if (saving || !archived) return
+        if (deleteDialog?.let { it.isAttachedToWindow && !it.isClosing } == true) return
+        deleteDialog = ConfirmDialog(
+            root.context, theme(), clock, R.string.passage_delete_title, R.string.passage_delete_text,
+            R.string.passage_swipe_delete, Button.Kind.DANGER,
+        ) { deleteNow() }.also { it.showIn(root) }
+    }
+
+    /** Hands the archived passage to [delete], and runs [done] once it is gone. */
+    fun deleteNow() {
+        if (saving || !archived) return
+        saving = true
+        refresh()
+        delete {
+            saving = false
+            done()
+        }
+    }
+
+    /** Archive or its way back, and Delete while archived, for a saved passage once it and the tags are read. */
+    private fun refreshArchive() {
+        val block = archiveBlock ?: return
+        val shown = saved != null && savedTags != null && address != null
+        block.visibility = if (shown) View.VISIBLE else View.GONE
+        val archived = archived
+        archiveButton?.apply {
+            setText(if (archived) R.string.passage_swipe_unarchive else R.string.passage_swipe_archive)
+            isEnabled = !saving
+        }
+        deleteButton?.apply {
+            // Delete keeps its room while hidden, so Archive stays where the finger is.
+            visibility = if (archived) View.VISIBLE else View.INVISIBLE
+            isEnabled = !saving
         }
     }
 
@@ -719,7 +804,7 @@ class PassageEditorScreen(
         save(translationId, ChosenPassage(address, text), tags, level) { result ->
             saving = false
             result.fold(
-                onSuccess = { added() },
+                onSuccess = { done() },
                 onFailure = { error ->
                     Log.e(LOG_TAG, "Passage not saved", error)
                     addButton?.let { Toast.makeText(it.context, R.string.passage_editor_not_saved, Toast.LENGTH_LONG).show() }
@@ -787,6 +872,7 @@ class PassageEditorScreen(
         changedNote?.visibility = if (changedByHand) View.VISIBLE else View.GONE
         showUntypeable()
         refreshLevel()
+        refreshArchive()
         refreshButtons()
     }
 
@@ -821,6 +907,7 @@ class PassageEditorScreen(
         out.putBoolean(EDITING, edited.editing)
         out.putStringArrayList(TAG_IDS, ArrayList(tags.chosenIds))
         out.putStringArrayList(NEW_TAGS, ArrayList(tags.newNames))
+        out.putInt(ARCHIVE, when (tags.archive) { null -> NONE; false -> 0; true -> 1 })
         out.putInt(LEVEL, level?.number ?: NONE)
     }
 
@@ -838,6 +925,7 @@ class PassageEditorScreen(
         private const val EDITING = "editing"
         private const val TAG_IDS = "tagIds"
         private const val NEW_TAGS = "newTags"
+        private const val ARCHIVE = "archive"
         private const val LEVEL = "level"
         private const val NONE = -1
         private const val FIELD_LINES = 5
@@ -853,10 +941,15 @@ class PassageEditorScreen(
         fun edited(state: Bundle): EditedText =
             EditedText(own = state.getString(OWN_TEXT), editing = state.getBoolean(EDITING))
 
-        /** The tags a saved editor had chosen. */
+        /** The tags a saved editor had chosen, the archive among them. */
         fun tags(state: Bundle): TagChoice = TagChoice(
             chosenIds = state.getStringArrayList(TAG_IDS).orEmpty(),
             newNames = state.getStringArrayList(NEW_TAGS).orEmpty(),
+            archive = when (state.getInt(ARCHIVE, NONE)) {
+                0 -> false
+                1 -> true
+                else -> null
+            },
         )
 
         /** The level a saved editor had picked; null when it had none. */

@@ -3,7 +3,9 @@ package com.calmted.biblebyheart.passages
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.passages.TagChoice.Offered
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TagChoiceTest {
@@ -70,5 +72,29 @@ class TagChoiceTest {
     @Test
     fun aChosenTagNoLongerSavedIsNotOffered() {
         assertEquals(listOf(false, false), TagChoice(chosenIds = listOf("x")).offered(saved).map { it.chosen })
+    }
+
+    @Test
+    fun aPassageIsArchivedWhileItCarriesAnArchiveTagUnlessThePersonChoseOtherwise() {
+        assertFalse(TagChoice(chosenIds = listOf("l")).archived(saved))
+        assertTrue(TagChoice(chosenIds = listOf("l", "a")).archived(saved))
+        assertFalse(TagChoice(chosenIds = listOf("l", "a"), archive = false).archived(saved))
+        assertTrue(TagChoice(archive = true).archived(saved))
+        // A tag named like the archive is known only once the saved tags are there.
+        assertFalse(TagChoice(chosenIds = listOf("a")).archived(emptyList()))
+    }
+
+    @Test
+    fun archivingAndTakingOutAgainComesBackToNoChange() {
+        val kept = TagChoice(chosenIds = listOf("l"))
+        val archived = kept.archivedAs(true, saved)
+        assertEquals(true, archived.archive)
+        assertTrue(archived.archived(saved))
+        assertEquals(kept, archived.archivedAs(false, saved))
+
+        val inArchive = TagChoice(chosenIds = listOf("l", "a"))
+        assertEquals(false, inArchive.archivedAs(false, saved).archive)
+        assertEquals(inArchive, inArchive.archivedAs(false, saved).archivedAs(true, saved))
+        assertEquals(inArchive, inArchive.archivedAs(true, saved))
     }
 }
