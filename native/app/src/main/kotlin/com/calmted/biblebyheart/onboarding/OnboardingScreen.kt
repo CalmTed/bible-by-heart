@@ -426,13 +426,13 @@ class OnboardingScreen(
         val translation = picker.translation
         val address = passage.addressIn(translation.id)
         val text = data.texts.text(translation.id, passage) ?: address?.let { texts.text(translation.id, it) }
-        val card = SuggestionCard(columns[page].context, theme(), clock, address?.format(translation.language).orEmpty(), text)
-        card.isSelected = picker.isChosen(passage)
-        card.setOnClickListener {
+        val part = data.texts.part(translation.id, passage)
+        val card = SuggestionCard(columns[page].context, theme(), clock, address?.format(translation.language).orEmpty(), text, part) {
             val chosen = picker.toggle(passage)
             cards[passage.id]?.forEach { it.isSelected = chosen }
             followChoices()
         }
+        card.isSelected = picker.isChosen(passage)
         cards.getOrPut(passage.id) { mutableListOf() } += card
         if (text == null && address != null) {
             // The wait outlives the screen when no text comes: it holds the card only weakly.
