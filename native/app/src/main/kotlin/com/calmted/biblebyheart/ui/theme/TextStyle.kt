@@ -41,6 +41,12 @@ data class TextStyle(
         /** Scripture to read: the interface's sans, set apart by a larger size and airy lines. */
         val SCRIPTURE = TextStyle(Font.SANS, 19f, lineSpacing = 1.4f)
 
+        /** Scripture on a card among others, a little smaller than scripture to read. */
+        val SCRIPTURE_CARD = TextStyle(Font.SANS, 16f, lineSpacing = 1.4f)
+
+        /** A passage's address heading its card: uppercase, as the address stands on its own. */
+        val ADDRESS = TextStyle(Font.SANS_MEDIUM, 16f, allCaps = true, letterSpacing = 0.02f)
+
         /** Scripture being typed, a little smaller so a line holds more of it. */
         val SCRIPTURE_INPUT = TextStyle(Font.SANS, 18f, lineSpacing = 1.25f)
     }

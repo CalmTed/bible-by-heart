@@ -329,3 +329,6 @@ Split the picker-views task (topic's "All N ›" and "Add your own" now own line
 
 ### 2026-12-06 17:18
 Topic "All N ›" opens the topic in place: the link fades, the rest rise in under its three, ahead of other building; it stays open across translations and restore (kit TextLink; PassagePicker inSight/canOpen/open). 3 new tests (664), lint green; review: 2 nits (headings 24 dp taller, no screen restore test). Emulator: open and rotation restore fine. Relaunch from the launcher after am kill showed Welcome, not the picker: not looked into. adb pinned to the emulator (Fedir's phone attached).
+
+### 2026-12-06 17:29
+Picker card rebuilt: uppercase address in text color, the remembered part (`…so loved the world…`) in 16 sp secondary text, or two lines of the start where none is written (ESV); a round add button with our own plus and check icons on a gradient ring/disc; a tap elsewhere opens the whole text, the part in bold, no amber, growing on the move spring. 5 new tests (669), lint green; review: 3 fixed, 1 left (opened cards close on recreation). Checked light and dark on the emulator.

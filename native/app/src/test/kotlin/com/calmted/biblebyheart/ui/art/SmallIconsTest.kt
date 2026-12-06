@@ -12,6 +12,8 @@ class SmallIconsTest {
         "passages" to PassagesIcon.of(color),
         "stats" to StatsIcon.of(color),
         "play" to PlayIcon.of(color),
+        "plus" to PlusIcon.of(color),
+        "check" to CheckIcon.of(color),
     )
 
     @Test
