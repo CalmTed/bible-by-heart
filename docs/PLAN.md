@@ -17,18 +17,19 @@
 
 ---
 
+- Propose the level 20, 21 and 30 screens to Fedir inside the proposed training frame: demo, screenshots, question
+- Propose the level 40 and 50 screens to Fedir inside the proposed training frame: demo, screenshots, question
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
 - Address picker: the approved flow, translation first, books named in the translation's language, whole-chapter selection — waits for Fedir
 - Passage editor: translation, address, fetched or typed text, tags — waits for Fedir
 - Onboarding picker: "Add your own" at the end of each list opens the passage editor, and the passage joins the chosen ones
-- Propose a redesign of the training wrapper and level screens to Fedir and wait for approval
-- Level 10 and 11 screens
+- Level 10 and 11 screens — waits for Fedir
 - Level 20 and 21 screens
 - Level 30 screen
 - Level 40 and 50 screens: exact typing with the typeable comparison
-- Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
+- Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down — waits for Fedir
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
 - Port the stats engine from `src/utils/getStats.ts` with tests: streak (kept over `OldAppCopy.keptSpan` after a move from the old app's daily copy), active-day averages, timezone and DST cases

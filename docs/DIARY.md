@@ -278,3 +278,6 @@ Previous run was cut off after moving the L30 port to the top; did it. Level30Ge
 
 ### 2026-12-06 06:15
 Moved the waiting tasks and the milestone below the L40/50 port (no answers yet). Ported L40 (one or two sentences leaning to wrong words, or the whole; the test before a level-up asks the whole; address or first words by chance, a passage of 4 words or less from the address) and L50 (same, at level 5). 11 new tests (572 green), lint green; review: nothing found. Kept as faithful: L40 counts the level-up test at run 3, L30 at run 4; a part may be asked before any perfect run.
+
+### 2026-12-06 06:34
+The training proposal was too big for one session: split into the frame with level 1, then levels 20/21/30, then 40/50. Demo: ✕, dots without wrong marks (a bar past 13; the old red dots and wrong tally are error counts), level chip with a five-step sheet, prompt on top and answers in thumb reach, right fills and moves on, wrong goes quiet beside the right one, leave sheet. Shot light, dark; code parked in native/build/screenshots/training. Asked Fedir; level 10/11 screens and the session wait.
