@@ -119,6 +119,12 @@
     <string name="passage_editor_put_back_title">Повернути текст перекладу?</string>
     <string name="passage_editor_put_back_text">Твої зміни в тексті зникнуть.</string>
     <string name="passage_editor_put_back_confirm">Повернути</string>
+    <string name="passage_editor_tags">Категорії</string>
+    <string name="passage_editor_new_tag">+ Нова категорія</string>
+    <string name="passage_editor_new_tag_hint">Назва нової категорії</string>
+    <string name="passage_editor_tag_on">%1$s  ×</string>
+    <string name="passage_editor_tag_take_off">Прибрати %1$s</string>
+    <string name="passage_editor_tag_put_on">Додати %1$s</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>
     <string name="address_picker_verses_of">Вірші розділу %1$d</string>

@@ -24,6 +24,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.Report
@@ -36,6 +37,7 @@ import com.calmted.biblebyheart.onboarding.OnboardingStart
 import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassages
+import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -78,6 +80,8 @@ class MainActivity : Activity() {
             ::loadSuggestions,
             textRequests(),
             ::savePassages,
+            ::loadTags,
+            ::saveNewPassage,
             ::keepReport,
             { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
             ::chooseOrder,
@@ -145,6 +149,26 @@ class MainActivity : Activity() {
     private fun savePassages(translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) {
         val now = System.currentTimeMillis()
         storage().run({ OnboardingStart.save(it, translationId, chosen, now) }) { saved -> onSaved(saved.map {}) }
+    }
+
+    /** Reads the saved tags on a worker, then calls [onLoaded] on the main thread. */
+    private fun loadTags(onLoaded: (Result<List<Tag>>) -> Unit) {
+        storage().run({ it.tags.all() }, onLoaded)
+    }
+
+    /**
+     * Saves on a worker a passage made in the passage editor, with the tags [tags], its new tags
+     * made with it, whole or not at all; then calls [onSaved] on the main thread.
+     */
+    private fun saveNewPassage(translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) {
+        val now = System.currentTimeMillis()
+        storage().run({ parts ->
+            parts.inTransaction {
+                // A passage already saved is not added again, and its new tags are not made either.
+                val saved = parts.passages.all().any { it.translationId == translationId && it.address == chosen.address }
+                if (!saved) OnboardingStart.save(parts, translationId, listOf(chosen), now, tags.save(parts))
+            }
+        }) { saved -> onSaved(saved.map {}) }
     }
 
     /** Reads the saved passages as the passage list shows them on a worker, then calls [onLoaded] on the main thread. */

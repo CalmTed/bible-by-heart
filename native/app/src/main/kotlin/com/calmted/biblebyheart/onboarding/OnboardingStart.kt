@@ -20,12 +20,14 @@ object OnboardingStart {
      * The passages to save for [chosen] in [translationId], given those already [saved]. An ESV
      * passage keeps no text of its own; any other keeps the text the picker had, which is the
      * bundled one: the ESV is the only translation the picker offers passages in without it.
+     * Each carries the tags [tagIds].
      */
     fun passages(
         translationId: String,
         chosen: List<ChosenPassage>,
         saved: List<Passage>,
         now: Long,
+        tagIds: List<String> = emptyList(),
         newId: () -> String = RecordId::random,
     ): List<Passage> {
         val taken = saved.filter { it.translationId == translationId }.mapTo(HashSet()) { it.address }
@@ -37,18 +39,25 @@ object OnboardingStart {
                 translationId = translationId,
                 address = passage.address,
                 text = if (translationId == TranslationText.ESV) "" else passage.text.orEmpty(),
+                tagIds = tagIds,
             )
         }
     }
 
     /**
-     * Saves [chosen] in [translationId], whole or not at all, and returns the passages it added.
+     * Saves [chosen] in [translationId] with the tags [tagIds], whole or not at all, and returns the passages it added.
      * ESV text the picker had fetched is kept on the device as for any saved ESV passage, so the
      * first training needs no network for it. Disk work: run it through [Storage].
      */
-    fun save(parts: Storage.Parts, translationId: String, chosen: List<ChosenPassage>, now: Long): List<Passage> =
+    fun save(
+        parts: Storage.Parts,
+        translationId: String,
+        chosen: List<ChosenPassage>,
+        now: Long,
+        tagIds: List<String> = emptyList(),
+    ): List<Passage> =
         parts.inTransaction {
-            val added = passages(translationId, chosen, parts.passages.all(), now).map(parts.passages::save)
+            val added = passages(translationId, chosen, parts.passages.all(), now, tagIds).map(parts.passages::save)
             if (translationId == TranslationText.ESV) {
                 val cache = PassageTextCache(parts)
                 chosen.forEach { passage -> passage.text?.let { cache.keep(translationId, passage.address, it) } }

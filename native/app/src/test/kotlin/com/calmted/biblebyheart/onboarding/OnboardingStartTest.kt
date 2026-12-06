@@ -65,4 +65,13 @@ class OnboardingStartTest {
         val made = passages(ShippedTranslations.KJV, listOf(ChosenPassage(john316, "a"), ChosenPassage(john316, "a")))
         assertEquals(1, made.size)
     }
+
+    @Test
+    fun everyChosenPassageCarriesTheGivenTags() {
+        val made = OnboardingStart.passages(
+            ShippedTranslations.KJV, listOf(ChosenPassage(john316, "For God so loved")), emptyList(), now = 77L,
+            tagIds = listOf("t1", "t2"), newId = ::newId,
+        )
+        assertEquals(listOf("t1", "t2"), made.single().tagIds)
+    }
 }
