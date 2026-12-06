@@ -195,9 +195,10 @@ both together.
 
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration changes with the season: the manger in the Christmas season, the
-  crown of thorns and the empty tomb at Easter (by the Western date), a sword the rest of the
-  year, each drawn as our own artwork and approved by Fedir. Every picture is an outline until
-  today is trained, then in color. No movement for now.
+  crown of thorns from several weeks before Easter and the empty tomb until several days after
+  it (by the Western date), a sword the rest of the year, each drawn as our own artwork and
+  approved by Fedir. Every picture is an outline until today is trained, then in color. No
+  movement for now. From Good Friday to Easter Sunday the theme's amber turns red.
 - Login, stats and the address picker's look are kept; the address picker's flow is
   rethought with Fedir before it is built.
 - The passage editor, the training screens and their wrapper, the finish screen and settings

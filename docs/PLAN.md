@@ -64,7 +64,8 @@
 - Delete the React Native app, its configs and the Expo workflows; update CLAUDE.md
 - Heatmap of training days (a column per week, shades by the metric) as the other choice to home's week bars, never both at once; the demo is in `native/build/screenshots/heatmap/`
 - Propose the Easter home illustrations, our own drawings: the crown of thorns (his death) and the empty tomb (his resurrection)
-- Home illustration at Easter by the Western date: the crown of thorns and the empty tomb, the colors red from Good Friday to Sunday
+- Home illustration at Easter by the Western date: the crown of thorns from several weeks before, the empty tomb until several days after
+- Theme at Easter: red in place of the amber from Good Friday to Easter Sunday
 - Google sign-in with the native SDK through `POST /api/user/oauth`; never required
 - [api] Untrack `data/test.db` and create it on demand in tests
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)

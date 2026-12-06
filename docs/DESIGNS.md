@@ -145,5 +145,7 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 - **No movement for now** (none of the proposed manger motions).
 - Every picture is an **outline until today is trained**, then in color, so it shows the day's
   state at a glance.
-- Easter (not a priority): two pictures, the crown of thorns for his death and the empty tomb for
-  his resurrection, by the **Western date**; the colors turn **red from Good Friday to Sunday**.
+- Easter (not a priority), by the **Western date**: the **crown of thorns** for his death from
+  several weeks before Easter, then the **empty tomb** for his resurrection until several days
+  after it. From **Good Friday to Easter Sunday** the app's theme turns **red in place of the
+  amber**.

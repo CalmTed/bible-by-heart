@@ -317,3 +317,6 @@ Retagged the 320 suggestions into 15 situational and goal-based topics (my list,
 
 ### 2026-12-06 17:05
 Applied Fedir's answers live: reports get an optional reply email, off by default (VISION, an [api] task and a form task); passage list by address goes Genesis first (task); All keeps Bible order, only the label goes; home pictures are an outline until today is trained, Easter by the Western date, red from Good Friday to Sunday, not a priority; the 15 topics approved (DESIGNS); importing the old app's backup file is now a task. QUESTION.md emptied and deleted. No code changed.
+
+### 2026-12-06 17:15
+Recorded Fedir's Easter answer live (VISION, DESIGNS, plan): the crown of thorns from several weeks before Easter, the empty tomb until several days after, Western date; from Good Friday to Easter Sunday the app's theme turns red in place of the amber (a task of its own, after the release). How many weeks and days is asked when the task comes. No code changed.
