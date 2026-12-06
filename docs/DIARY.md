@@ -293,3 +293,6 @@ No answers yet. Split the stats port in four (streak, week days, app totals, pas
 
 ### 2026-12-06 08:05
 Ported this week's day totals as stats/WeekTotals: Monday to Sunday around today, each day in verses (per test, in the passage's own numbering), minutes (all tries, rounded up once per day) or sessions; no error counts. The day rule now lives once in stats/TestDay, shared with TrainedDays. 13 new tests (601 green), lint green; review: a backwards clock no longer lowers minutes. Decisions: a deleted passage's tests still count their verses; a test at exactly midnight counts (the old app dropped it).
+
+### 2026-12-06 08:30
+Ported the app totals as stats/AppTotals: time, tests, sessions, averages per test and session, time and tests by level, day and week averages over trained ones only with the change this month made, the score (verses × levels climbed × 2) against a month before. Test time now lives once in stats/TestTime. 18 new tests (619 green), lint green; review: 1 doc nit fixed. Decisions: all tries count and local days/Monday weeks (old: first try, UTC); a calendar month back, not 30 days; level 5 counts in the score; deleted passages leave it.

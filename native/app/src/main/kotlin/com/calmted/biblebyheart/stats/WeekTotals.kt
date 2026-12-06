@@ -43,7 +43,7 @@ object WeekTotals {
                 passages[test.passageId]?.let { it.address.verseCount(Numbering.of(it.translationId)) } ?: 0
             }
             WeeklyMetric.MINUTES -> {
-                val ms = tests.sumOf { test -> test.tries.sumOf { maxOf(0L, it.finishedAt - it.startedAt) } }
+                val ms = tests.sumOf { it.timeMs() }
                 ceil(ms / MS_PER_MINUTE).toInt()
             }
             WeeklyMetric.SESSIONS -> tests.distinctBy { it.sessionId }.size
