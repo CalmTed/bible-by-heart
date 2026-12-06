@@ -17,6 +17,9 @@
 
 ---
 
+- Port this week's day totals (verses, minutes or sessions) from `src/utils/getStats.ts` with tests, timezone and DST cases
+- Port the app totals from `src/utils/getStats.ts` with tests: time, tests, averages over trained days and weeks, the month score against the month before
+- Port a passage's totals from `src/utils/getStats.ts` with tests: time and tests by level, hard words, mixed-up addresses (kept internal, never shown as counts)
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
@@ -30,7 +33,6 @@
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down — waits for Fedir
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
-- Port the stats engine from `src/utils/getStats.ts` with tests: streak (kept over `OldAppCopy.keptSpan` after a move from the old app's daily copy), active-day averages, timezone and DST cases
 - Propose a finish screen redesign to Fedir and wait for approval
 - Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
 - Home illustration: gentle movement for the manger

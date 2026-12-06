@@ -287,3 +287,6 @@ Demo of levels 20, 21 and 30 in the proposed frame: the address picked in a risi
 
 ### 2026-12-06 07:20
 Demo of levels 40 and 50 in the proposed frame: typing in the serif field above the keyboard, level 4's word row with the typed part in amber, letters that went off shown quiet over a dotted amber line (no red field), a wrong word ringed in place, no "tries left" number on Check, a missed check cut back with the next letter in amber. Shot light and dark; code parked in native/build/screenshots/training-l4-5. Found: Gboard keeps its suggestions even with no-suggestions set. Asked Fedir; the level 40/50 screens wait.
+
+### 2026-12-06 07:32
+No answers yet. Split the stats port in four (streak, week days, app totals, passage totals) and moved them above the waiting tasks. Ported the day streak and best streak as stats/TrainedDays: days as local dates (DST- and zone-safe), a test counts for the day its last try finished, the old app copy's kept span counts every day it touches. 16 new tests (588 green), lint green; review: 1 nit fixed. Decisions: a future-dated test no longer zeroes the streak; kept time reaching today counts as today.
