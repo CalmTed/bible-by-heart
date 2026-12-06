@@ -4,6 +4,9 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.address.AddressPick
+import com.calmted.biblebyheart.address.AddressPickerScreen
+import com.calmted.biblebyheart.address.Numbering
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.feedback.ReportScreen
@@ -190,7 +193,23 @@ class AppScreens(
     fun passage(): Screen = placeholder(
         PASSAGE, R.string.passage_title,
         Action(R.string.passage_train) { navigator.push(training()) },
+        Action(R.string.passage_choose_address) { navigator.push(addressPicker()) },
     )
+
+    /**
+     * Picking an address in the translation [translationId], or the default one when null or not
+     * offered, from [pick], or from the books when it does not fit that translation. A picked
+     * address closes the picker.
+     */
+    fun addressPicker(translationId: String? = null, pick: AddressPick = AddressPick()): Screen {
+        val id = translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation()
+        return AddressPickerScreen(
+            ADDRESS_PICKER, theme, clock, translations, id,
+            pick.takeIf { it.fits(Numbering.of(id)) } ?: AddressPick(),
+            picked = { _, _ -> navigator.pop() },
+            report = reportFrom(ADDRESS_PICKER),
+        )
+    }
 
     fun training(): Screen = placeholder(
         TRAINING, R.string.training_title,
@@ -234,14 +253,15 @@ class AppScreens(
 
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
-     * again, the copy note its date and reason, onboarding its translation and passages, the
-     * report form where it was opened from and whether it was sent. The others are built again
-     * from their kind alone.
+     * again, the copy note its date and reason, onboarding its translation and passages, the address
+     * picker its translation and pick, the report form where it was opened from and whether it
+     * was sent. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
         REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state))
+        ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state),
@@ -260,6 +280,7 @@ class AppScreens(
         PASSAGE_LIST -> passageList()
         PASSAGE_FILTERS -> passageFilters()
         PASSAGE -> passage()
+        ADDRESS_PICKER -> addressPicker()
         TRAINING -> training()
         FINISH -> finish()
         STATS -> stats()
@@ -282,6 +303,7 @@ class AppScreens(
         const val PASSAGE_LIST = "passage_list"
         const val PASSAGE_FILTERS = "passage_filters"
         const val PASSAGE = "passage"
+        const val ADDRESS_PICKER = "address_picker"
         const val TRAINING = "training"
         const val FINISH = "finish"
         const val STATS = "stats"
