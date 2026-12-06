@@ -107,6 +107,19 @@ class PassageTextTest {
     }
 
     @Test
+    fun wordSimilarityWeighsSharedCharactersAndLength() {
+        assertEquals(1.0, PassageText.wordSimilarity("world", "world"), 1e-9)
+        assertEquals(0.8, PassageText.wordSimilarity("world", "word"), 1e-9)
+        assertEquals(1.0 / 6, PassageText.wordSimilarity("a", "xyz"), 1e-9)
+        assertEquals(5.0 / 6, PassageText.wordSimilarity("Son", "son"), 1e-9)
+    }
+
+    @Test
+    fun differentWordsOfTheSameLettersLookEqual() {
+        assertEquals(1.0, PassageText.wordSimilarity("evil", "live"), 1e-9)
+    }
+
+    @Test
     fun emptyTextHasNoWords() {
         assertEquals(emptyList<String>(), PassageText.words(""))
         assertEquals(emptyList<String>(), PassageText.words("  "))
