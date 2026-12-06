@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.onboarding
 
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.suggestions.SuggestionOrder
+import com.calmted.biblebyheart.suggestions.SuggestionTheme
 import com.calmted.biblebyheart.suggestions.Suggestions
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationText
@@ -75,11 +76,72 @@ class PassagePickerTest {
     }
 
     @Test
-    fun aPassageNotInSightCannotBeChosen() {
+    fun aPassageOutOfTheRecommendationsIsChosenWithoutMovingThem() {
         val picker = PassagePicker(shipped, turkoniak)
-        val hidden = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(emptyList()).last()
-        assertFalse(picker.toggle(hidden))
+        val before = ids(picker)
+        val elsewhere = picker.inBibleOrder.first { it !in picker.shown }
+        assertTrue(picker.toggle(elsewhere))
+        assertEquals(listOf(elsewhere), picker.chosen)
+        assertEquals(before, ids(picker))
+        assertFalse(picker.toggle(elsewhere))
+    }
+
+    @Test
+    fun aPassageTheTranslationLacksCannotBeChosen() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val lacking = PassagePicker(shipped, synodal).inBibleOrder.first { it.id == "lamentations-3-22-23" }
+        assertFalse(picker.toggle(lacking))
         assertTrue(picker.chosen.isEmpty())
+    }
+
+    @Test
+    fun aPassageChosenElsewhereNeverComesIntoTheRecommendations() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val elsewhere = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(emptyList()).last()
+        picker.toggle(elsewhere)
+        while (picker.hasMore) assertTrue(picker.showMore().isNotEmpty())
+        assertFalse(elsewhere in picker.shown)
+        assertEquals(picker.inBibleOrder.size - 1, picker.shown.size)
+    }
+
+    @Test
+    fun topicsHoldEveryPassageOnceInTheTopicsOrderMostLearnedFirst() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val popular = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(emptyList())
+        val themes = picker.topics.map { it.theme }
+        assertEquals(SuggestionTheme.entries.filter { it in themes }, themes)
+        picker.topics.forEach { topic ->
+            assertTrue(topic.passages.isNotEmpty())
+            assertTrue(topic.passages.all { it.theme == topic.theme })
+            assertEquals(popular.filter { it.theme == topic.theme }, topic.passages)
+        }
+        assertEquals(popular.toSet(), picker.topics.flatMap { it.passages }.toSet())
+        assertEquals(popular.size, picker.topics.sumOf { it.passages.size })
+    }
+
+    @Test
+    fun topicsDoNotChangeWithTheChoices() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val before = picker.topics
+        picker.toggle(picker.shown[3])
+        picker.showMore()
+        assertEquals(before, picker.topics)
+    }
+
+    @Test
+    fun bibleOrderFollowsTheAddressesInTheTranslation() {
+        val picker = PassagePicker(shipped, synodal)
+        val addresses = picker.inBibleOrder.map { it.addressIn(synodal.id) ?: error("no address") }
+        assertEquals(addresses.sorted(), addresses)
+        assertEquals(SuggestionOrder(shipped, synodal.language, synodal.id).after(emptyList()).size, addresses.size)
+    }
+
+    @Test
+    fun anotherTranslationLaysOutTopicsAndBibleOrderAgain() {
+        val picker = PassagePicker(shipped, synodal)
+        picker.switchTo(turkoniak)
+        assertEquals(PassagePicker(shipped, turkoniak).inBibleOrder, picker.inBibleOrder)
+        assertEquals(PassagePicker(shipped, turkoniak).topics, picker.topics)
     }
 
     @Test
@@ -119,11 +181,11 @@ class PassagePickerTest {
     }
 
     @Test
-    fun aPickerBuiltAgainDropsWhatItCannotOfferAndChoicesOutOfSight() {
+    fun aPickerBuiltAgainDropsWhatItCannotOfferAndKeepsChoicesOutOfSight() {
         val inSight = PassagePicker(shipped, turkoniak).shown.map { it.id }
         val outOfSight = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(emptyList()).last().id
         val again = PassagePicker(shipped, turkoniak, inSight + "gone", listOf("gone", outOfSight, inSight[1]))
         assertEquals(inSight, ids(again))
-        assertEquals(listOf(inSight[1]), again.chosen.map { it.id })
+        assertEquals(listOf(outOfSight, inSight[1]), again.chosen.map { it.id })
     }
 }
