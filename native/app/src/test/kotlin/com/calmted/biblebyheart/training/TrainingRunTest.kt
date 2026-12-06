@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import org.junit.Assert.assertEquals
@@ -36,7 +37,7 @@ class TrainingRunTest {
 
     @Test
     fun anAnsweredTestKeepsItsAnswer() {
-        assertEquals(0, run.pick(0).pick(1).picked)
+        assertEquals(Answer.Option(0), run.pick(0).pick(1).picked)
     }
 
     @Test
@@ -90,7 +91,32 @@ class TrainingRunTest {
         assertEquals(looking, looking.pick(1))
         val wrong = second.pick(0).lookAt(0)
         assertEquals(wrong, wrong.next())
-        assertEquals(0, wrong.lookAt(1).picked)
+        assertEquals(Answer.Option(0), wrong.lookAt(1).picked)
+    }
+
+    private val john316 = Address(42, 3, 16)
+    private val place = TrainingRun(listOf(
+        AskedTest.placeOf(
+            PlannedTest("john", TestLevel.L20, TestQuestion()), GeneratorFixtures.passage("john", john316), "For God so loved the world.",
+            BookNameLanguage.ENGLISH, LevelStanding(GeneratorFixtures.passage("john", john316), perfectRun = 0),
+        ),
+    ))
+
+    @Test
+    fun theRightAddressMovesOnAndAWrongOneAsksAgain() {
+        assertTrue(place.pick(Answer.At(john316)).pickedRight)
+        assertTrue(place.pick(Answer.At(john316)).next().finished)
+        val wrong = place.pick(Answer.At(Address(42, 3, 17)))
+        assertTrue(wrong.pickedWrong)
+        assertEquals(Answer.At(Address(42, 3, 17)), wrong.picked)
+        assertEquals(0, wrong.next().current)
+        assertNull(wrong.next().picked)
+    }
+
+    @Test
+    fun aTestAnsweredByAnAddressTakesNoOptionAndTheOtherWayRound() {
+        assertEquals(place, place.pick(0))
+        assertEquals(run, run.pick(Answer.At(john316)))
     }
 
     @Test

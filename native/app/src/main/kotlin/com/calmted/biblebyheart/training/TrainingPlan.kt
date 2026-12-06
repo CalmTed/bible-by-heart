@@ -12,13 +12,14 @@ import com.calmted.biblebyheart.passages.PassageList
 import kotlin.random.Random
 
 /**
- * The tests a training session asks: one level 1 test for each passage that is not archived and
- * has text, at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order left to chance. Which
- * of level 1's two kinds each one is, is left to chance too.
+ * The tests a training session asks: one test for each passage that is not archived and has text,
+ * at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order left to chance. Each is asked at
+ * the passage's level, at most [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
+ * level 2 by placing the text in the address picker.
  */
 object TrainingPlan {
     /** The highest level a session asks at; the levels above it have no test screen yet. */
-    val HIGHEST_ASKED = PassageLevel.ONE
+    val HIGHEST_ASKED = PassageLevel.TWO
 
     /**
      * The tests for [passages], whose text [textOf] gives, the archive tags [archiveTagIds] and
@@ -41,11 +42,16 @@ object TrainingPlan {
             .take(TrainMode.DEFAULT_SESSION_LENGTH)
             .map { passage ->
                 val standing = LevelStanding.of(passage, history)
-                val planned = if (random.nextBoolean()) Level10Generator.create(input, passage) else Level11Generator.create(withText, passage)
-                if (planned.level == TestLevel.L11) {
-                    AskedTest.textFor(planned, passage, withText.passages, textOf, languageOf(passage), standing)
-                } else {
-                    AskedTest.addressOf(planned, passage, textOf(passage), languageOf(passage), standing)
+                val language = languageOf(passage)
+                val planned = when {
+                    minOf(passage.level, HIGHEST_ASKED) == PassageLevel.TWO -> Level20Generator.create(input, passage)
+                    random.nextBoolean() -> Level10Generator.create(input, passage)
+                    else -> Level11Generator.create(withText, passage)
+                }
+                when (planned.level) {
+                    TestLevel.L20 -> AskedTest.placeOf(planned, passage, textOf(passage), language, standing)
+                    TestLevel.L11 -> AskedTest.textFor(planned, passage, withText.passages, textOf, language, standing)
+                    else -> AskedTest.addressOf(planned, passage, textOf(passage), language, standing)
                 }
             }
     }

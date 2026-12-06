@@ -63,6 +63,9 @@ abstract class Sheet(context: Context, theme: Theme, clock: FrameClock) : FrameL
         shown.animateTo(1f, Motion.MOVE)
     }
 
+    /** What back does while the sheet is open: closes it, unless the sheet has steps of its own to go back through. */
+    open fun stepBack() = close()
+
     /** Sinks the sheet and takes it away; a sheet already closing ignores taps. */
     fun close() {
         if (isClosing) return

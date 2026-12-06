@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.training.AnswerOption.Mark
 import com.calmted.biblebyheart.ui.art.CloseIcon
@@ -36,15 +37,17 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
  * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
- * with one calm line, and Continue asks the same test again. A tap on a done dot looks back at
- * that test, its right answer marked, sliding in from the left; its button, the current dot or
- * back return to the test being asked. ✕ or back asks first in a sheet, whose Leave runs [leave].
+ * with one calm line, and Continue asks the same test again. A test answered by an address opens
+ * the address picker in a sheet, its books named as [interfaceLanguage] says for own text. A tap
+ * on a done dot looks back at that test, its right answer marked, sliding in from the left; its
+ * button, the current dot or back return to the test being asked. ✕ or back asks first in a sheet, whose Leave runs [leave].
  * The bug runs [report].
  */
 class TrainingScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
+    private val interfaceLanguage: BookNameLanguage,
     private val plan: (onPlanned: (Result<List<AskedTest>>) -> Unit) -> Unit,
     val finished: () -> Unit,
     val leave: () -> Unit,
@@ -81,7 +84,7 @@ class TrainingScreen(
         val sheet = sheet
         val run = run
         when {
-            sheet != null && sheet.isOpen -> sheet.close()
+            sheet != null && sheet.isOpen -> sheet.stepBack()
             run?.looking != null -> lookAt(run.current)
             else -> askToLeave()
         }
@@ -223,9 +226,9 @@ class TrainingScreen(
         leaving?.translationX = -slideFrom * t * width
     }
 
-    private fun pick(option: Int) {
+    private fun pick(answer: Answer) {
         val run = run ?: return
-        val picked = run.pick(option)
+        val picked = run.pick(answer)
         if (picked == run) return
         this.run = picked
         page?.render(picked.picked)
@@ -259,6 +262,9 @@ class TrainingScreen(
 
     private fun showLevels(test: AskedTest) = open { context, theme -> LevelSheet(context, theme, clock, test) }
 
+    private fun pickPlace(place: AskedTest.Place) =
+        open { context, theme -> AddressSheet(context, theme, clock, place, interfaceLanguage) { pick(Answer.At(it)) } }
+
     /** Opens the sheet [make] builds, unless one is open already. */
     private fun open(make: (Context, Theme) -> Sheet) {
         val root = root ?: return
@@ -273,8 +279,10 @@ class TrainingScreen(
     /**
      * One test: the question, the prompt in a card, then the answers, the calm line and Continue.
      * Scripture is set in its own style wherever it stands: in the card, or in the answers when
-     * they are passages' text and the card holds the address. A done test [lookingBack] at shows
-     * its right answer and a button back to the test being asked, and nothing in it can be picked.
+     * they are passages' text and the card holds the address. A test answered by an address has
+     * one button to pick it instead of answers; once picked, the address shows where the answers
+     * would, and a wrong one stands crossed out under the right one. A done test [lookingBack] at
+     * shows its right answer and a button back to the test being asked, and nothing in it can be picked.
      */
     private inner class TestPage(
         context: Context,
@@ -284,6 +292,12 @@ class TrainingScreen(
         private val lookingBack: Boolean,
     ) : LinearLayout(context) {
         private val options: List<AnswerOption>
+        private val place = test.place
+        private val pickPlace = Button(context, theme, clock).apply {
+            setText(R.string.training_pick_address)
+            setOnClickListener { place?.let(::pickPlace) }
+        }
+        private val wrongPlace = AnswerOption(context, theme, clock, "", TextStyle.BUTTON).apply { isEnabled = false }
         private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
             text = context.getString(if (test.choosesText) R.string.training_it_is_text else R.string.training_it_is, test.rightOption)
@@ -331,20 +345,39 @@ class TrainingScreen(
             addView(line, below(Metrics.SPACE_L))
             options = test.options.mapIndexed { i, text ->
                 val style = if (test.choosesText) TextStyle.SCRIPTURE_CARD else TextStyle.BUTTON
-                AnswerOption(context, theme, clock, text, style).apply { setOnClickListener { pick(i) } }
+                AnswerOption(context, theme, clock, text, style).apply { if (place == null) setOnClickListener { pick(Answer.Option(i)) } }
             }
             options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
+            if (place != null) {
+                addView(wrongPlace, below(Metrics.SPACE_S))
+                addView(pickPlace, below(Metrics.SPACE_M))
+            }
             addView(next, below(Metrics.SPACE_L))
         }
 
-        /** Marks the answers for [picked], the option chosen; null while none is. A test looked back at shows its right answer. */
-        fun render(picked: Int?) {
-            val shownPick = if (lookingBack) test.right else picked
-            options.forEachIndexed { i, option ->
-                option.show(markOf(i, shownPick, test.right))
-                option.isEnabled = shownPick == null
+        /** Marks the answers for [picked], the answer given; null while none is. A test looked back at shows its right answer. */
+        fun render(picked: Answer?) {
+            val shown = if (lookingBack) null else picked
+            val wrong = shown != null && !test.isRight(shown)
+            if (place == null) {
+                val shownPick = if (lookingBack) test.right else (shown as? Answer.Option)?.index
+                options.forEachIndexed { i, option ->
+                    option.show(markOf(i, shownPick, test.right))
+                    option.isEnabled = shownPick == null
+                }
+            } else {
+                val answered = shown != null || lookingBack
+                options.forEach { option ->
+                    option.isEnabled = false
+                    option.show(if (shown != null && !wrong) Mark.PICKED_RIGHT else Mark.SHOWN_RIGHT)
+                    option.visibility = if (answered) View.VISIBLE else View.GONE
+                }
+                val at = (shown as? Answer.At)?.address
+                if (wrong && at != null) wrongPlace.text = at.format(place.language)
+                wrongPlace.show(Mark.PICKED_WRONG)
+                wrongPlace.visibility = if (wrong) View.VISIBLE else View.GONE
+                pickPlace.visibility = if (answered) View.GONE else View.VISIBLE
             }
-            val wrong = shownPick != null && shownPick != test.right
             line.visibility = if (wrong) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
         }

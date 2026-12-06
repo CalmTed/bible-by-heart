@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.training
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
@@ -28,6 +29,20 @@ class TrainingPlanTest {
         assertEquals(setOf("john", "romans"), asked.map { it.planned.passageId }.toSet())
         assertEquals(2, asked.size)
         assertTrue(asked.all { it.planned.level == TestLevel.L10 || it.planned.level == TestLevel.L11 })
+    }
+
+    @Test
+    fun asksAPassageAtLevelTwoByPlacingItsText() {
+        val asked = tests(listOf(passage("john", Address(42, 3, 16), maxLevel = PassageLevel.TWO))).single()
+        assertEquals(TestLevel.L20, asked.planned.level)
+        assertEquals(Address(42, 3, 16), asked.place?.address)
+        assertEquals("Text of john. It has two sentences.", asked.prompt)
+    }
+
+    @Test
+    fun aPassageAboveTheHighestAskedLevelIsAskedAtIt() {
+        val asked = tests(listOf(passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FOUR))).single()
+        assertEquals(TestLevel.L20, asked.planned.level)
     }
 
     @Test
