@@ -356,3 +356,6 @@ Editor: a picked address or translation after text typed by hand (a hand change 
 
 ### 2026-12-06 19:05
 Saved passage in the editor: a list tap opens it (SavedPassageEdit), Save in the header (nothing changed: only leaves), back asks "Discard your changes?" while changed, back closes an open question, bottom "Train this passage". Kept over recreation. Took "a tap opens" out of the next plan task. 8 new tests (742), lint green; review: 3 fixed, 1 left (moving to another saved passage's address makes a duplicate). Emulator: tag off, discard, save, dark recreate checked.
+
+### 2026-12-06 19:13
+Editor level, under the tags (saved passages only): five round steps (LevelSteps; picked filled, ready ringed, unreached faded, untappable), "Level 3 is ready ›" picks it; kept by Save, kept over recreation. Taking or passing the ready level clears levelUpAvailable; keeping the level keeps the offer (old app cleared it on opening the picker). 7 new tests (749), lint green; review: 2 nits fixed, 1 left (the flag). Emulator: seeded level 2/max 3 via sqlite, took 3, saved, dark recreate, discard asked. Fedir's phone joined adb mid-run; pinned to the emulator.

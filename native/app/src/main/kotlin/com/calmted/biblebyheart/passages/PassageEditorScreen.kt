@@ -21,6 +21,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
@@ -63,7 +64,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * With no address yet, the title asks for one.
  *
  * A saved passage comes from [load], which hands over null when it is no longer there; the editor
- * then [leave]s. Its changes are kept only by Save in the header, which hands the passage to [save]
+ * then [leave]s. Under its tags, the five levels as round steps: one it has earned is picked with a
+ * tap, and the level earned and not yet taken is offered beside the heading ("Level 3 is ready").
+ * Its changes are kept only by Save in the header, which hands the passage to [save]
  * too; with nothing changed, Save only leaves. While something is changed, back asks first whether
  * to discard it. Its bottom button runs [train].
  */
@@ -79,11 +82,15 @@ class PassageEditorScreen(
     private val texts: TextRequests,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
-    private val save: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
+    private val save: (
+        translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, onSaved: (Result<Unit>) -> Unit,
+    ) -> Unit,
     private val added: () -> Unit,
     val report: () -> Unit,
     /** The saved passage's id; null for a new passage. */
     val passageId: String? = null,
+    /** The level a saved passage's editor had picked when it is built again; null to take the saved one. */
+    level: PassageLevel? = null,
     private val load: (onLoaded: (Result<Passage?>) -> Unit) -> Unit = {},
     val train: () -> Unit = {},
     private val leave: () -> Unit = {},
@@ -101,6 +108,13 @@ class PassageEditorScreen(
 
     /** The tags the passage gets. */
     var tags: TagChoice = tags
+        private set
+
+    /**
+     * The level a saved passage is trained at: the pick it was built again with until the passage is
+     * read, then the level shown. Null for a new passage.
+     */
+    var level: PassageLevel? = level
         private set
 
     /** The saved passage as it is stored, null until it is read and for a new passage. */
@@ -138,6 +152,9 @@ class PassageEditorScreen(
     private var tagsBlock: View? = null
     private var tagFlow: ChipFlow? = null
     private var tagField: Input? = null
+    private var levelBlock: View? = null
+    private var levelSteps: LevelSteps? = null
+    private var readyChip: Chip? = null
 
     private val language: BookNameLanguage
         get() = OwnText.language(translationId, interfaceLanguage) ?: BookNameLanguage.ENGLISH
@@ -219,7 +236,12 @@ class PassageEditorScreen(
         column.addView(tagsBlock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock)
+        val levelBlock = levelBlock(context, theme)
+        this.levelBlock = levelBlock
+        column.addView(levelBlock, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
+        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -284,6 +306,8 @@ class PassageEditorScreen(
         }
         if (passage == null) return leave()
         saved = passage
+        // A level built again with the screen stays only while the history still allows it.
+        level = level?.takeIf { it <= passage.maxLevel } ?: passage.level
         if (address == null) {
             val edit = SavedPassageEdit.of(passage)
             translationId = edit.translationId
@@ -302,7 +326,7 @@ class PassageEditorScreen(
             val saved = saved ?: return false
             val address = address ?: return false
             val typingTag = tagField?.let { it.visibility == View.VISIBLE && !it.text.isNullOrBlank() } == true
-            return typingTag || SavedPassageEdit(translationId, address, edited, tags).differsFrom(saved)
+            return typingTag || SavedPassageEdit(translationId, address, edited, tags, level ?: saved.level).differsFrom(saved)
         }
 
     /** The dialogs the editor may show, the last one on top. */
@@ -321,6 +345,60 @@ class PassageEditorScreen(
             root.context, theme(), clock, R.string.passage_editor_discard_title, R.string.passage_editor_discard_text,
             R.string.passage_editor_discard_confirm, Button.Kind.PRIMARY,
         ) { leave() }.also { it.showIn(root) }
+    }
+
+    /** The heading with the level ready to take, and the five steps under it. */
+    private fun levelBlock(context: Context, theme: Theme): View {
+        val heading = Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply {
+            setText(R.string.passage_editor_level)
+        }
+        val ready = Chip(context, theme, clock).apply {
+            isSelected = true
+            setOnClickListener { saved?.let { saved -> SavedPassageEdit.ready(saved, level ?: saved.level)?.let(::pickLevel) } }
+        }
+        readyChip = ready
+        val headingRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(heading, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(ready)
+        }
+        val steps = LevelSteps(context, theme, clock, ::pickLevel)
+        levelSteps = steps
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(headingRow)
+            addView(steps, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_M) })
+        }
+    }
+
+    /** Trains the saved passage at [picked] once it is saved, when its history has earned that level. */
+    fun pickLevel(picked: PassageLevel) {
+        val saved = saved ?: return
+        if (saving || picked !in SavedPassageEdit.pickable(saved)) return
+        level = picked
+        refreshLevel()
+    }
+
+    /** The steps and the level ready to take, for a saved passage once it is read. */
+    private fun refreshLevel() {
+        val block = levelBlock ?: return
+        val saved = saved
+        val level = level
+        block.visibility = if (saved != null && level != null && address != null) View.VISIBLE else View.GONE
+        if (saved == null || level == null) return
+        levelSteps?.show(level, saved.maxLevel, SavedPassageEdit.ready(saved, level))
+        readyChip?.let { chip ->
+            val ready = SavedPassageEdit.ready(saved, level)
+            // The chip keeps its room once taken, so the steps under it stay where the finger is.
+            chip.visibility = if (ready != null) View.VISIBLE else View.INVISIBLE
+            if (ready != null) {
+                chip.text = chip.context.getString(R.string.passage_editor_level_ready, ready.number)
+                chip.contentDescription = chip.context.getString(R.string.passage_editor_level_take, ready.number)
+            }
+        }
     }
 
     /** The heading, the tag chips, and the field a new tag is typed in, closed until "+ New tag" opens it. */
@@ -638,7 +716,7 @@ class PassageEditorScreen(
         if (saved != null && !changed) return leave()
         saving = true
         refresh()
-        save(translationId, ChosenPassage(address, text), tags) { result ->
+        save(translationId, ChosenPassage(address, text), tags, level) { result ->
             saving = false
             result.fold(
                 onSuccess = { added() },
@@ -708,6 +786,7 @@ class PassageEditorScreen(
         val changedByHand = edited.own != null && !ownText && (passageId == null || edited.fetched != null)
         changedNote?.visibility = if (changedByHand) View.VISIBLE else View.GONE
         showUntypeable()
+        refreshLevel()
         refreshButtons()
     }
 
@@ -742,6 +821,7 @@ class PassageEditorScreen(
         out.putBoolean(EDITING, edited.editing)
         out.putStringArrayList(TAG_IDS, ArrayList(tags.chosenIds))
         out.putStringArrayList(NEW_TAGS, ArrayList(tags.newNames))
+        out.putInt(LEVEL, level?.number ?: NONE)
     }
 
     private data class Pick(val translationId: String, val address: Address)
@@ -758,6 +838,7 @@ class PassageEditorScreen(
         private const val EDITING = "editing"
         private const val TAG_IDS = "tagIds"
         private const val NEW_TAGS = "newTags"
+        private const val LEVEL = "level"
         private const val NONE = -1
         private const val FIELD_LINES = 5
         private const val DISABLED_ALPHA = 0.4f
@@ -777,6 +858,9 @@ class PassageEditorScreen(
             chosenIds = state.getStringArrayList(TAG_IDS).orEmpty(),
             newNames = state.getStringArrayList(NEW_TAGS).orEmpty(),
         )
+
+        /** The level a saved editor had picked; null when it had none. */
+        fun level(state: Bundle): PassageLevel? = PassageLevel.of(state.getInt(LEVEL, NONE))
 
         /** The translation a saved editor had; null when none was saved. */
         fun translationId(state: Bundle): String? = state.getString(TRANSLATION)

@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Passage editor level selector, lower on the screen: five round steps and "Level 3 is ready ›", as in DESIGNS.md
 - Passage list: add opens the passage editor, archive and delete there; simple, no new filters or search
 - Onboarding picker: a separate "Add your own" button, set apart, opens the passage editor, and the passage joins the chosen ones
 - Level 10 and 11 screens, as approved in DESIGNS.md

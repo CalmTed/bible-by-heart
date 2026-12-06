@@ -23,6 +23,8 @@ class SavedPassageEditTest {
         text = verse,
         tagIds = listOf("a", "b"),
         level = PassageLevel.THREE,
+        maxLevel = PassageLevel.FOUR,
+        levelUpAvailable = true,
         repeatEveryDays = 7,
     )
 
@@ -60,6 +62,58 @@ class SavedPassageEditTest {
         assertTrue(edit.copy(translationId = "ubio").differsFrom(saved))
         assertTrue(edit.copy(tags = edit.tags.switched("b")).differsFrom(saved))
         assertTrue(edit.copy(tags = edit.tags.copy(newNames = listOf("Hope"))).differsFrom(saved))
+        assertTrue(edit.copy(level = PassageLevel.ONE).differsFrom(saved))
+    }
+
+    @Test
+    fun aSavedPassageOpensAtItsLevel() {
+        assertEquals(PassageLevel.THREE, SavedPassageEdit.of(saved).level)
+    }
+
+    @Test
+    fun onlyTheLevelsTheHistoryEarnedArePickable() {
+        assertEquals(
+            listOf(PassageLevel.ONE, PassageLevel.TWO, PassageLevel.THREE, PassageLevel.FOUR),
+            SavedPassageEdit.pickable(saved),
+        )
+        assertEquals(listOf(PassageLevel.ONE), SavedPassageEdit.pickable(saved.copy(maxLevel = PassageLevel.ONE)))
+    }
+
+    @Test
+    fun theEarnedLevelIsReadyOnlyWhileItIsNotTaken() {
+        assertEquals(PassageLevel.FOUR, SavedPassageEdit.ready(saved, PassageLevel.THREE))
+        assertEquals(PassageLevel.FOUR, SavedPassageEdit.ready(saved, PassageLevel.ONE))
+        assertNull(SavedPassageEdit.ready(saved, PassageLevel.FOUR))
+        assertNull(SavedPassageEdit.ready(saved.copy(levelUpAvailable = false), PassageLevel.THREE))
+    }
+
+    @Test
+    fun takingTheReadyLevelSavesItAndOffersItNoMore() {
+        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FOUR)
+        assertEquals(PassageLevel.FOUR, changed.level)
+        assertEquals(PassageLevel.FOUR, changed.maxLevel)
+        assertFalse(changed.levelUpAvailable)
+    }
+
+    @Test
+    fun pickingALowerLevelPassesTheReadyOneBy() {
+        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.TWO)
+        assertEquals(PassageLevel.TWO, changed.level)
+        assertFalse(changed.levelUpAvailable)
+    }
+
+    @Test
+    fun keepingTheLevelKeepsTheReadyOneOffered() {
+        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, listOf("c"), PassageLevel.THREE)
+        assertTrue(changed.levelUpAvailable)
+        assertTrue(SavedPassageEdit.changed(saved, "kjv", john316, verse, listOf("c"), null).levelUpAvailable)
+    }
+
+    @Test
+    fun aLevelNotEarnedIsNotSaved() {
+        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FIVE)
+        assertEquals(PassageLevel.THREE, changed.level)
+        assertTrue(changed.levelUpAvailable)
     }
 
     @Test
@@ -74,7 +128,7 @@ class SavedPassageEditTest {
         val edit = SavedPassageEdit.of(own)
         assertEquals(OwnText.ID, edit.translationId)
         assertFalse(edit.differsFrom(own))
-        assertNull(SavedPassageEdit.changed(own, OwnText.ID, john316, "Mine", emptyList()).translationId)
+        assertNull(SavedPassageEdit.changed(own, OwnText.ID, john316, "Mine", emptyList(), null).translationId)
     }
 
     @Test
@@ -83,12 +137,12 @@ class SavedPassageEditTest {
         val edit = SavedPassageEdit.of(esv)
         assertNull(edit.edited.text)
         assertFalse(edit.copy(edited = edit.edited.arrived(verse)).differsFrom(esv))
-        assertEquals("", SavedPassageEdit.changed(esv, TranslationText.ESV, john316, verse, emptyList()).text)
+        assertEquals("", SavedPassageEdit.changed(esv, TranslationText.ESV, john316, verse, emptyList(), null).text)
     }
 
     @Test
     fun aChangeKeepsTheLevelsAndTheRepeating() {
-        val changed = SavedPassageEdit.changed(saved, "ubio", Address(42, 3, 17), "Бо так Бог", listOf("c"))
+        val changed = SavedPassageEdit.changed(saved, "ubio", Address(42, 3, 17), "Бо так Бог", listOf("c"), PassageLevel.THREE)
         assertEquals(
             saved.copy(translationId = "ubio", address = Address(42, 3, 17), text = "Бо так Бог", tagIds = listOf("c")),
             changed,

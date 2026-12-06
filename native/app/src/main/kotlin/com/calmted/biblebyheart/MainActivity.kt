@@ -23,6 +23,7 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -188,17 +189,19 @@ class MainActivity : Activity() {
     /**
      * Saves on a worker the passage editor's changes to the saved passage [id], with the tags [tags],
      * its new tags made with it, whole or not at all; then calls [onSaved] on the main thread. A
-     * passage deleted meanwhile stays deleted. An ESV passage's text is kept on the device as when
+     * passage deleted meanwhile stays deleted. It is trained at [level] from then on, when its history
+     * has earned that level. An ESV passage's text is kept on the device as when
      * it is added.
      */
     private fun saveChangedPassage(
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit,
+        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?,
+        onSaved: (Result<Unit>) -> Unit,
     ) {
         storage().run({ parts ->
             parts.inTransaction {
                 val saved = parts.passages.get(id) ?: return@inTransaction
                 val text = chosen.text.orEmpty()
-                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts)))
+                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level))
                 if (translationId == TranslationText.ESV && text.isNotEmpty()) {
                     PassageTextCache(parts).keep(TranslationText.ESV, chosen.address, text)
                 }
