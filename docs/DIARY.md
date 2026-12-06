@@ -368,3 +368,6 @@ Onboarding "Add your own": a secondary button at the end of each page → addres
 
 ### 2026-12-06 20:12
 Split level 1 into four tasks; did the first: TrainingScreen (✕ + leave sheet, dots, bug, text card, four addresses; right fills + tick + slide, wrong quiet with "It is …", Continue). Interim plan: one level-10 test per unarchived passage with text, ≤10; no history yet. New kit Sheet, CloseIcon. 15 new tests (772), lint green; review: 1 fixed, 4 left (rotation restarts the session, train mode ignored, no history, slide jump). Emulator light/dark checked; debug frames slow everywhere, not measured properly.
+
+### 2026-12-06 20:45
+Level 11: AskedTest.textFor shows the address on top (heading) and four passages' text as answers in SCRIPTURE_CARD; option text ported from the old getOptionTitle (same sentence range, 50-char cut). Plan now picks level 1's kind by coin; text options only from passages with text. New strings: "Which text is written here?", "It is “…”". 7 new tests (779), lint green. Not done: emulator look at a level 11 test (seeded 3 KJV passages) and /code-review, cut off by the usage limit.

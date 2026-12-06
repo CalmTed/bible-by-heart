@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.text.PassageText
 
 /**
@@ -17,6 +18,10 @@ data class AskedTest(
     val rightOption: String
         get() = options[right]
 
+    /** The options are passages' text and the prompt an address, not the other way round. */
+    val choosesText: Boolean
+        get() = planned.level == TestLevel.L11
+
     companion object {
         /**
          * Level 1's first kind for [passage], whose text is [text]: the asked part of the text,
@@ -31,6 +36,55 @@ data class AskedTest(
                 options = addresses.map { it.format(language) },
                 right = addresses.indexOf(passage.address),
             )
+        }
+
+        /**
+         * Level 1's second kind for [passage]: its address with the book named in [language], and
+         * the text of each option among [library], whose text [textOf] gives, to choose from.
+         */
+        fun textFor(
+            planned: PlannedTest,
+            passage: Passage,
+            library: List<Passage>,
+            textOf: (Passage) -> String,
+            language: BookNameLanguage,
+        ): AskedTest {
+            val ids = planned.question.passageOptionIds
+            require(passage.id in ids) { "The passage is not among the options" }
+            val byId = library.associateBy { it.id }
+            return AskedTest(
+                planned,
+                prompt = passage.address.format(language),
+                options = ids.map { id ->
+                    val option = requireNotNull(byId[id]) { "An option is not in the library" }
+                    optionText(textOf(option), planned.question.sentences)
+                },
+                right = ids.indexOf(passage.id),
+            )
+        }
+
+        /**
+         * What an option shows of [text]: every option shows the same [range] of sentences, pulled
+         * back to what a shorter text has; the whole text when that part is too short to tell
+         * passages apart; cut with "..." past [TestRules.OPTION_TEXT_MAX_LENGTH] characters.
+         */
+        fun optionText(text: String, range: IntRange?): String {
+            val sentences = PassageText.sentences(text)
+            val start = when {
+                range == null -> 0
+                sentences.size > range.first -> range.first
+                sentences.size > 1 && range.first > 0 -> 1
+                else -> 0
+            }
+            val end = if (range == null) sentences.size else minOf(range.last + 1, sentences.size)
+            val part = PassageText.joinSentences(sentences.subList(start, maxOf(start, end)))
+            val shown = if (part.length > TestRules.MIN_SENTENCE_LENGTH) {
+                (if (start > 0) "..." else "") + part + (if (end != sentences.size) "..." else "")
+            } else {
+                text
+            }
+            if (shown.length < TestRules.OPTION_TEXT_MAX_LENGTH) return shown
+            return shown.take(TestRules.OPTION_TEXT_MAX_LENGTH).trim().dropLast(1) + "..."
         }
     }
 }

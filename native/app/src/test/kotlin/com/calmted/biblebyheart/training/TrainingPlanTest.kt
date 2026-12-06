@@ -23,11 +23,29 @@ class TrainingPlanTest {
     ) = TrainingPlan.tests(passages, archiveTagIds, emptyList(), textOf, { BookNameLanguage.ENGLISH }, Random(seed))
 
     @Test
-    fun asksEveryPassageOnceAtLevelOneFirstKind() {
+    fun asksEveryPassageOnceAtLevelOne() {
         val asked = tests(listOf(john, romans))
         assertEquals(setOf("john", "romans"), asked.map { it.planned.passageId }.toSet())
         assertEquals(2, asked.size)
-        assertTrue(asked.all { it.planned.level == TestLevel.L10 })
+        assertTrue(asked.all { it.planned.level == TestLevel.L10 || it.planned.level == TestLevel.L11 })
+    }
+
+    @Test
+    fun asksBothKindsOfLevelOneWhenTheLibraryOffersEnoughText() {
+        val library = (1..5).map { passage("p$it", Address(0, 1, it)) }
+        val levels = GeneratorFixtures.seeds.take(20).flatMap { seed -> tests(library, seed = seed).map { it.planned.level } }.toSet()
+        assertEquals(setOf(TestLevel.L10, TestLevel.L11), levels)
+    }
+
+    @Test
+    fun choosingTextNeverOffersAPassageWithoutText() {
+        val library = (1..4).map { passage("p$it", Address(0, 1, it)) } + passage("textless", Address(0, 1, 9), text = "")
+        for (seed in GeneratorFixtures.seeds.take(50)) {
+            for (asked in tests(library, seed = seed).filter { it.planned.level == TestLevel.L11 }) {
+                assertTrue("textless" !in asked.planned.question.passageOptionIds)
+                assertTrue(asked.options.all { it.isNotEmpty() })
+            }
+        }
     }
 
     @Test

@@ -7,6 +7,9 @@ import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.training.GeneratorFixtures.LONG_TEXT
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AskedTestTest {
@@ -30,6 +33,52 @@ class AskedTestTest {
     fun namesBooksInUkrainianForAUkrainianTranslation() {
         val asked = AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.UKRAINIAN)
         assertEquals(john316.format(BookNameLanguage.UKRAINIAN), asked.rightOption)
+    }
+
+    private val short = passage("romans", Address(44, 5, 8), text = "But God commendeth his love toward us.")
+    private val long = passage("isaiah", Address(22, 52, 5), text = "But he was wounded for our transgressions, he was bruised for our iniquities.")
+
+    private fun plannedText(sentences: IntRange? = null) = PlannedTest(
+        "john", TestLevel.L11,
+        TestQuestion(passageOptionIds = listOf("romans", "john", "isaiah"), sentences = sentences),
+    )
+
+    @Test
+    fun choosingTextShowsTheAddressAndEachOptionsTextWithTheRightOneMarked() {
+        val asked = AskedTest.textFor(plannedText(), john, listOf(long, john, short), { it.text }, BookNameLanguage.ENGLISH)
+        assertEquals("John 3:16", asked.prompt)
+        assertEquals(1, asked.right)
+        assertTrue(asked.choosesText)
+        assertEquals("But God commendeth his love toward us.", asked.options[0])
+        assertEquals("For God so loved the world, that he gave his onl...", asked.options[1])
+        assertEquals("But he was wounded for our transgressions, he wa...", asked.options[2])
+    }
+
+    @Test
+    fun choosingAnAddressIsNotChoosingText() {
+        assertFalse(AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH).choosesText)
+    }
+
+    @Test
+    fun optionTextShowsTheSamePartPulledBackToWhatAShorterTextHas() {
+        assertEquals("...That whosoever believeth in him should not per...", AskedTest.optionText(LONG_TEXT, 1..1))
+        assertEquals("...But that the world through him might be saved.", AskedTest.optionText(LONG_TEXT, 3..3))
+        val two = "First sentence of this one. Second sentence, also long enough."
+        assertEquals("...Second sentence, also long enough.", AskedTest.optionText(two, 2..3))
+    }
+
+    @Test
+    fun optionTextIsTheWholeTextWhenThePartIsTooShort() {
+        val text = "Jesus wept. And the Jews said, Behold how he loved him!"
+        assertEquals("Jesus wept. And the Jews said, Behold how he love...", AskedTest.optionText(text, 0..0))
+        assertEquals("Jesus wept.", AskedTest.optionText("Jesus wept.", 0..0))
+    }
+
+    @Test
+    fun aChoosingTextOptionMissingFromTheLibraryIsRefused() {
+        assertThrows(IllegalArgumentException::class.java) {
+            AskedTest.textFor(plannedText(), john, listOf(john, short), { it.text }, BookNameLanguage.ENGLISH)
+        }
     }
 
     @Test

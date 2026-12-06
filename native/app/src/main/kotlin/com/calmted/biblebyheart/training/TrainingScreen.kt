@@ -235,12 +235,16 @@ class TrainingScreen(
         leaveSheet = LeaveSheet(root.context, theme, clock, leave).also { it.showIn(root) }
     }
 
-    /** One test: the question, the prompt in a scripture card, then the answers, the calm line and Continue. */
+    /**
+     * One test: the question, the prompt in a card, then the answers, the calm line and Continue.
+     * Scripture is set in its own style wherever it stands: in the card, or in the answers when
+     * they are passages' text and the card holds the address.
+     */
     private inner class TestPage(context: Context, theme: Theme, val test: AskedTest) : LinearLayout(context) {
         private val options: List<AnswerOption>
         private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
-            text = context.getString(R.string.training_it_is, test.rightOption)
+            text = context.getString(if (test.choosesText) R.string.training_it_is_text else R.string.training_it_is, test.rightOption)
         }
         private val next = Button(context, theme, clock).apply {
             setText(R.string.training_continue)
@@ -255,10 +259,10 @@ class TrainingScreen(
                 LayoutParams(LayoutParams.MATCH_PARENT, height).apply { topMargin = theme.dp(gap) }
 
             addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
-                setText(R.string.training_where_written)
+                setText(if (test.choosesText) R.string.training_which_text else R.string.training_where_written)
             }, below(Metrics.SPACE_XXL))
             val card = Card(context, theme).apply {
-                addView(Label(context, theme, TextStyle.SCRIPTURE).apply { text = test.prompt })
+                addView(Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE).apply { text = test.prompt })
             }
             val scroll = ScrollView(context).apply {
                 isVerticalScrollBarEnabled = false
@@ -267,7 +271,8 @@ class TrainingScreen(
             addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = theme.dp(Metrics.SPACE_S) })
             addView(line, below(Metrics.SPACE_L))
             options = test.options.mapIndexed { i, text ->
-                AnswerOption(context, theme, clock, text, TextStyle.BUTTON).apply { setOnClickListener { pick(i) } }
+                val style = if (test.choosesText) TextStyle.SCRIPTURE_CARD else TextStyle.BUTTON
+                AnswerOption(context, theme, clock, text, style).apply { setOnClickListener { pick(i) } }
             }
             options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
             addView(next, below(Metrics.SPACE_L))

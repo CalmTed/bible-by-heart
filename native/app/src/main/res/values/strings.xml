@@ -146,6 +146,8 @@
     <string name="address_picker_add">Add %1$s</string>
     <string name="training_where_written">Where is this written?</string>
     <string name="training_it_is">It is %1$s.</string>
+    <string name="training_which_text">Which text is written here?</string>
+    <string name="training_it_is_text">It is “%1$s”</string>
     <string name="training_continue">Continue</string>
     <string name="training_close">Leave the training</string>
     <string name="training_leave_question">Leave this training?</string>

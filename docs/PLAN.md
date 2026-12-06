@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Level 11 screen, as approved in DESIGNS.md: the address on top, four passages' text in the scripture style, the same right and calm wrong answers
 - Training frame: the level chip under the top row opens the sheet of five steps; picking one asks the test again at that level, nothing counted
 - Training frame: past 13 tests a thin bar filling non-linearly; tapping a done dot looks back at that test
 - Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet
