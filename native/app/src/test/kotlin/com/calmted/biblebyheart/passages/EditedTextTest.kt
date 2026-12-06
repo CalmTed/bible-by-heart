@@ -69,4 +69,13 @@ class EditedTextTest {
         assertFalse(text.editing)
         assertEquals("Mine", text.text)
     }
+
+    @Test
+    fun theTranslationsTextComesFoldedSoTheFieldOpeningItIsNoHandChange() {
+        val text = EditedText().arrived("God so\u00A0loved\nthe world").open()
+        val field = text.text.orEmpty()
+
+        assertEquals("God so loved the world", field)
+        assertFalse(text.typed(field).canPutBack)
+    }
 }

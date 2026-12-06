@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart.passages
 
+import com.calmted.biblebyheart.text.Typeable
+
 /**
  * The text of a passage in the editor: the translation's text once it has come ([fetched]),
  * and the text changed by hand ([own]), which the passage keeps in place of it. [editing] is
@@ -23,8 +25,14 @@ data class EditedText(
     val canPutBack: Boolean
         get() = fetched != null && own != null
 
-    /** The translation's text came; a hand change stays, unless it is the same text. */
-    fun arrived(text: String): EditedText = copy(fetched = text, own = own?.takeIf { it != text })
+    /**
+     * The translation's text came, with its characters that have a typeable twin turned into it, as
+     * the field turns them; a hand change stays, unless it is the same text.
+     */
+    fun arrived(text: String): EditedText {
+        val folded = Typeable.fold(text)
+        return copy(fetched = folded, own = own?.takeIf { it != folded })
+    }
 
     fun open(): EditedText = copy(editing = true)
 
