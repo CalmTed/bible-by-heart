@@ -36,8 +36,10 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
  * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
- * with one calm line, and Continue asks the same test again. ✕ or back asks first in a sheet,
- * whose Leave runs [leave]. The bug runs [report].
+ * with one calm line, and Continue asks the same test again. A tap on a done dot looks back at
+ * that test, its right answer marked, sliding in from the left; its button, the current dot or
+ * back return to the test being asked. ✕ or back asks first in a sheet, whose Leave runs [leave].
+ * The bug runs [report].
  */
 class TrainingScreen(
     override val kind: String,
@@ -65,8 +67,11 @@ class TrainingScreen(
     private var sheet: Sheet? = null
     private val moveOn = Runnable { advance() }
 
-    /** How far the next test has slid in, from the right edge (0) to its place (1). */
+    /** How far the next test has slid in, from the edge it came from (0) to its place (1). */
     private val slide = AnimatedValue(clock, 1f, threshold = 0.001f) { applySlide() }
+
+    /** The edge the sliding test comes from: 1 the right, -1 the left. */
+    private var slideFrom = 1
 
     /** Back asks before leaving while there are tests to answer. */
     override val canStepBack: Boolean
@@ -74,7 +79,12 @@ class TrainingScreen(
 
     override fun stepBack() {
         val sheet = sheet
-        if (sheet != null && sheet.isOpen) sheet.close() else askToLeave()
+        val run = run
+        when {
+            sheet != null && sheet.isOpen -> sheet.close()
+            run?.looking != null -> lookAt(run.current)
+            else -> askToLeave()
+        }
     }
 
     override fun createView(context: Context): View {
@@ -87,7 +97,7 @@ class TrainingScreen(
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
-        val progress = TrainingProgress(context, theme)
+        val progress = TrainingProgress(context, theme, clock, ::lookAt)
         this.progress = progress
         val close = IconButton(context, theme, clock, CloseIcon.of(theme.palette.textSecond), R.string.training_close) {
             if (canStepBack) askToLeave() else leave()
@@ -145,7 +155,7 @@ class TrainingScreen(
 
         parts = listOf(top, stage)
         val run = run
-        if (run != null) show(run, slideIn = false) else load()
+        if (run != null) show(run, slideFrom = 0) else load()
         return root
     }
 
@@ -159,7 +169,7 @@ class TrainingScreen(
             planned.onSuccess { tests ->
                 val run = TrainingRun(tests)
                 this.run = run
-                if (run.finished) showMessage(R.string.training_nothing) else show(run, slideIn = false)
+                if (run.finished) showMessage(R.string.training_nothing) else show(run, slideFrom = 0)
             }.onFailure { error ->
                 Log.w(LOG_TAG, "Training not planned", error)
                 showMessage(R.string.training_not_planned)
@@ -174,26 +184,30 @@ class TrainingScreen(
         }
     }
 
-    /** Shows the test [run] is asking, sliding it in from the right when [slideIn], else in place. */
-    private fun show(run: TrainingRun, slideIn: Boolean) {
+    /**
+     * Shows the test [run] stands at, sliding it in from the right when [slideFrom] is 1, from the
+     * left when it is -1, else in place.
+     */
+    private fun show(run: TrainingRun, slideFrom: Int) {
         val stage = stage ?: return
         val theme = builtTheme ?: return
-        val test = run.test ?: return
-        progress?.show(run.current, run.tests.size)
+        val test = run.tests.getOrNull(run.shown) ?: return
+        progress?.show(run.current, run.tests.size, run.looking)
         val old = page
-        if (old != null && old.test === test) return old.render(run.picked)
+        if (old != null && old.index == run.shown) return old.render(run.picked)
 
-        val next = TestPage(stage.context, theme, test)
+        val next = TestPage(stage.context, theme, test, run.shown, lookingBack = run.looking != null)
         next.render(run.picked)
         leaving?.let(stage::removeView)
         leaving = null
         page = next
         stage.addView(next, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        if (old == null || !slideIn || stage.width == 0) {
+        if (old == null || slideFrom == 0 || stage.width == 0) {
             old?.let(stage::removeView)
             slide.snapTo(1f)
         } else {
             leaving = old
+            this.slideFrom = slideFrom
             slide.snapTo(0f)
             slide.animateTo(1f, Motion.MOVE) {
                 leaving?.let(stage::removeView)
@@ -205,8 +219,8 @@ class TrainingScreen(
     private fun applySlide() {
         val width = stage?.width ?: return
         val t = slide.value
-        page?.translationX = (1f - t) * width
-        leaving?.translationX = -t * width
+        page?.translationX = slideFrom * (1f - t) * width
+        leaving?.translationX = -slideFrom * t * width
     }
 
     private fun pick(option: Int) {
@@ -229,7 +243,16 @@ class TrainingScreen(
         val next = run.next()
         if (next == run) return
         this.run = next
-        if (next.finished) finished() else show(next, slideIn = next.current != run.current)
+        if (next.finished) finished() else show(next, slideFrom = if (next.current != run.current) 1 else 0)
+    }
+
+    /** Looks back at the done test [index], or comes back to the one being asked when [index] is it. */
+    private fun lookAt(index: Int) {
+        val run = run ?: return
+        val next = run.lookAt(index)
+        if (next == run) return
+        this.run = next
+        show(next, slideFrom = if (next.shown < run.shown) -1 else 1)
     }
 
     private fun askToLeave() = open { context, theme -> LeaveSheet(context, theme, clock, leave) }
@@ -250,17 +273,29 @@ class TrainingScreen(
     /**
      * One test: the question, the prompt in a card, then the answers, the calm line and Continue.
      * Scripture is set in its own style wherever it stands: in the card, or in the answers when
-     * they are passages' text and the card holds the address.
+     * they are passages' text and the card holds the address. A done test [lookingBack] at shows
+     * its right answer and a button back to the test being asked, and nothing in it can be picked.
      */
-    private inner class TestPage(context: Context, theme: Theme, val test: AskedTest) : LinearLayout(context) {
+    private inner class TestPage(
+        context: Context,
+        theme: Theme,
+        val test: AskedTest,
+        val index: Int,
+        private val lookingBack: Boolean,
+    ) : LinearLayout(context) {
         private val options: List<AnswerOption>
         private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
             text = context.getString(if (test.choosesText) R.string.training_it_is_text else R.string.training_it_is, test.rightOption)
         }
         private val next = Button(context, theme, clock).apply {
-            setText(R.string.training_continue)
-            setOnClickListener { advance() }
+            if (lookingBack) {
+                setText(R.string.training_back_to_test)
+                setOnClickListener { this@TrainingScreen.run?.let { lookAt(it.current) } }
+            } else {
+                setText(R.string.training_continue)
+                setOnClickListener { advance() }
+            }
         }
 
         init {
@@ -279,6 +314,8 @@ class TrainingScreen(
                 contentDescription = context.getString(R.string.training_level_change, test.level.number)
                 // After a right answer the next test is on its way in: the levels of this one are no longer asked.
                 setOnClickListener { if (this@TrainingScreen.run?.pickedRight != true) showLevels(test) }
+                // A done test is not asked again from here: its place stays, so the page lines up with the others.
+                if (lookingBack) visibility = View.INVISIBLE
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
             addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
                 setText(if (test.choosesText) R.string.training_which_text else R.string.training_where_written)
@@ -300,15 +337,16 @@ class TrainingScreen(
             addView(next, below(Metrics.SPACE_L))
         }
 
-        /** Marks the answers for [picked], the option chosen; null while none is. */
+        /** Marks the answers for [picked], the option chosen; null while none is. A test looked back at shows its right answer. */
         fun render(picked: Int?) {
+            val shownPick = if (lookingBack) test.right else picked
             options.forEachIndexed { i, option ->
-                option.show(markOf(i, picked, test.right))
-                option.isEnabled = picked == null
+                option.show(markOf(i, shownPick, test.right))
+                option.isEnabled = shownPick == null
             }
-            val wrong = picked != null && picked != test.right
+            val wrong = shownPick != null && shownPick != test.right
             line.visibility = if (wrong) View.VISIBLE else View.GONE
-            next.visibility = if (wrong) View.VISIBLE else View.GONE
+            next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
         }
     }
 

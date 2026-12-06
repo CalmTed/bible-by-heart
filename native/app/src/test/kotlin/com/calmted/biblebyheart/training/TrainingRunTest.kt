@@ -62,4 +62,40 @@ class TrainingRunTest {
     fun aSessionWithNoTestsIsFinishedAtOnce() {
         assertTrue(TrainingRun(emptyList()).finished)
     }
+
+    private val second = run.pick(1).next()
+
+    @Test
+    fun looksBackAtADoneTestAndComesBack() {
+        val looking = second.lookAt(0)
+        assertEquals(0, looking.looking)
+        assertEquals(0, looking.shown)
+        assertEquals("second", looking.test?.planned?.passageId)
+        val back = looking.lookAt(1)
+        assertNull(back.looking)
+        assertEquals(1, back.shown)
+    }
+
+    @Test
+    fun onlyDoneTestsCanBeLookedBackAt() {
+        assertEquals(run, run.lookAt(0))
+        assertEquals(second, second.lookAt(1))
+        assertEquals(second, second.lookAt(2))
+        assertEquals(second, second.lookAt(-1))
+    }
+
+    @Test
+    fun nothingIsPickedOrAdvancedWhileLookingBack() {
+        val looking = second.lookAt(0)
+        assertEquals(looking, looking.pick(1))
+        val wrong = second.pick(0).lookAt(0)
+        assertEquals(wrong, wrong.next())
+        assertEquals(0, wrong.lookAt(1).picked)
+    }
+
+    @Test
+    fun aRightAnswerOnItsWayIsNotInterruptedByLookingBack() {
+        val right = second.pick(1)
+        assertEquals(right, right.lookAt(0))
+    }
 }
