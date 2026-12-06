@@ -344,3 +344,6 @@ Editor text: Edit (card corner) opens a field; Done closes it; "Put back the Т�
 
 ### 2026-12-06 18:29
 Editor tags: saved tags as chips (the passage's filled with ×, others plain), "+ New tag" opens a field; new tags are made only when the passage is saved (TagChoice), same name in any case reuses a tag, archive never offered, 20 chars. Kept over rotation, typed draft not. 10 new tests (714), lint green; review: 3 fixed, 2 left (chips rebuilt on tap, draft lost on rotation). Emulator: add with a tag checked via filters. Committed Fedir's answered QUESTION changes along.
+
+### 2026-12-06 18:50
+Split the own-text task in three. Built "My own text": last chip in the picker (book names and numbering by interface language: Турконяк in Ukrainian, else KJV), the editor opens with an empty field and the keyboard, saved with no translation; own text at a saved address is always added. 7 new tests (721), lint green; review: 2 fixed, 2 left. Emulator: picked, typed, added, listed. Friction: the keyboard did not come at first (fill("") fired the watcher); keys then hit the bug button.

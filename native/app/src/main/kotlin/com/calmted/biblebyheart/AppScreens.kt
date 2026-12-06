@@ -7,7 +7,7 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
-import com.calmted.biblebyheart.address.Numbering
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Tag
@@ -27,6 +27,7 @@ import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.ui.DesignPreview
@@ -53,6 +54,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
  * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
+ * The address picker offers the same [translations] and own text after them, which the passage
+ * editor names and numbers as [OwnText] says for [interfaceLanguage].
  * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
  * with its tags; both call back on the main thread.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
@@ -72,6 +75,7 @@ class AppScreens(
     private val findRoute: (onFound: (Result<Route>) -> Unit) -> Unit,
     private val copyNoteSeen: () -> Unit,
     private val translations: List<ShippedTranslation>,
+    private val interfaceLanguage: BookNameLanguage,
     private val defaultTranslation: () -> String,
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     private val texts: TextRequests,
@@ -206,8 +210,8 @@ class AppScreens(
     )
 
     /**
-     * A new passage at [address] in the translation [translationId], or the default one when null
-     * or not offered, with its text as [edited] by hand and the tags [tags]. The address and the
+     * A new passage at [address] in the translation [translationId] or own text, or the default
+     * translation when null or not offered, with its text as [edited] by hand and the tags [tags]. The address and the
      * translation open the address picker at the address; once the passage is added, the passage list below is built
      * again, so it shows it.
      */
@@ -219,8 +223,8 @@ class AppScreens(
     ): Screen {
         lateinit var editor: Screen
         editor = PassageEditorScreen(
-            PASSAGE_EDITOR, theme, clock,
-            translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
+            PASSAGE_EDITOR, theme, clock, interfaceLanguage,
+            pickable(translationId),
             address,
             edited,
             tags,
@@ -241,28 +245,33 @@ class AppScreens(
     }
 
     /**
-     * Picking an address in the translation [translationId], or the default one when null or not
-     * offered, from [pick], or from the books when it does not fit that translation. A picked
+     * Picking an address in the translation [translationId] or own text, or the default translation
+     * when null or not offered, from [pick], or from the books when it does not fit that translation. A picked
      * address goes back to the passage editor right below the picker; with none there, the picker
-     * becomes a new passage's editor.
+     * becomes a new passage's editor, its field open at once for own text.
      */
     fun addressPicker(translationId: String? = null, pick: AddressPick = AddressPick()): Screen {
-        val id = translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation()
+        val id = pickable(translationId)
         return AddressPickerScreen(
-            ADDRESS_PICKER, theme, clock, translations, id,
-            pick.takeIf { it.fits(Numbering.of(id)) } ?: AddressPick(),
+            ADDRESS_PICKER, theme, clock, translations, interfaceLanguage, id,
+            pick.takeIf { it.fits(OwnText.numbering(id, interfaceLanguage)) } ?: AddressPick(),
             picked = { pickedId, address ->
                 val editor = navigator.screens.dropLast(1).lastOrNull() as? PassageEditorScreen
                 if (editor != null) {
                     editor.pick(pickedId, address)
                     navigator.pop()
                 } else {
-                    navigator.replace(navigator.screens.dropLast(1) + passageEditor(pickedId, address))
+                    val edited = EditedText(editing = pickedId == OwnText.ID)
+                    navigator.replace(navigator.screens.dropLast(1) + passageEditor(pickedId, address, edited))
                 }
             },
             report = reportFrom(ADDRESS_PICKER),
         )
     }
+
+    /** [translationId] when the address picker offers it, else the default translation. */
+    private fun pickable(translationId: String?): String =
+        translationId?.takeIf { id -> id == OwnText.ID || translations.any { it.id == id } } ?: defaultTranslation()
 
     fun training(): Screen = placeholder(
         TRAINING, R.string.training_title,

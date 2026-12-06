@@ -121,6 +121,7 @@
     <string name="passage_editor_tag_on">%1$s  ×</string>
     <string name="passage_editor_tag_take_off">Take off %1$s</string>
     <string name="passage_editor_tag_put_on">Put on %1$s</string>
+    <string name="own_text">My own text</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>
     <string name="address_picker_verses_of">Verses of chapter %1$d</string>

@@ -11,7 +11,9 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.address.AddressPick.Step
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -26,8 +28,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * Where an address is picked, in three steps that each fit on the screen: the books, named in
- * the translation's language, with the [translations] in a sideways row above them, starting
- * from [translationId]; then the book's chapters; then the chapter's verses. One tap picks a verse
+ * the translation's language, with the [translations] in a sideways row above them and "My own
+ * text" last, starting from [translationId]; then the book's chapters; then the chapter's verses. One tap picks a verse
  * and the Add button rises; a tap on a later verse makes a range; a tap after that starts again.
  * Once a verse is picked the picker can go on into the next chapter, keeping the start. The title
  * and the button say what is picked so far. A pick too long to learn as one passage keeps the
@@ -35,6 +37,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * Each step slides in from the side it comes from, and back slides it back; back from the books
  * leaves the picker. The screen opens at [pick], a pick that fits the translation's numbering.
+ * Own text names its books and numbers its verses as [OwnText] says for [interfaceLanguage].
  * Add hands the translation and the address to [picked]; the bug runs [report].
  */
 class AddressPickerScreen(
@@ -42,23 +45,24 @@ class AddressPickerScreen(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val translations: List<ShippedTranslation>,
+    private val interfaceLanguage: BookNameLanguage,
     translationId: String,
     pick: AddressPick,
     private val picked: (translationId: String, address: Address) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
-    /** The chosen translation's id, one of [translations]. */
+    /** The chosen translation's id, one of [translations] or [OwnText.ID]. */
     var translationId: String = translationId
         private set
 
     var pick: AddressPick = pick
         private set
 
-    private val translation: ShippedTranslation
-        get() = translations.firstOrNull { it.id == translationId } ?: translations.first()
+    private val language: BookNameLanguage
+        get() = OwnText.language(translationId, interfaceLanguage) ?: interfaceLanguage
 
     private val numbering: Numbering
-        get() = Numbering.of(translationId)
+        get() = OwnText.numbering(translationId, interfaceLanguage)
 
     private var parts: List<View> = emptyList()
     private var title: Label? = null
@@ -178,7 +182,6 @@ class AddressPickerScreen(
     private fun chooseTranslation(id: String) {
         if (id == translationId || shownStep != Step.BOOK) return
         translationId = id
-        val language = translation.language
         chips.forEach { (chipId, chip) -> chip.isSelected = chipId == id }
         cells.forEachIndexed { book, cell ->
             cell.label = BookTitles.short(book, language)
@@ -237,7 +240,6 @@ class AddressPickerScreen(
     private fun books(context: Context, theme: Theme): View {
         val column = stepColumn(context)
         column.addView(translationRow(context, theme))
-        val language = translation.language
         val grid = PickerGrid(context, theme.dp(MAX_CELL))
         cells = (0 until Address.BOOK_COUNT).map { book ->
             PickerCell(context, theme, clock, BookTitles.short(book, language), BookTitles.long(book, language)) {
@@ -248,18 +250,19 @@ class AddressPickerScreen(
         return column
     }
 
-    /** The translations in one row that scrolls sideways; another one renames the books at once. */
+    /** The translations and own text in one row that scrolls sideways; another one renames the books at once. */
     private fun translationRow(context: Context, theme: Theme): View {
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(edge, 0, edge, 0)
         }
-        chips = translations.associate { translation ->
-            translation.id to Chip(context, theme, clock).apply {
-                text = translation.name
-                isSelected = translation.id == translationId
-                setOnClickListener { chooseTranslation(translation.id) }
+        val names = translations.map { it.id to it.name } + (OwnText.ID to context.getString(R.string.own_text))
+        chips = names.associate { (id, name) ->
+            id to Chip(context, theme, clock).apply {
+                text = name
+                isSelected = id == translationId
+                setOnClickListener { chooseTranslation(id) }
             }
         }
         chips.values.forEachIndexed { i, chip ->
@@ -323,7 +326,6 @@ class AddressPickerScreen(
     /** Shows what [pick] is now: the title, the marks, the line under the verses and the Add button. */
     private fun refresh() {
         val context = body?.context ?: return
-        val language = translation.language
         val book = pick.book
         val address = pick.address
         val tooLong = pick.tooLong(numbering)
@@ -333,7 +335,11 @@ class AddressPickerScreen(
             pick.chapter != null -> "${BookTitles.long(book, language)} ${pick.chapter}"
             else -> BookTitles.long(book, language)
         }
-        subtitle?.text = translation.name
+        subtitle?.text = if (translationId == OwnText.ID) {
+            context.getString(R.string.own_text)
+        } else {
+            translations.firstOrNull { it.id == translationId }?.name.orEmpty()
+        }
         subtitle?.visibility = if (book == null) View.GONE else View.VISIBLE
         if (pick.step == Step.VERSE) {
             cells.forEachIndexed { i, cell -> cell.mark = pick.mark(i + 1) }
