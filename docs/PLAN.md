@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Onboarding picker: a topic's "All N ›" beside its heading opens the whole topic
 - Onboarding picker cards as in DESIGNS.md: closer to the old card, smaller text, our own add and check icons, no amber in the opened text
 - Address picker as in DESIGNS.md: translation first, books in the translation's language, everything on one screen, range by a second tap
 - Passage editor as in DESIGNS.md: address, translation, fetched or typed text, tags, Save and the discard question, level selector lower

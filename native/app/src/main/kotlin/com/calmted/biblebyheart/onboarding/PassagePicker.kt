@@ -15,14 +15,17 @@ import com.calmted.biblebyheart.translations.ShippedTranslation
  * those not yet shown, which [showMore] brings in. Topics and Bible order never change with the
  * choices.
  *
- * [shownIds] and [chosenIds] restore a picker as it was left; ids the translation does not offer
- * are dropped.
+ * A topic shows its [TOPIC_PASSAGES] most learned passages until it is opened, then all of them.
+ *
+ * [shownIds], [chosenIds] and [openedCodes] restore a picker as it was left; ids the translation
+ * does not offer, and codes no topic has, are dropped.
  */
 class PassagePicker(
     private val suggestions: Suggestions,
     translation: ShippedTranslation,
     shownIds: List<String> = emptyList(),
     chosenIds: Collection<String> = emptyList(),
+    openedCodes: Collection<String> = emptyList(),
 ) {
     var translation: ShippedTranslation = translation
         private set
@@ -48,8 +51,26 @@ class PassagePicker(
     var inBibleOrder: List<SuggestedPassage> = inBibleOrderOf(offered.values)
         private set
 
+    /** The topics opened to all their passages; they stay open in every translation. */
+    var opened: Set<SuggestionTheme> = openedCodes.mapNotNullTo(LinkedHashSet(), SuggestionTheme::of)
+        private set
+
     init {
         topUp(BATCH)
+    }
+
+    /** The passages of [topic] in sight: its most learned ones, or all of them once it is opened. */
+    fun inSight(topic: Topic): List<SuggestedPassage> =
+        if (topic.theme in opened) topic.passages else topic.passages.take(TOPIC_PASSAGES)
+
+    /** Whether opening [topic] would bring more of its passages into sight. */
+    fun canOpen(topic: Topic): Boolean = topic.theme !in opened && topic.passages.size > TOPIC_PASSAGES
+
+    /** Opens [topic] to all its passages, and returns those that came into sight, in their order. */
+    fun open(topic: Topic): List<SuggestedPassage> {
+        if (!canOpen(topic)) return emptyList()
+        opened = opened + topic.theme
+        return topic.passages.drop(TOPIC_PASSAGES)
     }
 
     /** Whether [showMore] has recommendations left to bring; a passage chosen elsewhere is not one. */
@@ -119,5 +140,8 @@ class PassagePicker(
     companion object {
         /** How many passages come into sight at a time. */
         const val BATCH = 8
+
+        /** How many passages a topic shows until it is opened. */
+        const val TOPIC_PASSAGES = 3
     }
 }

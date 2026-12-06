@@ -23,6 +23,7 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PageSwitch
 import com.calmted.biblebyheart.ui.kit.Pages
+import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -41,14 +42,15 @@ import kotlin.math.abs
  * Under it the suggested passages, from the bundled data [loadSuggestions] hands over (see
  * [PassagePicker]), lie on three pages side by side, swiped between or picked with the switch
  * above them: For you, the recommendations, more of them on request; Topics, each with its most
- * learned passages; All, in Bible order. A passage chosen on one page is chosen on every page.
+ * learned passages and "All N ›" that opens it in place to all of them; All, in Bible order. A
+ * passage chosen on one page is chosen on every page.
  *
  * The start button rises from the bottom, in reach of the thumb, once a passage is chosen, and
  * says how many are. Tapping it hands the chosen passages, with the text the picker has for them,
  * to [save]; once they are saved, [start] goes on. A passage whose text is not bundled in the
  * translation shows its address alone until [texts] brings the text, asked for once its card
- * comes near sight, and which may come only once the phone is online. [shownIds], [chosenIds] and
- * [page] restore the picker as it was left. The bug beside the title runs [report].
+ * comes near sight, and which may come only once the phone is online. [shownIds], [chosenIds],
+ * [page] and [openedTopics] restore the picker as it was left. The bug beside the title runs [report].
  */
 class OnboardingScreen(
     override val kind: String,
@@ -64,6 +66,7 @@ class OnboardingScreen(
     private val shownIds: List<String> = emptyList(),
     private val chosenIds: List<String> = emptyList(),
     private val page: Int = FOR_YOU,
+    private val openedTopics: List<String> = emptyList(),
 ) : Screen() {
     /** The chosen translation's id. */
     var translationId: String = translationId
@@ -253,7 +256,7 @@ class OnboardingScreen(
     private fun showSuggestions(data: SuggestionData) {
         val translation = translations.firstOrNull { it.id == translationId } ?: return
         this.data = data
-        picker = PassagePicker(data.suggestions, translation, shownIds, chosenIds)
+        picker = PassagePicker(data.suggestions, translation, shownIds, chosenIds, openedTopics)
         layOut()
     }
 
@@ -285,15 +288,12 @@ class OnboardingScreen(
 
         val theme = theme()
         picker.topics.forEach { topic ->
+            val heading = TopicHeading(topic)
             steps += {
-                columns[TOPICS].addView(
-                    Label(forYou.context, theme, TextStyle.OVERLINE, theme.palette.accent).apply { setText(topic.theme.title) },
-                    spaced(theme, if (columns[TOPICS].childCount == 0) Metrics.SPACE_S else Metrics.SPACE_XXL),
-                )
+                val first = columns[TOPICS].childCount == 0
+                columns[TOPICS].addView(topicHeading(heading), spaced(theme, if (first) Metrics.SPACE_S else Metrics.SPACE_XXL))
             }
-            topic.passages.take(TOPIC_PASSAGES).forEach { passage ->
-                steps += { columns[TOPICS].addView(card(passage, TOPICS), spaced(theme, Metrics.SPACE_M)) }
-            }
+            picker.inSight(topic).indices.forEach { i -> steps += { fillTopic(heading, i + 1, rise = false) } }
         }
         picker.inBibleOrder.forEach { passage ->
             steps += {
@@ -302,6 +302,80 @@ class OnboardingScreen(
             }
         }
         startBuilding()
+    }
+
+    /** A topic on the Topics page: its heading row, once built, and how many of its cards are under it. */
+    private class TopicHeading(val topic: PassagePicker.Topic) {
+        var row: View? = null
+        var built = 0
+    }
+
+    /**
+     * The heading row of [heading]'s topic: its name, and "All N ›" beside it while opening the
+     * topic would bring more of its passages.
+     */
+    private fun topicHeading(heading: TopicHeading): View {
+        val picker = picker ?: error("topics come only with a picker")
+        val theme = theme()
+        val context = columns[TOPICS].context
+        // The name has the link's room above and below, so a heading is as tall with the link as without.
+        val room = theme.dp(TextLink.ROOM)
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(
+                Label(context, theme, TextStyle.OVERLINE, theme.palette.accent).apply {
+                    setText(heading.topic.theme.title)
+                    setPadding(0, room, 0, room)
+                },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+        }
+        if (picker.canOpen(heading.topic)) {
+            row.addView(TextLink(context, theme, clock).apply {
+                text = context.getString(R.string.onboarding_topic_all, heading.topic.passages.size)
+                setOnClickListener { openTopic(heading, this) }
+            })
+        }
+        heading.row = row
+        return row
+    }
+
+    /**
+     * Opens [heading]'s topic in place: [link] fades away and the rest of the topic's passages
+     * rise in under the ones in sight, built ahead of whatever else is waiting to be built.
+     */
+    private fun openTopic(heading: TopicHeading, link: TextLink) {
+        val picker = picker ?: return
+        val added = picker.open(heading.topic)
+        if (added.isEmpty()) return
+        link.isEnabled = false
+        AnimatedValue(clock, 1f, threshold = 0.001f) { shown ->
+            link.alpha = shown.coerceIn(0f, 1f)
+            if (shown <= 0f) link.visibility = View.INVISIBLE
+        }.animateTo(0f, Motion.QUICK)
+        val count = picker.inSight(heading.topic).size
+        for (i in count downTo count - added.size + 1) steps.addFirst { fillTopic(heading, i, rise = true) }
+        startBuilding()
+    }
+
+    /**
+     * Puts cards under [heading] until [count] of its topic's passages in sight have one; with
+     * [rise] they rise in as the recommendations do.
+     */
+    private fun fillTopic(heading: TopicHeading, count: Int, rise: Boolean) {
+        val picker = picker ?: return
+        val row = heading.row ?: return
+        val passages = picker.inSight(heading.topic)
+        val column = columns[TOPICS]
+        val theme = theme()
+        while (heading.built < minOf(count, passages.size)) {
+            val card = card(passages[heading.built], TOPICS)
+            column.addView(card, column.indexOfChild(row) + 1 + heading.built, spaced(theme, Metrics.SPACE_M))
+            val opened = heading.built - PassagePicker.TOPIC_PASSAGES
+            if (rise && opened >= 0) riseIn(card, opened % STEPS_PER_FRAME)
+            heading.built++
+        }
     }
 
     private fun startBuilding() {
@@ -323,19 +397,26 @@ class OnboardingScreen(
         val picker = picker ?: return
         val theme = theme()
         val forYou = columns[FOR_YOU]
-        val rise = theme.dp(Metrics.SPACE_XXL).toFloat()
         passages.forEachIndexed { i, passage ->
             val card = card(passage, FOR_YOU)
             forYou.addView(card, forYou.childCount - 1, spaced(theme, Metrics.SPACE_M))
-            val from = rise * (i + 1)
-            card.alpha = 0f
-            AnimatedValue(clock, 0f, threshold = 0.001f) { arrived ->
-                card.translationY = (1f - arrived) * from
-                card.alpha = arrived.coerceIn(0f, 1f)
-            }.animateTo(1f, Motion.MOVE)
+            riseIn(card, i)
         }
         more?.visibility = if (picker.hasMore) View.VISIBLE else View.GONE
         followChoices()
+    }
+
+    /**
+     * Lets [card], the [order]th of the cards arriving together, rise in on the move spring from a
+     * little further down than the one before it, so they arrive one after another.
+     */
+    private fun riseIn(card: View, order: Int) {
+        val from = theme().dp(Metrics.SPACE_XXL).toFloat() * (order + 1)
+        card.alpha = 0f
+        AnimatedValue(clock, 0f, threshold = 0.001f) { arrived ->
+            card.translationY = (1f - arrived) * from
+            card.alpha = arrived.coerceIn(0f, 1f)
+        }.animateTo(1f, Motion.MOVE)
     }
 
     /** A card for [passage] on the page [page], chosen and let go together with its cards on the other pages. */
@@ -429,6 +510,7 @@ class OnboardingScreen(
         out.putStringArrayList(SHOWN, ArrayList(picker?.shown?.map { it.id } ?: shownIds))
         out.putStringArrayList(CHOSEN, ArrayList(picker?.chosen?.map { it.id } ?: chosenIds))
         out.putInt(PAGE, pages?.current ?: page)
+        out.putStringArrayList(OPENED, ArrayList(picker?.opened?.map { it.code } ?: openedTopics))
     }
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
@@ -450,9 +532,6 @@ class OnboardingScreen(
         /** Below the status bar, as on the other screens. */
         private const val TOP = 48
 
-        /** How many passages a topic shows. */
-        private const val TOPIC_PASSAGES = 3
-
         /** How many cards or headings of Topics and All are built in one frame. */
         private const val STEPS_PER_FRAME = 8
 
@@ -460,6 +539,7 @@ class OnboardingScreen(
         private const val SHOWN = "shown"
         private const val CHOSEN = "chosen"
         private const val PAGE = "page"
+        private const val OPENED = "opened"
         private const val LOG_TAG = "Onboarding"
 
         /** The ids of the pages' scrolling views, one after another. */
@@ -476,5 +556,8 @@ class OnboardingScreen(
 
         /** The page [save] wrote as in sight. */
         fun page(state: Bundle): Int = state.getInt(PAGE, FOR_YOU)
+
+        /** The codes of the topics [save] wrote as opened. */
+        fun openedTopics(state: Bundle): List<String> = state.getStringArrayList(OPENED).orEmpty()
     }
 }

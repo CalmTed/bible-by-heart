@@ -326,3 +326,6 @@ Fedir does not like the serif for passages; he picked the interface's sans, set 
 
 ### 2026-12-06 17:09
 Split the picker-views task (topic's "All N ›" and "Add your own" now own lines). Built: For you, Topics (3 most learned each) and All in Bible order as swiped pages (kit Pages, PageSwitch), translations in one sideways row, "Start learning · N"; a choice counts on every page. Topics/All built a few cards a frame; ESV text asked only near sight. 7 new tests (661 green), lint green; review: 2 fixed. Emulator very slow (frames ~150 ms); fast swipes there settle back (sparse moves). Fedir's phone joined adb mid-session; nothing touched it.
+
+### 2026-12-06 17:18
+Topic "All N ›" opens the topic in place: the link fades, the rest rise in under its three, ahead of other building; it stays open across translations and restore (kit TextLink; PassagePicker inSight/canOpen/open). 3 new tests (664), lint green; review: 2 nits (headings 24 dp taller, no screen restore test). Emulator: open and rotation restore fine. Relaunch from the launcher after am kill showed Welcome, not the picker: not looked into. adb pinned to the emulator (Fedir's phone attached).

@@ -10,6 +10,7 @@
     <string name="onboarding_all">Усі</string>
     <string name="onboarding_for_you_hint">Найчастіше вивчають — угорі. Кожен вибір піднімає пов\'язані уривки.</string>
     <string name="onboarding_more">Показати ще</string>
+    <string name="onboarding_topic_all">Усі %1$d ›</string>
     <string name="onboarding_suggestions_missing">Не вдалося відкрити запропоновані уривки. Повернись назад і перейди на головну: там уривки можна додати вручну.</string>
     <string name="onboarding_not_saved">Не вдалося зберегти обрані уривки. Спробуй ще раз.</string>
     <string name="move_missed_title">Твої уривки в безпеці</string>

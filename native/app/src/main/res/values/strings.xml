@@ -10,6 +10,7 @@
     <string name="onboarding_all">All</string>
     <string name="onboarding_for_you_hint">Most learned first. Each choice brings related passages up.</string>
     <string name="onboarding_more">Show more</string>
+    <string name="onboarding_topic_all">All %1$d ›</string>
     <string name="onboarding_suggestions_missing">The suggested passages could not be opened. Go back and on to home: there you can add passages by hand.</string>
     <string name="onboarding_not_saved">The chosen passages could not be saved. Try again.</string>
     <string name="move_missed_title">Your passages are safe</string>

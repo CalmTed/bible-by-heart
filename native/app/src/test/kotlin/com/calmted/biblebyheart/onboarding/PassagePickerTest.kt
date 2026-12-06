@@ -181,6 +181,43 @@ class PassagePickerTest {
     }
 
     @Test
+    fun aTopicShowsItsMostLearnedPassagesUntilItIsOpened() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val topic = picker.topics.first { it.passages.size > PassagePicker.TOPIC_PASSAGES }
+        assertEquals(topic.passages.take(PassagePicker.TOPIC_PASSAGES), picker.inSight(topic))
+        assertTrue(picker.canOpen(topic))
+        assertEquals(topic.passages.drop(PassagePicker.TOPIC_PASSAGES), picker.open(topic))
+        assertEquals(topic.passages, picker.inSight(topic))
+        assertFalse(picker.canOpen(topic))
+        assertTrue(picker.open(topic).isEmpty())
+        val other = picker.topics.first { it != topic && it.passages.size > PassagePicker.TOPIC_PASSAGES }
+        assertEquals(other.passages.take(PassagePicker.TOPIC_PASSAGES), picker.inSight(other))
+    }
+
+    @Test
+    fun aTopicOfFewPassagesHasNothingToOpen() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val topic = picker.topics.first()
+        val small = topic.copy(passages = topic.passages.take(PassagePicker.TOPIC_PASSAGES))
+        assertFalse(picker.canOpen(small))
+        assertTrue(picker.open(small).isEmpty())
+        assertFalse(small.theme in picker.opened)
+    }
+
+    @Test
+    fun anOpenedTopicStaysOpenInAnotherTranslationAndWhenBuiltAgain() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val theme = picker.topics.first { it.passages.size > PassagePicker.TOPIC_PASSAGES }.theme
+        picker.open(picker.topics.first { it.theme == theme })
+        picker.switchTo(esv)
+        val inEsv = picker.topics.first { it.theme == theme }
+        assertEquals(inEsv.passages, picker.inSight(inEsv))
+        val again = PassagePicker(shipped, esv, openedCodes = picker.opened.map { it.code } + "gone")
+        assertEquals(setOf(theme), again.opened)
+        assertEquals(inEsv.passages, again.inSight(again.topics.first { it.theme == theme }))
+    }
+
+    @Test
     fun aPickerBuiltAgainDropsWhatItCannotOfferAndKeepsChoicesOutOfSight() {
         val inSight = PassagePicker(shipped, turkoniak).shown.map { it.id }
         val outOfSight = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(emptyList()).last().id
