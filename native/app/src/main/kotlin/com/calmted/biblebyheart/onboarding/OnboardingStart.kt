@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.TranslationText
 
@@ -65,4 +66,31 @@ object OnboardingStart {
             }
             added
         }
+
+    /**
+     * Saves a passage made in the passage editor with its tags, its new tags made with it, whole or
+     * not at all. A passage already saved is not added again, and its new tags are not made either.
+     * Own text is saved with no translation, and at a saved address it is another wording, so it is
+     * always added. Disk work: run it through [Storage].
+     */
+    fun saveAdded(parts: Storage.Parts, added: AddedPassage, now: Long) {
+        val stored = OwnText.storedId(added.translationId)
+        parts.inTransaction {
+            val saved = stored != null && parts.passages.all().any { it.translationId == stored && it.address == added.passage.address }
+            if (!saved) save(parts, stored, listOf(added.passage), now, added.tags.save(parts))
+        }
+    }
+
+    /**
+     * Saves the passages [added] by hand and still chosen, then those chosen among the suggestions in
+     * [translationId], all of them or none. A suggestion at the address of one added by hand is that
+     * passage already, so the text and tags given by hand are the ones kept. Disk work: run it
+     * through [Storage].
+     */
+    fun saveAll(parts: Storage.Parts, translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, now: Long) {
+        parts.inTransaction {
+            added.filter { it.chosen }.forEach { saveAdded(parts, it, now) }
+            save(parts, translationId, chosen, now)
+        }
+    }
 }

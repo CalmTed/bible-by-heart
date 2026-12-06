@@ -18,6 +18,7 @@ import com.calmted.biblebyheart.home.HomeScreen
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
+import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
@@ -56,6 +57,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
  * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
+ * Its "Add your own" goes through the address picker to the passage editor, which hands its
+ * passage back to onboarding instead of saving it, so it is saved with the chosen ones.
  * The address picker offers the same [translations] and own text after them, which the passage
  * editor names and numbers as [OwnText] says for [interfaceLanguage].
  * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
@@ -82,7 +85,9 @@ class AppScreens(
     private val defaultTranslation: () -> String,
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     private val texts: TextRequests,
-    private val savePassages: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
+    private val savePassages: (
+        translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
+    ) -> Unit,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
     private val saveNewPassage: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
@@ -157,7 +162,8 @@ class AppScreens(
     /**
      * Choosing what to learn, in the translation [translationId], or the default one when null;
      * [shownIds], [chosenIds], [page] and [openedTopics] are the recommendations in sight, the
-     * passages chosen, the page in sight and the topics opened when it was left.
+     * passages chosen, the page in sight and the topics opened when it was left; [added] the
+     * passages added by hand.
      */
     fun onboarding(
         translationId: String? = null,
@@ -165,19 +171,26 @@ class AppScreens(
         chosenIds: List<String> = emptyList(),
         page: Int = OnboardingScreen.FOR_YOU,
         openedTopics: List<String> = emptyList(),
-    ): Screen = OnboardingScreen(
-        ONBOARDING, theme, clock, translations,
-        translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
-        loadSuggestions,
-        texts,
-        save = savePassages,
-        start = { navigator.replace(listOf(home(), training())) },
-        report = reportFrom(ONBOARDING),
-        shownIds = shownIds,
-        chosenIds = chosenIds,
-        page = page,
-        openedTopics = openedTopics,
-    )
+        added: List<AddedPassage> = emptyList(),
+    ): Screen {
+        lateinit var onboarding: OnboardingScreen
+        onboarding = OnboardingScreen(
+            ONBOARDING, theme, clock, translations, interfaceLanguage,
+            translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
+            loadSuggestions,
+            texts,
+            save = savePassages,
+            start = { navigator.replace(listOf(home(), training())) },
+            addOwn = { if (navigator.top === onboarding) navigator.push(addressPicker(onboarding.translationId)) },
+            report = reportFrom(ONBOARDING),
+            shownIds = shownIds,
+            chosenIds = chosenIds,
+            page = page,
+            openedTopics = openedTopics,
+            added = added,
+        )
+        return onboarding
+    }
 
     fun home(): Screen = HomeScreen(
         HOME, theme, clock, loadHome,
@@ -239,7 +252,16 @@ class AppScreens(
             loadTags,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
-                { id, chosen, chosenTags, _, onSaved -> saveNewPassage(id, chosen, chosenTags, onSaved) }
+                { id, chosen, chosenTags, _, onSaved ->
+                    // Asked when saving, as the stack is only there once it is restored.
+                    val below = navigator.screens.let { it.getOrNull(it.indexOf(editor) - 1) } as? OnboardingScreen
+                    if (below != null) {
+                        below.add(AddedPassage(id, chosen, chosenTags))
+                        onSaved(Result.success(Unit))
+                    } else {
+                        saveNewPassage(id, chosen, chosenTags, onSaved)
+                    }
+                }
             } else {
                 { id, chosen, chosenTags, picked, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, onSaved) }
             },
@@ -347,7 +369,7 @@ class AppScreens(
         )
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
-            OnboardingScreen.page(state), OnboardingScreen.openedTopics(state),
+            OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
         else -> screen(kind)
     }

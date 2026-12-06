@@ -900,14 +900,10 @@ class PassageEditorScreen(
     override fun save(out: Bundle) {
         out.putString(PASSAGE_ID, passageId)
         out.putString(TRANSLATION, translationId)
-        out.putIntArray(ADDRESS, address?.let {
-            intArrayOf(it.book, it.startChapter, it.startVerse, it.endChapter ?: NONE, it.endVerse ?: NONE)
-        })
+        out.putIntArray(ADDRESS, address?.numbers())
         out.putString(OWN_TEXT, edited.own)
         out.putBoolean(EDITING, edited.editing)
-        out.putStringArrayList(TAG_IDS, ArrayList(tags.chosenIds))
-        out.putStringArrayList(NEW_TAGS, ArrayList(tags.newNames))
-        out.putInt(ARCHIVE, when (tags.archive) { null -> NONE; false -> 0; true -> 1 })
+        saveTags(out, tags)
         out.putInt(LEVEL, level?.number ?: NONE)
     }
 
@@ -941,7 +937,14 @@ class PassageEditorScreen(
         fun edited(state: Bundle): EditedText =
             EditedText(own = state.getString(OWN_TEXT), editing = state.getBoolean(EDITING))
 
-        /** The tags a saved editor had chosen, the archive among them. */
+        /** Writes [tags] for the reader of tags below; other screens keep a passage's tags in the same way. */
+        fun saveTags(out: Bundle, tags: TagChoice) {
+            out.putStringArrayList(TAG_IDS, ArrayList(tags.chosenIds))
+            out.putStringArrayList(NEW_TAGS, ArrayList(tags.newNames))
+            out.putInt(ARCHIVE, when (tags.archive) { null -> NONE; false -> 0; true -> 1 })
+        }
+
+        /** The tags a saved editor had chosen, the archive among them, or [saveTags] wrote. */
         fun tags(state: Bundle): TagChoice = TagChoice(
             chosenIds = state.getStringArrayList(TAG_IDS).orEmpty(),
             newNames = state.getStringArrayList(NEW_TAGS).orEmpty(),
@@ -959,17 +962,6 @@ class PassageEditorScreen(
         fun translationId(state: Bundle): String? = state.getString(TRANSLATION)
 
         /** The address a saved editor had; null when it had none or what was saved does not make one. */
-        fun address(state: Bundle): Address? {
-            val saved = state.getIntArray(ADDRESS)?.takeIf { it.size == 5 } ?: return null
-            return runCatching {
-                Address(
-                    book = saved[0],
-                    startChapter = saved[1],
-                    startVerse = saved[2],
-                    endChapter = saved[3].takeIf { it != NONE },
-                    endVerse = saved[4].takeIf { it != NONE },
-                )
-            }.getOrNull()
-        }
+        fun address(state: Bundle): Address? = Address.ofNumbers(state.getIntArray(ADDRESS))
     }
 }

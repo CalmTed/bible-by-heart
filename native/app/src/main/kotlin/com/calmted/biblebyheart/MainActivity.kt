@@ -34,6 +34,7 @@ import com.calmted.biblebyheart.feedback.ReportQueue
 import com.calmted.biblebyheart.feedback.ReportSender
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.oldapp.OldAppStorage
+import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
 import com.calmted.biblebyheart.passages.PassageChange
@@ -42,7 +43,6 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
-import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -152,10 +152,15 @@ class MainActivity : Activity() {
         storage().run({ it.device.setCopyNoteSeenAt(now) }) {}
     }
 
-    /** Saves the passages chosen in onboarding on a worker (see [OnboardingStart]), then calls [onSaved] on the main thread. */
-    private fun savePassages(translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) {
+    /**
+     * Saves the passages chosen in onboarding and those added there by hand on a worker (see
+     * [OnboardingStart]), then calls [onSaved] on the main thread.
+     */
+    private fun savePassages(
+        translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
+    ) {
         val now = System.currentTimeMillis()
-        storage().run({ OnboardingStart.save(it, translationId, chosen, now) }) { saved -> onSaved(saved.map {}) }
+        storage().run({ OnboardingStart.saveAll(it, translationId, chosen, added, now) }) { saved -> onSaved(saved.map {}) }
     }
 
     /** Reads the saved tags on a worker, then calls [onLoaded] on the main thread. */
@@ -164,21 +169,12 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Saves on a worker a passage made in the passage editor, with the tags [tags], its new tags
-     * made with it, whole or not at all; then calls [onSaved] on the main thread. Own text is
-     * saved with no translation.
+     * Saves on a worker a passage made in the passage editor, with the tags [tags] (see
+     * [OnboardingStart.saveAdded]); then calls [onSaved] on the main thread.
      */
     private fun saveNewPassage(translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) {
         val now = System.currentTimeMillis()
-        val stored = OwnText.storedId(translationId)
-        storage().run({ parts ->
-            parts.inTransaction {
-                // A passage already saved is not added again, and its new tags are not made either. Own
-                // text at a saved address is another wording, so it is always added.
-                val saved = stored != null && parts.passages.all().any { it.translationId == stored && it.address == chosen.address }
-                if (!saved) OnboardingStart.save(parts, stored, listOf(chosen), now, tags.save(parts))
-            }
-        }) { saved -> onSaved(saved.map {}) }
+        storage().run({ OnboardingStart.saveAdded(it, AddedPassage(translationId, chosen, tags), now) }) { saved -> onSaved(saved.map {}) }
     }
 
     /** Reads the saved passage [id] on a worker, null when it is not there, then calls [onLoaded] on the main thread. */

@@ -13,9 +13,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.ui.kit.Button
@@ -45,31 +47,46 @@ import kotlin.math.abs
  * learned passages and "All N ›" that opens it in place to all of them; All, in Bible order. A
  * passage chosen on one page is chosen on every page.
  *
+ * At the end of every page, set apart, "Add your own" runs [addOwn], which leads through the
+ * passage editor; a passage made there comes back through [add] and joins the chosen ones as a
+ * card at the top of For you, let go and chosen again like the others. Its address is written as
+ * [OwnText] says for [interfaceLanguage] when it is own text.
+ *
  * The start button rises from the bottom, in reach of the thumb, once a passage is chosen, and
  * says how many are. Tapping it hands the chosen passages, with the text the picker has for them,
- * to [save]; once they are saved, [start] goes on. A passage whose text is not bundled in the
- * translation shows its address alone until [texts] brings the text, asked for once its card
- * comes near sight, and which may come only once the phone is online. [shownIds], [chosenIds],
- * [page] and [openedTopics] restore the picker as it was left. The bug beside the title runs [report].
+ * and the added ones to [save]; once they are saved, [start] goes on. A passage whose text is not
+ * bundled in the translation shows its address alone until [texts] brings the text, asked for once
+ * its card comes near sight, and which may come only once the phone is online. [shownIds],
+ * [chosenIds], [page], [openedTopics] and [added] restore the picker as it was left. The bug beside
+ * the title runs [report].
  */
 class OnboardingScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val translations: List<ShippedTranslation>,
+    private val interfaceLanguage: BookNameLanguage,
     translationId: String,
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     private val texts: TextRequests,
-    private val save: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
+    private val save: (
+        translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
+    ) -> Unit,
     val start: () -> Unit,
+    val addOwn: () -> Unit,
     val report: () -> Unit,
     private val shownIds: List<String> = emptyList(),
     private val chosenIds: List<String> = emptyList(),
     private val page: Int = FOR_YOU,
     private val openedTopics: List<String> = emptyList(),
+    added: List<AddedPassage> = emptyList(),
 ) : Screen() {
     /** The chosen translation's id. */
     var translationId: String = translationId
+        private set
+
+    /** The passages added by hand, in the order they were added, chosen or let go. */
+    var added: List<AddedPassage> = added
         private set
 
     private var parts: List<View> = emptyList()
@@ -179,6 +196,8 @@ class OnboardingScreen(
         }
         this.more = more
         columns[FOR_YOU].addView(more, spaced(theme, Metrics.SPACE_L))
+        columns[FOR_YOU].addView(addOwnButton(context, theme), spaced(theme, Metrics.SPACE_XXL))
+        added.indices.forEach { i -> columns[FOR_YOU].addView(addedCard(i), 1 + i, spaced(theme, Metrics.SPACE_M)) }
 
         val startButton = Button(context, theme, clock).apply {
             isEnabled = false
@@ -222,6 +241,8 @@ class OnboardingScreen(
             startButton.translationY = (1f - shown) * (if (hidden > edge) hidden else startRoom)
             startButton.visibility = if (shown > 0f) View.VISIBLE else View.INVISIBLE
         }
+        // Passages added by hand are chosen before the suggestions arrive.
+        followChoices()
 
         loadSuggestions { loaded -> loaded.fold(::showSuggestions) { showMissing(context, theme, it) } }
         return root
@@ -265,7 +286,7 @@ class OnboardingScreen(
         Log.e(LOG_TAG, "Suggestions could not be read", error)
         columns.getOrNull(FOR_YOU)?.addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             setText(R.string.onboarding_suggestions_missing)
-        }, spaced(theme, Metrics.SPACE_M))
+        }, 1 + added.size, spaced(theme, Metrics.SPACE_M))
     }
 
     /**
@@ -280,8 +301,9 @@ class OnboardingScreen(
         waits.forEach { it.cancel() }
         waits.clear()
         val forYou = columns[FOR_YOU]
-        // The hint stays first and the more button last.
-        while (forYou.childCount > 2) forYou.removeViewAt(1)
+        // The hint and the added cards stay first, the more and add-own buttons last.
+        val firstSuggested = 1 + added.size
+        while (forYou.childCount > firstSuggested + 2) forYou.removeViewAt(firstSuggested)
         columns[TOPICS].removeAllViews()
         columns[ALL].removeAllViews()
         addRecommendations(picker.shown)
@@ -295,12 +317,14 @@ class OnboardingScreen(
             }
             picker.inSight(topic).indices.forEach { i -> steps += { fillTopic(heading, i + 1, rise = false) } }
         }
+        steps += { columns[TOPICS].addView(addOwnButton(columns[TOPICS].context, theme), spaced(theme, Metrics.SPACE_XXL)) }
         picker.inBibleOrder.forEach { passage ->
             steps += {
                 val first = columns[ALL].childCount == 0
                 columns[ALL].addView(card(passage, ALL), spaced(theme, if (first) Metrics.SPACE_S else Metrics.SPACE_M))
             }
         }
+        steps += { columns[ALL].addView(addOwnButton(columns[ALL].context, theme), spaced(theme, Metrics.SPACE_XXL)) }
         startBuilding()
     }
 
@@ -399,7 +423,8 @@ class OnboardingScreen(
         val forYou = columns[FOR_YOU]
         passages.forEachIndexed { i, passage ->
             val card = card(passage, FOR_YOU)
-            forYou.addView(card, forYou.childCount - 1, spaced(theme, Metrics.SPACE_M))
+            // Before the more and add-own buttons.
+            forYou.addView(card, forYou.childCount - 2, spaced(theme, Metrics.SPACE_M))
             riseIn(card, i)
         }
         more?.visibility = if (picker.hasMore) View.VISIBLE else View.GONE
@@ -465,18 +490,19 @@ class OnboardingScreen(
      * says so in a short note, and the button can be tapped again.
      */
     private fun saveChosen() {
-        val picker = picker ?: return
-        val data = data ?: return
         if (saving) return
-        val translationId = picker.translation.id
-        val chosen = picker.chosen.mapNotNull { passage ->
+        val picker = picker
+        val data = data
+        val translationId = picker?.translation?.id ?: this.translationId
+        val chosen = if (picker == null || data == null) emptyList() else picker.chosen.mapNotNull { passage ->
             val address = passage.addressIn(translationId) ?: return@mapNotNull null
             ChosenPassage(address, data.texts.text(translationId, passage) ?: texts.text(translationId, address))
         }
-        if (chosen.isEmpty()) return
+        val addedChosen = added.filter { it.chosen }
+        if (chosen.isEmpty() && addedChosen.isEmpty()) return
         saving = true
         startButton?.isEnabled = false
-        save(translationId, chosen) { saved ->
+        save(translationId, chosen, addedChosen) { saved ->
             saving = false
             saved.fold(
                 onSuccess = { start() },
@@ -494,7 +520,7 @@ class OnboardingScreen(
      * and down while none is.
      */
     private fun followChoices() {
-        val count = picker?.chosen?.size ?: 0
+        val count = (picker?.chosen?.size ?: 0) + added.count { it.chosen }
         startButton?.let { button ->
             if (count > 0) button.text = button.context.getString(R.string.onboarding_start, count)
             button.isEnabled = count > 0 && !saving
@@ -511,6 +537,44 @@ class OnboardingScreen(
         out.putStringArrayList(CHOSEN, ArrayList(picker?.chosen?.map { it.id } ?: chosenIds))
         out.putInt(PAGE, pages?.current ?: page)
         out.putStringArrayList(OPENED, ArrayList(picker?.opened?.map { it.code } ?: openedTopics))
+        out.putBundle(ADDED, Bundle().apply { added.forEachIndexed { i, passage -> putBundle(i.toString(), passage.write()) } })
+    }
+
+    /**
+     * Takes [passage], added by hand, among the chosen ones. When the screen is built, its card rises
+     * in at the top of For you, which comes into sight.
+     */
+    fun add(passage: AddedPassage) {
+        added = added + passage
+        val forYou = columns.getOrNull(FOR_YOU) ?: return
+        val card = addedCard(added.lastIndex)
+        forYou.addView(card, added.size, spaced(theme(), Metrics.SPACE_M))
+        riseIn(card, 0)
+        pages?.go(FOR_YOU)
+        scrolls[FOR_YOU].smoothScrollTo(0, 0)
+        followChoices()
+    }
+
+    /** The card of the [index]th passage added by hand: let go and chosen again with its round button. */
+    private fun addedCard(index: Int): SuggestionCard {
+        val passage = added[index]
+        val language = OwnText.language(passage.translationId, interfaceLanguage) ?: interfaceLanguage
+        lateinit var card: SuggestionCard
+        card = SuggestionCard(
+            columns[FOR_YOU].context, theme(), clock, passage.passage.address.format(language), passage.passage.text, null,
+        ) {
+            added = added.mapIndexed { i, other -> if (i == index) other.copy(chosen = !other.chosen) else other }
+            card.isSelected = added[index].chosen
+            followChoices()
+        }
+        card.isSelected = passage.chosen
+        return card
+    }
+
+    /** "Add your own", set apart at the end of a page. */
+    private fun addOwnButton(context: Context, theme: Theme): View = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+        setText(R.string.onboarding_add_own)
+        setOnClickListener { addOwn() }
     }
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
@@ -540,6 +604,7 @@ class OnboardingScreen(
         private const val CHOSEN = "chosen"
         private const val PAGE = "page"
         private const val OPENED = "opened"
+        private const val ADDED = "added"
         private const val LOG_TAG = "Onboarding"
 
         /** The ids of the pages' scrolling views, one after another. */
@@ -559,5 +624,11 @@ class OnboardingScreen(
 
         /** The codes of the topics [save] wrote as opened. */
         fun openedTopics(state: Bundle): List<String> = state.getStringArrayList(OPENED).orEmpty()
+
+        /** The passages [save] wrote as added by hand, in the order they were added. */
+        fun added(state: Bundle): List<AddedPassage> {
+            val added = state.getBundle(ADDED) ?: return emptyList()
+            return (0 until added.size()).mapNotNull { i -> added.getBundle(i.toString())?.let(AddedPassage::read) }
+        }
     }
 }

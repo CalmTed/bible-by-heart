@@ -10,6 +10,15 @@ class AddressTest {
     private fun refused(make: () -> Address): Boolean = runCatching(make).exceptionOrNull() is IllegalArgumentException
 
     @Test
+    fun anAddressComesBackFromItsNumbersAndNumbersThatMakeNoneGiveNull() {
+        listOf(Address(42, 3, 16), Address(42, 3, 16, 4, 2)).forEach { assertEquals(it, Address.ofNumbers(it.numbers())) }
+        assertEquals(null, Address.ofNumbers(intArrayOf(42, 3, 16, -1)))
+        assertEquals(null, Address.ofNumbers(intArrayOf(42, 3, 16, 3, -1)))
+        assertEquals(null, Address.ofNumbers(intArrayOf(70, 3, 16, -1, -1)))
+        assertEquals(null, Address.ofNumbers(null))
+    }
+
+    @Test
     fun singleVersesAndRangesAreAccepted() {
         assertEquals(null, Address(42, 3, 16).endVerse)
         assertEquals(17, Address(42, 3, 16, 3, 17).endVerse)
