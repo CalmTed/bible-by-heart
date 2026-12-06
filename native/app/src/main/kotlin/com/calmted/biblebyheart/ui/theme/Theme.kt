@@ -60,7 +60,6 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
         TextStyle.Font.SANS -> SANS
         TextStyle.Font.SANS_MEDIUM -> SANS_MEDIUM
         TextStyle.Font.SANS_BOLD -> SANS_BOLD
-        TextStyle.Font.SERIF -> SERIF
     }
 
     /** A filled shape in [color] with corners of [radiusDp]. */
@@ -92,7 +91,6 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
         private val SANS: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         private val SANS_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         private val SANS_BOLD: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        private val SERIF: Typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
 
         /** The theme for [context], in [appearance]. */
         fun of(context: Context, appearance: Appearance = Appearance.SYSTEM): Theme {

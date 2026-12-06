@@ -1,5 +1,8 @@
 # DESIGNS — screens Fedir approved
 
+**Scripture font:** no serif anywhere. Scripture is set in the interface's sans, larger and with
+airier lines. Where a note below says "serif", read it as the scripture style.
+
 What Fedir decided about each proposed screen, so the session that builds it follows the
 approved design, not the first proposal. The demos and their screenshots live in
 `native/build/screenshots/<folder>/` (the demo's code in its `src/`); that folder is not in git,

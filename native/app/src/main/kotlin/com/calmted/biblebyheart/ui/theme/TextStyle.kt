@@ -10,8 +10,7 @@ data class TextStyle(
     /** Line height as a multiple of the font's own. */
     val lineSpacing: Float = 1f,
 ) {
-    /** Scripture is set in a serif, the interface in sans. */
-    enum class Font { SANS, SANS_MEDIUM, SANS_BOLD, SERIF }
+    enum class Font { SANS, SANS_MEDIUM, SANS_BOLD }
 
     companion object {
         /** A small heading above a group, such as the day of the week. */
@@ -39,10 +38,10 @@ data class TextStyle(
 
         val BUTTON = TextStyle(Font.SANS_MEDIUM, 16f)
 
-        /** Scripture to read. */
-        val SCRIPTURE = TextStyle(Font.SERIF, 19f, lineSpacing = 1.4f)
+        /** Scripture to read: the interface's sans, set apart by a larger size and airy lines. */
+        val SCRIPTURE = TextStyle(Font.SANS, 19f, lineSpacing = 1.4f)
 
         /** Scripture being typed, a little smaller so a line holds more of it. */
-        val SCRIPTURE_INPUT = TextStyle(Font.SERIF, 18f, lineSpacing = 1.25f)
+        val SCRIPTURE_INPUT = TextStyle(Font.SANS, 18f, lineSpacing = 1.25f)
     }
 }

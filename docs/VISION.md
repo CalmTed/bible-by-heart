@@ -178,8 +178,8 @@ marks (#E8A23A). "Needs repeating" and danger are reds kept apart from the amber
 marks (such as untrained days) are a light warm gray that stays visible on white.
 
 **The rest of the look carries over from the old app:** 2 px gradient outlines on
-secondary buttons and inputs, corners of 20 (inputs 22), bold uppercase headings. Scripture
-text is set in a serif, the interface in sans. Springs: quick (stiffness 700, damping 0.85) for small
+secondary buttons and inputs, corners of 20 (inputs 22), bold uppercase headings. The whole app is set in
+one sans; scripture stands apart by a larger size and airy lines, never by a serif. Springs: quick (stiffness 700, damping 0.85) for small
 controls, move (380, 0.8) for cards and screens, gentle (200, 1.0) for large settles.
 
 **One hand first.** The home menu is a bottom toolbar, in reach of the thumb holding the phone:
@@ -313,7 +313,7 @@ None right now.
 | Platform | Android only, native Kotlin. iOS dropped. |
 | Dependencies | Kotlin + Android SDK at runtime, nothing else. Our own storage, network, JSON, UI kit, animation. JUnit for tests only. |
 | Design | Design is function: no barriers, the likely next action in front, spatial part-by-part motion driven by the finger. |
-| Look | Warm "honey" colors, white background in light; the old app's gradient outlines and corners carry over; scripture in a serif. Screens replicate the old ones unless a redesign is approved. |
+| Look | Warm "honey" colors, white background in light; the old app's gradient outlines and corners carry over; one sans font, scripture larger and airier. Screens replicate the old ones unless a redesign is approved. |
 | Old app data | Migrated on the native app's first start: all passages and history, checked record by record. New state model. If any record is missing, a calm screen says nothing is lost and offers "Try again" and "Send a report" (through the share sheet); the old data is never deleted. If only the old app's day-old copy could be read, it is moved, the day streak is kept, and a short calm note names the copy's date with "Send a report". |
 | Suggestions | From the bundled curated dataset; the server keeps aggregate "learned together" statistics for later dataset versions, fed only by phones whose person turned on anonymous statistics in settings (off by default; no account needed). Suggested passages' text bundled for an offline first launch. |
 | Default translation | Ukrainian phone → Турконяк; Russian phone → Синодальний; other → ESV, offline the bundled KJV. |

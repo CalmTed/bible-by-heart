@@ -320,3 +320,6 @@ Applied Fedir's answers live: reports get an optional reply email, off by defaul
 
 ### 2026-12-06 17:15
 Recorded Fedir's Easter answer live (VISION, DESIGNS, plan): the crown of thorns from several weeks before Easter, the empty tomb until several days after, Western date; from Good Friday to Easter Sunday the app's theme turns red in place of the amber (a task of its own, after the release). How many weeks and days is asked when the task comes. No code changed.
+
+### 2026-12-06 17:35
+Fedir does not like the serif for passages; he picked the interface's sans, set apart by size and line spacing. Scripture styles now use the sans (19 sp, lines 1.4; typing 18 sp, 1.25), the serif font is gone from the code; VISION and DESIGNS say so. 655 tests green, lint green. Installed on his phone over wireless adb.
