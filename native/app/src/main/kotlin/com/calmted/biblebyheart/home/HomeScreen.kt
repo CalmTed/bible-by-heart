@@ -29,15 +29,17 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * [loadSummary] hands over what it shows, on the main thread; it is asked each time home comes
  * into sight, so a session just finished shows at once. Train runs [train], or [addPassages]
- * when there are no passages to train; Passages runs [passages], Stats [stats], the sliders
- * [settings] and the bug [report].
+ * when there are no passages to train. With more than one train mode turned on, Train first
+ * grows into a sheet of them (see [TrainModeSheet]) and runs [train] with the chosen mode's id;
+ * otherwise it runs [train] with null, for the active mode. Passages runs [passages], Stats
+ * [stats], the sliders [settings] and the bug [report].
  */
 class HomeScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val loadSummary: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
-    val train: () -> Unit,
+    val train: (trainModeId: String?) -> Unit,
     val addPassages: () -> Unit,
     val passages: () -> Unit,
     val stats: () -> Unit,
@@ -57,12 +59,39 @@ class HomeScreen(
     private var manger: FrameLayout? = null
     private var days: Label? = null
     private var toolbar: HomeToolbar? = null
+    private var root: FrameLayout? = null
+    private var modeSheet: TrainModeSheet? = null
 
     /** Whether the manger on screen is the trained-today one. */
     private var mangerTrained = false
 
-    /** Starts training, or opens the passages to add some when there is nothing to train. */
-    fun trainOrAdd() = if (summary?.hasPassages == false) addPassages() else train()
+    /**
+     * Starts training, asking first which train mode when there is more than one, or opens the
+     * passages to add some when there is nothing to train.
+     */
+    fun trainOrAdd() {
+        val summary = summary
+        when {
+            summary?.hasPassages == false -> addPassages()
+            summary?.choosesTrainMode == true -> showTrainModes(summary)
+            else -> train(null)
+        }
+    }
+
+    /** Starts training with the train mode [id]. */
+    fun chooseTrainMode(id: String) = train(id)
+
+    /** Grows the Train button into the sheet of train modes; one sheet at a time. */
+    private fun showTrainModes(summary: HomeSummary) {
+        val root = root ?: return
+        val toolbar = toolbar ?: return
+        val theme = builtTheme ?: return
+        if (modeSheet?.let { it.isAttachedToWindow && !it.isClosing } == true) return
+        val bottom = (toolbar.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin ?: 0
+        modeSheet = TrainModeSheet(
+            root.context, theme, clock, summary.trainModes, summary.activeTrainModeId, toolbar.trainButton, ::chooseTrainMode,
+        ).also { it.showIn(root, theme.dp(Metrics.SPACE_L), bottom) }
+    }
 
     /** Shows [summary]: the manger's look, the days in a row, and what Train does. */
     fun show(summary: HomeSummary) {
@@ -110,6 +139,7 @@ class HomeScreen(
             }
         }
         root.setBackgroundColor(theme.palette.background)
+        this.root = root
 
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

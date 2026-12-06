@@ -85,6 +85,7 @@ class MainActivity : Activity() {
             ::chooseFilter,
             ::changePassage,
             ::loadHome,
+            ::chooseTrainMode,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -156,6 +157,14 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         storage().run({ HomeSummary.load(it, now, zone) }, onLoaded)
+    }
+
+    /** Stores on a worker the train mode [id] as the active one, then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun chooseTrainMode(id: String, onStored: () -> Unit) {
+        storage().run({ HomeSummary.chooseTrainMode(it, id) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Active train mode not stored", it) }
+            onStored()
+        }
     }
 
     /** Stores on a worker the passage list's [order], then calls [onStored] on the main thread; a failed write is only logged. */

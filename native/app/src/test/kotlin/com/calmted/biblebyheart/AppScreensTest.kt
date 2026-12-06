@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
 import com.calmted.biblebyheart.home.HomeSummary
+import com.calmted.biblebyheart.home.HomeTrainMode
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
@@ -53,7 +54,14 @@ class AppScreensTest {
         chooseFilter = { _, _ -> },
         changePassage = { _, _, _ -> },
         loadHome = {},
+        chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
     )
+
+    /** The train modes handed over to be stored, in order. */
+    private val chosenModes = mutableListOf<String>()
+
+    /** What storing the chosen train mode calls back with; held until the test runs it. */
+    private var modeStored: (() -> Unit)? = null
 
     /** The reports handed over to be kept, as text and the screen they name. */
     private val reports = mutableListOf<Pair<String, String>>()
@@ -305,6 +313,42 @@ class AppScreensTest {
         navigator.home().show(HomeSummary(hasPassages = true, streak = Streak(3, today = true)))
         navigator.home().trainOrAdd()
         assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
+    }
+
+    @Test
+    fun withSeveralTrainModesHomeAsksWhichAndTrainsOnlyOnceTheChosenOneIsStored() {
+        val navigator = start(screens.home())
+        val modes = listOf(HomeTrainMode("a", "Daily", 10), HomeTrainMode("b", "Psalms", 4))
+        navigator.home().show(HomeSummary(hasPassages = true, streak = Streak(0, today = false), trainModes = modes))
+        // There is no view in these tests, so the sheet cannot open: Train must not start training past it.
+        navigator.home().trainOrAdd()
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+        navigator.home().chooseTrainMode("b")
+        assertEquals(listOf("b"), chosenModes)
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+        modeStored?.invoke()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
+    }
+
+    @Test
+    fun aChosenTrainModeDoesNotOpenTrainingOnceHomeIsLeftWhileItIsStored() {
+        val navigator = start(screens.home())
+        val modes = listOf(HomeTrainMode("a", "Daily", 10), HomeTrainMode("b", "Psalms", 4))
+        navigator.home().show(HomeSummary(hasPassages = true, streak = Streak(0, today = false), trainModes = modes))
+        navigator.home().chooseTrainMode("a")
+        navigator.home().settings()
+        modeStored?.invoke()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.SETTINGS), navigator.kinds())
+    }
+
+    @Test
+    fun withOneTrainModeHomeTrainsWithTheActiveOneWithoutStoringAChoice() {
+        val navigator = start(screens.home())
+        val modes = listOf(HomeTrainMode("a", "Daily", 10))
+        navigator.home().show(HomeSummary(hasPassages = true, streak = Streak(0, today = false), trainModes = modes))
+        navigator.home().trainOrAdd()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
+        assertTrue(chosenModes.isEmpty())
     }
 
     @Test

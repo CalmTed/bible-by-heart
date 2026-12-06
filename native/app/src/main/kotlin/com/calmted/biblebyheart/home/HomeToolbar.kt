@@ -38,6 +38,9 @@ class HomeToolbar(
 ) : LinearLayout(context) {
     private val trainLabel = Label(context, theme, TextStyle.BUTTON).apply { setText(R.string.home_train) }
 
+    /** The wide gradient Train button in the middle. */
+    val trainButton: LinearLayout
+
     /** How far down it still is, as a share of the way from below the edge to its place. */
     private val rise = AnimatedValue(clock, 1f, threshold = 0.001f) { applyRise() }
     private var risen = false
@@ -49,7 +52,7 @@ class HomeToolbar(
         setPadding(inset, inset, inset, inset)
         background = theme.rounded(theme.palette.surface, Metrics.CORNER_PILL)
         addView(side(context, theme, clock, PassagesIcon.of(theme.palette.text), R.string.home_passages, passages), weighted(SIDE))
-        val trainButton = Pressable(context, clock, train).apply {
+        trainButton = Pressable(context, clock, train).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER
             background = theme.gradient(Metrics.CORNER_PILL)

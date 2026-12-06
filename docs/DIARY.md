@@ -308,3 +308,6 @@ No answers yet; the manger movement was the first task not waiting. Demo of thre
 
 ### 2026-12-06 09:40
 No answers yet. Home split in three (this, the train-mode sheet, the week bars). Built home: manger (color once today is trained, outline before) a fifth of the height, app name, "Days in a row", sliders and bug at the top, toolbar A (Passages, wide Train, Stats) rising in once; no passages: Train says "Add passages". Stats placeholder. 14 new tests (645 green), lint green; review: 2 fixed. Emulator slow: cold start 2165 ms, 2329 without the change. Not ported: the old home's four-way swipe.
+
+### 2026-12-06 09:50
+No answers yet; moved this up as the first task not waiting. With 2+ modes on, Train grows into a "How to train" sheet: name, passages a session takes, active one ticked, empty ones dimmed; a pick is stored as active, then training opens. Ported the mode filter (translation, tags, level) as training/TrainModePassages. 9 new tests (654 green), lint green; review: 1 fixed. Emulator slow (frames ~105 ms, same as the list's transition); growth not caught in stills, video in screenshots. Back does not close the sheet.

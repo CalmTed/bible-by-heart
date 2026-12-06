@@ -1,21 +1,47 @@
 package com.calmted.biblebyheart.home
 
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.oldapp.OldAppCopy
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.TrainedDays
+import com.calmted.biblebyheart.training.TrainModePassages
 import java.time.Instant
 import java.time.ZoneId
 
-/** What home shows besides its ways on: whether there are passages to train, and the days trained in a row. */
-data class HomeSummary(val hasPassages: Boolean, val streak: Streak) {
+/**
+ * What home shows besides its ways on: whether there are passages to train, the days trained in
+ * a row, and the train modes Train offers to choose from, which are listed only when there is
+ * more than one turned on; [activeTrainModeId] is the one chosen last.
+ */
+data class HomeSummary(
+    val hasPassages: Boolean,
+    val streak: Streak,
+    val trainModes: List<HomeTrainMode> = emptyList(),
+    val activeTrainModeId: String? = null,
+) {
+    /** Train asks which train mode to start with. */
+    val choosesTrainMode: Boolean get() = trainModes.size > 1
+
     companion object {
         /** Reads the summary as of [now] in [zone]. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts, now: Long, zone: ZoneId): HomeSummary = of(
-            parts.history.all(), !parts.passages.isEmpty(),
-            parts.device.oldAppCopiedAt(), parts.device.oldAppMovedAt(), now, zone,
-        )
+        fun load(parts: Storage.Parts, now: Long, zone: ZoneId): HomeSummary {
+            val modes = parts.trainModes.all().filter { it.enabled }
+            val settings = parts.settings.read()
+            // The passages are read whole only when there are modes to count them for.
+            val listed = if (modes.size > 1) HomeTrainMode.listOf(modes, parts.passages.all(), settings.developerMode) else emptyList()
+            return of(
+                parts.history.all(), !parts.passages.isEmpty(),
+                parts.device.oldAppCopiedAt(), parts.device.oldAppMovedAt(), now, zone,
+            ).copy(trainModes = listed, activeTrainModeId = settings.activeTrainModeId)
+        }
+
+        /** Stores the train mode [id] as the one a session starts with. Disk work: run it through [Storage]. */
+        fun chooseTrainMode(parts: Storage.Parts, id: String) {
+            parts.inTransaction { parts.settings.save(parts.settings.read().copy(activeTrainModeId = id)) }
+        }
 
         /**
          * The summary of [history] as of [now] in [zone]. When only the old app's daily copy was
@@ -34,5 +60,14 @@ data class HomeSummary(val hasPassages: Boolean, val streak: Streak) {
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
             return HomeSummary(hasPassages, TrainedDays.of(history, zone, kept).streak(today))
         }
+    }
+}
+
+/** A train mode as Train lists it: its name and how many passages a session of it takes. */
+data class HomeTrainMode(val id: String, val name: String, val passages: Int) {
+    companion object {
+        /** The turned-on ones of [modes], in their order, each with what it takes of [passages]. */
+        fun listOf(modes: List<TrainMode>, passages: List<Passage>, developerMode: Boolean): List<HomeTrainMode> =
+            modes.filter { it.enabled }.map { HomeTrainMode(it.id, it.name, TrainModePassages.count(it, passages, developerMode)) }
     }
 }

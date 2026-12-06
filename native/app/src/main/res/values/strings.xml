@@ -45,6 +45,11 @@
     <string name="home_stats">Stats</string>
     <string name="home_add_passages">Add passages</string>
     <string name="home_days_in_a_row">Days in a row: %1$d</string>
+    <string name="home_train_modes">How to train</string>
+    <plurals name="home_train_mode_passages">
+        <item quantity="one">%1$d passage</item>
+        <item quantity="other">%1$d passages</item>
+    </plurals>
     <string name="stats_title">Stats</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>
