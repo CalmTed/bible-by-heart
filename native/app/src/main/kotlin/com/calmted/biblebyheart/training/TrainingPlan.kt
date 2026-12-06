@@ -5,14 +5,15 @@ import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.passages.PassageList
 import kotlin.random.Random
 
 /**
- * The tests a training session asks: one test of level 1's first kind for each passage that is
- * not archived and has text, at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order
- * left to chance.
+ * The tests a training session asks: one level 1 test for each passage that is not archived and
+ * has text, at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order left to chance. Which
+ * of level 1's two kinds each one is, is left to chance too.
  */
 object TrainingPlan {
     /**
@@ -28,11 +29,20 @@ object TrainingPlan {
         random: Random,
     ): List<AskedTest> {
         val input = TestInput(passages, history, textOf, random)
-        return input.passages
-            .filter { passage -> passage.tagIds.none { it in archiveTagIds } && textOf(passage).isNotEmpty() }
+        // Level 1's second kind shows the options' text, so only passages with text are offered there.
+        val withText = TestInput(input.passages.filter { textOf(it).isNotEmpty() }, history, textOf, random)
+        return withText.passages
+            .filter { passage -> passage.tagIds.none { it in archiveTagIds } }
             .shuffled(random)
             .take(TrainMode.DEFAULT_SESSION_LENGTH)
-            .map { passage -> AskedTest.addressOf(Level10Generator.create(input, passage), passage, textOf(passage), languageOf(passage)) }
+            .map { passage ->
+                val planned = if (random.nextBoolean()) Level10Generator.create(input, passage) else Level11Generator.create(withText, passage)
+                if (planned.level == TestLevel.L11) {
+                    AskedTest.textFor(planned, passage, withText.passages, textOf, languageOf(passage))
+                } else {
+                    AskedTest.addressOf(planned, passage, textOf(passage), languageOf(passage))
+                }
+            }
     }
 
     /** [tests] for the passages saved in [parts]. Disk work: run it through [Storage]. */

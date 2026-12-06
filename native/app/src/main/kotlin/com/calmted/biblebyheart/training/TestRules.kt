@@ -8,6 +8,9 @@ object TestRules {
     /** A part of a passage shorter than this many characters is too short to be asked alone. */
     const val MIN_SENTENCE_LENGTH = 20
 
+    /** An option showing a passage's text shows at most about this many characters of it. */
+    const val OPTION_TEXT_MAX_LENGTH = 50
+
     /** How many perfect tests in a row earn the next level. */
     const val PERFECT_RUN_TO_LEVEL_UP = 4
 }
