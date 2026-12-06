@@ -15,6 +15,7 @@ import org.junit.Test
 class AskedTestTest {
     private val john316 = Address(42, 3, 16)
     private val john = passage("john", john316, text = LONG_TEXT)
+    private val standing = LevelStanding(john, perfectRun = 0)
 
     private fun planned(sentences: IntRange? = null) = PlannedTest(
         "john", TestLevel.L10,
@@ -23,7 +24,7 @@ class AskedTestTest {
 
     @Test
     fun showsAddressesInThePassageLanguageWithTheRightOneMarked() {
-        val asked = AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH)
+        val asked = AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing)
         assertEquals(listOf("Romans 5:8", "John 3:16", "1 John 4:9"), asked.options)
         assertEquals(1, asked.right)
         assertEquals("John 3:16", asked.rightOption)
@@ -31,7 +32,7 @@ class AskedTestTest {
 
     @Test
     fun namesBooksInUkrainianForAUkrainianTranslation() {
-        val asked = AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.UKRAINIAN)
+        val asked = AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.UKRAINIAN, standing)
         assertEquals(john316.format(BookNameLanguage.UKRAINIAN), asked.rightOption)
     }
 
@@ -45,7 +46,7 @@ class AskedTestTest {
 
     @Test
     fun choosingTextShowsTheAddressAndEachOptionsTextWithTheRightOneMarked() {
-        val asked = AskedTest.textFor(plannedText(), john, listOf(long, john, short), { it.text }, BookNameLanguage.ENGLISH)
+        val asked = AskedTest.textFor(plannedText(), john, listOf(long, john, short), { it.text }, BookNameLanguage.ENGLISH, standing)
         assertEquals("John 3:16", asked.prompt)
         assertEquals(1, asked.right)
         assertTrue(asked.choosesText)
@@ -56,7 +57,7 @@ class AskedTestTest {
 
     @Test
     fun choosingAnAddressIsNotChoosingText() {
-        assertFalse(AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH).choosesText)
+        assertFalse(AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing).choosesText)
     }
 
     @Test
@@ -77,14 +78,14 @@ class AskedTestTest {
     @Test
     fun aChoosingTextOptionMissingFromTheLibraryIsRefused() {
         assertThrows(IllegalArgumentException::class.java) {
-            AskedTest.textFor(plannedText(), john, listOf(john, short), { it.text }, BookNameLanguage.ENGLISH)
+            AskedTest.textFor(plannedText(), john, listOf(john, short), { it.text }, BookNameLanguage.ENGLISH, standing)
         }
     }
 
     @Test
     fun showsTheWholeTextOrTheAskedPartWithDotsWhereItGoesOn() {
-        assertEquals(LONG_TEXT, AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH).prompt)
-        val part = AskedTest.addressOf(planned(1..1), john, LONG_TEXT, BookNameLanguage.ENGLISH).prompt
+        assertEquals(LONG_TEXT, AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing).prompt)
+        val part = AskedTest.addressOf(planned(1..1), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing).prompt
         assertEquals("...That whosoever believeth in him should not perish, but have everlasting life....", part)
     }
 }

@@ -377,7 +377,7 @@ class PassageEditorScreen(
             addView(heading, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(ready)
         }
-        val steps = LevelSteps(context, theme, clock, ::pickLevel)
+        val steps = LevelSteps(context, theme, clock, onPick = ::pickLevel)
         levelSteps = steps
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

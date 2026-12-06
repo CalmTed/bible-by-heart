@@ -2,18 +2,20 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.text.PassageText
 
 /**
  * A planned test as the training screen shows it: the [prompt] on top, the [options] to choose
- * from at the bottom, and which of them is the [right] one.
+ * from at the bottom, which of them is the [right] one, and where the passage stands in its levels.
  */
 data class AskedTest(
     val planned: PlannedTest,
     val prompt: String,
     val options: List<String>,
     val right: Int,
+    val standing: LevelStanding,
 ) {
     val rightOption: String
         get() = options[right]
@@ -22,12 +24,16 @@ data class AskedTest(
     val choosesText: Boolean
         get() = planned.level == TestLevel.L11
 
+    /** The level the test is asked at. */
+    val level: PassageLevel
+        get() = planned.level.passageLevel
+
     companion object {
         /**
-         * Level 1's first kind for [passage], whose text is [text]: the asked part of the text,
-         * and the addresses to choose from with the books named in [language].
+         * Level 1's first kind for [passage], whose text is [text] and level [standing]: the asked
+         * part of the text, and the addresses to choose from with the books named in [language].
          */
-        fun addressOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage): AskedTest {
+        fun addressOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest {
             val addresses = planned.question.addressOptions
             require(passage.address in addresses) { "The passage's address is not among the options" }
             return AskedTest(
@@ -35,12 +41,14 @@ data class AskedTest(
                 prompt = PassageText.rangeDisplayText(text, planned.question.sentences),
                 options = addresses.map { it.format(language) },
                 right = addresses.indexOf(passage.address),
+                standing = standing,
             )
         }
 
         /**
-         * Level 1's second kind for [passage]: its address with the book named in [language], and
-         * the text of each option among [library], whose text [textOf] gives, to choose from.
+         * Level 1's second kind for [passage], whose level is [standing]: its address with the book
+         * named in [language], and the text of each option among [library], whose text [textOf]
+         * gives, to choose from.
          */
         fun textFor(
             planned: PlannedTest,
@@ -48,6 +56,7 @@ data class AskedTest(
             library: List<Passage>,
             textOf: (Passage) -> String,
             language: BookNameLanguage,
+            standing: LevelStanding,
         ): AskedTest {
             val ids = planned.question.passageOptionIds
             require(passage.id in ids) { "The passage is not among the options" }
@@ -60,6 +69,7 @@ data class AskedTest(
                     optionText(textOf(option), planned.question.sentences)
                 },
                 right = ids.indexOf(passage.id),
+                standing = standing,
             )
         }
 

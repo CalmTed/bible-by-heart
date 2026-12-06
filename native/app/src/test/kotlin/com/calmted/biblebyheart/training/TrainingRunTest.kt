@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.training
 
+import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import org.junit.Assert.assertEquals
@@ -10,7 +11,7 @@ import org.junit.Test
 
 class TrainingRunTest {
     private fun asked(id: String, right: Int = 1) =
-        AskedTest(PlannedTest(id, TestLevel.L10, TestQuestion()), "text of $id", listOf("A", "B", "C", "D"), right)
+        AskedTest(PlannedTest(id, TestLevel.L10, TestQuestion()), "text of $id", listOf("A", "B", "C", "D"), right, LevelStanding(GeneratorFixtures.passage(id, Address(43, 3, 16)), perfectRun = 0))
 
     private val run = TrainingRun(listOf(asked("first"), asked("second")))
 

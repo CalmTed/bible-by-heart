@@ -17,7 +17,9 @@ import com.calmted.biblebyheart.ui.art.CloseIcon
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.IconButton
+import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.Sheet
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -28,7 +30,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * A training session: ✕ to leave, the progress in the middle and the bug at the top; under them
- * the test being asked, its prompt on top and its answers at the bottom in thumb reach.
+ * the test being asked: a chip with its level that opens the levels in a sheet, its prompt on top
+ * and its answers at the bottom in thumb reach.
  *
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
@@ -58,7 +61,8 @@ class TrainingScreen(
     private var message: Label? = null
     private var page: TestPage? = null
     private var leaving: View? = null
-    private var leaveSheet: LeaveSheet? = null
+    /** The sheet open over the session, if any: the leave question or the levels. */
+    private var sheet: Sheet? = null
     private val moveOn = Runnable { advance() }
 
     /** How far the next test has slid in, from the right edge (0) to its place (1). */
@@ -69,8 +73,8 @@ class TrainingScreen(
         get() = run?.finished == false
 
     override fun stepBack() {
-        val sheet = leaveSheet
-        if (sheet != null && sheet.isAttachedToWindow && !sheet.isClosing) sheet.close() else askToLeave()
+        val sheet = sheet
+        if (sheet != null && sheet.isOpen) sheet.close() else askToLeave()
     }
 
     override fun createView(context: Context): View {
@@ -228,12 +232,20 @@ class TrainingScreen(
         if (next.finished) finished() else show(next, slideIn = next.current != run.current)
     }
 
-    private fun askToLeave() {
+    private fun askToLeave() = open { context, theme -> LeaveSheet(context, theme, clock, leave) }
+
+    private fun showLevels(test: AskedTest) = open { context, theme -> LevelSheet(context, theme, clock, test) }
+
+    /** Opens the sheet [make] builds, unless one is open already. */
+    private fun open(make: (Context, Theme) -> Sheet) {
         val root = root ?: return
         val theme = builtTheme ?: return
-        if (leaveSheet?.let { it.isAttachedToWindow && !it.isClosing } == true) return
-        leaveSheet = LeaveSheet(root.context, theme, clock, leave).also { it.showIn(root) }
+        if (sheet?.isOpen == true) return
+        sheet = make(root.context, theme).also { it.showIn(root) }
     }
+
+    private val Sheet.isOpen: Boolean
+        get() = isAttachedToWindow && !isClosing
 
     /**
      * One test: the question, the prompt in a card, then the answers, the calm line and Continue.
@@ -258,9 +270,19 @@ class TrainingScreen(
             fun below(gap: Int, height: Int = LayoutParams.WRAP_CONTENT) =
                 LayoutParams(LayoutParams.MATCH_PARENT, height).apply { topMargin = theme.dp(gap) }
 
+            addView(Chip(context, theme, clock).apply {
+                theme.style(this, TextStyle.OVERLINE, theme.palette.accent)
+                background = theme.gradientOutline(Metrics.CORNER_PILL)
+                minHeight = 0
+                setPadding(theme.dp(Metrics.SPACE_M), theme.dp(CHIP_PADDING), theme.dp(Metrics.SPACE_M), theme.dp(CHIP_PADDING))
+                text = context.getString(R.string.training_level_chip, test.level.number)
+                contentDescription = context.getString(R.string.training_level_change, test.level.number)
+                // After a right answer the next test is on its way in: the levels of this one are no longer asked.
+                setOnClickListener { if (this@TrainingScreen.run?.pickedRight != true) showLevels(test) }
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
             addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
                 setText(if (test.choosesText) R.string.training_which_text else R.string.training_where_written)
-            }, below(Metrics.SPACE_XXL))
+            }, below(Metrics.SPACE_XL))
             val card = Card(context, theme).apply {
                 addView(Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE).apply { text = test.prompt })
             }
@@ -298,6 +320,9 @@ class TrainingScreen(
 
         /** How long a right answer stays in sight before the next test comes in. */
         private const val RIGHT_PAUSE_MS = 450L
+
+        /** Above and below the level chip's text, in dp: a slim pill that leaves the room to the test. */
+        private const val CHIP_PADDING = 6
 
         /** How the answer [option] is marked when [picked] is the one chosen, or null for none, and [right] the right one. */
         fun markOf(option: Int, picked: Int?, right: Int): Mark = when {
