@@ -43,7 +43,6 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
-import com.calmted.biblebyheart.training.AskedTest
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -221,7 +220,7 @@ class MainActivity : Activity() {
     }
 
     /** Plans a training session's tests on a worker, then calls [onPlanned] on the main thread. */
-    private fun planTraining(interfaceLanguage: BookNameLanguage, onPlanned: (Result<List<AskedTest>>) -> Unit) {
+    private fun planTraining(interfaceLanguage: BookNameLanguage, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
         storage().run({ TrainingPlan.load(it, interfaceLanguage) }, onPlanned)
     }
 
