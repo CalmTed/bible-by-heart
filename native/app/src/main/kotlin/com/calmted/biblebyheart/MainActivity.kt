@@ -39,6 +39,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
         val screens = AppScreens(
             { theme }, clock, ::findRoute, ::copyNoteSeen,
             ShippedTranslations.inOrder(interfaceLanguage),
+            interfaceLanguage,
             { ShippedTranslations.defaultFor(phoneLanguage, isOnline()) },
             ::loadSuggestions,
             textRequests(),
@@ -158,15 +160,18 @@ class MainActivity : Activity() {
 
     /**
      * Saves on a worker a passage made in the passage editor, with the tags [tags], its new tags
-     * made with it, whole or not at all; then calls [onSaved] on the main thread.
+     * made with it, whole or not at all; then calls [onSaved] on the main thread. Own text is
+     * saved with no translation.
      */
     private fun saveNewPassage(translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) {
         val now = System.currentTimeMillis()
+        val stored = OwnText.storedId(translationId)
         storage().run({ parts ->
             parts.inTransaction {
-                // A passage already saved is not added again, and its new tags are not made either.
-                val saved = parts.passages.all().any { it.translationId == translationId && it.address == chosen.address }
-                if (!saved) OnboardingStart.save(parts, translationId, listOf(chosen), now, tags.save(parts))
+                // A passage already saved is not added again, and its new tags are not made either. Own
+                // text at a saved address is another wording, so it is always added.
+                val saved = stored != null && parts.passages.all().any { it.translationId == stored && it.address == chosen.address }
+                if (!saved) OnboardingStart.save(parts, stored, listOf(chosen), now, tags.save(parts))
             }
         }) { saved -> onSaved(saved.map {}) }
     }

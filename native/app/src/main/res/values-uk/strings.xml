@@ -125,6 +125,7 @@
     <string name="passage_editor_tag_on">%1$s  ×</string>
     <string name="passage_editor_tag_take_off">Прибрати %1$s</string>
     <string name="passage_editor_tag_put_on">Додати %1$s</string>
+    <string name="own_text">Власний текст</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>
     <string name="address_picker_verses_of">Вірші розділу %1$d</string>

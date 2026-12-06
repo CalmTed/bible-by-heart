@@ -16,7 +16,7 @@ class OnboardingStartTest {
     private var ids = 0
     private fun newId() = "id${++ids}"
 
-    private fun passages(translationId: String, chosen: List<ChosenPassage>, saved: List<Passage> = emptyList()) =
+    private fun passages(translationId: String?, chosen: List<ChosenPassage>, saved: List<Passage> = emptyList()) =
         OnboardingStart.passages(translationId, chosen, saved, now = 77L, newId = ::newId)
 
     @Test
@@ -33,6 +33,16 @@ class OnboardingStartTest {
             made,
         )
         assertEquals(listOf(PassageLevel.ONE, PassageLevel.ONE), made.map { it.level })
+    }
+
+    @Test
+    fun ownTextIsSavedWithNoTranslationAndItsTextEvenWhereThatAddressIsSavedAlready() {
+        val saved = passages(ShippedTranslations.KJV, listOf(ChosenPassage(john316, "For God so loved")))
+        val made = passages(null, listOf(ChosenPassage(john316, "God loved the world")), saved)
+        assertEquals(listOf(null), made.map { it.translationId })
+        assertEquals(listOf("God loved the world"), made.map { it.text })
+        val again = passages(null, listOf(ChosenPassage(john316, "God so loved the world")), saved + made)
+        assertEquals(listOf("God so loved the world"), again.map { it.text })
     }
 
     @Test

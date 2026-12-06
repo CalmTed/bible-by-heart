@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
@@ -20,6 +21,7 @@ import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.stats.Streak
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
@@ -48,12 +50,13 @@ class AppScreensTest {
         findRoute = { retry = it },
         copyNoteSeen = { copyNotesSeen++ },
         translations = ShippedTranslations.ALL,
+        interfaceLanguage = BookNameLanguage.UKRAINIAN,
         defaultTranslation = { defaultTranslation },
         loadSuggestions = {},
         texts = TextRequests { _, _, _ -> },
         savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
-        saveNewPassage = { _, _, _, onSaved -> onSaved(Result.success(Unit)) },
+        saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
         loadPassages = {},
         chooseOrder = { _, _ -> },
@@ -63,6 +66,9 @@ class AppScreensTest {
         loadHome = {},
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
     )
+
+    /** The translations new passages were handed over to be saved in, in order. */
+    private val savedIn = mutableListOf<String>()
 
     /** The train modes handed over to be stored, in order. */
     private val chosenModes = mutableListOf<String>()
@@ -336,6 +342,43 @@ class AppScreensTest {
 
         editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 17))
         assertEquals(EditedText(), editor.edited)
+    }
+
+    @Test
+    fun ownTextPickedForANewPassageOpensItsEditorWithTheFieldOpenAndHandsItOverAsOwnText() {
+        val navigator = start(screens.home())
+        navigator.home().passages()
+        navigator.push(screens.addressPicker(OwnText.ID, AddressPick().withBook(JOHN).withChapter(3).tap(16)))
+        (navigator.top as AddressPickerScreen).add()
+        val editor = navigator.top as PassageEditorScreen
+        assertEquals(OwnText.ID, editor.translationId)
+        assertEquals(EditedText(editing = true), editor.edited)
+
+        editor.add()
+        assertEquals(emptyList<String>(), savedIn)
+        val typed = screens.passageEditor(OwnText.ID, Address(JOHN, 3, 16), EditedText(own = "My words")) as PassageEditorScreen
+        typed.add()
+        assertEquals(listOf(OwnText.ID), savedIn)
+    }
+
+    @Test
+    fun ownTextPickedFromAnEditorOpensItsFieldEmptyAndATranslationPickedAfterClosesIt() {
+        val editor = screens.passageEditor(ShippedTranslations.KJV, Address(JOHN, 3, 16)) as PassageEditorScreen
+        editor.pick(OwnText.ID, Address(JOHN, 3, 16))
+        assertEquals(OwnText.ID, editor.translationId)
+        assertEquals(EditedText(editing = true), editor.edited)
+        editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 16))
+        assertEquals(EditedText(), editor.edited)
+    }
+
+    @Test
+    fun ownTextIsKeptWhenTheEditorAndThePickerAreBuiltAgain() {
+        assertEquals(OwnText.ID, (screens.passageEditor(OwnText.ID, Address(JOHN, 3, 16)) as PassageEditorScreen).translationId)
+        val picker = screens.addressPicker(OwnText.ID, AddressPick().withBook(JOHN).withChapter(21).tap(25)) as AddressPickerScreen
+        assertEquals(OwnText.ID, picker.translationId)
+        assertEquals(Address(JOHN, 21, 25), picker.pick.address)
+        val beyond = AddressPick(book = JOHN, chapter = 3, start = 3 to 99)
+        assertEquals(AddressPick(), (screens.addressPicker(OwnText.ID, beyond) as AddressPickerScreen).pick)
     }
 
     @Test
