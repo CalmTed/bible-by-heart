@@ -1,15 +1,10 @@
 package com.calmted.biblebyheart.stats
 
 import com.calmted.biblebyheart.data.HistoryEntry
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/**
- * The calendar days the person trained on, in their own time zone. Days are compared as dates,
- * never as spans of milliseconds: a day around a daylight-saving change lasts 23 or 25 hours,
- * and a test late in the evening must count for that evening's date wherever the phone is.
- */
+/** The calendar days the person trained on, in their own time zone (see [day]). */
 class TrainedDays private constructor(private val days: Set<LocalDate>) {
 
     /**
@@ -47,7 +42,7 @@ class TrainedDays private constructor(private val days: Set<LocalDate>) {
          */
         fun of(history: List<HistoryEntry>, zone: ZoneId, kept: LongRange? = null): TrainedDays {
             val days = HashSet<LocalDate>()
-            for (entry in history) days += dateOf(entry.tries.lastOrNull()?.finishedAt ?: entry.createdAt, zone)
+            for (entry in history) days += entry.day(zone)
             if (kept != null) {
                 var day = dateOf(kept.first, zone)
                 val last = dateOf(kept.last, zone)
@@ -58,7 +53,5 @@ class TrainedDays private constructor(private val days: Set<LocalDate>) {
             }
             return TrainedDays(days)
         }
-
-        private fun dateOf(at: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
     }
 }

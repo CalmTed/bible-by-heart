@@ -17,7 +17,6 @@
 
 ---
 
-- Port this week's day totals (verses, minutes or sessions) from `src/utils/getStats.ts` with tests, timezone and DST cases
 - Port the app totals from `src/utils/getStats.ts` with tests: time, tests, averages over trained days and weeks, the month score against the month before
 - Port a passage's totals from `src/utils/getStats.ts` with tests: time and tests by level, hard words, mixed-up addresses (kept internal, never shown as counts)
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir

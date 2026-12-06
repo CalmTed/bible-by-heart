@@ -290,3 +290,6 @@ Demo of levels 40 and 50 in the proposed frame: typing in the serif field above 
 
 ### 2026-12-06 07:32
 No answers yet. Split the stats port in four (streak, week days, app totals, passage totals) and moved them above the waiting tasks. Ported the day streak and best streak as stats/TrainedDays: days as local dates (DST- and zone-safe), a test counts for the day its last try finished, the old app copy's kept span counts every day it touches. 16 new tests (588 green), lint green; review: 1 nit fixed. Decisions: a future-dated test no longer zeroes the streak; kept time reaching today counts as today.
+
+### 2026-12-06 08:05
+Ported this week's day totals as stats/WeekTotals: Monday to Sunday around today, each day in verses (per test, in the passage's own numbering), minutes (all tries, rounded up once per day) or sessions; no error counts. The day rule now lives once in stats/TestDay, shared with TrainedDays. 13 new tests (601 green), lint green; review: a backwards clock no longer lowers minutes. Decisions: a deleted passage's tests still count their verses; a test at exactly midnight counts (the old app dropped it).
