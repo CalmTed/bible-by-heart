@@ -21,12 +21,12 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Onboarding picker: views as in DESIGNS.md (switch A, For you, Topics, All in Bible order without book headings or an "in Bible order" label, a separate "Add your own")
+- Onboarding picker: a topic's "All N ›" beside its heading opens the whole topic
 - Onboarding picker cards as in DESIGNS.md: closer to the old card, smaller text, our own add and check icons, no amber in the opened text
 - Address picker as in DESIGNS.md: translation first, books in the translation's language, everything on one screen, range by a second tap
 - Passage editor as in DESIGNS.md: address, translation, fetched or typed text, tags, Save and the discard question, level selector lower
 - Passage list: add opens the passage editor, a tap opens a passage in it, archive and delete there; simple, no new filters or search
-- Onboarding picker: "Add your own" opens the passage editor, and the passage joins the chosen ones
+- Onboarding picker: a separate "Add your own" button, set apart, opens the passage editor, and the passage joins the chosen ones
 - Level 10 and 11 screens, as approved in DESIGNS.md
 - Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet
 - Level 30 screen, as approved in DESIGNS.md

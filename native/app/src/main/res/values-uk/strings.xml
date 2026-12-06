@@ -4,10 +4,11 @@
 
     <string name="placeholder_being_built">Цей екран ще будується.</string>
     <string name="onboarding_title">Обери уривки</string>
-    <string name="onboarding_translation">Переклад</string>
-    <string name="onboarding_start">Почати тренування</string>
-    <string name="onboarding_passages">Уривки</string>
-    <string name="onboarding_passages_hint">Торкнись тих, які хочеш вивчити.</string>
+    <string name="onboarding_start">Почати вчити · %1$d</string>
+    <string name="onboarding_for_you">Для тебе</string>
+    <string name="onboarding_topics">Теми</string>
+    <string name="onboarding_all">Усі</string>
+    <string name="onboarding_for_you_hint">Найчастіше вивчають — угорі. Кожен вибір піднімає пов\'язані уривки.</string>
     <string name="onboarding_more">Показати ще</string>
     <string name="onboarding_suggestions_missing">Не вдалося відкрити запропоновані уривки. Повернись назад і перейди на головну: там уривки можна додати вручну.</string>
     <string name="onboarding_not_saved">Не вдалося зберегти обрані уривки. Спробуй ще раз.</string>

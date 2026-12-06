@@ -4,10 +4,11 @@
 
     <string name="placeholder_being_built">This screen is still being built.</string>
     <string name="onboarding_title">Choose passages</string>
-    <string name="onboarding_translation">Translation</string>
-    <string name="onboarding_start">Start training</string>
-    <string name="onboarding_passages">Passages</string>
-    <string name="onboarding_passages_hint">Tap the ones you want to learn.</string>
+    <string name="onboarding_start">Start learning · %1$d</string>
+    <string name="onboarding_for_you">For you</string>
+    <string name="onboarding_topics">Topics</string>
+    <string name="onboarding_all">All</string>
+    <string name="onboarding_for_you_hint">Most learned first. Each choice brings related passages up.</string>
     <string name="onboarding_more">Show more</string>
     <string name="onboarding_suggestions_missing">The suggested passages could not be opened. Go back and on to home: there you can add passages by hand.</string>
     <string name="onboarding_not_saved">The chosen passages could not be saved. Try again.</string>

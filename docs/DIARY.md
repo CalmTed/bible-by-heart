@@ -323,3 +323,6 @@ Recorded Fedir's Easter answer live (VISION, DESIGNS, plan): the crown of thorns
 
 ### 2026-12-06 17:35
 Fedir does not like the serif for passages; he picked the interface's sans, set apart by size and line spacing. Scripture styles now use the sans (19 sp, lines 1.4; typing 18 sp, 1.25), the serif font is gone from the code; VISION and DESIGNS say so. 655 tests green, lint green. Installed on his phone over wireless adb.
+
+### 2026-12-06 17:09
+Split the picker-views task (topic's "All N ›" and "Add your own" now own lines). Built: For you, Topics (3 most learned each) and All in Bible order as swiped pages (kit Pages, PageSwitch), translations in one sideways row, "Start learning · N"; a choice counts on every page. Topics/All built a few cards a frame; ESV text asked only near sight. 7 new tests (661 green), lint green; review: 2 fixed. Emulator very slow (frames ~150 ms); fast swipes there settle back (sparse moves). Fedir's phone joined adb mid-session; nothing touched it.
