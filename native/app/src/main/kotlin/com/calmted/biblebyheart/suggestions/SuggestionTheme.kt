@@ -3,22 +3,27 @@ package com.calmted.biblebyheart.suggestions
 import com.calmted.biblebyheart.R
 
 /**
- * What a suggested passage speaks about, so a picker can group passages and lean towards the
- * themes a person keeps choosing. [code] is how the bundled dataset names it; [title] is its
- * name in the interface.
+ * The topic a suggested passage belongs to, so a picker can group passages and lean towards the
+ * topics a person keeps choosing. Topics name a situation or a goal someone brings to scripture
+ * (suffering, purity, who I am in Christ), never a bare subject. [code] is how the bundled
+ * dataset names it; [title] is its name in the interface.
  */
 enum class SuggestionTheme(val code: String, val title: Int) {
-    GOSPEL("gospel", R.string.suggestion_theme_gospel),
-    CHRIST("christ", R.string.suggestion_theme_christ),
-    LOVE("love", R.string.suggestion_theme_love),
-    TRUST("trust", R.string.suggestion_theme_trust),
-    STRENGTH("strength", R.string.suggestion_theme_strength),
+    SHARING("sharing", R.string.suggestion_theme_sharing),
+    FORGIVENESS("forgiveness", R.string.suggestion_theme_forgiveness),
+    IDENTITY("identity", R.string.suggestion_theme_identity),
+    FEAR("fear", R.string.suggestion_theme_fear),
+    SUFFERING("suffering", R.string.suggestion_theme_suffering),
+    PURITY("purity", R.string.suggestion_theme_purity),
+    DEVOTION("devotion", R.string.suggestion_theme_devotion),
     PRAYER("prayer", R.string.suggestion_theme_prayer),
-    WORD("word", R.string.suggestion_theme_word),
-    WISDOM("wisdom", R.string.suggestion_theme_wisdom),
-    LIFE("life", R.string.suggestion_theme_life),
     PRAISE("praise", R.string.suggestion_theme_praise),
-    HOPE("hope", R.string.suggestion_theme_hope);
+    WORD("word", R.string.suggestion_theme_word),
+    OTHERS("others", R.string.suggestion_theme_others),
+    WISDOM("wisdom", R.string.suggestion_theme_wisdom),
+    WORK("work", R.string.suggestion_theme_work),
+    FEASTS("feasts", R.string.suggestion_theme_feasts),
+    HEAVEN("heaven", R.string.suggestion_theme_heaven);
 
     companion object {
         fun of(code: String): SuggestionTheme? = entries.firstOrNull { it.code == code }

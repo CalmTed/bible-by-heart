@@ -45,23 +45,23 @@ class SuggestionOrderTest {
 
     @Test
     fun aChoiceLiftsWhatIsLearnedWithItFirstAndItsThemeALittle() {
-        // p0 and p9 speak of love, the rest of trust; p6 is learned with p0.
-        val set = dataset(themes = listOf("love") + List(8) { "trust" } + "love", links = listOf(0 to 6))
+        // p0 and p9 are about loving others, the rest about fear; p6 is learned with p0.
+        val set = dataset(themes = listOf("others") + List(8) { "fear" } + "others", links = listOf(0 to 6))
         val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv").after(listOf(set.passages[0]))
         assertEquals(listOf(6, 1, 2, 3, 4, 5, 9, 7, 8), order.map { set.passages.indexOf(it) })
     }
 
     @Test
     fun aPassageLearnedWithSeveralChoicesComesAheadOfOneLearnedWithOne() {
-        val set = dataset(themes = List(10) { "trust" }, links = listOf(0 to 5, 0 to 8, 1 to 8))
+        val set = dataset(themes = List(10) { "fear" }, links = listOf(0 to 5, 0 to 8, 1 to 8))
         val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv").after(set.passages.take(2))
         assertEquals(listOf(8, 5, 2, 3, 4, 6, 7, 9), order.map { set.passages.indexOf(it) })
     }
 
     @Test
     fun aThemeChosenAgainAndAgainComesForwardStepByStep() {
-        // p0 to p3 and p9 speak of hope, the rest of wisdom.
-        val set = dataset(themes = List(4) { "hope" } + List(5) { "wisdom" } + "hope", links = emptyList())
+        // p0 to p3 and p9 are about heaven, the rest about wisdom.
+        val set = dataset(themes = List(4) { "heaven" } + List(5) { "wisdom" } + "heaven", links = emptyList())
         val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv")
         fun placeOfP9(chosen: Int) = order.after(set.passages.take(chosen)).indexOfFirst { it == set.passages[9] }
         assertEquals(9, placeOfP9(0))
@@ -72,16 +72,16 @@ class SuggestionOrderTest {
 
     @Test
     fun aThemeChosenManyTimesNeverLiftsAPassagePastOneLearnedWithAChoice() {
-        // p0 to p4 speak of hope, the rest of wisdom; p9, the least popular, is learned with p3.
-        val set = dataset(themes = List(5) { "hope" } + List(5) { "wisdom" }, links = listOf(3 to 9))
+        // p0 to p4 are about heaven, the rest about wisdom; p9, the least popular, is learned with p3.
+        val set = dataset(themes = List(5) { "heaven" } + List(5) { "wisdom" }, links = listOf(3 to 9))
         val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv").after(set.passages.take(4))
         assertEquals(listOf(9, 4, 5, 6, 7, 8), order.map { set.passages.indexOf(it) })
     }
 
     @Test
     fun aThemeLiftsAPassageByAtMostTwoChoicesWorth() {
-        // p0 to p2 and p9 speak of hope, the rest of wisdom; two hope choices bring p9 level with p3.
-        val set = dataset(themes = List(3) { "hope" } + List(6) { "wisdom" } + "hope", links = emptyList())
+        // p0 to p2 and p9 are about heaven, the rest about wisdom; two heaven choices bring p9 level with p3.
+        val set = dataset(themes = List(3) { "heaven" } + List(6) { "wisdom" } + "heaven", links = emptyList())
         val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv")
         fun ranked(chosen: Int) = order.after(set.passages.take(chosen)).map { set.passages.indexOf(it) }
         assertEquals(listOf(2, 3, 9, 4, 5, 6, 7, 8), ranked(2))
@@ -91,7 +91,7 @@ class SuggestionOrderTest {
     @Test
     fun aPassageChosenTwiceCountsOnce() {
         // p8 is learned with p0, p2 with p1; counted twice, p0's link would put p8 ahead of p2.
-        val set = dataset(themes = List(10) { "trust" }, links = listOf(0 to 8, 1 to 2))
+        val set = dataset(themes = List(10) { "fear" }, links = listOf(0 to 8, 1 to 2))
         val (p0, p1) = set.passages
         val order = SuggestionOrder(set, BookNameLanguage.ENGLISH, "esv")
         assertEquals(order.after(listOf(p0, p1)), order.after(listOf(p0, p0, p1)))
