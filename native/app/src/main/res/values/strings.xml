@@ -14,7 +14,8 @@
     <string name="onboarding_choose">Choose %1$s</string>
     <string name="onboarding_card_open">Show the whole text</string>
     <string name="onboarding_card_close">Show less</string>
-    <string name="onboarding_suggestions_missing">The suggested passages could not be opened. Go back and on to home: there you can add passages by hand.</string>
+    <string name="onboarding_suggestions_missing">The suggested passages could not be opened. You can still add your own below.</string>
+    <string name="onboarding_add_own">Add your own</string>
     <string name="onboarding_not_saved">The chosen passages could not be saved. Try again.</string>
     <string name="move_missed_title">Your passages are safe</string>
     <string name="move_missed_body">This time the app could not bring over your passages, history and settings from its earlier version. Nothing is lost: they stay on this phone untouched, and the app tries again each time it starts.</string>

@@ -5,6 +5,8 @@ import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.PassageTextCache
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -26,6 +28,30 @@ class OnboardingStartDeviceTest {
             assertEquals(added, parts.passages.all())
             assertEquals(listOf("And we know", "For God so loved"), parts.passages.all().map { it.text })
             assertEquals(emptyList<Any>(), again)
+        }
+    }
+
+    @Test
+    fun passagesAddedByHandAreSavedWithTheChosenOnesAndKeepTheirOwnTextAndTags() {
+        Database.open(newFile("onboarding-start-added"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { 5L }
+            val added = listOf(
+                AddedPassage("eng-kjv", ChosenPassage(john316, "Changed by hand"), TagChoice(newNames = listOf("Family"))),
+                AddedPassage(OwnText.ID, ChosenPassage(romans828, "My words"), TagChoice()),
+                AddedPassage(OwnText.ID, ChosenPassage(romans828, "Let go"), TagChoice(), chosen = false),
+            )
+            val chosen = listOf(ChosenPassage(john316, "For God so loved"), ChosenPassage(romans828, "And we know"))
+
+            OnboardingStart.saveAll(parts, "eng-kjv", chosen, added, now = 5L)
+
+            val saved = parts.passages.all().map { Triple(it.translationId, it.address, it.text) }
+            assertEquals(
+                setOf(Triple("eng-kjv", john316, "Changed by hand"), Triple(null, romans828, "My words"), Triple("eng-kjv", romans828, "And we know")),
+                saved.toSet(),
+            )
+            assertEquals(3, saved.size)
+            val family = parts.tags.all().single { it.name == "Family" }
+            assertEquals(listOf(family.id), parts.passages.all().single { it.text == "Changed by hand" }.tagIds)
         }
     }
 

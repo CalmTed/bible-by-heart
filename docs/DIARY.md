@@ -362,3 +362,6 @@ Editor level, under the tags (saved passages only): five round steps (LevelSteps
 
 ### 2026-12-06 19:36
 Editor end: Archive / Unarchive (kept by Save like other changes, TagChoice.archive), Delete beside it while archived, asks first, then the list is built again. Archive tag logic now one helper shared with the list swipe. Add already opened picker → editor; left as is. 3 new tests (751 unit, 82 device), lint green; review: 3 left (silent failed delete, Back mid-delete leaves a stale card, wiring untested). Emulator: archived, saved, shown via filter, deleted. Fedir's phone on adb again; pinned to emulator.
+
+### 2026-12-06 20:00
+Onboarding "Add your own": a secondary button at the end of each page → address picker → editor; its Add hands the passage back (AddedPassage), a chosen card on top of For you, counted in Start, saved with the rest in one transaction (hand-added first). Kept over recreation (no ESV text in state). Editor's new-passage save moved to OnboardingStart.saveAdded. 3 new tests (753 unit, 83 device), lint green; review: 2 fixed, 2 left. Emulator: added Amos 5:24 (KJV text 404, typed), dark recreate, start, list shows both.

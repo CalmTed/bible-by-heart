@@ -54,7 +54,7 @@ class AppScreensTest {
         defaultTranslation = { defaultTranslation },
         loadSuggestions = {},
         texts = TextRequests { _, _, _ -> },
-        savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
+        savePassages = { _, _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         loadPassage = { _, _ -> },
@@ -243,6 +243,31 @@ class AppScreensTest {
         navigator.back()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
         assertFalse(navigator.canGoBack)
+    }
+
+    @Test
+    fun addYourOwnInOnboardingLeadsThroughThePickerAndEditorBackToOnboardingWhichHoldsThePassageUnsaved() {
+        val navigator = start(screens.onboarding())
+        val onboarding = navigator.top as OnboardingScreen
+        onboarding.choose(ShippedTranslations.KJV)
+        onboarding.addOwn()
+        assertEquals(listOf(AppScreens.ONBOARDING, AppScreens.ADDRESS_PICKER), navigator.kinds())
+        assertEquals(ShippedTranslations.KJV, (navigator.top as AddressPickerScreen).translationId)
+
+        navigator.pop()
+        navigator.push(screens.addressPicker(OwnText.ID, AddressPick().withBook(JOHN).withChapter(3).tap(16)))
+        (navigator.top as AddressPickerScreen).add()
+        assertEquals(listOf(AppScreens.ONBOARDING, AppScreens.PASSAGE_EDITOR), navigator.kinds())
+        navigator.replace(listOf(onboarding, screens.passageEditor(OwnText.ID, Address(JOHN, 3, 16), EditedText(own = "My words"))))
+        (navigator.top as PassageEditorScreen).add()
+
+        assertEquals(listOf(AppScreens.ONBOARDING), navigator.kinds())
+        assertEquals(emptyList<String>(), savedIn)
+        val added = onboarding.added.single()
+        assertEquals(OwnText.ID, added.translationId)
+        assertEquals(Address(JOHN, 3, 16), added.passage.address)
+        assertEquals("My words", added.passage.text)
+        assertTrue(added.chosen)
     }
 
     @Test

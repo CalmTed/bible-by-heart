@@ -82,8 +82,20 @@ data class Address(
         }
     }
 
+    /** The address as five numbers, for saved state: book, start chapter and verse, end chapter and verse or -1 for none. */
+    fun numbers(): IntArray = intArrayOf(book, startChapter, startVerse, endChapter ?: NO_END, endVerse ?: NO_END)
+
     companion object {
         const val BOOK_COUNT = 66
+        private const val NO_END = -1
+
+        /** The address [numbers] wrote; null when [numbers] do not make one. */
+        fun ofNumbers(numbers: IntArray?): Address? {
+            if (numbers == null || numbers.size != 5) return null
+            return runCatching {
+                Address(numbers[0], numbers[1], numbers[2], numbers[3].takeIf { it != NO_END }, numbers[4].takeIf { it != NO_END })
+            }.getOrNull()
+        }
 
         /**
          * Reads an address out of any text: a reference typed by hand, or one shared after a
