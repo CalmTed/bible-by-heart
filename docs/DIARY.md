@@ -335,3 +335,6 @@ Picker card rebuilt: uppercase address in text color, the remembered part (`…s
 
 ### 2026-12-06 17:46
 Address picker built (AddressPick logic, PickerGrid that always fits: Psalm 119 on one screen, translation row renames books, range by second tap, go on into next chapter, too-long dims Add). System back steps inside it (Screen.canStepBack). Opened from the passage placeholder for now; Add just closes it, the address is not kept yet. 22 new tests (691), lint green; review: 2 fixed. Emulator frames very slow again (median 133 ms), not compared with Settings.
+
+### 2026-12-06 18:00
+Split the editor task in five. Built the new-passage editor: list + opens the address picker, Add there becomes the editor (address title, translation chip, text fetched into a scripture card, "Add John 3:16-17" saves, list rebuilt). Says when no text will come (TextRequests onMissing). 4 new tests (695), lint green; review: 3 fixed, 2 left. Found: the live API answers 404 "Unknown translation" for eng-kjv, so KJV text never comes. ESV line break oddity in the card.

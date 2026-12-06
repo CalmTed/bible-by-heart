@@ -101,6 +101,12 @@
     <string name="passage_title">Passage</string>
     <string name="passage_train">Train this passage</string>
     <string name="passage_choose_address">Choose the address</string>
+    <string name="passage_editor_change_address">Change the address: %1$s</string>
+    <string name="passage_editor_change_translation">Change the translation</string>
+    <string name="passage_editor_text_coming">Getting the text. It comes as soon as the phone is online.</string>
+    <string name="passage_editor_text_missing">This translation has no text for this passage. Tap the translation to choose another.</string>
+    <string name="passage_editor_add">Add %1$s</string>
+    <string name="passage_editor_not_saved">The passage could not be saved. Try again.</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>
     <string name="address_picker_verses_of">Verses of chapter %1$d</string>

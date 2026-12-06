@@ -105,6 +105,12 @@
     <string name="passage_title">Уривок</string>
     <string name="passage_train">Тренувати цей уривок</string>
     <string name="passage_choose_address">Обрати адресу</string>
+    <string name="passage_editor_change_address">Змінити адресу: %1$s</string>
+    <string name="passage_editor_change_translation">Змінити переклад</string>
+    <string name="passage_editor_text_coming">Отримую текст. Він з\'явиться, щойно телефон буде в мережі.</string>
+    <string name="passage_editor_text_missing">У цьому перекладі немає тексту цього уривка. Торкнися перекладу, щоб обрати інший.</string>
+    <string name="passage_editor_add">Додати %1$s</string>
+    <string name="passage_editor_not_saved">Не вдалося зберегти уривок. Спробуй ще раз.</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>
     <string name="address_picker_verses_of">Вірші розділу %1$d</string>
