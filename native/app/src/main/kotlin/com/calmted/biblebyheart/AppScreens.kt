@@ -19,6 +19,7 @@ import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.passages.PassageChange
+import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
@@ -200,15 +201,17 @@ class AppScreens(
 
     /**
      * A new passage at [address] in the translation [translationId], or the default one when null
-     * or not offered. The address and the translation open the address picker at the address; once
-     * the passage is added, the passage list below is built again, so it shows it.
+     * or not offered, with its text as [edited] by hand. The address and the translation open the
+     * address picker at the address; once the passage is added, the passage list below is built
+     * again, so it shows it.
      */
-    fun passageEditor(translationId: String? = null, address: Address? = null): Screen {
+    fun passageEditor(translationId: String? = null, address: Address? = null, edited: EditedText = EditedText()): Screen {
         lateinit var editor: Screen
         editor = PassageEditorScreen(
             PASSAGE_EDITOR, theme, clock,
             translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
             address,
+            edited,
             texts,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = savePassages,
@@ -299,7 +302,9 @@ class AppScreens(
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
         REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state))
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
-        PASSAGE_EDITOR -> passageEditor(PassageEditorScreen.translationId(state), PassageEditorScreen.address(state))
+        PASSAGE_EDITOR -> passageEditor(
+            PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
+        )
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state),

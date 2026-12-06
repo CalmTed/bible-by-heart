@@ -111,6 +111,14 @@
     <string name="passage_editor_text_missing">У цьому перекладі немає тексту цього уривка. Торкнися перекладу, щоб обрати інший.</string>
     <string name="passage_editor_add">Додати %1$s</string>
     <string name="passage_editor_not_saved">Не вдалося зберегти уривок. Спробуй ще раз.</string>
+    <string name="passage_editor_edit">Змінити</string>
+    <string name="passage_editor_done">Готово</string>
+    <string name="passage_editor_text_hint">Набери або встав текст уривка</string>
+    <string name="passage_editor_put_back">Повернути текст %1$s</string>
+    <string name="passage_editor_changed">Змінено вручну: уривок зберігає твій текст.</string>
+    <string name="passage_editor_put_back_title">Повернути текст перекладу?</string>
+    <string name="passage_editor_put_back_text">Твої зміни в тексті зникнуть.</string>
+    <string name="passage_editor_put_back_confirm">Повернути</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>
     <string name="address_picker_verses_of">Вірші розділу %1$d</string>

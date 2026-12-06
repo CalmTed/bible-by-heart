@@ -3,10 +3,14 @@ package com.calmted.biblebyheart.passages
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -18,10 +22,14 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.ConfirmDialog
+import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -33,6 +41,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * translation [translationId], whose name is a chip under it; both open the address picker
  * through [changeAddress], the title at the address, the chip at the books with the translations. The text comes by itself from [texts] and reads as scripture in a card;
  * while it is on its way, or when the translation has none for the address, the card says so.
+ * Edit at the card's corner turns the text into a field, with Done and a button that puts the
+ * translation's text back, asking first, once the text was changed by hand; the passage keeps the
+ * changed text. An ESV passage keeps no text of its own, so its text is not changed by hand.
  * The button at the bottom, in thumb reach, says what it adds and hands the passage to [save]
  * once the text is there; [added] runs once it is saved. The bug runs [report].
  *
@@ -44,6 +55,7 @@ class PassageEditorScreen(
     private val clock: FrameClock,
     translationId: String,
     address: Address?,
+    edited: EditedText,
     private val texts: TextRequests,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
     private val save: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
@@ -57,8 +69,8 @@ class PassageEditorScreen(
     var address: Address? = address
         private set
 
-    /** The passage's text once it has come; null while it is on its way. */
-    var text: String? = null
+    /** The translation's text and the text changed by hand. */
+    var edited: EditedText = edited
         private set
 
     private var waiting: TextRequests.Waiting? = null
@@ -71,6 +83,14 @@ class PassageEditorScreen(
     private var title: Label? = null
     private var chip: Chip? = null
     private var scripture: Label? = null
+    private var card: View? = null
+    private var editLink: TextLink? = null
+    private var field: Input? = null
+    private var fieldBlock: View? = null
+    private var putBack: Chip? = null
+    private var changedNote: Label? = null
+    private var putBackDialog: ConfirmDialog? = null
+    private var root: FrameLayout? = null
     private var addButton: Button? = null
 
     private val language: BookNameLanguage
@@ -97,7 +117,26 @@ class PassageEditorScreen(
         this.chip = chip
         val scripture = Label(context, theme, TextStyle.SCRIPTURE)
         this.scripture = scripture
-        val card = Card(context, theme).apply { addView(scripture) }
+        val editLink = TextLink(context, theme, clock).apply {
+            setText(R.string.passage_editor_edit)
+            setOnClickListener { openField() }
+        }
+        this.editLink = editLink
+        val card = Card(context, theme).apply {
+            addView(editLink, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                gravity = Gravity.END
+                // The link's room for a finger reaches into the card's padding instead of adding to it.
+                topMargin = -theme.dp(TextLink.ROOM)
+            })
+            addView(scripture)
+        }
+        this.card = card
+        val fieldBlock = fieldBlock(context, theme)
+        this.fieldBlock = fieldBlock
+        // A screen built again with its field open shows the text it had.
+        if (edited.editing) fill(edited.text.orEmpty())
 
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -109,8 +148,11 @@ class PassageEditorScreen(
             addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
+            addView(fieldBlock, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
         }
-        parts = listOf(titleRow, chip, card)
+        parts = listOf(titleRow, chip, card, fieldBlock)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -122,7 +164,9 @@ class PassageEditorScreen(
         val addParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
         ).apply { setMargins(edge, 0, edge, edge) }
-        val root = FrameLayout(context).apply {
+        val root = FrameLayout(context)
+        this.root = root
+        root.apply {
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(addButton, addParams)
@@ -150,6 +194,112 @@ class PassageEditorScreen(
         return root
     }
 
+    /** The text as a field, with Done, the button that puts the translation's text back, and a note that it was changed by hand. */
+    private fun fieldBlock(context: Context, theme: Theme): View {
+        val field = Input(context, theme, TextStyle.SCRIPTURE_INPUT).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            isSingleLine = false
+            minLines = FIELD_LINES
+            gravity = Gravity.TOP or Gravity.START
+            setHint(R.string.passage_editor_text_hint)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) = typed(s?.toString().orEmpty())
+            })
+        }
+        this.field = field
+        val putBack = Chip(context, theme, clock).apply { setOnClickListener { askPutBack() } }
+        this.putBack = putBack
+        val done = Chip(context, theme, clock).apply {
+            setText(R.string.passage_editor_done)
+            isSelected = true
+            setOnClickListener { closeField() }
+        }
+        val actions = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(putBack)
+            addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            addView(done)
+        }
+        val changedNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            setText(R.string.passage_editor_changed)
+        }
+        this.changedNote = changedNote
+        fun below() = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = theme.dp(Metrics.SPACE_S) }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(field)
+            addView(actions, below())
+            addView(changedNote, below())
+        }
+    }
+
+    /** Whether the text can be changed by hand: an ESV passage keeps no text of its own. */
+    private val editable: Boolean
+        get() = translationId != TranslationText.ESV
+
+    /** Opens the text as a field, with the keyboard, once the text has come or none will. */
+    fun openField() {
+        if (saving || !editable || edited.editing || (edited.fetched == null && !missing)) return
+        edited = edited.open()
+        fill(edited.text.orEmpty())
+        field?.let { field ->
+            field.requestFocus()
+            field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
+        }
+        refresh()
+    }
+
+    /** Done: the field closes into the card, keeping what it holds. */
+    fun closeField() {
+        if (!edited.editing) return
+        field?.let { field ->
+            field.clearFocus()
+            field.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken, 0)
+        }
+        edited = edited.done()
+        refresh()
+    }
+
+    private fun typed(field: String) {
+        if (!edited.editing) return
+        val wasChanged = edited.canPutBack
+        edited = edited.typed(field)
+        // Only what depends on whether the text was changed by hand; the field already shows the rest.
+        if (wasChanged != edited.canPutBack) refresh()
+        addButton?.isEnabled = edited.ready && !saving
+    }
+
+    /** Puts the translation's text back into the field, after asking: a hand change is lost. */
+    private fun askPutBack() {
+        val root = root ?: return
+        if (!edited.canPutBack) return
+        if (putBackDialog?.let { it.isAttachedToWindow && !it.isClosing } == true) return
+        putBackDialog = ConfirmDialog(
+            root.context, theme(), clock, R.string.passage_editor_put_back_title, R.string.passage_editor_put_back_text,
+            R.string.passage_editor_put_back_confirm, Button.Kind.PRIMARY,
+        ) { putBack() }.also { it.showIn(root) }
+    }
+
+    /** Puts the translation's text back, in the field while it is open. */
+    fun putBack() {
+        if (!edited.canPutBack) return
+        edited = edited.putBack()
+        if (edited.editing) fill(edited.text.orEmpty())
+        refresh()
+    }
+
+    /** Puts [text] into the field, the cursor at its end. */
+    private fun fill(text: String) {
+        val field = field ?: return
+        field.setText(text)
+        field.setSelection(field.length())
+    }
+
     /** Opens the address picker at the passage's translation and address. */
     fun openAddress() {
         if (!saving) changeAddress(translationId, address)
@@ -168,7 +318,9 @@ class PassageEditorScreen(
         if (translationId == this.translationId && address == this.address) return
         this.translationId = translationId
         this.address = address
-        text = null
+        // Another address or translation is another text: a hand change to the last one does not fit it.
+        if (edited.editing) closeField()
+        edited = EditedText()
         askText()
         refresh()
     }
@@ -176,8 +328,9 @@ class PassageEditorScreen(
     /** Hands the passage to [save] once its text is there; one save at a time. */
     fun add() {
         val address = address ?: return
-        val text = text ?: return
+        val text = edited.text?.takeIf { edited.ready } ?: return
         if (saving) return
+        if (edited.editing) closeField()
         saving = true
         refresh()
         save(translationId, listOf(ChosenPassage(address, text))) { saved ->
@@ -207,7 +360,8 @@ class PassageEditorScreen(
                 refresh()
             },
         ) { arrived ->
-            text = arrived
+            edited = edited.arrived(arrived)
+            if (edited.editing && edited.own == null) fill(arrived)
             refresh()
         }
         if (waiting == null) missing = true
@@ -221,18 +375,28 @@ class PassageEditorScreen(
         title.text = address?.format(language) ?: context.getString(R.string.passage_choose_address)
         title.contentDescription = address?.let { context.getString(R.string.passage_editor_change_address, it.format(language)) }
         chip?.text = ShippedTranslations.of(translationId)?.name.orEmpty()
-        val text = text
+        val edited = edited
+        val text = edited.text?.takeIf { edited.ready }
         scripture?.let { label ->
             val style = if (text != null) TextStyle.SCRIPTURE else TextStyle.BODY
             val color = if (text != null) theme.palette.text else theme.palette.textSecond
             theme.style(label, style, color)
             label.text = text ?: when {
                 address == null -> ""
+                edited.text != null -> context.getString(R.string.passage_editor_text_hint)
                 missing -> context.getString(R.string.passage_editor_text_missing)
                 else -> context.getString(R.string.passage_editor_text_coming)
             }
         }
-        (scripture?.parent as? View)?.visibility = if (address != null) View.VISIBLE else View.GONE
+        val editing = address != null && edited.editing
+        card?.visibility = if (address != null && !editing) View.VISIBLE else View.GONE
+        fieldBlock?.visibility = if (editing) View.VISIBLE else View.GONE
+        editLink?.visibility = if (editable && (edited.fetched != null || missing)) View.VISIBLE else View.GONE
+        putBack?.let { chip ->
+            chip.visibility = if (edited.canPutBack) View.VISIBLE else View.GONE
+            chip.text = context.getString(R.string.passage_editor_put_back, ShippedTranslations.of(translationId)?.name.orEmpty())
+        }
+        changedNote?.visibility = if (edited.own != null) View.VISIBLE else View.GONE
         addButton?.let { button ->
             button.visibility = if (address != null) View.VISIBLE else View.INVISIBLE
             button.text = address?.let { context.getString(R.string.passage_editor_add, it.format(language)) }
@@ -245,6 +409,8 @@ class PassageEditorScreen(
         out.putIntArray(ADDRESS, address?.let {
             intArrayOf(it.book, it.startChapter, it.startVerse, it.endChapter ?: NONE, it.endVerse ?: NONE)
         })
+        out.putString(OWN_TEXT, edited.own)
+        out.putBoolean(EDITING, edited.editing)
     }
 
     companion object {
@@ -254,7 +420,17 @@ class PassageEditorScreen(
 
         private const val TRANSLATION = "translation"
         private const val ADDRESS = "address"
+        private const val OWN_TEXT = "ownText"
+        private const val EDITING = "editing"
         private const val NONE = -1
+        private const val FIELD_LINES = 5
+
+        /**
+         * The text a saved editor had changed by hand, and whether its field was open; the
+         * translation's text comes again.
+         */
+        fun edited(state: Bundle): EditedText =
+            EditedText(own = state.getString(OWN_TEXT), editing = state.getBoolean(EDITING))
 
         /** The translation a saved editor had; null when none was saved. */
         fun translationId(state: Bundle): String? = state.getString(TRANSLATION)
