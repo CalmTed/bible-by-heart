@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.text
 
 import java.text.Normalizer
+import kotlin.math.abs
 
 /** A few sentences shown around a range; [truncated] means more were left out on that side. */
 data class SentenceContext(val text: String, val truncated: Boolean)
@@ -167,6 +168,18 @@ object PassageText {
     /** Whether [target] begins with everything [typed] so far, forgiving as [typedPrefixLength]. */
     fun typedStartsWith(target: String, typed: String): Boolean =
         typedPrefixLength(typed, target) == foldTypeable(typed).length
+
+    /**
+     * How alike two words look, above 0 and up to 1: half from the distinct characters they
+     * share against the longer one's length, half from how close their lengths are. Case and
+     * punctuation count. Equal words are 1, and so are two different words of the same letters.
+     */
+    fun wordSimilarity(a: String, b: String): Double {
+        if (a == b) return 1.0
+        val longer = maxOf(a.length, b.length).toDouble()
+        val shared = a.toSet().intersect(b.toSet()).size
+        return 0.5 * shared / longer + 0.5 * (1 - abs(a.length - b.length) / longer)
+    }
 
     /** The opening [count] words, trailing space kept: the person types on from there. */
     fun firstWords(text: String, count: Int = FIRST_FEW_WORDS): String =

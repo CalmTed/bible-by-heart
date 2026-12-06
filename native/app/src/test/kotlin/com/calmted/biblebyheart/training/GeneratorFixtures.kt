@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
+import com.calmted.biblebyheart.data.WrongWord
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import kotlin.random.Random
 
@@ -38,14 +39,16 @@ object GeneratorFixtures {
         level: TestLevel = TestLevel.L10,
         errorCount: Int = 0,
         wrongAddresses: List<Address> = emptyList(),
+        wrongWords: List<WrongWord> = emptyList(),
     ) = HistoryEntry(
         id = "h$passageId$createdAt", createdAt = createdAt, sessionId = "s", passageId = passageId, level = level,
         tries = listOf(TestTry(createdAt - 1, createdAt)), question = TestQuestion(), errorCount = errorCount,
-        wrongAddresses = wrongAddresses,
+        wrongAddresses = wrongAddresses, wrongWords = wrongWords,
     )
 
-    /** A perfect run of [length] tests at level 1 for [passageId]. */
-    fun perfectRun(passageId: String, length: Int = 1) = (1..length).map { entry(passageId, it.toLong()) }
+    /** A perfect run of [length] tests at [level] for [passageId]. */
+    fun perfectRun(passageId: String, length: Int = 1, level: TestLevel = TestLevel.L10) =
+        (1..length).map { entry(passageId, it.toLong(), level) }
 
     fun input(passages: List<Passage>, history: List<HistoryEntry> = emptyList(), seed: Int = 0) =
         TestInput(passages, history, { it.text }, Random(seed))

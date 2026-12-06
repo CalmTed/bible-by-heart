@@ -7,4 +7,7 @@ object TestRules {
 
     /** A part of a passage shorter than this many characters is too short to be asked alone. */
     const val MIN_SENTENCE_LENGTH = 20
+
+    /** How many perfect tests in a row earn the next level. */
+    const val PERFECT_RUN_TO_LEVEL_UP = 4
 }

@@ -272,3 +272,6 @@ Moved the waiting tasks and the milestone below the generator port. Ported level
 
 ### 2026-12-05 23:45
 Moved the level 20/21 port above the waiting tasks and the milestone (no answers yet). Ported L20 (address in the picker; after a perfect run maybe a run of sentences, any start, long enough; a range covering all sentences is kept as null, same meaning) and L21 (find by typed first words; carries only its level; too few passages in the translation makes it L20, as L11 does). 10 new tests (541 green), lint green; review: nothing found.
+
+### 2026-12-06 06:20
+Previous run was cut off after moving the L30 port to the top; did it. Level30Generator (missing words, bank in alphabetical order), ErrorWords, SentenceRuns (weighted run, for L40 too), PassageText.wordSimilarity. 20 new tests (561 green), lint green. Review: fixed a crash (a word like "Hi.there" splits into two sentences, an index passed the text). Kept as faithful, reported: all words only at a run of exactly 4; the single-sentence island is only sentence 1 or 2; the wrong-word draw favours rarer ones; a run never reaches the last sentence.
