@@ -47,6 +47,9 @@ data class TextStyle(
         /** A passage's address heading its card: uppercase, as the address stands on its own. */
         val ADDRESS = TextStyle(Font.SANS_MEDIUM, 16f, allCaps = true, letterSpacing = 0.02f)
 
+        /** An address standing alone as a test's question: large, bold and uppercase. */
+        val ADDRESS_LARGE = TextStyle(Font.SANS_BOLD, 30f, allCaps = true)
+
         /** Scripture being typed, a little smaller so a line holds more of it. */
         val SCRIPTURE_INPUT = TextStyle(Font.SANS, 18f, lineSpacing = 1.25f)
     }

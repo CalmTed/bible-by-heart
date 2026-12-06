@@ -152,6 +152,8 @@
     <string name="training_it_is">Це %1$s.</string>
     <string name="training_which_text">Який текст тут написано?</string>
     <string name="training_it_is_text">Це «%1$s»</string>
+    <string name="training_how_it_begins">Як починається уривок?</string>
+    <string name="training_first_words">Напиши перші слова</string>
     <string name="training_continue">Далі</string>
     <string name="training_back_to_test">Назад до тесту</string>
     <string name="training_pick_address">Обери адресу ›</string>

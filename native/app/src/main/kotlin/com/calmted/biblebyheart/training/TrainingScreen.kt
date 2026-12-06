@@ -1,12 +1,21 @@
 package com.calmted.biblebyheart.training
 
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Build
+import android.text.Editable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -19,6 +28,7 @@ import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.Sheet
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
@@ -38,7 +48,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
  * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
  * with one calm line, and Continue asks the same test again. A test answered by an address opens
- * the address picker in a sheet, its books named as [interfaceLanguage] says for own text. A tap
+ * the address picker in a sheet, its books named as [interfaceLanguage] says for own text.
+ * A test answered by first words opens the keyboard under its field. A tap
  * on a done dot looks back at that test, its right answer marked, sliding in from the left; its
  * button, the current dot or back return to the test being asked. ✕ or back asks first in a sheet, whose Leave runs [leave].
  * The bug runs [report].
@@ -136,9 +147,13 @@ class TrainingScreen(
         })
         column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // The window reaches under the system bars from Android 15 on: the answers stay above the navigation bar.
+        // The window reaches under the system bars and the keyboard from Android 15 on: the answers stay above both.
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else 0
+            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.ime()).bottom
+            } else {
+                0
+            }
             column.setPadding(0, theme.dp(TOP), 0, theme.dp(Metrics.SPACE_XXL) + bar)
             insets
         }
@@ -205,6 +220,7 @@ class TrainingScreen(
         leaving = null
         page = next
         stage.addView(next, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        if (!next.typing) hideKeyboard()
         if (old == null || slideFrom == 0 || stage.width == 0) {
             old?.let(stage::removeView)
             slide.snapTo(1f)
@@ -237,7 +253,15 @@ class TrainingScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
             )
             root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
+        } else {
+            // The keyboard stays through a right answer's pause, as the next test may want it too.
+            hideKeyboard()
         }
+    }
+
+    private fun hideKeyboard() {
+        val root = root ?: return
+        root.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(root.windowToken, 0)
     }
 
     /** Moves on after an answer: to the next test, the same one again, or the end. */
@@ -270,6 +294,7 @@ class TrainingScreen(
         val root = root ?: return
         val theme = builtTheme ?: return
         if (sheet?.isOpen == true) return
+        hideKeyboard()
         sheet = make(root.context, theme).also { it.showIn(root) }
     }
 
@@ -280,9 +305,11 @@ class TrainingScreen(
      * One test: the question, the prompt in a card, then the answers, the calm line and Continue.
      * Scripture is set in its own style wherever it stands: in the card, or in the answers when
      * they are passages' text and the card holds the address. A test answered by an address has
-     * one button to pick it instead of answers; once picked, the address shows where the answers
-     * would, and a wrong one stands crossed out under the right one. A done test [lookingBack] at
-     * shows its right answer and a button back to the test being asked, and nothing in it can be picked.
+     * one button to pick it instead of answers; a test answered by first words has the address
+     * large on top and a field at the bottom, right above the keyboard, with the passages found
+     * rising over it, the typed part in bold amber. Once answered, the right answer shows where the
+     * answers would, and a wrong one stands crossed out under it. A done test [lookingBack] at shows
+     * its right answer and a button back to the test being asked, and nothing in it can be picked.
      */
     private inner class TestPage(
         context: Context,
@@ -293,14 +320,43 @@ class TrainingScreen(
     ) : LinearLayout(context) {
         private val options: List<AnswerOption>
         private val place = test.place
+        private val firstWords = test.firstWords
+        private val scriptureAnswers = test.choosesText || firstWords != null
+        private val answerStyle = if (scriptureAnswers) TextStyle.SCRIPTURE_CARD else TextStyle.BUTTON
+        private val answerGravity = if (firstWords != null) Gravity.START or Gravity.CENTER_VERTICAL else Gravity.CENTER
+        private val typedMark = theme.palette.accent
         private val pickPlace = Button(context, theme, clock).apply {
             setText(R.string.training_pick_address)
             setOnClickListener { place?.let(::pickPlace) }
         }
-        private val wrongPlace = AnswerOption(context, theme, clock, "", TextStyle.BUTTON).apply { isEnabled = false }
+        private val wrongPick = AnswerOption(context, theme, clock, "", answerStyle, answerGravity).apply { isEnabled = false }
+
+        /** The passages found by the words typed, in the order they rise; empty while none is. */
+        private var found: List<FirstWords.Found> = emptyList()
+        private val foundOptions: List<AnswerOption> = if (firstWords == null) emptyList() else List(FirstWords.SHOWN) { i ->
+            AnswerOption(context, theme, clock, "", answerStyle, answerGravity).apply {
+                visibility = View.GONE
+                setOnClickListener { found.getOrNull(i)?.let(::pickFound) }
+            }
+        }
+        private val wordsField: Input? = firstWords?.let {
+            Input(context, theme).apply {
+                setHint(R.string.training_first_words)
+                imeOptions = EditorInfo.IME_ACTION_DONE
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                    override fun afterTextChanged(s: Editable?) = showFound(s?.toString().orEmpty())
+                })
+            }
+        }
         private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
-            text = context.getString(if (test.choosesText) R.string.training_it_is_text else R.string.training_it_is, test.rightOption)
+            text = when {
+                firstWords != null -> context.getString(R.string.training_it_is, test.prompt)
+                test.choosesText -> context.getString(R.string.training_it_is_text, test.rightOption)
+                else -> context.getString(R.string.training_it_is, test.rightOption)
+            }
         }
         private val next = Button(context, theme, clock).apply {
             if (lookingBack) {
@@ -311,6 +367,10 @@ class TrainingScreen(
                 setOnClickListener { advance() }
             }
         }
+
+        /** Whether the field is open for typing: the keyboard belongs to this page. */
+        val typing: Boolean
+            get() = wordsField?.visibility == View.VISIBLE
 
         init {
             orientation = VERTICAL
@@ -332,26 +392,49 @@ class TrainingScreen(
                 if (lookingBack) visibility = View.INVISIBLE
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
             addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
-                setText(if (test.choosesText) R.string.training_which_text else R.string.training_where_written)
+                setText(
+                    when {
+                        firstWords != null -> R.string.training_how_it_begins
+                        test.choosesText -> R.string.training_which_text
+                        else -> R.string.training_where_written
+                    },
+                )
             }, below(Metrics.SPACE_XL))
-            val card = Card(context, theme).apply {
-                addView(Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE).apply { text = test.prompt })
+            val prompt = if (firstWords != null) {
+                Label(context, theme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt }
+            } else {
+                Card(context, theme).apply {
+                    addView(Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE).apply { text = test.prompt })
+                }
             }
             val scroll = ScrollView(context).apply {
                 isVerticalScrollBarEnabled = false
-                addView(card)
+                addView(prompt)
             }
-            addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            // The passages found rise into the room under the address and scroll there when it is short, so the field stays in sight.
+            val room = FrameLayout(context).apply {
+                addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                if (foundOptions.isNotEmpty()) {
+                    val column = LinearLayout(context).apply { orientation = VERTICAL }
+                    foundOptions.forEachIndexed { i, option -> column.addView(option, below(if (i == 0) 0 else Metrics.SPACE_S)) }
+                    val foundScroll = ScrollView(context).apply {
+                        isVerticalScrollBarEnabled = false
+                        setBackgroundColor(theme.palette.background)
+                        addView(column)
+                    }
+                    addView(foundScroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+                }
+            }
+            addView(room, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = theme.dp(Metrics.SPACE_S) })
             addView(line, below(Metrics.SPACE_L))
+            val choosing = place == null && firstWords == null
             options = test.options.mapIndexed { i, text ->
-                val style = if (test.choosesText) TextStyle.SCRIPTURE_CARD else TextStyle.BUTTON
-                AnswerOption(context, theme, clock, text, style).apply { if (place == null) setOnClickListener { pick(Answer.Option(i)) } }
+                AnswerOption(context, theme, clock, text, answerStyle, answerGravity).apply { if (choosing) setOnClickListener { pick(Answer.Option(i)) } }
             }
             options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
-            if (place != null) {
-                addView(wrongPlace, below(Metrics.SPACE_S))
-                addView(pickPlace, below(Metrics.SPACE_M))
-            }
+            if (!choosing) addView(wrongPick, below(Metrics.SPACE_S))
+            if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
+            wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
             addView(next, below(Metrics.SPACE_L))
         }
 
@@ -359,7 +442,7 @@ class TrainingScreen(
         fun render(picked: Answer?) {
             val shown = if (lookingBack) null else picked
             val wrong = shown != null && !test.isRight(shown)
-            if (place == null) {
+            if (place == null && firstWords == null) {
                 val shownPick = if (lookingBack) test.right else (shown as? Answer.Option)?.index
                 options.forEachIndexed { i, option ->
                     option.show(markOf(i, shownPick, test.right))
@@ -372,14 +455,58 @@ class TrainingScreen(
                     option.show(if (shown != null && !wrong) Mark.PICKED_RIGHT else Mark.SHOWN_RIGHT)
                     option.visibility = if (answered) View.VISIBLE else View.GONE
                 }
-                val at = (shown as? Answer.At)?.address
-                if (wrong && at != null) wrongPlace.text = at.format(place.language)
-                wrongPlace.show(Mark.PICKED_WRONG)
-                wrongPlace.visibility = if (wrong) View.VISIBLE else View.GONE
+                if (wrong) wrongPick.text = wrongText(shown)
+                wrongPick.show(Mark.PICKED_WRONG)
+                wrongPick.visibility = if (wrong) View.VISIBLE else View.GONE
                 pickPlace.visibility = if (answered) View.GONE else View.VISIBLE
+                wordsField?.let { field ->
+                    field.visibility = if (answered) View.GONE else View.VISIBLE
+                    if (answered) showFound("") else openKeyboard(field)
+                }
             }
             line.visibility = if (wrong) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
+        }
+
+        /** How a wrong [answer] is shown, crossed out under the right one. */
+        private fun wrongText(answer: Answer?): CharSequence = when (answer) {
+            is Answer.At -> place?.let { answer.address.format(it.language) }.orEmpty()
+            is Answer.Found -> firstWords?.textOf(answer.passageId)?.let { FirstWords.shown(it) }.orEmpty()
+            else -> ""
+        }
+
+        /** Raises the passages that start with [typed] over the field, the typed part in bold amber. */
+        private fun showFound(typed: String) {
+            val words = firstWords ?: return
+            found = if (typed.isEmpty()) emptyList() else words.found(typed)
+            foundOptions.forEachIndexed { i, option ->
+                val passage = found.getOrNull(i)
+                option.visibility = if (passage == null) View.GONE else View.VISIBLE
+                if (passage != null) option.text = marked(FirstWords.shown(passage.text, typed), typed.length)
+            }
+        }
+
+        private fun marked(text: String, typedLength: Int): CharSequence {
+            val end = minOf(typedLength, text.length)
+            return SpannableString(text).apply {
+                setSpan(ForegroundColorSpan(typedMark), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+
+        /** Answers with the passage [passage]; the field starts empty when the test is asked again. */
+        private fun pickFound(passage: FirstWords.Found) {
+            wordsField?.setText("")
+            pick(Answer.Found(passage.passageId))
+        }
+
+        private fun openKeyboard(field: Input) {
+            // The keyboard opens for a field in a window: on a page still on its way in, once it is there.
+            field.post {
+                if (!field.isShown) return@post
+                field.requestFocus()
+                field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
+            }
         }
     }
 

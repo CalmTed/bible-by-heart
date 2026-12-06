@@ -17,7 +17,7 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * One answer to choose in a test, [text] set in [style]: outlined to tap; filled with the
+ * One answer to choose in a test, [text] set in [style] and placed by [textGravity]: outlined to tap; filled with the
  * gradient and a check once picked right. After a wrong pick there is no red: the right one keeps
  * its outline with a check, the picked one is quiet and crossed out, the others are quiet.
  */
@@ -27,13 +27,14 @@ class AnswerOption(
     clock: FrameClock,
     text: String,
     style: TextStyle,
+    textGravity: Int = Gravity.CENTER,
 ) : FrameLayout(context) {
     enum class Mark { PLAIN, PICKED_RIGHT, SHOWN_RIGHT, PICKED_WRONG, QUIET }
 
     private val press = PressScale(this, clock, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
     private val label = Label(context, theme, style).apply {
         this.text = text
-        gravity = Gravity.CENTER
+        gravity = textGravity
     }
     private val check = ArtworkView(context, CheckIcon.of(theme.palette.text), theme.dp(CHECK))
 
@@ -48,8 +49,10 @@ class AnswerOption(
 
     init {
         minimumHeight = theme.dp(Metrics.BUTTON_HEIGHT)
+        // Centered text keeps the same room on both sides; text from the start needs room only for the check.
         val side = theme.dp(Metrics.SPACE_XXXL)
-        label.setPadding(side, theme.dp(Metrics.SPACE_M), side, theme.dp(Metrics.SPACE_M))
+        val start = if ((textGravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) == Gravity.START) theme.dp(Metrics.SPACE_L) else side
+        label.setPadding(start, theme.dp(Metrics.SPACE_M), side, theme.dp(Metrics.SPACE_M))
         addView(label, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(check, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL or Gravity.END).apply {
             marginEnd = theme.dp(Metrics.SPACE_L)

@@ -12,6 +12,8 @@ import com.calmted.biblebyheart.translations.OwnText
  * A planned test as the training screen shows it: the [prompt] on top, the [options] to choose
  * from at the bottom, which of them is the [right] one, and where the passage stands in its levels.
  * A test answered in the address picker has its [place]; its one option is the right address.
+ * A test answered by typing a passage's first words has its [firstWords]; its one option is the
+ * start of the right passage.
  */
 data class AskedTest(
     val planned: PlannedTest,
@@ -20,6 +22,7 @@ data class AskedTest(
     val right: Int,
     val standing: LevelStanding,
     val place: Place? = null,
+    val firstWords: FirstWords? = null,
 ) {
     /**
      * Where the passage is written, for a test answered in the address picker: its [address], the
@@ -35,15 +38,20 @@ data class AskedTest(
     val choosesText: Boolean
         get() = planned.level == TestLevel.L11
 
-    /** Whether [answer] is one this test takes: an option of a test with options, an address of one with a [place]. */
+    /**
+     * Whether [answer] is one this test takes: an option of a test with options, an address of one
+     * with a [place], a passage its [firstWords] can find.
+     */
     fun takes(answer: Answer): Boolean = when (answer) {
-        is Answer.Option -> place == null && answer.index in options.indices
+        is Answer.Option -> place == null && firstWords == null && answer.index in options.indices
         is Answer.At -> place != null
+        is Answer.Found -> firstWords?.textOf(answer.passageId) != null
     }
 
     fun isRight(answer: Answer): Boolean = when (answer) {
         is Answer.Option -> answer.index == right
         is Answer.At -> answer.address == place?.address
+        is Answer.Found -> answer.passageId == planned.passageId
     }
 
     /** The level the test is asked at. */
@@ -80,6 +88,34 @@ data class AskedTest(
                 standing = standing,
                 place = Place(passage.address, passage.translationId ?: OwnText.ID, language),
             )
+
+        /**
+         * Level 2's second kind for [passage], whose level is [standing]: its address with the book
+         * named in [language], to be found by typing its first words among the passages of
+         * [library] in its own translation that have text, which [textOf] gives.
+         */
+        fun firstWordsOf(
+            planned: PlannedTest,
+            passage: Passage,
+            library: List<Passage>,
+            textOf: (Passage) -> String,
+            language: BookNameLanguage,
+            standing: LevelStanding,
+        ): AskedTest {
+            val found = library
+                .filter { it.translationId == passage.translationId && !it.deleted }
+                .map { FirstWords.Found(it.id, textOf(it)) }
+                .filter { it.text.isNotEmpty() }
+            val right = requireNotNull(found.firstOrNull { it.passageId == passage.id }) { "The passage has no text to find" }
+            return AskedTest(
+                planned,
+                prompt = passage.address.format(language),
+                options = listOf(FirstWords.shown(right.text)),
+                right = 0,
+                standing = standing,
+                firstWords = FirstWords(found),
+            )
+        }
 
         /**
          * Level 1's second kind for [passage], whose level is [standing]: its address with the book

@@ -46,6 +46,17 @@ class TrainingPlanTest {
     }
 
     @Test
+    fun asksBothKindsOfLevelTwoWhenTheLibraryOffersEnoughText() {
+        val library = (1..5).map { passage("p$it", Address(0, 1, it), maxLevel = PassageLevel.TWO) }
+        val asked = GeneratorFixtures.seeds.take(20).flatMap { seed -> tests(library, seed = seed) }
+        assertEquals(setOf(TestLevel.L20, TestLevel.L21), asked.map { it.planned.level }.toSet())
+        for (test in asked.filter { it.planned.level == TestLevel.L21 }) {
+            assertEquals(library.map { it.id }.toSet(), test.firstWords?.passages?.map { it.passageId }?.toSet())
+            assertEquals("Text of ${test.planned.passageId}. It has two sentences.", test.rightOption)
+        }
+    }
+
+    @Test
     fun asksBothKindsOfLevelOneWhenTheLibraryOffersEnoughText() {
         val library = (1..5).map { passage("p$it", Address(0, 1, it)) }
         val levels = GeneratorFixtures.seeds.take(20).flatMap { seed -> tests(library, seed = seed).map { it.planned.level } }.toSet()
