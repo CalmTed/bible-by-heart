@@ -91,8 +91,11 @@ Changed by Fedir:
 - Progress without wrong marks: one dot per test, done ones filled, the current one a wide pill,
   the rest empty; tapping a done dot looks back at it. Past 13 tests, a thin bar that fills
   **non-linearly: a little faster at the start and slower later**. No red, no numbers.
-- A level chip under the top row opens a sheet with the five round steps; picking one asks this
-  test again at that level, nothing counted. "Perfect tests 2/5" becomes a plain sentence.
+- A level chip under the top row opens a sheet with the five round steps. "Perfect tests 2/5"
+  becomes a plain sentence.
+- Changed by Fedir: **picking another level replaces this test once with a new one at that level,
+  and its answer counts.** The note says the test will change ("завдання зміниться"), not that it
+  is asked again or not counted.
 - The prompt at the top, the answers at the bottom in thumb reach. Level 11's options are set in
   the scripture serif.
 - A right answer fills with the gradient and a check, a short vibration, then the next test

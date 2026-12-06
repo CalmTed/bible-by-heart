@@ -377,3 +377,6 @@ Level chip "LEVEL 1 ›" on each test opens LevelSheet: the editor's LevelSteps 
 
 ### 2026-12-06 23:58
 Progress row: past 13 tests a 4 dp bar, fill 1-(1-done/total)^1.6 on the move spring. Tapping a done dot (nearest within 16 dp) looks back: TrainingRun.looking, the test slides in from the left with its right answer filled, chip hidden, "Back to the test"; that button, the current dot or Back return, a wrong pick kept. No look-back during a right answer's pause. 7 new tests (792), lint green; review: none. Emulator: look-back and return checked; bar seen in a throwaway build with the limit at 3 (plan caps sessions at 10).
+
+### 2026-12-07 00:06
+Split level 2 into four tasks; did the first: AddressPickerView holds the steps, title and rising button (translation row optional, button text and heading given); the screen wraps it, add() shares AddressPickerView.addable. 3 new tests, lint green; review: 1 fixed (plan line length). Emulator: picker unchanged. Fedir mid-session: level change now replaces the test once and counts (DESIGNS.md, plan); added sorting, tag field under keyboard and Турконяк text tasks before 0.3.20.

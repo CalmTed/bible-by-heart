@@ -21,7 +21,9 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet; picking level 2 in the level sheet asks the test again at it, nothing counted
+- Level 20 screen, as approved in DESIGNS.md: the verse in the card, "Pick the address ›" opens the address picker as a sheet without the translation row, "Check John 3:16"
+- Level 21 screen, as approved in DESIGNS.md: the address large on top, the field above the keyboard, at most three matching passages from two letters, the typed part in bold amber
+- Level sheet, as changed by Fedir in DESIGNS.md: another level replaces the test once and its answer counts; levels up to 2 can be picked; the step-back line after a third miss
 - Level 30 screen, as approved in DESIGNS.md
 - Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
@@ -29,6 +31,9 @@
 - Finish screen, as approved in DESIGNS.md: time, days in a row, level-ups offered at once, what needs repeating, never error counts
 - Learning hardening: a whole session at every level on the emulator, long passages, Ukrainian, leaving and process death mid-session; fix what breaks
 - Test that no screen renders an error count
+- Passage list: sorting works (Fedir found it does nothing on his phone); by address it goes from Genesis to Revelation
+- Passage editor: with the keyboard open, the new tag field stays in sight and the screen scrolls far enough to show it
+- Турконяк text: check the bundled text against the current edition, suggested passages first, and update it (Fedir saw "осподи" in 138:1, "Господь мій Пастир" worded wrong)
 - MILESTONE 0.3.20: learning end to end (onboarding, adding and editing passages, every level, finish screen); list what to test on the phone
 - STOP: Fedir pushes 0.3.20 with `scripts/push-staging.ps1`, tries it on his phone and deletes this line after Wednesday
 
@@ -36,7 +41,6 @@
 
 - Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them
 - Stats and calendar screens
-- Passage list: sorting by address goes from Genesis to Revelation
 - [api] Reports keep an optional email for a reply; the admin page shows it
 - Report form: an optional email for a reply, off until the person turns it on
 - Home illustration as in the old app: the manger in the Christmas season, the sword the rest of the year; the outline turns to color once today is trained
