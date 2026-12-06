@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Training frame: past 13 tests a thin bar filling non-linearly; tapping a done dot looks back at that test
 - Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet; picking level 2 in the level sheet asks the test again at it, nothing counted
 - Level 30 screen, as approved in DESIGNS.md
 - Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md

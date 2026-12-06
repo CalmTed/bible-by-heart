@@ -374,3 +374,6 @@ Level 11: AskedTest.textFor shows the address on top (heading) and four passages
 
 ### 2026-12-06 23:29
 Level chip "LEVEL 1 ›" on each test opens LevelSheet: the editor's LevelSteps (new plate color), "N more clean runs open level N+1" or "Level N is open to you", the note. Each AskedTest carries a LevelStanding (passage + perfect run). Only levels with a screen (HIGHEST_ASKED = 1) can be picked, so re-asking moved into the level 20/21 task. 6 new tests (785), lint green; review: 3 fixed, 2 left. Emulator: light, dark, Ukrainian, back closes the sheet. Fedir's phone on adb; pinned to emulator.
+
+### 2026-12-06 23:58
+Progress row: past 13 tests a 4 dp bar, fill 1-(1-done/total)^1.6 on the move spring. Tapping a done dot (nearest within 16 dp) looks back: TrainingRun.looking, the test slides in from the left with its right answer filled, chip hidden, "Back to the test"; that button, the current dot or Back return, a wrong pick kept. No look-back during a right answer's pause. 7 new tests (792), lint green; review: none. Emulator: look-back and return checked; bar seen in a throwaway build with the limit at 3 (plan caps sessions at 10).
