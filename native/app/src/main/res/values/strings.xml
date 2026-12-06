@@ -98,7 +98,6 @@
     <string name="passage_filters_no_tags">Put tags on passages to hide them here.</string>
     <string name="passage_filters_translations">Translations</string>
     <string name="passage_filters_not_loaded">The filters could not be loaded. Try again later.</string>
-    <string name="passage_title">Passage</string>
     <string name="passage_train">Train this passage</string>
     <string name="passage_choose_address">Choose the address</string>
     <string name="passage_editor_change_address">Change the address: %1$s</string>
@@ -124,6 +123,10 @@
     <string name="passage_editor_tag_on">%1$s  ×</string>
     <string name="passage_editor_tag_take_off">Take off %1$s</string>
     <string name="passage_editor_tag_put_on">Put on %1$s</string>
+    <string name="passage_editor_save">Save</string>
+    <string name="passage_editor_discard_title">Discard your changes?</string>
+    <string name="passage_editor_discard_text">Your changes to this passage won\'t be saved.</string>
+    <string name="passage_editor_discard_confirm">Discard</string>
     <string name="own_text">My own text</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>

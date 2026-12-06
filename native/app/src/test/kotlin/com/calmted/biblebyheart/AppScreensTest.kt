@@ -57,6 +57,8 @@ class AppScreensTest {
         savePassages = { _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
+        loadPassage = { _, _ -> },
+        saveChangedPassage = { _, _, _, _, _ -> },
         keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
         loadPassages = {},
         chooseOrder = { _, _ -> },
@@ -266,26 +268,15 @@ class AppScreensTest {
     }
 
     @Test
-    fun theAddressPickerOpensFromAPassageInTheDefaultTranslationAndAddOpensTheEditorAtThePick() {
+    fun aTapInThePassageListOpensThatPassageInTheEditor() {
         val navigator = start(screens.home())
         navigator.home().passages()
         (navigator.top as PassageListScreen).open("p1")
-        navigator.press(R.string.passage_choose_address)
-        val opened = navigator.top as AddressPickerScreen
-        assertEquals(ShippedTranslations.TURKONIAK, opened.translationId)
-        assertEquals(AddressPick(), opened.pick)
-        navigator.back()
-        val picker = screens.addressPicker(ShippedTranslations.KJV, AddressPick().withBook(JOHN).withChapter(3).tap(16))
-        navigator.push(picker)
-        assertTrue(picker.canStepBack)
-        (picker as AddressPickerScreen).add()
-        assertEquals(
-            listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE, AppScreens.PASSAGE_EDITOR),
-            navigator.kinds(),
-        )
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR), navigator.kinds())
         val editor = navigator.top as PassageEditorScreen
-        assertEquals(ShippedTranslations.KJV, editor.translationId)
-        assertEquals(Address(JOHN, 3, 16), editor.address)
+        assertEquals("p1", editor.passageId)
+        assertEquals("p1", (screens.passageEditor(passageId = "p1") as PassageEditorScreen).passageId)
+        assertNull((screens.passageEditor() as PassageEditorScreen).passageId)
     }
 
     @Test
@@ -446,14 +437,14 @@ class AppScreensTest {
         val navigator = start(screens.home())
         navigator.home().passages()
         (navigator.top as PassageListScreen).open("p1")
-        navigator.press(R.string.passage_train)
+        (navigator.top as PassageEditorScreen).train()
         navigator.press(R.string.training_finish)
         assertEquals(
-            listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE, AppScreens.FINISH),
+            listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR, AppScreens.FINISH),
             navigator.kinds(),
         )
         navigator.press(R.string.finish_continue)
-        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE), navigator.kinds())
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR), navigator.kinds())
     }
 
     @Test
@@ -558,7 +549,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
+            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
             AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })

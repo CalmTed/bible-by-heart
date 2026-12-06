@@ -25,7 +25,8 @@ class ReportButton(context: Context, theme: Theme, clock: FrameClock, open: () -
         /**
          * A screen's [title] with the button for [open] at the end of its row, the bug's own edge
          * in line with the content's edge while its touch target reaches past it. [actions], such
-         * as an add button, sit between the title and the bug.
+         * as an add button or a Save link, sit between the title and the bug; an icon button
+         * takes a touch target's square, any other action its own size.
          */
         fun titleRow(
             context: Context,
@@ -40,7 +41,11 @@ class ReportButton(context: Context, theme: Theme, clock: FrameClock, open: () -
                 gravity = Gravity.CENTER_VERTICAL
                 addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 actions.forEach { action ->
-                    addView(action, LinearLayout.LayoutParams(theme.dp(SIZE), theme.dp(SIZE)))
+                    val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+                    addView(
+                        action,
+                        if (action is IconButton) LinearLayout.LayoutParams(theme.dp(SIZE), theme.dp(SIZE)) else LinearLayout.LayoutParams(wrap, wrap),
+                    )
                 }
                 addView(
                     ReportButton(context, theme, clock, open),

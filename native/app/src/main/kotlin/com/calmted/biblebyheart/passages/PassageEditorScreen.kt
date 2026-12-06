@@ -20,6 +20,7 @@ import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
@@ -60,6 +61,11 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * once the text is there; [added] runs once it is saved. The bug runs [report].
  *
  * With no address yet, the title asks for one.
+ *
+ * A saved passage comes from [load], which hands over null when it is no longer there; the editor
+ * then [leave]s. Its changes are kept only by Save in the header, which hands the passage to [save]
+ * too; with nothing changed, Save only leaves. While something is changed, back asks first whether
+ * to discard it. Its bottom button runs [train].
  */
 class PassageEditorScreen(
     override val kind: String,
@@ -76,6 +82,11 @@ class PassageEditorScreen(
     private val save: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val added: () -> Unit,
     val report: () -> Unit,
+    /** The saved passage's id; null for a new passage. */
+    val passageId: String? = null,
+    private val load: (onLoaded: (Result<Passage?>) -> Unit) -> Unit = {},
+    val train: () -> Unit = {},
+    private val leave: () -> Unit = {},
 ) : Screen() {
     /** The passage's translation, one of [ShippedTranslations.ALL] or [OwnText.ID]. */
     var translationId: String = translationId
@@ -91,6 +102,9 @@ class PassageEditorScreen(
     /** The tags the passage gets. */
     var tags: TagChoice = tags
         private set
+
+    /** The saved passage as it is stored, null until it is read and for a new passage. */
+    private var saved: Passage? = null
 
     /** The saved tags, null until they are read. */
     private var savedTags: List<Tag>? = null
@@ -114,6 +128,8 @@ class PassageEditorScreen(
     private var untypeableNote: Label? = null
     private var putBackDialog: ConfirmDialog? = null
     private var dropDialog: ConfirmDialog? = null
+    private var discardDialog: ConfirmDialog? = null
+    private var saveLink: TextLink? = null
 
     /** An address and translation the picker handed back, waiting for the view to ask whether to drop the typed text. */
     private var pendingPick: Pick? = null
@@ -142,7 +158,16 @@ class PassageEditorScreen(
             setOnClickListener { openAddress() }
         }
         this.title = title
-        val titleRow = ReportButton.titleRow(context, theme, clock, title, report)
+        val saveLink = if (passageId == null) {
+            null
+        } else {
+            TextLink(context, theme, clock).apply {
+                setText(R.string.passage_editor_save)
+                setOnClickListener { add() }
+            }
+        }
+        this.saveLink = saveLink
+        val titleRow = ReportButton.titleRow(context, theme, clock, title, report, listOfNotNull(saveLink))
         val chip = Chip(context, theme, clock).apply {
             contentDescription = context.getString(R.string.passage_editor_change_translation)
             setOnClickListener { openTranslations() }
@@ -201,7 +226,9 @@ class PassageEditorScreen(
             addView(column)
         }
 
-        val addButton = Button(context, theme, clock).apply { setOnClickListener { add() } }
+        val addButton = Button(context, theme, clock).apply {
+            setOnClickListener { if (passageId == null) add() else if (saved != null) train() }
+        }
         this.addButton = addButton
         val addParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
@@ -242,7 +269,58 @@ class PassageEditorScreen(
             }
             renderTags()
         }
+        if (passageId != null) load(::opened)
         return root
+    }
+
+    /**
+     * The saved passage was read: the editor opens with it, unless it was built again with the
+     * changes it had, which stay. A passage no longer there, or not read, closes the editor.
+     */
+    private fun opened(loaded: Result<Passage?>) {
+        val passage = loaded.getOrElse { error ->
+            Log.e(LOG_TAG, "Passage not loaded", error)
+            null
+        }
+        if (passage == null) return leave()
+        saved = passage
+        if (address == null) {
+            val edit = SavedPassageEdit.of(passage)
+            translationId = edit.translationId
+            address = edit.address
+            edited = edit.edited
+            tags = edit.tags
+            askText()
+            renderTags()
+        }
+        refresh()
+    }
+
+    /** Something differs from the saved passage, a tag typed and not yet put on too, so leaving without Save loses it. */
+    val changed: Boolean
+        get() {
+            val saved = saved ?: return false
+            val address = address ?: return false
+            val typingTag = tagField?.let { it.visibility == View.VISIBLE && !it.text.isNullOrBlank() } == true
+            return typingTag || SavedPassageEdit(translationId, address, edited, tags).differsFrom(saved)
+        }
+
+    /** The dialogs the editor may show, the last one on top. */
+    private val dialogs: List<ConfirmDialog>
+        get() = listOfNotNull(putBackDialog, dropDialog, discardDialog).filter { it.isAttachedToWindow && !it.isClosing }
+
+    /** Back closes a question that is open, and asks before changes to a saved passage are lost. */
+    override val canStepBack: Boolean
+        get() = !saving && (dialogs.isNotEmpty() || (changed && root != null))
+
+    override fun stepBack() {
+        val open = dialogs.lastOrNull()
+        if (open != null) return open.close()
+        val root = root ?: return
+        discardDialog = ConfirmDialog(
+            root.context, theme(), clock, R.string.passage_editor_discard_title, R.string.passage_editor_discard_text,
+            R.string.passage_editor_discard_confirm, Button.Kind.PRIMARY,
+        ) { leave() }.also { it.showIn(root) }
     }
 
     /** The heading, the tag chips, and the field a new tag is typed in, closed until "+ New tag" opens it. */
@@ -433,7 +511,7 @@ class PassageEditorScreen(
         edited = edited.typed(field)
         // Only what depends on the text; the field already shows the rest.
         if (wasChanged != edited.canPutBack) refresh() else showUntypeable()
-        addButton?.isEnabled = edited.ready && !saving
+        refreshButtons()
     }
 
     /**
@@ -545,19 +623,24 @@ class PassageEditorScreen(
         if (ownText) openField() else refresh()
     }
 
-    /** Hands the passage to [save] once its text is there; one save at a time. */
+    /** Hands the passage to [save] once its text is there, a saved one only when it changed; one save at a time. */
     fun add() {
         val address = address ?: return
-        val text = edited.text?.takeIf { edited.ready } ?: return
+        if (passageId != null && saved == null) return
+        // A saved ESV passage keeps no text, so its other changes are saved while its text has not come.
+        val text = edited.text?.takeIf { edited.ready }
+            ?: "".takeIf { saved != null && translationId == TranslationText.ESV }
+            ?: return
         if (saving) return
         if (edited.editing) closeField()
         // A tag typed and not yet put on with the keyboard's Done goes with the passage too.
         if (tagField?.visibility == View.VISIBLE) newTag()
+        if (saved != null && !changed) return leave()
         saving = true
         refresh()
-        save(translationId, ChosenPassage(address, text), tags) { saved ->
+        save(translationId, ChosenPassage(address, text), tags) { result ->
             saving = false
-            saved.fold(
+            result.fold(
                 onSuccess = { added() },
                 onFailure = { error ->
                     Log.e(LOG_TAG, "Passage not saved", error)
@@ -594,7 +677,8 @@ class PassageEditorScreen(
         val context = title.context
         val theme = theme()
         val address = address
-        title.text = address?.format(language) ?: context.getString(R.string.passage_choose_address)
+        // A saved passage on its way has an address, so its title does not ask for one meanwhile.
+        title.text = address?.format(language) ?: if (passageId != null) "" else context.getString(R.string.passage_choose_address)
         title.contentDescription = address?.let { context.getString(R.string.passage_editor_change_address, it.format(language)) }
         chip?.text = if (ownText) context.getString(R.string.own_text) else ShippedTranslations.of(translationId)?.name.orEmpty()
         val edited = edited
@@ -619,17 +703,37 @@ class PassageEditorScreen(
             chip.visibility = if (edited.canPutBack) View.VISIBLE else View.GONE
             chip.text = context.getString(R.string.passage_editor_put_back, ShippedTranslations.of(translationId)?.name.orEmpty())
         }
-        // Own text has no translation's text it was changed from.
-        changedNote?.visibility = if (edited.own != null && !ownText) View.VISIBLE else View.GONE
+        // Own text has no translation's text it was changed from; a saved text is known to be changed
+        // only once the translation's has come.
+        val changedByHand = edited.own != null && !ownText && (passageId == null || edited.fetched != null)
+        changedNote?.visibility = if (changedByHand) View.VISIBLE else View.GONE
         showUntypeable()
+        refreshButtons()
+    }
+
+    /** The bottom button and Save, which follow the text, the address and whether a save is under way. */
+    private fun refreshButtons() {
+        val context = title?.context ?: return
+        val address = address
+        val text = edited.text?.takeIf { edited.ready }
         addButton?.let { button ->
             button.visibility = if (address != null) View.VISIBLE else View.INVISIBLE
-            button.text = address?.let { context.getString(R.string.passage_editor_add, it.format(language)) }
-            button.isEnabled = text != null && !saving
+            if (passageId == null) {
+                button.text = address?.let { context.getString(R.string.passage_editor_add, it.format(language)) }
+                button.isEnabled = text != null && !saving
+            } else {
+                button.setText(R.string.passage_train)
+                button.isEnabled = saved != null && !saving
+            }
+        }
+        saveLink?.let { link ->
+            link.isEnabled = saved != null && !saving && (text != null || translationId == TranslationText.ESV)
+            link.alpha = if (link.isEnabled) 1f else DISABLED_ALPHA
         }
     }
 
     override fun save(out: Bundle) {
+        out.putString(PASSAGE_ID, passageId)
         out.putString(TRANSLATION, translationId)
         out.putIntArray(ADDRESS, address?.let {
             intArrayOf(it.book, it.startChapter, it.startVerse, it.endChapter ?: NONE, it.endVerse ?: NONE)
@@ -647,6 +751,7 @@ class PassageEditorScreen(
         private const val TOP = 48
         private const val SCROLL_ID = 1
 
+        private const val PASSAGE_ID = "passageId"
         private const val TRANSLATION = "translation"
         private const val ADDRESS = "address"
         private const val OWN_TEXT = "ownText"
@@ -655,6 +760,10 @@ class PassageEditorScreen(
         private const val NEW_TAGS = "newTags"
         private const val NONE = -1
         private const val FIELD_LINES = 5
+        private const val DISABLED_ALPHA = 0.4f
+
+        /** The saved passage a saved editor had open; null for a new passage. */
+        fun passageId(state: Bundle): String? = state.getString(PASSAGE_ID)
 
         /**
          * The text a saved editor had changed by hand, and whether its field was open; the

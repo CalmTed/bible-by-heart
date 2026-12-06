@@ -21,6 +21,7 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
@@ -36,6 +37,7 @@ import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
 import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
@@ -84,6 +86,8 @@ class MainActivity : Activity() {
             ::savePassages,
             ::loadTags,
             ::saveNewPassage,
+            ::loadPassage,
+            ::saveChangedPassage,
             ::keepReport,
             { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
             ::chooseOrder,
@@ -172,6 +176,32 @@ class MainActivity : Activity() {
                 // text at a saved address is another wording, so it is always added.
                 val saved = stored != null && parts.passages.all().any { it.translationId == stored && it.address == chosen.address }
                 if (!saved) OnboardingStart.save(parts, stored, listOf(chosen), now, tags.save(parts))
+            }
+        }) { saved -> onSaved(saved.map {}) }
+    }
+
+    /** Reads the saved passage [id] on a worker, null when it is not there, then calls [onLoaded] on the main thread. */
+    private fun loadPassage(id: String, onLoaded: (Result<Passage?>) -> Unit) {
+        storage().run({ it.passages.get(id) }, onLoaded)
+    }
+
+    /**
+     * Saves on a worker the passage editor's changes to the saved passage [id], with the tags [tags],
+     * its new tags made with it, whole or not at all; then calls [onSaved] on the main thread. A
+     * passage deleted meanwhile stays deleted. An ESV passage's text is kept on the device as when
+     * it is added.
+     */
+    private fun saveChangedPassage(
+        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit,
+    ) {
+        storage().run({ parts ->
+            parts.inTransaction {
+                val saved = parts.passages.get(id) ?: return@inTransaction
+                val text = chosen.text.orEmpty()
+                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts)))
+                if (translationId == TranslationText.ESV && text.isNotEmpty()) {
+                    PassageTextCache(parts).keep(TranslationText.ESV, chosen.address, text)
+                }
             }
         }) { saved -> onSaved(saved.map {}) }
     }

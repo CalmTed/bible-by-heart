@@ -1,0 +1,99 @@
+package com.calmted.biblebyheart.passages
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.translations.OwnText
+import com.calmted.biblebyheart.translations.TranslationText
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SavedPassageEditTest {
+    private val john316 = Address(42, 3, 16)
+    private val verse = "For God so loved the world"
+    private val saved = Passage(
+        id = "p",
+        updatedAt = 5L,
+        createdAt = 1L,
+        translationId = "kjv",
+        address = john316,
+        text = verse,
+        tagIds = listOf("a", "b"),
+        level = PassageLevel.THREE,
+        repeatEveryDays = 7,
+    )
+
+    @Test
+    fun aSavedPassageOpensAsItIsUnchanged() {
+        val edit = SavedPassageEdit.of(saved)
+        assertEquals("kjv", edit.translationId)
+        assertEquals(john316, edit.address)
+        assertEquals(verse, edit.edited.text)
+        assertEquals(listOf("a", "b"), edit.tags.chosenIds)
+        assertFalse(edit.differsFrom(saved))
+    }
+
+    @Test
+    fun theTranslationsTextComingIsNoChange() {
+        val edit = SavedPassageEdit.of(saved).let { it.copy(edited = it.edited.arrived(verse)) }
+        assertNull(edit.edited.own)
+        assertFalse(edit.differsFrom(saved))
+    }
+
+    @Test
+    fun aSavedHandChangeStaysWhenTheTranslationsTextComes() {
+        val own = saved.copy(text = "$verse, that he gave")
+        val edit = SavedPassageEdit.of(own).let { it.copy(edited = it.edited.arrived(verse)) }
+        assertEquals("$verse, that he gave", edit.edited.text)
+        assertTrue(edit.edited.canPutBack)
+        assertFalse(edit.differsFrom(own))
+    }
+
+    @Test
+    fun theTextTheAddressTheTranslationAndTheTagsAreEachAChange() {
+        val edit = SavedPassageEdit.of(saved)
+        assertTrue(edit.copy(edited = edit.edited.open().typed("For God")).differsFrom(saved))
+        assertTrue(edit.copy(address = Address(42, 3, 17)).differsFrom(saved))
+        assertTrue(edit.copy(translationId = "ubio").differsFrom(saved))
+        assertTrue(edit.copy(tags = edit.tags.switched("b")).differsFrom(saved))
+        assertTrue(edit.copy(tags = edit.tags.copy(newNames = listOf("Hope"))).differsFrom(saved))
+    }
+
+    @Test
+    fun tagsInAnotherOrderAreNoChange() {
+        val edit = SavedPassageEdit.of(saved)
+        assertFalse(edit.copy(tags = edit.tags.switched("a").switched("a")).differsFrom(saved))
+    }
+
+    @Test
+    fun ownTextOpensAsOwnTextAndIsSavedWithNoTranslation() {
+        val own = saved.copy(translationId = null)
+        val edit = SavedPassageEdit.of(own)
+        assertEquals(OwnText.ID, edit.translationId)
+        assertFalse(edit.differsFrom(own))
+        assertNull(SavedPassageEdit.changed(own, OwnText.ID, john316, "Mine", emptyList()).translationId)
+    }
+
+    @Test
+    fun anEsvPassageKeepsNoTextSoItsFetchedTextIsNoChange() {
+        val esv = saved.copy(translationId = TranslationText.ESV, text = "")
+        val edit = SavedPassageEdit.of(esv)
+        assertNull(edit.edited.text)
+        assertFalse(edit.copy(edited = edit.edited.arrived(verse)).differsFrom(esv))
+        assertEquals("", SavedPassageEdit.changed(esv, TranslationText.ESV, john316, verse, emptyList()).text)
+    }
+
+    @Test
+    fun aChangeKeepsTheLevelsAndTheRepeating() {
+        val changed = SavedPassageEdit.changed(saved, "ubio", Address(42, 3, 17), "Бо так Бог", listOf("c"))
+        assertEquals(
+            saved.copy(translationId = "ubio", address = Address(42, 3, 17), text = "Бо так Бог", tagIds = listOf("c")),
+            changed,
+        )
+        assertEquals(PassageLevel.THREE, changed.level)
+        assertEquals(7, changed.repeatEveryDays)
+    }
+}
