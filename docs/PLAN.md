@@ -17,7 +17,6 @@
 
 ---
 
-- Port a passage's totals from `src/utils/getStats.ts` with tests: time and tests by level, hard words, mixed-up addresses (kept internal, never shown as counts)
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone

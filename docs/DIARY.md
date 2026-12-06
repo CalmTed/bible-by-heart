@@ -296,3 +296,6 @@ Ported this week's day totals as stats/WeekTotals: Monday to Sunday around today
 
 ### 2026-12-06 08:30
 Ported the app totals as stats/AppTotals: time, tests, sessions, averages per test and session, time and tests by level, day and week averages over trained ones only with the change this month made, the score (verses × levels climbed × 2) against a month before. Test time now lives once in stats/TestTime. 18 new tests (619 green), lint green; review: 1 doc nit fixed. Decisions: all tries count and local days/Monday weeks (old: first try, UTC); a calendar month back, not 30 days; level 5 counts in the score; deleted passages leave it.
+
+### 2026-12-06 08:45
+Ported a passage's totals as stats/PassageTotals: time, tests and average test, time and tests by level, hard words (slips by word index), and the addresses it is mixed up with, most often first, at most 10 (wrong addresses and wrong passages' addresses; same start verse counts as one, as in the old app). 12 new tests (631 green), lint green; review: no findings. Decisions: all tries count; a deleted passage's address still counts; per-level error sums dropped.
