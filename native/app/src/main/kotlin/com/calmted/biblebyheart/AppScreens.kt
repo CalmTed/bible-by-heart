@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportScreen
@@ -59,7 +60,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * editor names and numbers as [OwnText] says for [interfaceLanguage].
  * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
  * with its tags; for a saved passage [loadPassage] hands it over and [saveChangedPassage] keeps its
- * changes. All four call back on the main thread.
+ * changes, the level picked among them. All four call back on the main thread.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
  * order [chooseOrder] stores, without the passages the filter [chooseFilter] stores hides;
  * [showWholeText] stores whether a card shows its whole text, and [changePassage] a swipe's change
@@ -86,7 +87,8 @@ class AppScreens(
     private val saveNewPassage: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
     private val saveChangedPassage: (
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit,
+        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?,
+        onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val keepReport: (text: String, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
@@ -224,6 +226,7 @@ class AppScreens(
         edited: EditedText = EditedText(),
         tags: TagChoice = TagChoice(),
         passageId: String? = null,
+        level: PassageLevel? = null,
     ): Screen {
         lateinit var editor: Screen
         editor = PassageEditorScreen(
@@ -236,9 +239,9 @@ class AppScreens(
             loadTags,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
-                saveNewPassage
+                { id, chosen, chosenTags, _, onSaved -> saveNewPassage(id, chosen, chosenTags, onSaved) }
             } else {
-                { id, chosen, chosenTags, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, onSaved) }
+                { id, chosen, chosenTags, picked, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, onSaved) }
             },
             // Saving takes a moment; the editor closes only if it is still where the person is.
             added = {
@@ -249,6 +252,7 @@ class AppScreens(
             },
             report = reportFrom(PASSAGE_EDITOR),
             passageId = passageId,
+            level = level,
             load = { onLoaded -> passageId?.let { loadPassage(it, onLoaded) } },
             train = { navigator.push(training()) },
             leave = { if (navigator.top === editor) navigator.pop() },
@@ -338,7 +342,7 @@ class AppScreens(
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
         PASSAGE_EDITOR -> passageEditor(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
-            PassageEditorScreen.tags(state), PassageEditorScreen.passageId(state),
+            PassageEditorScreen.tags(state), PassageEditorScreen.passageId(state), PassageEditorScreen.level(state),
         )
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),

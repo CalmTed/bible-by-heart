@@ -118,6 +118,12 @@
     <string name="passage_editor_drop_title">Drop the text you typed?</string>
     <string name="passage_editor_drop_confirm">Drop it</string>
     <string name="passage_editor_tags">Tags</string>
+    <string name="passage_editor_level">Level</string>
+    <string name="passage_editor_level_ready">Level %1$d is ready ›</string>
+    <string name="passage_editor_level_take">Take level %1$d</string>
+    <string name="passage_editor_level_step">Level %1$d</string>
+    <string name="passage_editor_level_chosen">Level %1$d, chosen</string>
+    <string name="passage_editor_level_not_reached">Level %1$d, not reached yet</string>
     <string name="passage_editor_new_tag">+ New tag</string>
     <string name="passage_editor_new_tag_hint">Name the new tag</string>
     <string name="passage_editor_tag_on">%1$s  ×</string>

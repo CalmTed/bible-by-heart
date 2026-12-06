@@ -122,6 +122,12 @@
     <string name="passage_editor_drop_title">Відкинути набраний текст?</string>
     <string name="passage_editor_drop_confirm">Відкинути</string>
     <string name="passage_editor_tags">Категорії</string>
+    <string name="passage_editor_level">Рівень</string>
+    <string name="passage_editor_level_ready">Рівень %1$d готовий ›</string>
+    <string name="passage_editor_level_take">Перейти на рівень %1$d</string>
+    <string name="passage_editor_level_step">Рівень %1$d</string>
+    <string name="passage_editor_level_chosen">Рівень %1$d, вибраний</string>
+    <string name="passage_editor_level_not_reached">Рівень %1$d, ще не досягнутий</string>
     <string name="passage_editor_new_tag">+ Нова категорія</string>
     <string name="passage_editor_new_tag_hint">Назва нової категорії</string>
     <string name="passage_editor_tag_on">%1$s  ×</string>
