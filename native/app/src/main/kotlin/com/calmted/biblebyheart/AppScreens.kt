@@ -30,7 +30,7 @@ import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
-import com.calmted.biblebyheart.training.AskedTest
+import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
@@ -106,7 +106,7 @@ class AppScreens(
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
-    private val planTraining: (onPlanned: (Result<List<AskedTest>>) -> Unit) -> Unit,
+    private val planTraining: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 

@@ -1,14 +1,17 @@
 package com.calmted.biblebyheart.training
 
+import com.calmted.biblebyheart.data.PassageLevel
+
 /**
  * Where a training session stands: its [tests], the one being asked, the answer [picked] in it,
- * if any, and the done test the person is [looking] back at, if any. A right answer moves on to
- * the next test; a wrong one asks the same test again.
+ * if any, how many times it was [missed], and the done test the person is [looking] back at, if
+ * any. A right answer moves on to the next test; a wrong one asks the same test again.
  */
 data class TrainingRun(
     val tests: List<AskedTest>,
     val current: Int = 0,
     val picked: Answer? = null,
+    val missed: Int = 0,
     val looking: Int? = null,
 ) {
     /** The test being asked; null once every test is done. */
@@ -28,11 +31,22 @@ data class TrainingRun(
     val pickedWrong: Boolean
         get() = picked?.let { test?.isRight(it) } == false
 
+    /**
+     * The level below the test being asked, offered once it is missed [MISSES_TO_STEP_BACK] times
+     * and shows its wrong answer; null otherwise and at the first level.
+     */
+    val stepBack: PassageLevel?
+        get() {
+            val level = test?.level ?: return null
+            if (!pickedWrong || looking != null || missed < MISSES_TO_STEP_BACK || level == PassageLevel.entries.first()) return null
+            return PassageLevel.entries[level.ordinal - 1]
+        }
+
     /** Gives [answer] to the test being asked, if it takes it; a test already answered keeps its answer. */
     fun pick(answer: Answer): TrainingRun {
         val test = test ?: return this
         if (picked != null || looking != null || !test.takes(answer)) return this
-        return copy(picked = answer)
+        return copy(picked = answer, missed = if (test.isRight(answer)) missed else missed + 1)
     }
 
     /** Picks the option [index] in the test being asked. */
@@ -41,9 +55,18 @@ data class TrainingRun(
     /** After a right answer the next test, after a wrong one the same test again, else no change. */
     fun next(): TrainingRun = when {
         looking != null -> this
-        pickedRight -> copy(current = current + 1, picked = null)
+        pickedRight -> copy(current = current + 1, picked = null, missed = 0)
         pickedWrong -> copy(picked = null)
         else -> this
+    }
+
+    /**
+     * Asks [test] in place of the test being asked, unanswered and not missed yet; its answer
+     * counts as the other's would. A right answer on its way to the next test is not replaced.
+     */
+    fun replace(test: AskedTest): TrainingRun {
+        if (finished || pickedRight || looking != null) return this
+        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, missed = 0)
     }
 
     /**
@@ -55,5 +78,10 @@ data class TrainingRun(
         index == current -> copy(looking = null)
         index in 0 until current -> copy(looking = index)
         else -> this
+    }
+
+    companion object {
+        /** How many misses of the same test offer to step back a level. */
+        const val MISSES_TO_STEP_BACK = 3
     }
 }

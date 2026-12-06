@@ -175,7 +175,8 @@
         <item quantity="many">Ще %1$d проходжень без помилок — і відкриється рівень %2$d.</item>
         <item quantity="other">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
     </plurals>
-    <string name="training_level_note">Якщо зміниш рівень, це завдання прозвучить знову, а відповідь досі не зарахується.</string>
+    <string name="training_level_note">Якщо зміниш рівень, завдання зміниться, і твоя відповідь на нього зарахується.</string>
+    <string name="training_step_back">Заважко поки що? Повернися на рівень %1$d</string>
     <string name="finish_title">Молодець</string>
     <string name="finish_continue">Далі</string>
     <string name="settings_title">Налаштування</string>

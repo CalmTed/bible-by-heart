@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Level sheet, as changed by Fedir in DESIGNS.md: another level replaces the test once and its answer counts; levels up to 2 can be picked; the step-back line after a third miss
 - Level 30 screen, as approved in DESIGNS.md
 - Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down

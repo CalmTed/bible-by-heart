@@ -169,7 +169,8 @@
         <item quantity="one">One more clean run opens level %2$d.</item>
         <item quantity="other">%1$d more clean runs open level %2$d.</item>
     </plurals>
-    <string name="training_level_note">Changing the level asks this test again; the answer so far is not counted.</string>
+    <string name="training_level_note">Another level changes the test, and your answer to it counts.</string>
+    <string name="training_step_back">Too hard for now? Step back to level %1$d</string>
     <string name="finish_title">Well done</string>
     <string name="finish_continue">Continue</string>
     <string name="settings_title">Settings</string>

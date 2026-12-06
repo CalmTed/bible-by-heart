@@ -386,3 +386,6 @@ Level 20: the text in the card, "Pick the address ›" raises AddressSheet (the 
 
 ### 2026-12-07 00:32
 Level 21: the address large on top, a field above the keyboard (opens by itself), up to three passages of the same translation from two letters, typed part bold amber; wrong: right one ringed, picked crossed out, "It is Amos 5:4.". Level 2 now picks 20 or 21 by coin. 11 new tests (813), lint green; review: 2 fixed (field clipped on small phones), 2 left (same-start passages look alike; typed words lost on look-back). Emulator: light, dark, small 360dp, look-back. Not done: steps back.
+
+### 2026-12-07 00:41
+Level sheet: a picked level replaces the test with a new one at it (TrainingPlan.Session.again), note now says the test changes and the answer counts. TrainingRun counts misses; after the third, "Too hard for now? Step back to level 1" under Continue does the same. Fedir mid-session: debug builds may pick every asked level, earned or not (FLAG_DEBUGGABLE, release unaffected). 9 new tests (822), lint green; review: 2 nits, by design. Emulator: L1→2 swap, three misses, step back. Ukrainian line not seen on screen.

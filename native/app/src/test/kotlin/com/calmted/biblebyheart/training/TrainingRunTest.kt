@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import org.junit.Assert.assertEquals
@@ -123,5 +124,57 @@ class TrainingRunTest {
     fun aRightAnswerOnItsWayIsNotInterruptedByLookingBack() {
         val right = second.pick(1)
         assertEquals(right, right.lookAt(0))
+    }
+
+    private fun level(id: String, level: PassageLevel) = TrainingRun(listOf(
+        AskedTest.placeOf(
+            PlannedTest(id, if (level == PassageLevel.ONE) TestLevel.L10 else TestLevel.L20, TestQuestion()), GeneratorFixtures.passage(id, john316),
+            "For God so loved the world.", BookNameLanguage.ENGLISH, LevelStanding(GeneratorFixtures.passage(id, john316), perfectRun = 0),
+        ),
+    ))
+
+    private fun TrainingRun.miss(times: Int): TrainingRun =
+        (1..times).fold(this) { run, i -> (if (i == 1) run else run.next()).pick(Answer.At(Address(42, 3, 17))) }
+
+    @Test
+    fun theThirdMissOffersTheLevelBelow() {
+        val atTwo = level("john", PassageLevel.TWO)
+        assertNull(atTwo.miss(2).stepBack)
+        assertEquals(2, atTwo.miss(2).missed)
+        assertEquals(PassageLevel.ONE, atTwo.miss(3).stepBack)
+        assertEquals(PassageLevel.ONE, atTwo.miss(4).stepBack)
+        assertNull(atTwo.miss(3).next().stepBack)
+    }
+
+    @Test
+    fun theFirstLevelOffersNoLevelBelow() {
+        assertNull(level("john", PassageLevel.ONE).miss(3).stepBack)
+    }
+
+    @Test
+    fun aRightAnswerStartsTheNextTestWithNoMisses() {
+        val missed = run.pick(0).next().pick(1)
+        assertEquals(1, missed.missed)
+        assertEquals(0, missed.next().missed)
+    }
+
+    @Test
+    fun anotherTestTakesThePlaceOfTheOneAskedUnansweredAndNotMissed() {
+        val missed = level("john", PassageLevel.TWO).miss(3)
+        val other = asked("john")
+        val replaced = missed.replace(other)
+        assertEquals(other, replaced.test)
+        assertNull(replaced.picked)
+        assertEquals(0, replaced.missed)
+        assertEquals(0, replaced.current)
+        assertTrue(replaced.pick(1).pickedRight)
+    }
+
+    @Test
+    fun aRightAnswerOnItsWayOrALookBackIsNotReplaced() {
+        val right = run.pick(1)
+        assertEquals(right, right.replace(asked("other")))
+        val looking = second.lookAt(0)
+        assertEquals(looking, looking.replace(asked("other")))
     }
 }

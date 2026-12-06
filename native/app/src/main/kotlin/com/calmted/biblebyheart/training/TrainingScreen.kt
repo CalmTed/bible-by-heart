@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.training
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.graphics.Typeface
 import android.os.Build
 import android.text.Editable
@@ -21,6 +22,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.training.AnswerOption.Mark
 import com.calmted.biblebyheart.ui.art.CloseIcon
@@ -31,6 +33,7 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.Sheet
+import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -47,7 +50,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
  * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
- * with one calm line, and Continue asks the same test again. A test answered by an address opens
+ * with one calm line, and Continue asks the same test again; after the third miss a quiet line
+ * under Continue offers the level below. Another level, picked there or in the levels' sheet,
+ * replaces the test being asked with a new one at it. A test answered by an address opens
  * the address picker in a sheet, its books named as [interfaceLanguage] says for own text.
  * A test answered by first words opens the keyboard under its field. A tap
  * on a done dot looks back at that test, its right answer marked, sliding in from the left; its
@@ -59,7 +64,7 @@ class TrainingScreen(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val interfaceLanguage: BookNameLanguage,
-    private val plan: (onPlanned: (Result<List<AskedTest>>) -> Unit) -> Unit,
+    private val plan: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     val finished: () -> Unit,
     val leave: () -> Unit,
     val report: () -> Unit,
@@ -67,6 +72,9 @@ class TrainingScreen(
     /** The session; null until its tests are planned. */
     var run: TrainingRun? = null
         private set
+
+    /** Where the session's tests come from, to ask one at another level; null until planned. */
+    private var session: TrainingPlan.Session? = null
 
     private var planning = false
     private var parts: List<View> = emptyList()
@@ -184,8 +192,9 @@ class TrainingScreen(
         planning = true
         plan { planned ->
             planning = false
-            planned.onSuccess { tests ->
-                val run = TrainingRun(tests)
+            planned.onSuccess { session ->
+                this.session = session
+                val run = TrainingRun(session.tests)
                 this.run = run
                 if (run.finished) showMessage(R.string.training_nothing) else show(run, slideFrom = 0)
             }.onFailure { error ->
@@ -212,10 +221,10 @@ class TrainingScreen(
         val test = run.tests.getOrNull(run.shown) ?: return
         progress?.show(run.current, run.tests.size, run.looking)
         val old = page
-        if (old != null && old.index == run.shown) return old.render(run.picked)
+        if (old != null && old.index == run.shown && old.test === test) return old.render(run)
 
         val next = TestPage(stage.context, theme, test, run.shown, lookingBack = run.looking != null)
-        next.render(run.picked)
+        next.render(run)
         leaving?.let(stage::removeView)
         leaving = null
         page = next
@@ -247,7 +256,7 @@ class TrainingScreen(
         val picked = run.pick(answer)
         if (picked == run) return
         this.run = picked
-        page?.render(picked.picked)
+        page?.render(picked)
         if (picked.pickedRight) {
             page?.performHapticFeedback(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
@@ -284,7 +293,21 @@ class TrainingScreen(
 
     private fun askToLeave() = open { context, theme -> LeaveSheet(context, theme, clock, leave) }
 
-    private fun showLevels(test: AskedTest) = open { context, theme -> LevelSheet(context, theme, clock, test) }
+    private fun showLevels(test: AskedTest) = open { context, theme ->
+        val debugging = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        LevelSheet(context, theme, clock, test, LevelSheet.pickable(test, debugging), ::askAt)
+    }
+
+    /** Asks the test being asked again as a new test at [level], sliding it in from the right. */
+    private fun askAt(level: PassageLevel) {
+        val run = run ?: return
+        val test = run.test ?: return
+        val session = session ?: return
+        val next = run.replace(session.again(test, level))
+        if (next == run) return
+        this.run = next
+        show(next, slideFrom = 1)
+    }
 
     private fun pickPlace(place: AskedTest.Place) =
         open { context, theme -> AddressSheet(context, theme, clock, place, interfaceLanguage) { pick(Answer.At(it)) } }
@@ -357,6 +380,12 @@ class TrainingScreen(
                 test.choosesText -> context.getString(R.string.training_it_is_text, test.rightOption)
                 else -> context.getString(R.string.training_it_is, test.rightOption)
             }
+        }
+        private val stepBack = TextLink(context, theme, clock).apply {
+            gravity = Gravity.CENTER
+            val room = theme.dp(TextLink.ROOM)
+            setPadding(room, room, room, room)
+            visibility = View.GONE
         }
         private val next = Button(context, theme, clock).apply {
             if (lookingBack) {
@@ -436,11 +465,15 @@ class TrainingScreen(
             if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
             wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
             addView(next, below(Metrics.SPACE_L))
+            addView(stepBack, below(0))
         }
 
-        /** Marks the answers for [picked], the answer given; null while none is. A test looked back at shows its right answer. */
-        fun render(picked: Answer?) {
-            val shown = if (lookingBack) null else picked
+        /**
+         * Marks the answers for the answer [run] holds, if any, and offers the level below when it
+         * does. A test looked back at shows its right answer.
+         */
+        fun render(run: TrainingRun) {
+            val shown = if (lookingBack) null else run.picked
             val wrong = shown != null && !test.isRight(shown)
             if (place == null && firstWords == null) {
                 val shownPick = if (lookingBack) test.right else (shown as? Answer.Option)?.index
@@ -466,6 +499,12 @@ class TrainingScreen(
             }
             line.visibility = if (wrong) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
+            val lower = if (lookingBack) null else run.stepBack
+            stepBack.visibility = if (lower == null) View.GONE else View.VISIBLE
+            if (lower != null) {
+                stepBack.text = context.getString(R.string.training_step_back, lower.number)
+                stepBack.setOnClickListener { askAt(lower) }
+            }
         }
 
         /** How a wrong [answer] is shown, crossed out under the right one. */

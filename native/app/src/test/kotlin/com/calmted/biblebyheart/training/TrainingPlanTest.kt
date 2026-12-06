@@ -21,7 +21,7 @@ class TrainingPlanTest {
         archiveTagIds: Set<String> = emptySet(),
         textOf: (Passage) -> String = { it.text },
         seed: Int = 0,
-    ) = TrainingPlan.tests(passages, archiveTagIds, emptyList(), textOf, { BookNameLanguage.ENGLISH }, Random(seed))
+    ) = TrainingPlan.session(passages, archiveTagIds, emptyList(), textOf, { BookNameLanguage.ENGLISH }, Random(seed)).tests
 
     @Test
     fun asksEveryPassageOnceAtLevelOne() {
@@ -77,7 +77,7 @@ class TrainingPlanTest {
     @Test
     fun eachTestCarriesItsPassageStandingFromTheHistory() {
         val history = listOf(GeneratorFixtures.entry("john", 1), GeneratorFixtures.entry("john", 2), GeneratorFixtures.entry("romans", 3, errorCount = 1))
-        val asked = TrainingPlan.tests(listOf(john, romans), emptySet(), history, { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
+        val asked = TrainingPlan.session(listOf(john, romans), emptySet(), history, { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests
         val standings = asked.associate { it.planned.passageId to it.standing }
         assertEquals(LevelStanding(john, perfectRun = 2), standings["john"])
         assertEquals(LevelStanding(romans, perfectRun = 0), standings["romans"])
@@ -110,5 +110,23 @@ class TrainingPlanTest {
         val many = (1..8).map { passage("p$it", Address(0, 1, it)) }
         val orders = GeneratorFixtures.seeds.take(20).map { seed -> tests(many, seed = seed).map { it.planned.passageId } }.toSet()
         assertTrue(orders.size > 1)
+    }
+
+    @Test
+    fun asksATestAgainAtAnotherLevelForTheSamePassageAndStanding() {
+        val library = (1..5).map { passage("p$it", Address(0, 1, it), maxLevel = PassageLevel.TWO) }
+        val session = TrainingPlan.session(library, emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
+        val test = session.tests.first()
+        val lower = session.again(test, PassageLevel.ONE)
+        assertEquals(test.planned.passageId, lower.planned.passageId)
+        assertEquals(PassageLevel.ONE, lower.level)
+        assertEquals(test.standing, lower.standing)
+        assertEquals(PassageLevel.TWO, session.again(lower, PassageLevel.TWO).level)
+    }
+
+    @Test
+    fun aTestAskedAgainAboveTheHighestAskedLevelIsAskedAtIt() {
+        val session = TrainingPlan.session(listOf(john, romans), emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
+        assertEquals(TrainingPlan.HIGHEST_ASKED, session.again(session.tests.first(), PassageLevel.FIVE).level)
     }
 }
