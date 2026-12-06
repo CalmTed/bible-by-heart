@@ -23,6 +23,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
+import com.calmted.biblebyheart.text.Typeable
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -109,6 +110,7 @@ class PassageEditorScreen(
     private var fieldBlock: View? = null
     private var putBack: Chip? = null
     private var changedNote: Label? = null
+    private var untypeableNote: Label? = null
     private var putBackDialog: ConfirmDialog? = null
     private var root: FrameLayout? = null
     private var addButton: Button? = null
@@ -327,12 +329,23 @@ class PassageEditorScreen(
             gravity = Gravity.TOP or Gravity.START
             setHint(R.string.passage_editor_text_hint)
             addTextChangedListener(object : TextWatcher {
+                /** True while the twins are put in, whose own changes come back through this watcher. */
+                private var folding = false
+
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) = typed(s?.toString().orEmpty())
+                override fun afterTextChanged(s: Editable?) {
+                    if (s == null || folding) return
+                    folding = true
+                    putInTwins(s)
+                    folding = false
+                    typed(s.toString())
+                }
             })
         }
         this.field = field
+        val untypeableNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond)
+        this.untypeableNote = untypeableNote
         val putBack = Chip(context, theme, clock).apply { setOnClickListener { askPutBack() } }
         this.putBack = putBack
         val done = Chip(context, theme, clock).apply {
@@ -357,6 +370,7 @@ class PassageEditorScreen(
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(field)
+            addView(untypeableNote, below())
             addView(actions, below())
             addView(changedNote, below())
         }
@@ -395,13 +409,43 @@ class PassageEditorScreen(
         refresh()
     }
 
+    /**
+     * Turns each character of [text] that has a typeable twin into it, in place, so the cursor
+     * stays where the person left it. From the end, so an index ahead is not moved by a twin
+     * longer than its character.
+     */
+    private fun putInTwins(text: Editable) {
+        for (index in text.length - 1 downTo 0) {
+            val twin = Typeable.twin(text[index]) ?: continue
+            text.replace(index, index + 1, twin)
+        }
+    }
+
     private fun typed(field: String) {
         if (!edited.editing) return
         val wasChanged = edited.canPutBack
         edited = edited.typed(field)
-        // Only what depends on whether the text was changed by hand; the field already shows the rest.
-        if (wasChanged != edited.canPutBack) refresh()
+        // Only what depends on the text; the field already shows the rest.
+        if (wasChanged != edited.canPutBack) refresh() else showUntypeable()
         addButton?.isEnabled = edited.ready && !saving
+    }
+
+    /**
+     * Points out, under the open field, the characters of the text no keyboard of its language
+     * types; own text has no language of its own, so the one that types the most of it counts.
+     */
+    private fun showUntypeable() {
+        val note = untypeableNote ?: return
+        val text = edited.text.orEmpty()
+        val untypeable = when {
+            !edited.editing -> emptyList()
+            ownText -> Typeable.untypeableInAny(text, listOf(language) + BookNameLanguage.entries)
+            else -> Typeable.untypeable(text, language)
+        }
+        note.visibility = if (untypeable.isEmpty()) View.GONE else View.VISIBLE
+        if (untypeable.isNotEmpty()) {
+            note.text = note.context.getString(R.string.passage_editor_untypeable, untypeable.joinToString("  ", transform = Typeable::shown))
+        }
     }
 
     /** Puts the translation's text back into the field, after asking: a hand change is lost. */
@@ -493,7 +537,7 @@ class PassageEditorScreen(
             },
         ) { arrived ->
             edited = edited.arrived(arrived)
-            if (edited.editing && edited.own == null) fill(arrived)
+            if (edited.editing && edited.own == null) fill(edited.fetched.orEmpty())
             refresh()
         }
         if (waiting == null) missing = true
@@ -531,6 +575,7 @@ class PassageEditorScreen(
         }
         // Own text has no translation's text it was changed from.
         changedNote?.visibility = if (edited.own != null && !ownText) View.VISIBLE else View.GONE
+        showUntypeable()
         addButton?.let { button ->
             button.visibility = if (address != null) View.VISIBLE else View.INVISIBLE
             button.text = address?.let { context.getString(R.string.passage_editor_add, it.format(language)) }

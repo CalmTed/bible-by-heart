@@ -116,6 +116,7 @@
     <string name="passage_editor_text_hint">Набери або встав текст уривка</string>
     <string name="passage_editor_put_back">Повернути текст %1$s</string>
     <string name="passage_editor_changed">Змінено вручну: уривок зберігає твій текст.</string>
+    <string name="passage_editor_untypeable">Цього тут не набрати на клавіатурі телефона: %1$s</string>
     <string name="passage_editor_put_back_title">Повернути текст перекладу?</string>
     <string name="passage_editor_put_back_text">Твої зміни в тексті зникнуть.</string>
     <string name="passage_editor_put_back_confirm">Повернути</string>
