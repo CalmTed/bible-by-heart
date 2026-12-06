@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.training
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TestLevel
@@ -16,6 +17,9 @@ import kotlin.random.Random
  * of level 1's two kinds each one is, is left to chance too.
  */
 object TrainingPlan {
+    /** The highest level a session asks at; the levels above it have no test screen yet. */
+    val HIGHEST_ASKED = PassageLevel.ONE
+
     /**
      * The tests for [passages], whose text [textOf] gives, the archive tags [archiveTagIds] and
      * the [history] they draw on, with the books named as [languageOf] says.
@@ -36,11 +40,12 @@ object TrainingPlan {
             .shuffled(random)
             .take(TrainMode.DEFAULT_SESSION_LENGTH)
             .map { passage ->
+                val standing = LevelStanding.of(passage, history)
                 val planned = if (random.nextBoolean()) Level10Generator.create(input, passage) else Level11Generator.create(withText, passage)
                 if (planned.level == TestLevel.L11) {
-                    AskedTest.textFor(planned, passage, withText.passages, textOf, languageOf(passage))
+                    AskedTest.textFor(planned, passage, withText.passages, textOf, languageOf(passage), standing)
                 } else {
-                    AskedTest.addressOf(planned, passage, textOf(passage), languageOf(passage))
+                    AskedTest.addressOf(planned, passage, textOf(passage), languageOf(passage), standing)
                 }
             }
     }

@@ -156,6 +156,15 @@
     <string name="training_progress">Test %1$d of %2$d</string>
     <string name="training_nothing">There is nothing to train yet.</string>
     <string name="training_not_planned">Your passages could not be read. Try again a little later.</string>
+    <string name="training_level_chip">Level %1$d ›</string>
+    <string name="training_level_change">Level %1$d, change the level</string>
+    <string name="training_level_heading">Ask this one at</string>
+    <string name="training_level_open">Level %1$d is open to you.</string>
+    <plurals name="training_level_runs_left">
+        <item quantity="one">One more clean run opens level %2$d.</item>
+        <item quantity="other">%1$d more clean runs open level %2$d.</item>
+    </plurals>
+    <string name="training_level_note">Changing the level asks this test again; the answer so far is not counted.</string>
     <string name="finish_title">Well done</string>
     <string name="finish_continue">Continue</string>
     <string name="settings_title">Settings</string>

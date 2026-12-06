@@ -160,6 +160,17 @@
     <string name="training_progress">Тест %1$d з %2$d</string>
     <string name="training_nothing">Поки що нема чого тренувати.</string>
     <string name="training_not_planned">Не вдалося прочитати твої уривки. Спробуй трохи пізніше.</string>
+    <string name="training_level_chip">Рівень %1$d ›</string>
+    <string name="training_level_change">Рівень %1$d, змінити рівень</string>
+    <string name="training_level_heading">Запитати на рівні</string>
+    <string name="training_level_open">Рівень %1$d уже відкритий для тебе.</string>
+    <plurals name="training_level_runs_left">
+        <item quantity="one">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
+        <item quantity="few">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
+        <item quantity="many">Ще %1$d проходжень без помилок — і відкриється рівень %2$d.</item>
+        <item quantity="other">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
+    </plurals>
+    <string name="training_level_note">Якщо зміниш рівень, це завдання прозвучить знову, а відповідь досі не зарахується.</string>
     <string name="finish_title">Молодець</string>
     <string name="finish_continue">Далі</string>
     <string name="settings_title">Налаштування</string>

@@ -49,6 +49,15 @@ class TrainingPlanTest {
     }
 
     @Test
+    fun eachTestCarriesItsPassageStandingFromTheHistory() {
+        val history = listOf(GeneratorFixtures.entry("john", 1), GeneratorFixtures.entry("john", 2), GeneratorFixtures.entry("romans", 3, errorCount = 1))
+        val asked = TrainingPlan.tests(listOf(john, romans), emptySet(), history, { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
+        val standings = asked.associate { it.planned.passageId to it.standing }
+        assertEquals(LevelStanding(john, perfectRun = 2), standings["john"])
+        assertEquals(LevelStanding(romans, perfectRun = 0), standings["romans"])
+    }
+
+    @Test
     fun leavesOutArchivedDeletedAndTextlessPassages() {
         val archived = passage("archived", Address(0, 1, 1)).copy(tagIds = listOf("archive"))
         val deleted = passage("deleted", Address(0, 1, 2), deleted = true)

@@ -21,9 +21,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Training frame: the level chip under the top row opens the sheet of five steps; picking one asks the test again at that level, nothing counted
 - Training frame: past 13 tests a thin bar filling non-linearly; tapping a done dot looks back at that test
-- Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet
+- Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet; picking level 2 in the level sheet asks the test again at it, nothing counted
 - Level 30 screen, as approved in DESIGNS.md
 - Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down

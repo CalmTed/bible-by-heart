@@ -371,3 +371,6 @@ Split level 1 into four tasks; did the first: TrainingScreen (✕ + leave sheet,
 
 ### 2026-12-06 20:45
 Level 11: AskedTest.textFor shows the address on top (heading) and four passages' text as answers in SCRIPTURE_CARD; option text ported from the old getOptionTitle (same sentence range, 50-char cut). Plan now picks level 1's kind by coin; text options only from passages with text. New strings: "Which text is written here?", "It is “…”". 7 new tests (779), lint green. Not done: emulator look at a level 11 test (seeded 3 KJV passages) and /code-review, cut off by the usage limit.
+
+### 2026-12-06 23:29
+Level chip "LEVEL 1 ›" on each test opens LevelSheet: the editor's LevelSteps (new plate color), "N more clean runs open level N+1" or "Level N is open to you", the note. Each AskedTest carries a LevelStanding (passage + perfect run). Only levels with a screen (HIGHEST_ASKED = 1) can be picked, so re-asking moved into the level 20/21 task. 6 new tests (785), lint green; review: 3 fixed, 2 left. Emulator: light, dark, Ukrainian, back closes the sheet. Fedir's phone on adb; pinned to emulator.
