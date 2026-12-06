@@ -275,3 +275,6 @@ Moved the level 20/21 port above the waiting tasks and the milestone (no answers
 
 ### 2026-12-06 06:20
 Previous run was cut off after moving the L30 port to the top; did it. Level30Generator (missing words, bank in alphabetical order), ErrorWords, SentenceRuns (weighted run, for L40 too), PassageText.wordSimilarity. 20 new tests (561 green), lint green. Review: fixed a crash (a word like "Hi.there" splits into two sentences, an index passed the text). Kept as faithful, reported: all words only at a run of exactly 4; the single-sentence island is only sentence 1 or 2; the wrong-word draw favours rarer ones; a run never reaches the last sentence.
+
+### 2026-12-06 06:15
+Moved the waiting tasks and the milestone below the L40/50 port (no answers yet). Ported L40 (one or two sentences leaning to wrong words, or the whole; the test before a level-up asks the whole; address or first words by chance, a passage of 4 words or less from the address) and L50 (same, at level 5). 11 new tests (572 green), lint green; review: nothing found. Kept as faithful: L40 counts the level-up test at run 3, L30 at run 4; a part may be asked before any perfect run.
