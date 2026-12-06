@@ -43,6 +43,8 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.training.AskedTest
+import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -97,6 +99,7 @@ class MainActivity : Activity() {
             ::changePassage,
             ::loadHome,
             ::chooseTrainMode,
+            { onPlanned -> planTraining(interfaceLanguage, onPlanned) },
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -215,6 +218,11 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         storage().run({ HomeSummary.load(it, now, zone) }, onLoaded)
+    }
+
+    /** Plans a training session's tests on a worker, then calls [onPlanned] on the main thread. */
+    private fun planTraining(interfaceLanguage: BookNameLanguage, onPlanned: (Result<List<AskedTest>>) -> Unit) {
+        storage().run({ TrainingPlan.load(it, interfaceLanguage) }, onPlanned)
     }
 
     /** Stores on a worker the train mode [id] as the active one, then calls [onStored] on the main thread; a failed write is only logged. */

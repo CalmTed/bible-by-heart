@@ -1,0 +1,61 @@
+package com.calmted.biblebyheart.training
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.TestLevel
+import com.calmted.biblebyheart.data.TrainMode
+import com.calmted.biblebyheart.training.GeneratorFixtures.passage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class TrainingPlanTest {
+    private val john = passage("john", Address(42, 3, 16))
+    private val romans = passage("romans", Address(44, 5, 8))
+
+    private fun tests(
+        passages: List<Passage>,
+        archiveTagIds: Set<String> = emptySet(),
+        textOf: (Passage) -> String = { it.text },
+        seed: Int = 0,
+    ) = TrainingPlan.tests(passages, archiveTagIds, emptyList(), textOf, { BookNameLanguage.ENGLISH }, Random(seed))
+
+    @Test
+    fun asksEveryPassageOnceAtLevelOneFirstKind() {
+        val asked = tests(listOf(john, romans))
+        assertEquals(setOf("john", "romans"), asked.map { it.planned.passageId }.toSet())
+        assertEquals(2, asked.size)
+        assertTrue(asked.all { it.planned.level == TestLevel.L10 })
+    }
+
+    @Test
+    fun leavesOutArchivedDeletedAndTextlessPassages() {
+        val archived = passage("archived", Address(0, 1, 1)).copy(tagIds = listOf("archive"))
+        val deleted = passage("deleted", Address(0, 1, 2), deleted = true)
+        val textless = passage("textless", Address(0, 1, 3), text = "")
+        val asked = tests(listOf(john, archived, deleted, textless), archiveTagIds = setOf("archive"))
+        assertEquals(listOf("john"), asked.map { it.planned.passageId })
+    }
+
+    @Test
+    fun takesTextFromWhereItIsKept() {
+        val esv = passage("esv", Address(42, 3, 16), text = "")
+        val asked = tests(listOf(esv), textOf = { "For God so loved the world." })
+        assertEquals("For God so loved the world.", asked.single().prompt)
+    }
+
+    @Test
+    fun takesAtMostOneSessionLength() {
+        val many = (1..TrainMode.DEFAULT_SESSION_LENGTH + 5).map { passage("p$it", Address(0, 1, it)) }
+        assertEquals(TrainMode.DEFAULT_SESSION_LENGTH, tests(many).size)
+    }
+
+    @Test
+    fun orderIsLeftToChance() {
+        val many = (1..8).map { passage("p$it", Address(0, 1, it)) }
+        val orders = GeneratorFixtures.seeds.take(20).map { seed -> tests(many, seed = seed).map { it.planned.passageId } }.toSet()
+        assertTrue(orders.size > 1)
+    }
+}

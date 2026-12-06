@@ -22,14 +22,16 @@ import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
-import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.EditedText
+import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.training.AskedTest
+import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
@@ -72,7 +74,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
  * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight; a
  * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
- * once stored, and training opens after it.
+ * once stored, and training opens after it. Training asks the tests [planTraining] hands over, on
+ * the main thread.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -103,6 +106,7 @@ class AppScreens(
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
+    private val planTraining: (onPlanned: (Result<List<AskedTest>>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -312,12 +316,17 @@ class AppScreens(
     private fun pickable(translationId: String?): String =
         translationId?.takeIf { id -> id == OwnText.ID || translations.any { it.id == id } } ?: defaultTranslation()
 
-    fun training(): Screen = placeholder(
-        TRAINING, R.string.training_title,
-        Action(R.string.training_finish) {
-            navigator.replace(navigator.screens.dropLast(1) + finish())
-        },
-    )
+    /** A training session; once it is done its summary takes its place, and Leave goes back to where it was started. */
+    fun training(): Screen {
+        lateinit var training: Screen
+        training = TrainingScreen(
+            TRAINING, theme, clock, planTraining,
+            finished = { if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish()) },
+            leave = { if (navigator.top === training) navigator.pop() },
+            report = reportFrom(TRAINING),
+        )
+        return training
+    }
 
     fun finish(): Screen = placeholder(
         FINISH, R.string.finish_title,
