@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Passage editor: picking another address or translation after a hand change asks "Drop the text you typed?" first
 - Passage editor for a saved passage: opens with it, Save in the header, the "discard changes?" question on back
 - Passage editor level selector, lower on the screen: five round steps and "Level 3 is ready ›", as in DESIGNS.md
 - Passage list: add opens the passage editor, a tap opens a passage in it, archive and delete there; simple, no new filters or search

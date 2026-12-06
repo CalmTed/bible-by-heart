@@ -350,3 +350,6 @@ Split the own-text task in three. Built "My own text": last chip in the picker (
 
 ### 2026-12-06 18:56
 Editor field: characters with a typeable twin (dashes, curly quotes, guillemets, Ukrainian apostrophes, odd spaces, line breaks, …) turned in place as typed or pasted (Typeable.twin/fold); the rest named softly under the open field (code point for invisible ones; own text checked in the language that types most of it). Done is not blocked. 8 new tests (729), lint green; review: 1 fixed (fetched text now folded too). Emulator: Enter became a space, [ ] * pointed out. Curly quotes not typeable through adb, covered by tests.
+
+### 2026-12-06 18:55
+Editor: a picked address or translation after text typed by hand (a hand change or own words, not blank) now asks "Drop the text you typed?" (Drop it / Cancel, the shared "changes will be lost" line); Cancel keeps all, a same pick keeps all. A pick that comes back before the editor is built asks once it is. 5 new tests (734), lint green; review: 3 fixed, 1 left (pick lost on rotation with the question open). Emulator: cancel and drop checked. Clock: the last entry is dated after this one.
