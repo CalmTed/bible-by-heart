@@ -132,14 +132,15 @@ class AppScreens(
 
     /**
      * Choosing what to learn, in the translation [translationId], or the default one when null;
-     * [shownIds], [chosenIds] and [page] are the recommendations in sight, the passages chosen and
-     * the page in sight when it was left.
+     * [shownIds], [chosenIds], [page] and [openedTopics] are the recommendations in sight, the
+     * passages chosen, the page in sight and the topics opened when it was left.
      */
     fun onboarding(
         translationId: String? = null,
         shownIds: List<String> = emptyList(),
         chosenIds: List<String> = emptyList(),
         page: Int = OnboardingScreen.FOR_YOU,
+        openedTopics: List<String> = emptyList(),
     ): Screen = OnboardingScreen(
         ONBOARDING, theme, clock, translations,
         translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
@@ -151,6 +152,7 @@ class AppScreens(
         shownIds = shownIds,
         chosenIds = chosenIds,
         page = page,
+        openedTopics = openedTopics,
     )
 
     fun home(): Screen = HomeScreen(
@@ -242,7 +244,7 @@ class AppScreens(
         REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state))
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
-            OnboardingScreen.page(state),
+            OnboardingScreen.page(state), OnboardingScreen.openedTopics(state),
         )
         else -> screen(kind)
     }
