@@ -115,6 +115,12 @@
     <string name="passage_editor_put_back_title">Put back the translation\'s text?</string>
     <string name="passage_editor_put_back_text">Your changes to the text will be lost.</string>
     <string name="passage_editor_put_back_confirm">Put back</string>
+    <string name="passage_editor_tags">Tags</string>
+    <string name="passage_editor_new_tag">+ New tag</string>
+    <string name="passage_editor_new_tag_hint">Name the new tag</string>
+    <string name="passage_editor_tag_on">%1$s  ×</string>
+    <string name="passage_editor_tag_take_off">Take off %1$s</string>
+    <string name="passage_editor_tag_put_on">Put on %1$s</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>
     <string name="address_picker_verses_of">Verses of chapter %1$d</string>

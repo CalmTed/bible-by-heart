@@ -4,12 +4,14 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputFilter
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -18,6 +20,7 @@ import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -26,6 +29,7 @@ import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
@@ -44,6 +48,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Edit at the card's corner turns the text into a field, with Done and a button that puts the
  * translation's text back, asking first, once the text was changed by hand; the passage keeps the
  * changed text. An ESV passage keeps no text of its own, so its text is not changed by hand.
+ * Under the text, the saved tags [loadTags] hands over are chips: the passage's filled, with a ×
+ * that takes one off, the others plain, put on with a tap; "+ New tag" opens a field for a new
+ * one, which is made only when the passage is saved.
  * The button at the bottom, in thumb reach, says what it adds and hands the passage to [save]
  * once the text is there; [added] runs once it is saved. The bug runs [report].
  *
@@ -56,9 +63,11 @@ class PassageEditorScreen(
     translationId: String,
     address: Address?,
     edited: EditedText,
+    tags: TagChoice,
     private val texts: TextRequests,
+    private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
-    private val save: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
+    private val save: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val added: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
@@ -72,6 +81,13 @@ class PassageEditorScreen(
     /** The translation's text and the text changed by hand. */
     var edited: EditedText = edited
         private set
+
+    /** The tags the passage gets. */
+    var tags: TagChoice = tags
+        private set
+
+    /** The saved tags, null until they are read. */
+    private var savedTags: List<Tag>? = null
 
     private var waiting: TextRequests.Waiting? = null
 
@@ -92,6 +108,9 @@ class PassageEditorScreen(
     private var putBackDialog: ConfirmDialog? = null
     private var root: FrameLayout? = null
     private var addButton: Button? = null
+    private var tagsBlock: View? = null
+    private var tagFlow: ChipFlow? = null
+    private var tagField: Input? = null
 
     private val language: BookNameLanguage
         get() = ShippedTranslations.of(translationId)?.language ?: BookNameLanguage.ENGLISH
@@ -152,7 +171,12 @@ class PassageEditorScreen(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
         }
-        parts = listOf(titleRow, chip, card, fieldBlock)
+        val tagsBlock = tagsBlock(context, theme)
+        this.tagsBlock = tagsBlock
+        column.addView(tagsBlock, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
+        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -191,7 +215,96 @@ class PassageEditorScreen(
         })
         askText()
         refresh()
+        renderTags()
+        loadTags { loaded ->
+            savedTags = loaded.getOrElse { error ->
+                Log.e(LOG_TAG, "Tags not loaded", error)
+                emptyList()
+            }
+            renderTags()
+        }
         return root
+    }
+
+    /** The heading, the tag chips, and the field a new tag is typed in, closed until "+ New tag" opens it. */
+    private fun tagsBlock(context: Context, theme: Theme): View {
+        val heading = Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply {
+            setText(R.string.passage_editor_tags)
+        }
+        val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S))
+        tagFlow = flow
+        val field = Input(context, theme).apply {
+            setHint(R.string.passage_editor_new_tag_hint)
+            filters = arrayOf(InputFilter.LengthFilter(TagChoice.MAX_NAME))
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            visibility = View.GONE
+            setOnEditorActionListener { _, _, _ ->
+                newTag()
+                true
+            }
+        }
+        tagField = field
+        fun below(space: Int) = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = theme.dp(space) }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(heading)
+            addView(flow, below(Metrics.SPACE_M))
+            addView(field, below(Metrics.SPACE_M))
+        }
+    }
+
+    /** Builds the tag chips again from [tags]: the order stays, so a tapped chip stays where it is. */
+    private fun renderTags() {
+        val flow = tagFlow ?: return
+        val context = flow.context
+        val theme = theme()
+        flow.removeAllViews()
+        tags.offered(savedTags.orEmpty()).forEach { offered ->
+            flow.addView(Chip(context, theme, clock).apply {
+                isSelected = offered.chosen
+                text = if (offered.chosen) context.getString(R.string.passage_editor_tag_on, offered.name) else offered.name
+                contentDescription = context.getString(
+                    if (offered.chosen) R.string.passage_editor_tag_take_off else R.string.passage_editor_tag_put_on, offered.name,
+                )
+                setOnClickListener { switchTag(offered) }
+            })
+        }
+        if (tagField?.visibility != View.VISIBLE) {
+            flow.addView(Chip(context, theme, clock).apply {
+                setText(R.string.passage_editor_new_tag)
+                setOnClickListener { openNewTag() }
+            })
+        }
+    }
+
+    /** Puts the tag [offered] on the passage, or takes it off. */
+    fun switchTag(offered: TagChoice.Offered) {
+        if (saving) return
+        tags = if (offered.id != null) tags.switched(offered.id) else tags.dropped(offered.name)
+        renderTags()
+    }
+
+    /** Opens the field for a new tag, with the keyboard. */
+    fun openNewTag() {
+        val field = tagField ?: return
+        if (saving) return
+        field.visibility = View.VISIBLE
+        field.requestFocus()
+        field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
+        renderTags()
+    }
+
+    /** Puts the tag typed in the field on the passage and closes the field; an empty field only closes. */
+    private fun newTag() {
+        val field = tagField ?: return
+        tags = tags.typed(field.text?.toString().orEmpty(), savedTags.orEmpty())
+        field.setText("")
+        field.clearFocus()
+        field.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken, 0)
+        field.visibility = View.GONE
+        renderTags()
     }
 
     /** The text as a field, with Done, the button that puts the translation's text back, and a note that it was changed by hand. */
@@ -331,9 +444,11 @@ class PassageEditorScreen(
         val text = edited.text?.takeIf { edited.ready } ?: return
         if (saving) return
         if (edited.editing) closeField()
+        // A tag typed and not yet put on with the keyboard's Done goes with the passage too.
+        if (tagField?.visibility == View.VISIBLE) newTag()
         saving = true
         refresh()
-        save(translationId, listOf(ChosenPassage(address, text))) { saved ->
+        save(translationId, ChosenPassage(address, text), tags) { saved ->
             saving = false
             saved.fold(
                 onSuccess = { added() },
@@ -390,6 +505,7 @@ class PassageEditorScreen(
         }
         val editing = address != null && edited.editing
         card?.visibility = if (address != null && !editing) View.VISIBLE else View.GONE
+        tagsBlock?.visibility = if (address != null) View.VISIBLE else View.GONE
         fieldBlock?.visibility = if (editing) View.VISIBLE else View.GONE
         editLink?.visibility = if (editable && (edited.fetched != null || missing)) View.VISIBLE else View.GONE
         putBack?.let { chip ->
@@ -411,6 +527,8 @@ class PassageEditorScreen(
         })
         out.putString(OWN_TEXT, edited.own)
         out.putBoolean(EDITING, edited.editing)
+        out.putStringArrayList(TAG_IDS, ArrayList(tags.chosenIds))
+        out.putStringArrayList(NEW_TAGS, ArrayList(tags.newNames))
     }
 
     companion object {
@@ -422,6 +540,8 @@ class PassageEditorScreen(
         private const val ADDRESS = "address"
         private const val OWN_TEXT = "ownText"
         private const val EDITING = "editing"
+        private const val TAG_IDS = "tagIds"
+        private const val NEW_TAGS = "newTags"
         private const val NONE = -1
         private const val FIELD_LINES = 5
 
@@ -431,6 +551,12 @@ class PassageEditorScreen(
          */
         fun edited(state: Bundle): EditedText =
             EditedText(own = state.getString(OWN_TEXT), editing = state.getBoolean(EDITING))
+
+        /** The tags a saved editor had chosen. */
+        fun tags(state: Bundle): TagChoice = TagChoice(
+            chosenIds = state.getStringArrayList(TAG_IDS).orEmpty(),
+            newNames = state.getStringArrayList(NEW_TAGS).orEmpty(),
+        )
 
         /** The translation a saved editor had; null when none was saved. */
         fun translationId(state: Bundle): String? = state.getString(TRANSLATION)

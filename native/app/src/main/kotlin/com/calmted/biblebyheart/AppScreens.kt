@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.address.Numbering
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
 import com.calmted.biblebyheart.home.HomeSummary
@@ -24,6 +25,7 @@ import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
+import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
@@ -51,6 +53,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
  * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
+ * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
+ * with its tags; both call back on the main thread.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
  * order [chooseOrder] stores, without the passages the filter [chooseFilter] stores hides;
  * [showWholeText] stores whether a card shows its whole text, and [changePassage] a swipe's change
@@ -72,6 +76,8 @@ class AppScreens(
     private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
     private val texts: TextRequests,
     private val savePassages: (translationId: String, chosen: List<ChosenPassage>, onSaved: (Result<Unit>) -> Unit) -> Unit,
+    private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
+    private val saveNewPassage: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val keepReport: (text: String, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
@@ -201,20 +207,27 @@ class AppScreens(
 
     /**
      * A new passage at [address] in the translation [translationId], or the default one when null
-     * or not offered, with its text as [edited] by hand. The address and the translation open the
-     * address picker at the address; once the passage is added, the passage list below is built
+     * or not offered, with its text as [edited] by hand and the tags [tags]. The address and the
+     * translation open the address picker at the address; once the passage is added, the passage list below is built
      * again, so it shows it.
      */
-    fun passageEditor(translationId: String? = null, address: Address? = null, edited: EditedText = EditedText()): Screen {
+    fun passageEditor(
+        translationId: String? = null,
+        address: Address? = null,
+        edited: EditedText = EditedText(),
+        tags: TagChoice = TagChoice(),
+    ): Screen {
         lateinit var editor: Screen
         editor = PassageEditorScreen(
             PASSAGE_EDITOR, theme, clock,
             translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
             address,
             edited,
+            tags,
             texts,
+            loadTags,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
-            save = savePassages,
+            save = saveNewPassage,
             // Saving takes a moment; the editor closes only if it is still where the person is.
             added = {
                 if (navigator.top === editor) {
@@ -304,6 +317,7 @@ class AppScreens(
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
         PASSAGE_EDITOR -> passageEditor(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
+            PassageEditorScreen.tags(state),
         )
         ONBOARDING -> onboarding(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),

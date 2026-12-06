@@ -74,6 +74,16 @@ Changed by Fedir:
   header and the "discard changes?" question on back.
 - **The level selector** (five round steps, "Level 3 is ready ›") goes lower on the screen, or
   behind an extra label or button.
+- **"My own text"** is the last choice in the address picker's row of translations; with an
+  address it opens the editor with an empty field. Book names and verse numbers follow the
+  interface language (Ukrainian → Турконяк's numbering, otherwise the KJV's); the passage is saved
+  with no translation.
+- **An ESV passage has no Edit**: its text is not stored (the ESV limit); own wording goes through
+  "My own text".
+- **Untypeable characters** in a typed or pasted text: the common ones are turned quietly into
+  their typeable twins (’ → ', “ ” → ", — → -), any other is pointed out softly under the field
+  before Done.
+- **Picking another address after a hand change** asks first: "Drop the text you typed?".
 
 ## Training: the frame and level 1 — approved (`training`)
 

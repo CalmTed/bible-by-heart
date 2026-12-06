@@ -341,3 +341,6 @@ Split the editor task in five. Built the new-passage editor: list + opens the ad
 
 ### 2026-12-06 18:14
 Editor text: Edit (card corner) opens a field; Done closes it; "Put back the Турконяк text" shows after a hand change and asks first; "Changed by hand" note; kept over rotation (EditedText). ESV has no Edit for now. Split: "My own text" waits for Fedir (4 questions in QUESTION.md). 9 new tests (704), lint green; review: 2 fixed, 1 asked. Emulator: edit, put back, rotate checked. Spell-check underlines Ukrainian text in the field.
+
+### 2026-12-06 18:29
+Editor tags: saved tags as chips (the passage's filled with ×, others plain), "+ New tag" opens a field; new tags are made only when the passage is saved (TagChoice), same name in any case reuses a tag, archive never offered, 20 chars. Kept over rotation, typed draft not. 10 new tests (714), lint green; review: 3 fixed, 2 left (chips rebuilt on tap, draft lost on rotation). Emulator: add with a tag checked via filters. Committed Fedir's answered QUESTION changes along.
