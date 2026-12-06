@@ -284,3 +284,6 @@ The training proposal was too big for one session: split into the frame with lev
 
 ### 2026-12-06 06:55
 Demo of levels 20, 21 and 30 in the proposed frame: the address picked in a rising sheet whose button checks at once (no Submit step), first words typed above the keyboard with matches in bold amber, gaps drawn as lines with a serif word bank, a wrong word shown ringed in its gap, and a quiet "step back to level 1" in place of the old Downgrade button. Shot light and dark; code parked in native/build/screenshots/training-l2-3. Asked Fedir; the level 20/21 and 30 screens wait. A first L30 shot crashed on wrong word indices, fixed in the demo.
+
+### 2026-12-06 07:20
+Demo of levels 40 and 50 in the proposed frame: typing in the serif field above the keyboard, level 4's word row with the typed part in amber, letters that went off shown quiet over a dotted amber line (no red field), a wrong word ringed in place, no "tries left" number on Check, a missed check cut back with the next letter in amber. Shot light and dark; code parked in native/build/screenshots/training-l4-5. Found: Gboard keeps its suggestions even with no-suggestions set. Asked Fedir; the level 40/50 screens wait.

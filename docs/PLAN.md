@@ -17,7 +17,6 @@
 
 ---
 
-- Propose the level 40 and 50 screens to Fedir inside the proposed training frame: demo, screenshots, question
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
 - MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
@@ -27,7 +26,7 @@
 - Level 10 and 11 screens — waits for Fedir
 - Level 20 and 21 screens — waits for Fedir
 - Level 30 screen — waits for Fedir
-- Level 40 and 50 screens: exact typing with the typeable comparison
+- Level 40 and 50 screens: exact typing with the typeable comparison — waits for Fedir
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down — waits for Fedir
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
