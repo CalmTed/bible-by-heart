@@ -25,6 +25,10 @@ data class EditedText(
     val canPutBack: Boolean
         get() = fetched != null && own != null
 
+    /** Something was typed by hand that another address or translation would drop, so it asks first. */
+    val typedByHand: Boolean
+        get() = !own.isNullOrBlank()
+
     /**
      * The translation's text came, with its characters that have a typeable twin turned into it, as
      * the field turns them; a hand change stays, unless it is the same text.

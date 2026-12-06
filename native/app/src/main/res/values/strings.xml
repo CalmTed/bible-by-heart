@@ -114,8 +114,10 @@
     <string name="passage_editor_changed">Changed by hand: the passage keeps your text.</string>
     <string name="passage_editor_untypeable">A phone keyboard can\'t type these here: %1$s</string>
     <string name="passage_editor_put_back_title">Put back the translation\'s text?</string>
-    <string name="passage_editor_put_back_text">Your changes to the text will be lost.</string>
+    <string name="passage_editor_changes_lost">Your changes to the text will be lost.</string>
     <string name="passage_editor_put_back_confirm">Put back</string>
+    <string name="passage_editor_drop_title">Drop the text you typed?</string>
+    <string name="passage_editor_drop_confirm">Drop it</string>
     <string name="passage_editor_tags">Tags</string>
     <string name="passage_editor_new_tag">+ New tag</string>
     <string name="passage_editor_new_tag_hint">Name the new tag</string>

@@ -78,4 +78,20 @@ class EditedTextTest {
         assertEquals("God so loved the world", field)
         assertFalse(text.typed(field).canPutBack)
     }
+
+    @Test
+    fun aHandChangeOrOwnWordsAreTypedByHandSoAnotherAddressAsksFirst() {
+        assertTrue(EditedText().arrived(verse).open().typed("$verse, that he gave").typedByHand)
+        assertTrue(EditedText(editing = true).typed("My own words").typedByHand)
+    }
+
+    @Test
+    fun theTranslationsTextOrAnEmptyFieldIsNotTypedByHand() {
+        assertFalse(EditedText().typedByHand)
+        assertFalse(EditedText().arrived(verse).open().typedByHand)
+        assertFalse(EditedText().arrived(verse).open().typed("Mine").typed(verse).typedByHand)
+        assertFalse(EditedText(editing = true).typed("").typedByHand)
+        assertFalse(EditedText().arrived(verse).open().typed("   ").typedByHand)
+        assertFalse(EditedText().arrived(verse).open().typed("Mine").putBack().typedByHand)
+    }
 }

@@ -333,7 +333,7 @@ class AppScreensTest {
     }
 
     @Test
-    fun theEditorBuiltAgainKeepsTheTextChangedByHandUntilAnotherAddressIsPicked() {
+    fun theEditorBuiltAgainKeepsTheTextChangedByHandUntilAnotherAddressIsPickedAndTheTextDropped() {
         val editor = screens.passageEditor(
             ShippedTranslations.KJV, Address(JOHN, 3, 16), EditedText(own = "My words", editing = true),
         ) as PassageEditorScreen
@@ -341,7 +341,47 @@ class AppScreensTest {
         assertTrue(editor.edited.editing)
 
         editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 17))
+        assertEquals("My words", editor.edited.text)
+        assertEquals(Address(JOHN, 3, 16), editor.address)
+
+        editor.drop()
         assertEquals(EditedText(), editor.edited)
+        assertEquals(Address(JOHN, 3, 17), editor.address)
+    }
+
+    @Test
+    fun anotherTranslationAfterAHandChangeWaitsForTheTextToBeDropped() {
+        val editor = screens.passageEditor(
+            ShippedTranslations.KJV, Address(JOHN, 3, 16), EditedText(own = "My words"),
+        ) as PassageEditorScreen
+        editor.pick(ShippedTranslations.TURKONIAK, Address(JOHN, 3, 16))
+        assertEquals(ShippedTranslations.KJV, editor.translationId)
+
+        editor.drop()
+        assertEquals(ShippedTranslations.TURKONIAK, editor.translationId)
+        editor.drop()
+        assertEquals(EditedText(), editor.edited)
+    }
+
+    @Test
+    fun pickingTheSameAddressAgainLeavesNothingWaitingToDrop() {
+        val editor = screens.passageEditor(
+            ShippedTranslations.KJV, Address(JOHN, 3, 16), EditedText(own = "My words"),
+        ) as PassageEditorScreen
+        editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 17))
+        editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 16))
+        editor.drop()
+        assertEquals(Address(JOHN, 3, 16), editor.address)
+        assertEquals("My words", editor.edited.text)
+    }
+
+    @Test
+    fun anotherAddressWithNothingTypedByHandIsTakenAtOnce() {
+        val editor = screens.passageEditor(
+            ShippedTranslations.KJV, Address(JOHN, 3, 16), EditedText(own = "", editing = true),
+        ) as PassageEditorScreen
+        editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 17))
+        assertEquals(Address(JOHN, 3, 17), editor.address)
     }
 
     @Test

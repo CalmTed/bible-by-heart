@@ -49,7 +49,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * while it is on its way, or when the translation has none for the address, the card says so.
  * Edit at the card's corner turns the text into a field, with Done and a button that puts the
  * translation's text back, asking first, once the text was changed by hand; the passage keeps the
- * changed text. An ESV passage keeps no text of its own, so its text is not changed by hand.
+ * changed text, and another address or translation asks first before it drops it. An ESV
+ * passage keeps no text of its own, so its text is not changed by hand.
  * Own text ([OwnText]) has no text to come: its field opens empty as soon as its address is
  * there, and its book names follow [interfaceLanguage].
  * Under the text, the saved tags [loadTags] hands over are chips: the passage's filled, with a ×
@@ -112,6 +113,10 @@ class PassageEditorScreen(
     private var changedNote: Label? = null
     private var untypeableNote: Label? = null
     private var putBackDialog: ConfirmDialog? = null
+    private var dropDialog: ConfirmDialog? = null
+
+    /** An address and translation the picker handed back, waiting for the view to ask whether to drop the typed text. */
+    private var pendingPick: Pick? = null
     private var root: FrameLayout? = null
     private var addButton: Button? = null
     private var tagsBlock: View? = null
@@ -229,6 +234,7 @@ class PassageEditorScreen(
         askText()
         refresh()
         renderTags()
+        askDrop()
         loadTags { loaded ->
             savedTags = loaded.getOrElse { error ->
                 Log.e(LOG_TAG, "Tags not loaded", error)
@@ -454,7 +460,7 @@ class PassageEditorScreen(
         if (!edited.canPutBack) return
         if (putBackDialog?.let { it.isAttachedToWindow && !it.isClosing } == true) return
         putBackDialog = ConfirmDialog(
-            root.context, theme(), clock, R.string.passage_editor_put_back_title, R.string.passage_editor_put_back_text,
+            root.context, theme(), clock, R.string.passage_editor_put_back_title, R.string.passage_editor_changes_lost,
             R.string.passage_editor_put_back_confirm, Button.Kind.PRIMARY,
         ) { putBack() }.also { it.showIn(root) }
     }
@@ -487,9 +493,49 @@ class PassageEditorScreen(
         if (!saving) changeAddress(translationId, null)
     }
 
-    /** Takes the passage to [address] in [translationId], as the address picker hands them back; the text comes again. */
+    /**
+     * Takes the passage to [address] in [translationId], as the address picker hands them back; the text
+     * comes again. Text typed by hand does not fit another address or translation, so then it asks first.
+     */
     fun pick(translationId: String, address: Address) {
-        if (translationId == this.translationId && address == this.address) return
+        if (translationId == this.translationId && address == this.address) {
+            pendingPick = null
+            closeDropDialog()
+            return
+        }
+        if (!edited.typedByHand) {
+            move(translationId, address)
+            return
+        }
+        pendingPick = Pick(translationId, address)
+        askDrop()
+    }
+
+    /** Asks whether to drop the text typed by hand for the pick waiting, once the view is there to ask in. */
+    private fun askDrop() {
+        val root = root ?: return
+        val pick = pendingPick ?: return
+        // The dialog holds the pick: once it is closed without Drop, nothing waits any more.
+        pendingPick = null
+        closeDropDialog()
+        dropDialog = ConfirmDialog(
+            root.context, theme(), clock, R.string.passage_editor_drop_title, R.string.passage_editor_changes_lost,
+            R.string.passage_editor_drop_confirm, Button.Kind.PRIMARY,
+        ) { move(pick.translationId, pick.address) }.also { it.showIn(root) }
+    }
+
+    private fun closeDropDialog() {
+        dropDialog?.takeIf { it.isAttachedToWindow && !it.isClosing }?.close()
+    }
+
+    /** Drops the text typed by hand and takes the passage to the pick waiting for the view to ask. */
+    fun drop() {
+        val pick = pendingPick ?: return
+        pendingPick = null
+        move(pick.translationId, pick.address)
+    }
+
+    private fun move(translationId: String, address: Address) {
         this.translationId = translationId
         this.address = address
         // Another address or translation is another text: a hand change to the last one does not fit it.
@@ -593,6 +639,8 @@ class PassageEditorScreen(
         out.putStringArrayList(TAG_IDS, ArrayList(tags.chosenIds))
         out.putStringArrayList(NEW_TAGS, ArrayList(tags.newNames))
     }
+
+    private data class Pick(val translationId: String, val address: Address)
 
     companion object {
         private const val LOG_TAG = "PassageEditor"
