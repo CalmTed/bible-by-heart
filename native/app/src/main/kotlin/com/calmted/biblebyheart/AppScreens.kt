@@ -320,7 +320,7 @@ class AppScreens(
     fun training(): Screen {
         lateinit var training: Screen
         training = TrainingScreen(
-            TRAINING, theme, clock, planTraining,
+            TRAINING, theme, clock, interfaceLanguage, planTraining,
             finished = { if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish()) },
             leave = { if (navigator.top === training) navigator.pop() },
             report = reportFrom(TRAINING),

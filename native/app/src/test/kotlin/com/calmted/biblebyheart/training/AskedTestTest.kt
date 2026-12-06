@@ -6,6 +6,8 @@ import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.training.GeneratorFixtures.LONG_TEXT
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
+import com.calmted.biblebyheart.translations.OwnText
+import com.calmted.biblebyheart.translations.ShippedTranslations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -80,6 +82,39 @@ class AskedTestTest {
         assertThrows(IllegalArgumentException::class.java) {
             AskedTest.textFor(plannedText(), john, listOf(john, short), { it.text }, BookNameLanguage.ENGLISH, standing)
         }
+    }
+
+    private fun plannedPlace(sentences: IntRange? = null) = PlannedTest("john", TestLevel.L20, TestQuestion(sentences = sentences))
+
+    @Test
+    fun placingTheTextShowsItsPartAndTakesOnlyThePassageAddress() {
+        val asked = AskedTest.placeOf(plannedPlace(1..1), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing)
+        assertEquals("...That whosoever believeth in him should not perish, but have everlasting life....", asked.prompt)
+        assertEquals("John 3:16", asked.rightOption)
+        assertEquals(AskedTest.Place(john316, ShippedTranslations.KJV, BookNameLanguage.ENGLISH), asked.place)
+        assertTrue(asked.isRight(Answer.At(john316)))
+        assertFalse(asked.isRight(Answer.At(Address(42, 3, 16, 3, 17))))
+        assertFalse(asked.isRight(Answer.At(Address(42, 3, 17))))
+        assertTrue(asked.takes(Answer.At(Address(0, 1, 1))))
+        assertFalse(asked.takes(Answer.Option(0)))
+    }
+
+    @Test
+    fun ownTextIsPlacedInTheOwnTextNumbering() {
+        val own = passage("own", john316, translationId = null, text = LONG_TEXT)
+        val asked = AskedTest.placeOf(plannedPlace(), own, LONG_TEXT, BookNameLanguage.UKRAINIAN, LevelStanding(own, perfectRun = 0))
+        assertEquals(OwnText.ID, asked.place?.translationId)
+        assertEquals(LONG_TEXT, asked.prompt)
+    }
+
+    @Test
+    fun aTestWithOptionsTakesOnlyItsOwnOptions() {
+        val asked = AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing)
+        assertTrue(asked.takes(Answer.Option(2)))
+        assertFalse(asked.takes(Answer.Option(3)))
+        assertFalse(asked.takes(Answer.At(john316)))
+        assertTrue(asked.isRight(Answer.Option(1)))
+        assertFalse(asked.isRight(Answer.Option(0)))
     }
 
     @Test

@@ -380,3 +380,6 @@ Progress row: past 13 tests a 4 dp bar, fill 1-(1-done/total)^1.6 on the move sp
 
 ### 2026-12-07 00:06
 Split level 2 into four tasks; did the first: AddressPickerView holds the steps, title and rising button (translation row optional, button text and heading given); the screen wraps it, add() shares AddressPickerView.addable. 3 new tests, lint green; review: 1 fixed (plan line length). Emulator: picker unchanged. Fedir mid-session: level change now replaces the test once and counts (DESIGNS.md, plan); added sorting, tag field under keyboard and Турконяк text tasks before 0.3.20.
+
+### 2026-12-07 00:21
+Level 20: the text in the card, "Pick the address ›" raises AddressSheet (the picker without translations, "Check …" checks at once); right fills, wrong shows the right address ringed and the picked one crossed out. TrainingRun now holds an Answer (option or address); passages at level 2+ are asked at level 20 (HIGHEST_ASKED = 2). 10 new tests (802), lint green; review: 1 fixed, 3 left. Emulator via a throwaway all-L20 build: sheet, back steps, wrong, right, look-back. Not done: 21, steps back.

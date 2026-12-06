@@ -37,6 +37,12 @@ class AnswerOption(
     }
     private val check = ArtworkView(context, CheckIcon.of(theme.palette.text), theme.dp(CHECK))
 
+    var text: CharSequence
+        get() = label.text
+        set(value) {
+            label.text = value
+        }
+
     var mark: Mark = Mark.PLAIN
         private set
 

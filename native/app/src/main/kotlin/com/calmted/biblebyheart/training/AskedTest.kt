@@ -1,14 +1,17 @@
 package com.calmted.biblebyheart.training
 
+import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.text.PassageText
+import com.calmted.biblebyheart.translations.OwnText
 
 /**
  * A planned test as the training screen shows it: the [prompt] on top, the [options] to choose
  * from at the bottom, which of them is the [right] one, and where the passage stands in its levels.
+ * A test answered in the address picker has its [place]; its one option is the right address.
  */
 data class AskedTest(
     val planned: PlannedTest,
@@ -16,13 +19,32 @@ data class AskedTest(
     val options: List<String>,
     val right: Int,
     val standing: LevelStanding,
+    val place: Place? = null,
 ) {
+    /**
+     * Where the passage is written, for a test answered in the address picker: its [address], the
+     * picker's [translationId] (own text's for a passage in no listed translation), and the
+     * [language] its addresses are shown in.
+     */
+    data class Place(val address: Address, val translationId: String, val language: BookNameLanguage)
+
     val rightOption: String
         get() = options[right]
 
     /** The options are passages' text and the prompt an address, not the other way round. */
     val choosesText: Boolean
         get() = planned.level == TestLevel.L11
+
+    /** Whether [answer] is one this test takes: an option of a test with options, an address of one with a [place]. */
+    fun takes(answer: Answer): Boolean = when (answer) {
+        is Answer.Option -> place == null && answer.index in options.indices
+        is Answer.At -> place != null
+    }
+
+    fun isRight(answer: Answer): Boolean = when (answer) {
+        is Answer.Option -> answer.index == right
+        is Answer.At -> answer.address == place?.address
+    }
 
     /** The level the test is asked at. */
     val level: PassageLevel
@@ -44,6 +66,20 @@ data class AskedTest(
                 standing = standing,
             )
         }
+
+        /**
+         * Level 2's first kind for [passage], whose text is [text] and level [standing]: the asked
+         * part of the text, to be placed in the address picker, with the addresses shown in [language].
+         */
+        fun placeOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest =
+            AskedTest(
+                planned,
+                prompt = PassageText.rangeDisplayText(text, planned.question.sentences),
+                options = listOf(passage.address.format(language)),
+                right = 0,
+                standing = standing,
+                place = Place(passage.address, passage.translationId ?: OwnText.ID, language),
+            )
 
         /**
          * Level 1's second kind for [passage], whose level is [standing]: its address with the book

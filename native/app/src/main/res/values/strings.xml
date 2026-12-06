@@ -150,6 +150,8 @@
     <string name="training_it_is_text">It is “%1$s”</string>
     <string name="training_continue">Continue</string>
     <string name="training_back_to_test">Back to the test</string>
+    <string name="training_pick_address">Pick the address ›</string>
+    <string name="training_check">Check %1$s</string>
     <string name="training_close">Leave the training</string>
     <string name="training_leave_question">Leave this training?</string>
     <string name="training_keep">Keep training</string>
