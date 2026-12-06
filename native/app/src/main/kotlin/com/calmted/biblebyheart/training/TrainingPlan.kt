@@ -16,11 +16,11 @@ import kotlin.random.Random
  * at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order left to chance. Each is asked at
  * the passage's level, at most [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
  * level 2 as one of its two kinds, left to chance: placing the text in the address picker, or
- * finding the passage at an address by typing its first words.
+ * finding the passage at an address by typing its first words; level 3 by putting missing words back.
  */
 object TrainingPlan {
     /** The highest level a session asks at; the levels above it have no test screen yet. */
-    val HIGHEST_ASKED = PassageLevel.TWO
+    val HIGHEST_ASKED = PassageLevel.THREE
 
     /** A session's [tests], and the way to ask one of them [again] at another level. */
     class Session(val tests: List<AskedTest>, private val maker: Maker) {
@@ -43,13 +43,16 @@ object TrainingPlan {
 
         fun at(passage: Passage, level: PassageLevel, standing: LevelStanding): AskedTest {
             val language = languageOf(passage)
+            val asked = minOf(level, HIGHEST_ASKED)
             val planned = when {
-                minOf(level, HIGHEST_ASKED) == PassageLevel.TWO ->
+                asked == PassageLevel.THREE -> Level30Generator.create(input, passage)
+                asked == PassageLevel.TWO ->
                     if (random.nextBoolean()) Level20Generator.create(input, passage) else Level21Generator.create(withText, passage)
                 random.nextBoolean() -> Level10Generator.create(input, passage)
                 else -> Level11Generator.create(withText, passage)
             }
             return when (planned.level) {
+                TestLevel.L30 -> AskedTest.gapsOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L21 -> AskedTest.firstWordsOf(planned, passage, withText.passages, textOf, language, standing)
                 TestLevel.L20 -> AskedTest.placeOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L11 -> AskedTest.textFor(planned, passage, withText.passages, textOf, language, standing)

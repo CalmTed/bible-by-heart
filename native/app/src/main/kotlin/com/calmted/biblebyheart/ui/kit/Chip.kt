@@ -35,7 +35,7 @@ class Chip(context: Context, private val theme: Theme, clock: FrameClock) : Text
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        press.onTouchEvent(event)
+        if (isEnabled) press.onTouchEvent(event)
         return super.onTouchEvent(event)
     }
 

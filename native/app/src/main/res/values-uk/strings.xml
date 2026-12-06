@@ -149,6 +149,7 @@
     <string name="address_picker_go_on">Далі в розділ %1$d ›</string>
     <string name="address_picker_add">Додати %1$s</string>
     <string name="training_where_written">Де це написано?</string>
+    <string name="training_put_back">Поверни пропущені слова на місця</string>
     <string name="training_it_is">Це %1$s.</string>
     <string name="training_which_text">Який текст тут написано?</string>
     <string name="training_it_is_text">Це «%1$s»</string>
