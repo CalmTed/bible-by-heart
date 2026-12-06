@@ -17,7 +17,6 @@
 
 ---
 
-- Propose the level 20, 21 and 30 screens to Fedir inside the proposed training frame: demo, screenshots, question
 - Propose the level 40 and 50 screens to Fedir inside the proposed training frame: demo, screenshots, question
 - Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
 - Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
@@ -26,8 +25,8 @@
 - Passage editor: translation, address, fetched or typed text, tags — waits for Fedir
 - Onboarding picker: "Add your own" at the end of each list opens the passage editor, and the passage joins the chosen ones
 - Level 10 and 11 screens — waits for Fedir
-- Level 20 and 21 screens
-- Level 30 screen
+- Level 20 and 21 screens — waits for Fedir
+- Level 30 screen — waits for Fedir
 - Level 40 and 50 screens: exact typing with the typeable comparison
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down — waits for Fedir
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak

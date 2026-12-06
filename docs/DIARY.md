@@ -281,3 +281,6 @@ Moved the waiting tasks and the milestone below the L40/50 port (no answers yet)
 
 ### 2026-12-06 06:34
 The training proposal was too big for one session: split into the frame with level 1, then levels 20/21/30, then 40/50. Demo: ✕, dots without wrong marks (a bar past 13; the old red dots and wrong tally are error counts), level chip with a five-step sheet, prompt on top and answers in thumb reach, right fills and moves on, wrong goes quiet beside the right one, leave sheet. Shot light, dark; code parked in native/build/screenshots/training. Asked Fedir; level 10/11 screens and the session wait.
+
+### 2026-12-06 06:55
+Demo of levels 20, 21 and 30 in the proposed frame: the address picked in a rising sheet whose button checks at once (no Submit step), first words typed above the keyboard with matches in bold amber, gaps drawn as lines with a serif word bank, a wrong word shown ringed in its gap, and a quiet "step back to level 1" in place of the old Downgrade button. Shot light and dark; code parked in native/build/screenshots/training-l2-3. Asked Fedir; the level 20/21 and 30 screens wait. A first L30 shot crashed on wrong word indices, fixed in the demo.
