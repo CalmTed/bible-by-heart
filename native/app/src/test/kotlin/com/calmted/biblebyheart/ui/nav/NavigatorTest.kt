@@ -49,6 +49,39 @@ class NavigatorTest {
         onCanGoBackChanged = { canGoBackChanges.add(it) }
     }
 
+    private class Stepped(var steps: Int) : Screen() {
+        override val kind = "stepped"
+
+        override val canStepBack: Boolean
+            get() = steps > 0
+
+        override fun stepBack() {
+            steps -= 1
+        }
+
+        override fun createView(context: Context): View = error("not built in these tests")
+    }
+
+    @Test
+    fun backStepsInsideTheTopScreenBeforeLeavingIt() {
+        val picker = Stepped(steps = 2)
+        navigator.push(picker)
+        assertTrue(navigator.back())
+        assertTrue(navigator.back())
+        assertEquals(0, picker.steps)
+        assertSame(picker, navigator.top)
+        assertTrue(navigator.back())
+        assertSame(root, navigator.top)
+    }
+
+    @Test
+    fun theBackGestureDragsNothingWhileTheTopScreenStepsBack() {
+        navigator.push(Stepped(steps = 1))
+        moves.clear()
+        navigator.dragBack(0.5f)
+        assertEquals(emptyList<String>(), moves)
+    }
+
     @Test
     fun theRootIsShownAtOnce() {
         assertEquals(listOf<Screen>(root), shown)

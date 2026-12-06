@@ -1,6 +1,9 @@
 package com.calmted.biblebyheart
 
 import com.calmted.biblebyheart.StartRoute.Route
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.address.AddressPick
+import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
@@ -253,6 +256,33 @@ class AppScreensTest {
     }
 
     @Test
+    fun theAddressPickerOpensFromAPassageInTheDefaultTranslationAndAddClosesIt() {
+        val navigator = start(screens.home())
+        navigator.home().passages()
+        (navigator.top as PassageListScreen).open("p1")
+        navigator.press(R.string.passage_choose_address)
+        val opened = navigator.top as AddressPickerScreen
+        assertEquals(ShippedTranslations.TURKONIAK, opened.translationId)
+        assertEquals(AddressPick(), opened.pick)
+        navigator.back()
+        val picker = screens.addressPicker(ShippedTranslations.KJV, AddressPick().withBook(JOHN).withChapter(3).tap(16))
+        navigator.push(picker)
+        assertTrue(picker.canStepBack)
+        (picker as AddressPickerScreen).add()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE), navigator.kinds())
+    }
+
+    @Test
+    fun theAddressPickerBuiltAgainKeepsItsPickOnlyWhereItFitsTheTranslation() {
+        val john3 = AddressPick().withBook(JOHN).withChapter(3).tap(16)
+        val kept = screens.addressPicker(ShippedTranslations.KJV, john3) as AddressPickerScreen
+        assertEquals(Address(JOHN, 3, 16), kept.pick.address)
+        val beyond = AddressPick(book = JOHN, chapter = 3, start = 3 to 99)
+        assertEquals(AddressPick(), (screens.addressPicker(ShippedTranslations.KJV, beyond) as AddressPickerScreen).pick)
+        assertEquals(ShippedTranslations.TURKONIAK, (screens.addressPicker("gone") as AddressPickerScreen).translationId)
+    }
+
+    @Test
     fun aSessionFromHomeEndsInItsSummaryAndContinuesHome() {
         val navigator = start(screens.home())
         navigator.home().trainOrAdd()
@@ -379,7 +409,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
+            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE, AppScreens.ADDRESS_PICKER,
             AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
@@ -452,5 +482,9 @@ class AppScreensTest {
         val form = screens.report(AppScreens.HOME) as ReportScreen
         form.send("a".repeat(Report.TEXT_MAX + 10))
         assertEquals(Report.TEXT_MAX, reports.single().first.length)
+    }
+
+    private companion object {
+        const val JOHN = 42
     }
 }

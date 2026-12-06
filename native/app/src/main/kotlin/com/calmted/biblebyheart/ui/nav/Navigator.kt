@@ -88,14 +88,30 @@ class Navigator(
      * it started: the top screen follows it. The gesture ends in [back] or [cancelBack].
      */
     fun dragBack(share: Float) {
-        if (canGoBack) display.drag(stack[stack.lastIndex - 1], share)
+        if (canGoBack && !top.canStepBack) display.drag(stack[stack.lastIndex - 1], share)
     }
 
     /** The back gesture ends without going back. */
     fun cancelBack() = display.cancelDrag()
 
-    /** Pops the top screen and shows the one below; false at the root, where nothing changes. */
+    /**
+     * Takes the top screen one step back when it [Screen.canStepBack], else pops it and shows the
+     * one below; false at the root, where nothing changes.
+     */
     fun back(): Boolean {
+        if (!canGoBack) return false
+        if (top.canStepBack) {
+            top.stepBack()
+            return true
+        }
+        return pop()
+    }
+
+    /**
+     * Pops the top screen, whatever steps it could still take back, and shows the one below, such
+     * as a picker closing once its choice is made; false at the root, where nothing changes.
+     */
+    fun pop(): Boolean {
         if (!canGoBack) return false
         stack.removeAt(stack.lastIndex)
         display.pop(top)

@@ -55,6 +55,17 @@ abstract class Screen {
     }
 
     /**
+     * Whether back takes a step inside the screen rather than leaving it, such as a picker going
+     * from its verses back to its chapters. While it does, the back gesture leaves the screen
+     * where it is and back calls [stepBack].
+     */
+    open val canStepBack: Boolean
+        get() = false
+
+    /** Takes one step back inside the screen; called only while [canStepBack]. */
+    open fun stepBack() {}
+
+    /**
      * The parts of the view that arrive one after another when the screen comes in, in the
      * order they arrive: descendants of the view, such as the cards of a column. They trail
      * behind the screen's edge and catch up as it settles, and leave in the reverse order.

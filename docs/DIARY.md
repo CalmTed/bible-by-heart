@@ -332,3 +332,6 @@ Topic "All N ›" opens the topic in place: the link fades, the rest rise in und
 
 ### 2026-12-06 17:29
 Picker card rebuilt: uppercase address in text color, the remembered part (`…so loved the world…`) in 16 sp secondary text, or two lines of the start where none is written (ESV); a round add button with our own plus and check icons on a gradient ring/disc; a tap elsewhere opens the whole text, the part in bold, no amber, growing on the move spring. 5 new tests (669), lint green; review: 3 fixed, 1 left (opened cards close on recreation). Checked light and dark on the emulator.
+
+### 2026-12-06 17:46
+Address picker built (AddressPick logic, PickerGrid that always fits: Psalm 119 on one screen, translation row renames books, range by second tap, go on into next chapter, too-long dims Add). System back steps inside it (Screen.canStepBack). Opened from the passage placeholder for now; Add just closes it, the address is not kept yet. 22 new tests (691), lint green; review: 2 fixed. Emulator frames very slow again (median 133 ms), not compared with Settings.
