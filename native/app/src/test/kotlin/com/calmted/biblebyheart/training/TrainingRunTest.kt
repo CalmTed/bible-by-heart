@@ -178,3 +178,82 @@ class TrainingRunTest {
         assertEquals(looking, looking.replace(asked("other")))
     }
 }
+
+class TrainingRunGapsTest {
+    private val john316 = Address(42, 3, 16)
+    private val john = GeneratorFixtures.passage("john", john316, text = "For God so loved the world.")
+
+    // Missing: "For" (0), "so" (2) and "the" (4), banked alphabetically.
+    private val run = TrainingRun(listOf(
+        AskedTest.gapsOf(
+            PlannedTest("john", TestLevel.L30, TestQuestion(missingWords = listOf(0, 2, 4))), john, john.text,
+            BookNameLanguage.ENGLISH, LevelStanding(john, perfectRun = 0),
+        ),
+    ))
+
+    @Test
+    fun rightWordsFillTheGapsInTheirOrderThenTheAddressIsAsked() {
+        assertTrue(run.filling)
+        val first = run.pick(Answer.Word(0, 0))
+        assertEquals(listOf(0), first.putBack)
+        assertNull(first.picked)
+        val second = first.pick(Answer.Word(1, 2)).pick(Answer.Word(2, 4))
+        assertFalse(second.filling)
+        assertTrue(second.pick(Answer.At(john316)).pickedRight)
+        assertTrue(second.pick(Answer.At(john316)).next().finished)
+    }
+
+    @Test
+    fun theAddressIsNotTakenWhileGapsAreLeftNorAWordAfter() {
+        assertEquals(run, run.pick(Answer.At(john316)))
+        val filled = run.pick(Answer.Word(0, 0)).pick(Answer.Word(1, 2)).pick(Answer.Word(2, 4))
+        assertEquals(filled, filled.pick(Answer.Word(2, 4)))
+    }
+
+    @Test
+    fun aWordForAnotherGapOrUsedAlreadyIsNotTaken() {
+        assertEquals(run, run.pick(Answer.Word(1, 2)))
+        val first = run.pick(Answer.Word(0, 0))
+        assertEquals(first, first.pick(Answer.Word(1, 0)))
+        assertEquals(run, run.pick(Answer.Word(0, 1)))
+    }
+
+    @Test
+    fun aWrongWordIsMissedAndTheWordsPutBackStay() {
+        val wrong = run.pick(Answer.Word(0, 2))
+        assertTrue(wrong.pickedWrong)
+        assertEquals(1, wrong.missed)
+        assertEquals(wrong, wrong.pick(Answer.Word(0, 0)))
+        val later = run.pick(Answer.Word(0, 0)).pick(Answer.Word(1, 4))
+        assertTrue(later.pickedWrong)
+        assertEquals(Answer.Word(1, 4), later.picked)
+        val again = later.next()
+        assertNull(again.picked)
+        assertEquals(listOf(0), again.putBack)
+        assertTrue(again.filling)
+        assertEquals(listOf(0, 2), again.pick(Answer.Word(1, 2)).putBack)
+    }
+
+    @Test
+    fun aWrongAddressKeepsEveryWordInItsGap() {
+        val wrong = run.pick(Answer.Word(0, 0)).pick(Answer.Word(1, 2)).pick(Answer.Word(2, 4)).pick(Answer.At(Address(42, 3, 17)))
+        assertTrue(wrong.pickedWrong)
+        val again = wrong.next()
+        assertEquals(listOf(0, 2, 4), again.putBack)
+        assertFalse(again.filling)
+    }
+
+    @Test
+    fun theNextTestOrAReplacedOneStartsWithEmptyGaps() {
+        val filled = run.pick(Answer.Word(0, 0)).pick(Answer.Word(1, 2)).pick(Answer.Word(2, 4))
+        assertEquals(emptyList<Int>(), filled.pick(Answer.At(john316)).next().putBack)
+        assertEquals(emptyList<Int>(), run.pick(Answer.Word(0, 0)).replace(run.tests.first()).putBack)
+    }
+
+    @Test
+    fun aTestWithNoGapsAsksTheAddressAtOnce() {
+        val none = TrainingRun(listOf(run.tests.first().let { it.copy(gaps = it.gaps?.copy(missing = emptyList())) }))
+        assertFalse(none.filling)
+        assertTrue(none.pick(Answer.At(john316)).pickedRight)
+    }
+}

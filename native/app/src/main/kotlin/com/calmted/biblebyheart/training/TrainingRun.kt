@@ -4,8 +4,11 @@ import com.calmted.biblebyheart.data.PassageLevel
 
 /**
  * Where a training session stands: its [tests], the one being asked, the answer [picked] in it,
- * if any, how many times it was [missed], and the done test the person is [looking] back at, if
- * any. A right answer moves on to the next test; a wrong one asks the same test again.
+ * if any, how many times it was [missed], the done test the person is [looking] back at, if any,
+ * and the banked words [putBack] into the gaps of the one being asked, in the order they went in.
+ * A right answer moves on to the next test; a wrong one asks the same test again. A right word
+ * only fills its gap: the test is answered by the address once every gap is filled, and the words
+ * put back stay through a wrong answer.
  */
 data class TrainingRun(
     val tests: List<AskedTest>,
@@ -13,7 +16,12 @@ data class TrainingRun(
     val picked: Answer? = null,
     val missed: Int = 0,
     val looking: Int? = null,
+    val putBack: List<Int> = emptyList(),
 ) {
+    /** Whether the test being asked has gaps still to fill before its address is asked. */
+    val filling: Boolean
+        get() = test?.gaps?.let { putBack.size < it.count } == true
+
     /** The test being asked; null once every test is done. */
     val test: AskedTest?
         get() = tests.getOrNull(current)
@@ -42,10 +50,19 @@ data class TrainingRun(
             return PassageLevel.entries[level.ordinal - 1]
         }
 
-    /** Gives [answer] to the test being asked, if it takes it; a test already answered keeps its answer. */
+    /**
+     * Gives [answer] to the test being asked, if it takes it now: a word for the next gap while
+     * gaps are left, the address once they are filled. A right word goes into its gap; a test
+     * already answered keeps its answer.
+     */
     fun pick(answer: Answer): TrainingRun {
         val test = test ?: return this
         if (picked != null || looking != null || !test.takes(answer)) return this
+        if (test.gaps != null && (answer is Answer.Word) != filling) return this
+        if (answer is Answer.Word) {
+            if (answer.gap != putBack.size || answer.word in putBack) return this
+            if (test.isRight(answer)) return copy(putBack = putBack + answer.word)
+        }
         return copy(picked = answer, missed = if (test.isRight(answer)) missed else missed + 1)
     }
 
@@ -55,7 +72,7 @@ data class TrainingRun(
     /** After a right answer the next test, after a wrong one the same test again, else no change. */
     fun next(): TrainingRun = when {
         looking != null -> this
-        pickedRight -> copy(current = current + 1, picked = null, missed = 0)
+        pickedRight -> copy(current = current + 1, picked = null, missed = 0, putBack = emptyList())
         pickedWrong -> copy(picked = null)
         else -> this
     }
@@ -66,7 +83,7 @@ data class TrainingRun(
      */
     fun replace(test: AskedTest): TrainingRun {
         if (finished || pickedRight || looking != null) return this
-        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, missed = 0)
+        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, missed = 0, putBack = emptyList())
     }
 
     /**

@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Level 30 screen, as approved in DESIGNS.md
 - Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak

@@ -2,6 +2,8 @@ package com.calmted.biblebyheart.training
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.Typeface
 import android.os.Build
 import android.text.Editable
@@ -30,6 +32,7 @@ import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.Sheet
@@ -353,6 +356,41 @@ class TrainingScreen(
             setOnClickListener { place?.let(::pickPlace) }
         }
         private val wrongPick = AnswerOption(context, theme, clock, "", answerStyle, answerGravity).apply { isEnabled = false }
+        private val pageTheme = theme
+
+        private val gaps = test.gaps
+        private val caption = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond)
+        private val promptText = Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE)
+        private val promptScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
+
+        /** The bank's words, in its order: chips that put their word into the next gap. */
+        private val bank: List<Pair<Int, Chip>> = gaps?.missing.orEmpty().map { word ->
+            word to Chip(context, theme, clock).apply {
+                theme.style(this, TextStyle.SCRIPTURE_CARD)
+                text = gaps?.words?.get(word)
+                setOnClickListener { putBack(this, word) }
+            }
+        }
+        private val bankScroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                // The bank keeps to its share of the screen, so the text above it stays in sight however many words are missing.
+                val cap = (resources.displayMetrics.heightPixels * BANK_SHARE).toInt()
+                val most = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) cap else minOf(cap, MeasureSpec.getSize(heightMeasureSpec))
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST))
+            }
+        }.apply {
+            isVerticalScrollBarEnabled = false
+            val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S))
+            bank.forEach { (_, chip) -> flow.addView(chip) }
+            addView(flow)
+        }
+
+        /** The gap whose word is flying into it, held empty until it lands; null while none is. */
+        private var landing: Int? = null
+        private var flying: Label? = null
+        private var flightFrom = PointF()
+        private var flightTo = PointF()
+        private val flight = AnimatedValue(clock, 1f, threshold = 0.001f) { applyFlight() }
 
         /** The passages found by the words typed, in the order they rise; empty while none is. */
         private var found: List<FirstWords.Found> = emptyList()
@@ -420,29 +458,24 @@ class TrainingScreen(
                 // A done test is not asked again from here: its place stays, so the page lines up with the others.
                 if (lookingBack) visibility = View.INVISIBLE
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
-            addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
-                setText(
-                    when {
-                        firstWords != null -> R.string.training_how_it_begins
-                        test.choosesText -> R.string.training_which_text
-                        else -> R.string.training_where_written
-                    },
-                )
-            }, below(Metrics.SPACE_XL))
+            caption.setText(
+                when {
+                    firstWords != null -> R.string.training_how_it_begins
+                    test.choosesText -> R.string.training_which_text
+                    else -> R.string.training_where_written
+                },
+            )
+            addView(caption, below(Metrics.SPACE_XL))
             val prompt = if (firstWords != null) {
                 Label(context, theme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt }
             } else {
-                Card(context, theme).apply {
-                    addView(Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE).apply { text = test.prompt })
-                }
+                promptText.text = test.prompt
+                Card(context, theme).apply { addView(promptText) }
             }
-            val scroll = ScrollView(context).apply {
-                isVerticalScrollBarEnabled = false
-                addView(prompt)
-            }
+            promptScroll.addView(prompt)
             // The passages found rise into the room under the address and scroll there when it is short, so the field stays in sight.
             val room = FrameLayout(context).apply {
-                addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                addView(promptScroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 if (foundOptions.isNotEmpty()) {
                     val column = LinearLayout(context).apply { orientation = VERTICAL }
                     foundOptions.forEachIndexed { i, option -> column.addView(option, below(if (i == 0) 0 else Metrics.SPACE_S)) }
@@ -462,6 +495,7 @@ class TrainingScreen(
             }
             options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
             if (!choosing) addView(wrongPick, below(Metrics.SPACE_S))
+            if (gaps != null) addView(bankScroll, below(Metrics.SPACE_M))
             if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
             wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
             addView(next, below(Metrics.SPACE_L))
@@ -475,6 +509,9 @@ class TrainingScreen(
         fun render(run: TrainingRun) {
             val shown = if (lookingBack) null else run.picked
             val wrong = shown != null && !test.isRight(shown)
+            // A wrong word is shown in its gap and the bank: the address is not answered yet.
+            val wrongWord = shown as? Answer.Word
+            gaps?.let { renderGaps(it, run, wrongWord) }
             if (place == null && firstWords == null) {
                 val shownPick = if (lookingBack) test.right else (shown as? Answer.Option)?.index
                 options.forEachIndexed { i, option ->
@@ -482,16 +519,17 @@ class TrainingScreen(
                     option.isEnabled = shownPick == null
                 }
             } else {
-                val answered = shown != null || lookingBack
+                val answered = (shown != null && wrongWord == null) || lookingBack
                 options.forEach { option ->
                     option.isEnabled = false
                     option.show(if (shown != null && !wrong) Mark.PICKED_RIGHT else Mark.SHOWN_RIGHT)
                     option.visibility = if (answered) View.VISIBLE else View.GONE
                 }
-                if (wrong) wrongPick.text = wrongText(shown)
+                val wrongAnswer = wrong && wrongWord == null
+                if (wrongAnswer) wrongPick.text = wrongText(shown)
                 wrongPick.show(Mark.PICKED_WRONG)
-                wrongPick.visibility = if (wrong) View.VISIBLE else View.GONE
-                pickPlace.visibility = if (answered) View.GONE else View.VISIBLE
+                wrongPick.visibility = if (wrongAnswer) View.VISIBLE else View.GONE
+                pickPlace.visibility = if (answered || run.filling) View.GONE else View.VISIBLE
                 wordsField?.let { field ->
                     field.visibility = if (answered) View.GONE else View.VISIBLE
                     if (answered) showFound("") else openKeyboard(field)
@@ -505,6 +543,135 @@ class TrainingScreen(
                 stepBack.text = context.getString(R.string.training_step_back, lower.number)
                 stepBack.setOnClickListener { askAt(lower) }
             }
+        }
+
+        /**
+         * Shows [gaps] as [run] has filled them, all of them on a test looked back at; a [wrongWord]
+         * rings the right word in its gap and crosses out its chip. The bank stays while gaps are
+         * left; the caption asks for the address once they are filled.
+         */
+        private fun renderGaps(gaps: Gaps, run: TrainingRun, wrongWord: Answer.Word?) {
+            val filling = !lookingBack && run.filling
+            val filled = if (lookingBack) gaps.count else run.putBack.size
+            val shown = GapText.of(gaps, filled, pageTheme, ringed = wrongWord?.gap, landing = landing)
+            promptText.text = shown.text
+            caption.setText(if (filling) R.string.training_put_back else R.string.training_where_written)
+            bankScroll.visibility = if (filling) View.VISIBLE else View.GONE
+            for ((word, chip) in bank) {
+                val crossed = wrongWord?.word == word
+                chip.visibility = if (word in run.putBack && !lookingBack) View.GONE else View.VISIBLE
+                chip.isEnabled = wrongWord == null
+                chip.setTextColor(if (crossed) pageTheme.palette.textSecond else pageTheme.palette.text)
+                chip.paintFlags = if (crossed) chip.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                else chip.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            }
+            if (wrongWord != null) {
+                line.text = context.getString(R.string.training_it_is_text, gaps.words[gaps.order[wrongWord.gap]])
+            } else if (place != null) {
+                line.text = context.getString(R.string.training_it_is, test.rightOption)
+            }
+            // A word on its way in aims at where its gap stands now: the text scrolls once it has landed.
+            if (filling && landing == null) shown.next?.let(::bringIntoSight)
+        }
+
+        /** Scrolls the text, once it is laid out, so the character at [offset] stands in sight. */
+        private fun bringIntoSight(offset: Int) = promptText.post {
+            val layout = promptText.layout ?: return@post
+            val line = layout.getLineForOffset(offset)
+            val top = promptText.top + promptText.totalPaddingTop + layout.getLineTop(line) + (promptText.parent as View).top
+            val bottom = top + layout.getLineBottom(line) - layout.getLineTop(line)
+            val seen = promptScroll.scrollY until promptScroll.scrollY + promptScroll.height
+            if (top !in seen || bottom !in seen) promptScroll.smoothScrollTo(0, top - promptScroll.height / 3)
+        }
+
+        /**
+         * Puts the bank's [word] into the next gap. A right word flies there from its [chip], its
+         * gap held empty until it lands; a wrong one stays and is crossed out.
+         */
+        private fun putBack(chip: Chip, word: Int) {
+            val run = this@TrainingScreen.run ?: return
+            val gaps = gaps ?: return
+            land()
+            val answer = Answer.Word(run.putBack.size, word)
+            val goesIn = run.pick(answer).putBack.size > run.putBack.size
+            val from = if (goesIn) positionOf(chip) else null
+            if (goesIn) landing = answer.gap
+            pick(answer)
+            if (from != null) fly(gaps.words[gaps.order[answer.gap]], from, chip)
+        }
+
+        /** Where [view]'s top left corner stands in this page. */
+        private fun positionOf(view: View): PointF {
+            val page = IntArray(2).also(::getLocationInWindow)
+            val at = IntArray(2).also(view::getLocationInWindow)
+            return PointF((at[0] - page[0]).toFloat(), (at[1] - page[1]).toFloat())
+        }
+
+        /**
+         * Flies [word] from the chip that stood at [from] into the held gap, drawn over the page,
+         * on the move spring. Its text starts where the [chip]'s text stood, and lands on the
+         * gap's baseline.
+         */
+        private fun fly(word: String, from: PointF, chip: Chip) {
+            val label = Label(context, pageTheme, TextStyle.SCRIPTURE).apply { text = word }
+            label.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            label.layout(0, 0, label.measuredWidth, label.measuredHeight)
+            flightFrom = PointF(
+                from.x + (chip.width - label.measuredWidth) / 2f,
+                from.y + (chip.height - label.measuredHeight) / 2f,
+            )
+            label.translationX = flightFrom.x
+            label.translationY = flightFrom.y
+            overlay.add(label)
+            flying = label
+            // The gap's place is known once the text is laid out with it held.
+            promptText.post {
+                if (flying !== label) return@post
+                val target = heldGapPosition()
+                if (target == null) return@post land()
+                flightTo = PointF(target.x, target.y - label.baseline)
+                flight.snapTo(0f)
+                flight.animateTo(1f, Motion.MOVE) { land() }
+            }
+        }
+
+        /** Where the held gap's start stands on its baseline, in this page; null when it is not laid out. */
+        private fun heldGapPosition(): PointF? {
+            val layout = promptText.layout ?: return null
+            val gap = landing ?: return null
+            val gaps = gaps ?: return null
+            val offset = GapText.of(gaps, gap, pageTheme).next ?: return null
+            val line = layout.getLineForOffset(offset)
+            val text = positionOf(promptText)
+            return PointF(
+                text.x + promptText.totalPaddingLeft + layout.getPrimaryHorizontal(offset),
+                text.y + promptText.totalPaddingTop + layout.getLineBaseline(line),
+            )
+        }
+
+        private fun applyFlight() {
+            val label = flying ?: return
+            val t = flight.value
+            label.translationX = flightFrom.x + (flightTo.x - flightFrom.x) * t
+            label.translationY = flightFrom.y + (flightTo.y - flightFrom.y) * t
+        }
+
+        /** Ends a word's flight where it is: the word stands in its gap. */
+        private fun land() {
+            val label = flying ?: return
+            flying = null
+            flight.stop()
+            overlay.remove(label)
+            landing = null
+            if (page === this) this@TrainingScreen.run?.let(::render)
+        }
+
+        override fun onDetachedFromWindow() {
+            super.onDetachedFromWindow()
+            flying?.let(overlay::remove)
+            flying = null
+            landing = null
+            flight.stop()
         }
 
         /** How a wrong [answer] is shown, crossed out under the right one. */
@@ -560,6 +727,9 @@ class TrainingScreen(
 
         /** Above and below the level chip's text, in dp: a slim pill that leaves the room to the test. */
         private const val CHIP_PADDING = 6
+
+        /** The most of the screen's height the bank of missing words takes before it scrolls. */
+        private const val BANK_SHARE = 0.4f
 
         /** How the answer [option] is marked when [picked] is the one chosen, or null for none, and [right] the right one. */
         fun markOf(option: Int, picked: Int?, right: Int): Mark = when {

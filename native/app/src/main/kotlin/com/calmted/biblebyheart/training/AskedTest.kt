@@ -13,7 +13,8 @@ import com.calmted.biblebyheart.translations.OwnText
  * from at the bottom, which of them is the [right] one, and where the passage stands in its levels.
  * A test answered in the address picker has its [place]; its one option is the right address.
  * A test answered by typing a passage's first words has its [firstWords]; its one option is the
- * start of the right passage.
+ * start of the right passage. A test answered by putting missing words back has its [gaps], and
+ * its [place] to name the address once they are all back.
  */
 data class AskedTest(
     val planned: PlannedTest,
@@ -23,6 +24,7 @@ data class AskedTest(
     val standing: LevelStanding,
     val place: Place? = null,
     val firstWords: FirstWords? = null,
+    val gaps: Gaps? = null,
 ) {
     /**
      * Where the passage is written, for a test answered in the address picker: its [address], the
@@ -40,18 +42,20 @@ data class AskedTest(
 
     /**
      * Whether [answer] is one this test takes: an option of a test with options, an address of one
-     * with a [place], a passage its [firstWords] can find.
+     * with a [place], a passage its [firstWords] can find, a banked word of its [gaps].
      */
     fun takes(answer: Answer): Boolean = when (answer) {
         is Answer.Option -> place == null && firstWords == null && answer.index in options.indices
         is Answer.At -> place != null
         is Answer.Found -> firstWords?.textOf(answer.passageId) != null
+        is Answer.Word -> gaps != null && answer.word in gaps.missing
     }
 
     fun isRight(answer: Answer): Boolean = when (answer) {
         is Answer.Option -> answer.index == right
         is Answer.At -> answer.address == place?.address
         is Answer.Found -> answer.passageId == planned.passageId
+        is Answer.Word -> gaps?.fits(answer.gap, answer.word) == true
     }
 
     /** The level the test is asked at. */
@@ -88,6 +92,15 @@ data class AskedTest(
                 standing = standing,
                 place = Place(passage.address, passage.translationId ?: OwnText.ID, language),
             )
+
+        /**
+         * Level 3 for [passage], whose text is [text] and level [standing]: the whole text with the
+         * planned words missing, to be put back, then placed in the address picker with the
+         * addresses shown in [language].
+         */
+        fun gapsOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest =
+            placeOf(planned, passage, text, language, standing)
+                .copy(prompt = text, gaps = Gaps(PassageText.words(text), planned.question.missingWords))
 
         /**
          * Level 2's second kind for [passage], whose level is [standing]: its address with the book

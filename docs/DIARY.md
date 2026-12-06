@@ -389,3 +389,6 @@ Level 21: the address large on top, a field above the keyboard (opens by itself)
 
 ### 2026-12-07 00:41
 Level sheet: a picked level replaces the test with a new one at it (TrainingPlan.Session.again), note now says the test changes and the answer counts. TrainingRun counts misses; after the third, "Too hard for now? Step back to level 1" under Continue does the same. Fedir mid-session: debug builds may pick every asked level, earned or not (FLAG_DEBUGGABLE, release unaffected). 9 new tests (822), lint green; review: 2 nits, by design. Emulator: L1→2 swap, three misses, step back. Ukrainian line not seen on screen.
+
+### 2026-12-07 00:53
+Level 3: gaps as lines of the word's width, the next one thick amber; the bank as scripture chips, alphabetical; a right word flies into its gap (move spring); a wrong one rings the right word, crosses the chip, "It is “…”", Continue keeps words put back. Then "Pick the address ›" as at level 2. TrainingRun.putBack; HIGHEST_ASKED = 3. 12 new tests (834), lint green; review: 3 fixed, 2 left (GapText untested, TalkBack reads gaps as objects). Emulator: gaps, wrong, flight, address step. Not seen: dark, Ukrainian.
