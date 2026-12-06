@@ -338,3 +338,6 @@ Address picker built (AddressPick logic, PickerGrid that always fits: Psalm 119 
 
 ### 2026-12-06 18:00
 Split the editor task in five. Built the new-passage editor: list + opens the address picker, Add there becomes the editor (address title, translation chip, text fetched into a scripture card, "Add John 3:16-17" saves, list rebuilt). Says when no text will come (TextRequests onMissing). 4 new tests (695), lint green; review: 3 fixed, 2 left. Found: the live API answers 404 "Unknown translation" for eng-kjv, so KJV text never comes. ESV line break oddity in the card.
+
+### 2026-12-06 18:14
+Editor text: Edit (card corner) opens a field; Done closes it; "Put back the Турконяк text" shows after a hand change and asks first; "Changed by hand" note; kept over rotation (EditedText). ESV has no Edit for now. Split: "My own text" waits for Fedir (4 questions in QUESTION.md). 9 new tests (704), lint green; review: 2 fixed, 1 asked. Emulator: edit, put back, rotate checked. Spell-check underlines Ukrainian text in the field.

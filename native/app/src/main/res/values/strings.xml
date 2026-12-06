@@ -107,6 +107,14 @@
     <string name="passage_editor_text_missing">This translation has no text for this passage. Tap the translation to choose another.</string>
     <string name="passage_editor_add">Add %1$s</string>
     <string name="passage_editor_not_saved">The passage could not be saved. Try again.</string>
+    <string name="passage_editor_edit">Edit</string>
+    <string name="passage_editor_done">Done</string>
+    <string name="passage_editor_text_hint">Type or paste the passage\'s text</string>
+    <string name="passage_editor_put_back">Put back the %1$s text</string>
+    <string name="passage_editor_changed">Changed by hand: the passage keeps your text.</string>
+    <string name="passage_editor_put_back_title">Put back the translation\'s text?</string>
+    <string name="passage_editor_put_back_text">Your changes to the text will be lost.</string>
+    <string name="passage_editor_put_back_confirm">Put back</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>
     <string name="address_picker_verses_of">Verses of chapter %1$d</string>

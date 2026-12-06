@@ -15,6 +15,7 @@ import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
@@ -321,6 +322,18 @@ class AppScreensTest {
         val editor = screens.passageEditor("gone", Address(JOHN, 3, 16)) as PassageEditorScreen
         assertEquals(ShippedTranslations.TURKONIAK, editor.translationId)
         assertNull((screens.passageEditor() as PassageEditorScreen).address)
+    }
+
+    @Test
+    fun theEditorBuiltAgainKeepsTheTextChangedByHandUntilAnotherAddressIsPicked() {
+        val editor = screens.passageEditor(
+            ShippedTranslations.KJV, Address(JOHN, 3, 16), EditedText(own = "My words", editing = true),
+        ) as PassageEditorScreen
+        assertEquals("My words", editor.edited.text)
+        assertTrue(editor.edited.editing)
+
+        editor.pick(ShippedTranslations.KJV, Address(JOHN, 3, 17))
+        assertEquals(EditedText(), editor.edited)
     }
 
     @Test

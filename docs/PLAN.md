@@ -21,8 +21,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Passage editor text: Edit turns the card into a field with Done and "Put back the KJV text" (asks only after a hand change); "My own text" opens straight in the field
 - Passage editor tags: the passage's tags filled with ×, the others plain to tap, "+ New tag"
+- Passage editor: "My own text" opens straight in the field; ESV hand changes, untypeable characters, a new address after a hand change — waits for Fedir
 - Passage editor for a saved passage: opens with it, Save in the header, the "discard changes?" question on back
 - Passage editor level selector, lower on the screen: five round steps and "Level 3 is ready ›", as in DESIGNS.md
 - Passage list: add opens the passage editor, a tap opens a passage in it, archive and delete there; simple, no new filters or search
