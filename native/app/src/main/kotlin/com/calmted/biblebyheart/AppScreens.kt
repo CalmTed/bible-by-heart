@@ -51,7 +51,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * to a passage. All four call back on the main thread once stored. A filter chosen reaches the passage list below at once.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
- * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight.
+ * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight; a
+ * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
+ * once stored, and training opens after it.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -71,6 +73,7 @@ class AppScreens(
     private val chooseFilter: (filter: PassageFilter, onStored: () -> Unit) -> Unit,
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
+    private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -149,7 +152,14 @@ class AppScreens(
 
     fun home(): Screen = HomeScreen(
         HOME, theme, clock, loadHome,
-        train = { navigator.push(training()) },
+        train = { modeId ->
+            if (modeId == null) {
+                navigator.push(training())
+            } else {
+                // Storing takes a moment; training opens only if home is still where the person is.
+                chooseTrainMode(modeId) { if (navigator.top.kind == HOME) navigator.push(training()) }
+            }
+        },
         addPassages = { navigator.push(passageList()) },
         passages = { navigator.push(passageList()) },
         stats = { navigator.push(stats()) },
