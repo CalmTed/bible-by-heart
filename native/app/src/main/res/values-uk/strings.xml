@@ -102,7 +102,6 @@
     <string name="passage_filters_no_tags">Додай категорії уривкам, щоб ховати їх тут.</string>
     <string name="passage_filters_translations">Переклади</string>
     <string name="passage_filters_not_loaded">Не вдалося завантажити фільтри. Спробуй пізніше.</string>
-    <string name="passage_title">Уривок</string>
     <string name="passage_train">Тренувати цей уривок</string>
     <string name="passage_choose_address">Обрати адресу</string>
     <string name="passage_editor_change_address">Змінити адресу: %1$s</string>
@@ -128,6 +127,10 @@
     <string name="passage_editor_tag_on">%1$s  ×</string>
     <string name="passage_editor_tag_take_off">Прибрати %1$s</string>
     <string name="passage_editor_tag_put_on">Додати %1$s</string>
+    <string name="passage_editor_save">Зберегти</string>
+    <string name="passage_editor_discard_title">Відкинути зміни?</string>
+    <string name="passage_editor_discard_text">Зміни в цьому уривку не збережуться.</string>
+    <string name="passage_editor_discard_confirm">Відкинути</string>
     <string name="own_text">Власний текст</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>

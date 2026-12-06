@@ -1,0 +1,53 @@
+package com.calmted.biblebyheart.passages
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.translations.OwnText
+import com.calmted.biblebyheart.translations.TranslationText
+
+/**
+ * A saved passage as the passage editor opens it, and as the editor leaves it: [translationId] is
+ * the editor's ([OwnText.ID] for own text), [edited] holds the saved text as text of its own until
+ * the translation's text comes and shows whether it is the same, [tags] the passage's tags.
+ */
+data class SavedPassageEdit(
+    val translationId: String,
+    val address: Address,
+    val edited: EditedText,
+    val tags: TagChoice,
+) {
+    /**
+     * Whether this differs from [saved], so leaving without Save loses something. An ESV
+     * passage keeps no text of its own, so its text is never a change.
+     */
+    fun differsFrom(saved: Passage): Boolean =
+        OwnText.storedId(translationId) != saved.translationId ||
+            address != saved.address ||
+            (translationId != TranslationText.ESV && edited.text != saved.text) ||
+            tags.newNames.isNotEmpty() ||
+            tags.chosenIds.toSet() != saved.tagIds.toSet()
+
+    companion object {
+        fun of(saved: Passage): SavedPassageEdit = SavedPassageEdit(
+            translationId = saved.translationId ?: OwnText.ID,
+            address = saved.address,
+            // An ESV passage keeps no text: its text comes like any translation's.
+            edited = EditedText(own = saved.text.takeIf { saved.translationId != TranslationText.ESV }),
+            tags = TagChoice(chosenIds = saved.tagIds),
+        )
+
+        /**
+         * [saved] changed to [text] at [address] in [translationId] (the editor's) with the tags
+         * [tagIds]; its levels, its repeating and its history stay. An ESV passage keeps no text.
+         */
+        fun changed(saved: Passage, translationId: String, address: Address, text: String, tagIds: List<String>): Passage {
+            val stored = OwnText.storedId(translationId)
+            return saved.copy(
+                translationId = stored,
+                address = address,
+                text = if (stored == TranslationText.ESV) "" else text,
+                tagIds = tagIds,
+            )
+        }
+    }
+}

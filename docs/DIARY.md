@@ -353,3 +353,6 @@ Editor field: characters with a typeable twin (dashes, curly quotes, guillemets,
 
 ### 2026-12-06 18:55
 Editor: a picked address or translation after text typed by hand (a hand change or own words, not blank) now asks "Drop the text you typed?" (Drop it / Cancel, the shared "changes will be lost" line); Cancel keeps all, a same pick keeps all. A pick that comes back before the editor is built asks once it is. 5 new tests (734), lint green; review: 3 fixed, 1 left (pick lost on rotation with the question open). Emulator: cancel and drop checked. Clock: the last entry is dated after this one.
+
+### 2026-12-06 19:05
+Saved passage in the editor: a list tap opens it (SavedPassageEdit), Save in the header (nothing changed: only leaves), back asks "Discard your changes?" while changed, back closes an open question, bottom "Train this passage". Kept over recreation. Took "a tap opens" out of the next plan task. 8 new tests (742), lint green; review: 3 fixed, 1 left (moving to another saved passage's address makes a duplicate). Emulator: tag off, discard, save, dark recreate checked.
