@@ -5,12 +5,15 @@ import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportScreen
+import com.calmted.biblebyheart.home.HomeScreen
+import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
+import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
@@ -49,6 +52,7 @@ class AppScreensTest {
         showWholeText = { _, _, _ -> },
         chooseFilter = { _, _ -> },
         changePassage = { _, _, _ -> },
+        loadHome = {},
     )
 
     /** The reports handed over to be kept, as text and the screen they name. */
@@ -89,6 +93,9 @@ class AppScreensTest {
         val screen = top as PlaceholderScreen
         screen.actions.single { it.label == label }.run()
     }
+
+    /** Home, on top. */
+    private fun Navigator.home() = top as HomeScreen
 
     /** Presses the welcome step's button labelled [label]. */
     private fun Navigator.pressWelcome(label: Int) {
@@ -240,7 +247,7 @@ class AppScreensTest {
     @Test
     fun aSessionFromHomeEndsInItsSummaryAndContinuesHome() {
         val navigator = start(screens.home())
-        navigator.press(R.string.home_train)
+        navigator.home().trainOrAdd()
         navigator.press(R.string.training_finish)
         assertEquals(listOf(AppScreens.HOME, AppScreens.FINISH), navigator.kinds())
         navigator.press(R.string.finish_continue)
@@ -250,7 +257,7 @@ class AppScreensTest {
     @Test
     fun aSessionOfOnePassageContinuesBackToThatPassage() {
         val navigator = start(screens.home())
-        navigator.press(R.string.home_passages)
+        navigator.home().passages()
         (navigator.top as PassageListScreen).open("p1")
         navigator.press(R.string.passage_train)
         navigator.press(R.string.training_finish)
@@ -265,7 +272,7 @@ class AppScreensTest {
     @Test
     fun thePassageListAddsAPassageAndHasTheBug() {
         val navigator = start(screens.home())
-        navigator.press(R.string.home_passages)
+        navigator.home().passages()
         val list = navigator.top as PassageListScreen
         list.add()
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE), navigator.kinds())
@@ -277,7 +284,7 @@ class AppScreensTest {
     @Test
     fun theFiltersOpenFromThePassageListAndTheirChoiceReachesIt() {
         val navigator = start(screens.home())
-        navigator.press(R.string.home_passages)
+        navigator.home().passages()
         val list = navigator.top as PassageListScreen
         list.filters()
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_FILTERS), navigator.kinds())
@@ -290,9 +297,37 @@ class AppScreensTest {
     }
 
     @Test
+    fun homeTrainsWhileItsPassagesAreNotKnownYetOrThereAreSome() {
+        val navigator = start(screens.home())
+        navigator.home().trainOrAdd()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
+        navigator.back()
+        navigator.home().show(HomeSummary(hasPassages = true, streak = Streak(3, today = true)))
+        navigator.home().trainOrAdd()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
+    }
+
+    @Test
+    fun homeWithNoPassagesOpensThePassagesToAddSomeInsteadOfTraining() {
+        val navigator = start(screens.home())
+        navigator.home().show(HomeSummary(hasPassages = false, streak = Streak(0, today = false)))
+        navigator.home().trainOrAdd()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST), navigator.kinds())
+    }
+
+    @Test
+    fun statsOpensFromHome() {
+        val navigator = start(screens.home())
+        navigator.home().stats()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.STATS), navigator.kinds())
+        (navigator.top as PlaceholderScreen).report?.invoke()
+        assertEquals(AppScreens.STATS, (navigator.top as ReportScreen).from)
+    }
+
+    @Test
     fun settingsOpensFromHomeAndLeadsToTheDesignPreview() {
         val navigator = start(screens.home())
-        navigator.press(R.string.home_settings)
+        navigator.home().settings()
         navigator.press(R.string.settings_design_preview)
         assertEquals(listOf(AppScreens.HOME, AppScreens.SETTINGS, AppScreens.PREVIEW), navigator.kinds())
     }
@@ -301,7 +336,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE,
-            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))
@@ -310,7 +345,7 @@ class AppScreensTest {
     @Test
     fun theBugOnAScreenOpensTheReportFormNamingThatScreen() {
         val navigator = start(screens.home())
-        navigator.press(R.string.home_settings)
+        navigator.home().settings()
         (navigator.top as PlaceholderScreen).report?.invoke()
         assertEquals(listOf(AppScreens.HOME, AppScreens.SETTINGS, AppScreens.REPORT), navigator.kinds())
         assertEquals(AppScreens.SETTINGS, (navigator.top as ReportScreen).from)
@@ -334,7 +369,7 @@ class AppScreensTest {
     @Test
     fun aKeptReportThanksAndItsButtonGoesBackToTheScreenItCameFrom() {
         val navigator = start(screens.home())
-        (navigator.top as PlaceholderScreen).report?.invoke()
+        navigator.home().report()
         val form = navigator.top as ReportScreen
         form.send("  The verse is cut off  ")
         assertEquals(listOf("The verse is cut off" to AppScreens.HOME), reports)

@@ -42,6 +42,10 @@
     <string name="home_train">Train</string>
     <string name="home_passages">Passages</string>
     <string name="home_settings">Settings</string>
+    <string name="home_stats">Stats</string>
+    <string name="home_add_passages">Add passages</string>
+    <string name="home_days_in_a_row">Days in a row: %1$d</string>
+    <string name="stats_title">Stats</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>
     <string name="passage_list_search">Search</string>

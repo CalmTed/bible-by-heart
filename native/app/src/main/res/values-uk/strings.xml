@@ -42,6 +42,10 @@
     <string name="home_train">Тренувати</string>
     <string name="home_passages">Уривки</string>
     <string name="home_settings">Налаштування</string>
+    <string name="home_stats">Статистика</string>
+    <string name="home_add_passages">Додати уривки</string>
+    <string name="home_days_in_a_row">Днів поспіль: %1$d</string>
+    <string name="stats_title">Статистика</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>
     <string name="passage_list_search">Пошук</string>

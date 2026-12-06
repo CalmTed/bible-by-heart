@@ -29,6 +29,7 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportQueue
 import com.calmted.biblebyheart.feedback.ReportSender
+import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
@@ -47,6 +48,7 @@ import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.ZoneId
 
 class MainActivity : Activity() {
     private lateinit var navigator: Navigator
@@ -82,6 +84,7 @@ class MainActivity : Activity() {
             ::showWholeText,
             ::chooseFilter,
             ::changePassage,
+            ::loadHome,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -146,6 +149,13 @@ class MainActivity : Activity() {
     /** Reads the saved passages as the passage list shows them on a worker, then calls [onLoaded] on the main thread. */
     private fun loadPassages(interfaceLanguage: BookNameLanguage, onLoaded: (Result<SavedPassages>) -> Unit) {
         storage().run({ PassageList.load(it, interfaceLanguage) }, onLoaded)
+    }
+
+    /** Reads what home shows on a worker, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
+    private fun loadHome(onLoaded: (Result<HomeSummary>) -> Unit) {
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        storage().run({ HomeSummary.load(it, now, zone) }, onLoaded)
     }
 
     /** Stores on a worker the passage list's [order], then calls [onStored] on the main thread; a failed write is only logged. */

@@ -305,3 +305,6 @@ No answers yet; the finish proposal was the first task not waiting. Demo: WELL D
 
 ### 2026-12-06 09:14
 No answers yet; the manger movement was the first task not waiting. Demo of three: A rises in as home appears and the hay sways once; B the outline fills with color part by part after the day's first training; C a slow endless sway. Recorded as videos (adb screenrecord) plus stills, light and dark; code parked in native/build/screenshots/manger-motion. Recommended A+B (both end; C keeps drawing frames). Also asked: manger all year or only December, as the old app. The rest waits, placed after the home screen task. No code changed.
+
+### 2026-12-06 09:40
+No answers yet. Home split in three (this, the train-mode sheet, the week bars). Built home: manger (color once today is trained, outline before) a fifth of the height, app name, "Days in a row", sliders and bug at the top, toolbar A (Passages, wide Train, Stats) rising in once; no passages: Train says "Add passages". Stats placeholder. 14 new tests (645 green), lint green; review: 2 fixed. Emulator slow: cold start 2165 ms, 2329 without the change. Not ported: the old home's four-way swipe.
