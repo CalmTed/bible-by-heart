@@ -63,6 +63,7 @@ class SavedPassageEditTest {
         assertTrue(edit.copy(tags = edit.tags.switched("b")).differsFrom(saved))
         assertTrue(edit.copy(tags = edit.tags.copy(newNames = listOf("Hope"))).differsFrom(saved))
         assertTrue(edit.copy(level = PassageLevel.ONE).differsFrom(saved))
+        assertTrue(edit.copy(tags = edit.tags.copy(archive = true)).differsFrom(saved))
     }
 
     @Test

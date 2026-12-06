@@ -359,3 +359,6 @@ Saved passage in the editor: a list tap opens it (SavedPassageEdit), Save in the
 
 ### 2026-12-06 19:13
 Editor level, under the tags (saved passages only): five round steps (LevelSteps; picked filled, ready ringed, unreached faded, untappable), "Level 3 is ready ›" picks it; kept by Save, kept over recreation. Taking or passing the ready level clears levelUpAvailable; keeping the level keeps the offer (old app cleared it on opening the picker). 7 new tests (749), lint green; review: 2 nits fixed, 1 left (the flag). Emulator: seeded level 2/max 3 via sqlite, took 3, saved, dark recreate, discard asked. Fedir's phone joined adb mid-run; pinned to the emulator.
+
+### 2026-12-06 19:36
+Editor end: Archive / Unarchive (kept by Save like other changes, TagChoice.archive), Delete beside it while archived, asks first, then the list is built again. Archive tag logic now one helper shared with the list swipe. Add already opened picker → editor; left as is. 3 new tests (751 unit, 82 device), lint green; review: 3 left (silent failed delete, Back mid-delete leaves a stale card, wiring untested). Emulator: archived, saved, shown via filter, deleted. Fedir's phone on adb again; pinned to emulator.

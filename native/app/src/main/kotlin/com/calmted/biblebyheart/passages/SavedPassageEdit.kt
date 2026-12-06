@@ -28,6 +28,7 @@ data class SavedPassageEdit(
             address != saved.address ||
             (translationId != TranslationText.ESV && edited.text != saved.text) ||
             tags.newNames.isNotEmpty() ||
+            tags.archive != null ||
             tags.chosenIds.toSet() != saved.tagIds.toSet() ||
             level != saved.level
 

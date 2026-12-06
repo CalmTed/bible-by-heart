@@ -30,4 +30,22 @@ class TagChoiceDeviceTest {
             assertEquals(listOf("Love", "Hope", "Prayer"), parts.tags.all().map { it.name })
         }
     }
+
+    @Test
+    fun archivingMakesTheArchiveTagOnceAndTakingOutTakesOffEveryArchiveTag() {
+        Database.open(newFile("tag-choice-archive"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { 5L }
+            parts.tags.save(Tag("l", 0, name = "Love"))
+
+            val archived = parts.inTransaction { TagChoice(chosenIds = listOf("l"), archive = true).save(parts) { "made" } }
+            assertEquals(listOf("l", "made"), archived)
+            assertEquals(Tag.ARCHIVED_NAME, parts.tags.get("made")?.name)
+            assertEquals(archived, parts.inTransaction { TagChoice(chosenIds = archived, archive = true).save(parts) { "second" } })
+
+            parts.tags.save(Tag("other", 0, name = Tag.ARCHIVED_NAME))
+            val out = parts.inTransaction { TagChoice(chosenIds = listOf("l", "made", "other"), archive = false).save(parts) }
+            assertEquals(listOf("l"), out)
+            assertEquals(listOf("l", "made"), parts.inTransaction { TagChoice(chosenIds = listOf("l", "made")).save(parts) })
+        }
+    }
 }

@@ -7,7 +7,6 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
-import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -285,10 +284,8 @@ object PassageList {
     }
 
     /**
-     * Makes [change] to the passage [id]. Archiving puts on the archive tag, made when there is
-     * none; taking a passage out of the archive takes off every archive tag, as two phones may
-     * each have made one. A tag that is gone is not put on, and a passage that is gone is left
-     * gone. Disk work: run it through [Storage].
+     * Makes [change] to the passage [id], archiving as [TagChoice.archived] does. A tag that is
+     * gone is not put on, and a passage that is gone is left gone. Disk work: run it through [Storage].
      */
     fun change(parts: Storage.Parts, id: String, change: PassageChange) {
         parts.inTransaction {
@@ -303,14 +300,7 @@ object PassageList {
                     change.tagId in passage.tagIds || parts.tags.get(change.tagId) == null -> passage.tagIds
                     else -> passage.tagIds + change.tagId
                 }
-                is PassageChange.Archived -> {
-                    val archives = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.map { it.id }
-                    when {
-                        !change.on -> passage.tagIds - archives.toSet()
-                        passage.tagIds.any { it in archives } -> passage.tagIds
-                        else -> passage.tagIds + (archives.firstOrNull() ?: parts.tags.save(Tag(RecordId.random(), 0, name = Tag.ARCHIVED_NAME)).id)
-                    }
-                }
+                is PassageChange.Archived -> TagChoice.archived(parts, passage.tagIds, change.on)
             }
             if (tagIds != passage.tagIds) parts.passages.save(passage.copy(tagIds = tagIds))
         }
