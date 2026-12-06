@@ -299,3 +299,6 @@ Ported the app totals as stats/AppTotals: time, tests, sessions, averages per te
 
 ### 2026-12-06 08:45
 Ported a passage's totals as stats/PassageTotals: time, tests and average test, time and tests by level, hard words (slips by word index), and the addresses it is mixed up with, most often first, at most 10 (wrong addresses and wrong passages' addresses; same start verse counts as one, as in the old app). 12 new tests (631 green), lint green; review: no findings. Decisions: all tries count; a deleted passage's address still counts; per-level error sums dropped.
+
+### 2026-12-06 08:55
+No answers yet; the finish proposal was the first task not waiting. Demo: WELL DONE, minutes · passages, days in a row; a level earned offered at once (Train at level N / Not yet; one card for several; only told when levels rise by themselves); trained passages with level dots and minutes; "Worth repeating soon" in red plus the slipped words, no numbers; Repeat these now and Continue. Shot light and dark; code parked in native/build/screenshots/finish. Asked Fedir; the finish task waits. No code changed.

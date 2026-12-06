@@ -30,8 +30,7 @@
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down — waits for Fedir
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
-- Propose a finish screen redesign to Fedir and wait for approval
-- Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned
+- Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned — waits for Fedir
 - Home illustration: gentle movement for the manger
 - Home screen: toolbar A, the days-in-a-row line, this week's bars of the metric set in settings (verses by default) filling the room, the summary line under them
 - Stats and calendar screens
