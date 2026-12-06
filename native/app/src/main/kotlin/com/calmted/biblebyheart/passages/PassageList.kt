@@ -101,8 +101,7 @@ object PassageList {
         val namedLanguages = namedTranslations.associate { it.id to it.bookNames }
         return passages.sortedByDescending { it.address }.map { passage ->
             val translationId = passage.translationId
-            val language = translationId?.let { ShippedTranslations.of(it)?.language ?: namedLanguages[it] }
-                ?: interfaceLanguage
+            val language = languageOf(translationId, namedLanguages, interfaceLanguage)
             ListedPassage(
                 id = passage.id,
                 address = passage.address,
@@ -121,6 +120,17 @@ object PassageList {
             )
         }
     }
+
+    /**
+     * The language a passage in the translation [translationId] names its books in: a shipped
+     * translation's, a named translation's from [namedLanguages], or [interfaceLanguage] for own
+     * text or a translation neither knows.
+     */
+    fun languageOf(
+        translationId: String?,
+        namedLanguages: Map<String, BookNameLanguage>,
+        interfaceLanguage: BookNameLanguage,
+    ): BookNameLanguage = translationId?.let { ShippedTranslations.of(it)?.language ?: namedLanguages[it] } ?: interfaceLanguage
 
     /**
      * [items] in [order]: by address from the end of the Bible back to its start; by level or

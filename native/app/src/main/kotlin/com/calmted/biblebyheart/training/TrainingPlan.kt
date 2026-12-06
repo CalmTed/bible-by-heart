@@ -1,0 +1,53 @@
+package com.calmted.biblebyheart.training
+
+import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TrainMode
+import com.calmted.biblebyheart.passages.PassageList
+import kotlin.random.Random
+
+/**
+ * The tests a training session asks: one test of level 1's first kind for each passage that is
+ * not archived and has text, at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order
+ * left to chance.
+ */
+object TrainingPlan {
+    /**
+     * The tests for [passages], whose text [textOf] gives, the archive tags [archiveTagIds] and
+     * the [history] they draw on, with the books named as [languageOf] says.
+     */
+    fun tests(
+        passages: List<Passage>,
+        archiveTagIds: Set<String>,
+        history: List<HistoryEntry>,
+        textOf: (Passage) -> String,
+        languageOf: (Passage) -> BookNameLanguage,
+        random: Random,
+    ): List<AskedTest> {
+        val input = TestInput(passages, history, textOf, random)
+        return input.passages
+            .filter { passage -> passage.tagIds.none { it in archiveTagIds } && textOf(passage).isNotEmpty() }
+            .shuffled(random)
+            .take(TrainMode.DEFAULT_SESSION_LENGTH)
+            .map { passage -> AskedTest.addressOf(Level10Generator.create(input, passage), passage, textOf(passage), languageOf(passage)) }
+    }
+
+    /** [tests] for the passages saved in [parts]. Disk work: run it through [Storage]. */
+    fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, random: Random = Random.Default): List<AskedTest> {
+        val archiveTagIds = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
+        val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
+        return tests(
+            parts.passages.all(),
+            archiveTagIds,
+            parts.history.all(),
+            textOf = { passage ->
+                passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
+            },
+            languageOf = { PassageList.languageOf(it.translationId, namedLanguages, interfaceLanguage) },
+            random = random,
+        )
+    }
+}

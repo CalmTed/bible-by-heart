@@ -1,0 +1,306 @@
+package com.calmted.biblebyheart.training
+
+import android.content.Context
+import android.os.Build
+import android.util.Log
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.training.AnswerOption.Mark
+import com.calmted.biblebyheart.ui.art.CloseIcon
+import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.Card
+import com.calmted.biblebyheart.ui.kit.IconButton
+import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
+import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
+import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Theme
+
+/**
+ * A training session: ✕ to leave, the progress in the middle and the bug at the top; under them
+ * the test being asked, its prompt on top and its answers at the bottom in thumb reach.
+ *
+ * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
+ * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
+ * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
+ * with one calm line, and Continue asks the same test again. ✕ or back asks first in a sheet,
+ * whose Leave runs [leave]. The bug runs [report].
+ */
+class TrainingScreen(
+    override val kind: String,
+    private val theme: () -> Theme,
+    private val clock: FrameClock,
+    private val plan: (onPlanned: (Result<List<AskedTest>>) -> Unit) -> Unit,
+    val finished: () -> Unit,
+    val leave: () -> Unit,
+    val report: () -> Unit,
+) : Screen() {
+    /** The session; null until its tests are planned. */
+    var run: TrainingRun? = null
+        private set
+
+    private var planning = false
+    private var parts: List<View> = emptyList()
+    private var builtTheme: Theme? = null
+    private var root: FrameLayout? = null
+    private var stage: FrameLayout? = null
+    private var progress: TrainingProgress? = null
+    private var message: Label? = null
+    private var page: TestPage? = null
+    private var leaving: View? = null
+    private var leaveSheet: LeaveSheet? = null
+    private val moveOn = Runnable { advance() }
+
+    /** How far the next test has slid in, from the right edge (0) to its place (1). */
+    private val slide = AnimatedValue(clock, 1f, threshold = 0.001f) { applySlide() }
+
+    /** Back asks before leaving while there are tests to answer. */
+    override val canStepBack: Boolean
+        get() = run?.finished == false
+
+    override fun stepBack() {
+        val sheet = leaveSheet
+        if (sheet != null && sheet.isAttachedToWindow && !sheet.isClosing) sheet.close() else askToLeave()
+    }
+
+    override fun createView(context: Context): View {
+        val theme = theme()
+        builtTheme = theme
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+
+        val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
+        this.root = root
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val progress = TrainingProgress(context, theme)
+        this.progress = progress
+        val close = IconButton(context, theme, clock, CloseIcon.of(theme.palette.textSecond), R.string.training_close) {
+            if (canStepBack) askToLeave() else leave()
+        }
+        val top = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val size = theme.dp(IconButton.SIZE)
+            val reach = theme.dp((IconButton.SIZE - IconButton.ICON) / 2)
+            // The icons' own edges stand in line with the content's edge while their touch targets reach past it.
+            addView(close, LinearLayout.LayoutParams(size, size).apply { marginStart = -reach })
+            addView(progress, LinearLayout.LayoutParams(0, size, 1f).apply {
+                marginStart = theme.dp(Metrics.SPACE_S)
+                marginEnd = theme.dp(Metrics.SPACE_S)
+            })
+            addView(ReportButton(context, theme, clock, report), LinearLayout.LayoutParams(size, size).apply { marginEnd = -reach })
+        }
+        column.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = edge
+            marginEnd = edge
+        })
+
+        val stage = FrameLayout(context).apply { clipChildren = true }
+        this.stage = stage
+        val message = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+        }
+        this.message = message
+        stage.addView(message, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+            marginStart = edge
+            marginEnd = edge
+        })
+        column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        // The window reaches under the system bars from Android 15 on: the answers stay above the navigation bar.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else 0
+            column.setPadding(0, theme.dp(TOP), 0, theme.dp(Metrics.SPACE_XXL) + bar)
+            insets
+        }
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                // The navigator adds the screen after the window handed out its insets: ask for them again.
+                view.requestApplyInsets()
+                // A right answer left in sight when the person went to another screen moves on once they are back.
+                if (this@TrainingScreen.run?.pickedRight == true) view.postDelayed(moveOn, RIGHT_PAUSE_MS)
+            }
+
+            // The session moves on only in sight, so its end never replaces a screen opened over it.
+            override fun onViewDetachedFromWindow(view: View) {
+                view.removeCallbacks(moveOn)
+            }
+        })
+
+        parts = listOf(top, stage)
+        val run = run
+        if (run != null) show(run, slideIn = false) else load()
+        return root
+    }
+
+    override fun parts(): List<View> = parts
+
+    private fun load() {
+        if (planning) return
+        planning = true
+        plan { planned ->
+            planning = false
+            planned.onSuccess { tests ->
+                val run = TrainingRun(tests)
+                this.run = run
+                if (run.finished) showMessage(R.string.training_nothing) else show(run, slideIn = false)
+            }.onFailure { error ->
+                Log.w(LOG_TAG, "Training not planned", error)
+                showMessage(R.string.training_not_planned)
+            }
+        }
+    }
+
+    private fun showMessage(text: Int) {
+        message?.apply {
+            setText(text)
+            visibility = View.VISIBLE
+        }
+    }
+
+    /** Shows the test [run] is asking, sliding it in from the right when [slideIn], else in place. */
+    private fun show(run: TrainingRun, slideIn: Boolean) {
+        val stage = stage ?: return
+        val theme = builtTheme ?: return
+        val test = run.test ?: return
+        progress?.show(run.current, run.tests.size)
+        val old = page
+        if (old != null && old.test === test) return old.render(run.picked)
+
+        val next = TestPage(stage.context, theme, test)
+        next.render(run.picked)
+        leaving?.let(stage::removeView)
+        leaving = null
+        page = next
+        stage.addView(next, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        if (old == null || !slideIn || stage.width == 0) {
+            old?.let(stage::removeView)
+            slide.snapTo(1f)
+        } else {
+            leaving = old
+            slide.snapTo(0f)
+            slide.animateTo(1f, Motion.MOVE) {
+                leaving?.let(stage::removeView)
+                leaving = null
+            }
+        }
+    }
+
+    private fun applySlide() {
+        val width = stage?.width ?: return
+        val t = slide.value
+        page?.translationX = (1f - t) * width
+        leaving?.translationX = -t * width
+    }
+
+    private fun pick(option: Int) {
+        val run = run ?: return
+        val picked = run.pick(option)
+        if (picked == run) return
+        this.run = picked
+        page?.render(picked.picked)
+        if (picked.pickedRight) {
+            page?.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
+            )
+            root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
+        }
+    }
+
+    /** Moves on after an answer: to the next test, the same one again, or the end. */
+    private fun advance() {
+        val run = run ?: return
+        val next = run.next()
+        if (next == run) return
+        this.run = next
+        if (next.finished) finished() else show(next, slideIn = next.current != run.current)
+    }
+
+    private fun askToLeave() {
+        val root = root ?: return
+        val theme = builtTheme ?: return
+        if (leaveSheet?.let { it.isAttachedToWindow && !it.isClosing } == true) return
+        leaveSheet = LeaveSheet(root.context, theme, clock, leave).also { it.showIn(root) }
+    }
+
+    /** One test: the question, the prompt in a scripture card, then the answers, the calm line and Continue. */
+    private inner class TestPage(context: Context, theme: Theme, val test: AskedTest) : LinearLayout(context) {
+        private val options: List<AnswerOption>
+        private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
+            gravity = Gravity.CENTER
+            text = context.getString(R.string.training_it_is, test.rightOption)
+        }
+        private val next = Button(context, theme, clock).apply {
+            setText(R.string.training_continue)
+            setOnClickListener { advance() }
+        }
+
+        init {
+            orientation = VERTICAL
+            val edge = theme.dp(Metrics.SCREEN_EDGE)
+            setPadding(edge, 0, edge, 0)
+            fun below(gap: Int, height: Int = LayoutParams.WRAP_CONTENT) =
+                LayoutParams(LayoutParams.MATCH_PARENT, height).apply { topMargin = theme.dp(gap) }
+
+            addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+                setText(R.string.training_where_written)
+            }, below(Metrics.SPACE_XXL))
+            val card = Card(context, theme).apply {
+                addView(Label(context, theme, TextStyle.SCRIPTURE).apply { text = test.prompt })
+            }
+            val scroll = ScrollView(context).apply {
+                isVerticalScrollBarEnabled = false
+                addView(card)
+            }
+            addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            addView(line, below(Metrics.SPACE_L))
+            options = test.options.mapIndexed { i, text ->
+                AnswerOption(context, theme, clock, text, TextStyle.BUTTON).apply { setOnClickListener { pick(i) } }
+            }
+            options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
+            addView(next, below(Metrics.SPACE_L))
+        }
+
+        /** Marks the answers for [picked], the option chosen; null while none is. */
+        fun render(picked: Int?) {
+            options.forEachIndexed { i, option ->
+                option.show(markOf(i, picked, test.right))
+                option.isEnabled = picked == null
+            }
+            val wrong = picked != null && picked != test.right
+            line.visibility = if (wrong) View.VISIBLE else View.GONE
+            next.visibility = if (wrong) View.VISIBLE else View.GONE
+        }
+    }
+
+    companion object {
+        private const val LOG_TAG = "Training"
+
+        /** Room above the top row for the status bar, in dp. */
+        private const val TOP = 48
+
+        /** How long a right answer stays in sight before the next test comes in. */
+        private const val RIGHT_PAUSE_MS = 450L
+
+        /** How the answer [option] is marked when [picked] is the one chosen, or null for none, and [right] the right one. */
+        fun markOf(option: Int, picked: Int?, right: Int): Mark = when {
+            picked == null -> Mark.PLAIN
+            picked == right -> if (option == right) Mark.PICKED_RIGHT else Mark.PLAIN
+            option == right -> Mark.SHOWN_RIGHT
+            option == picked -> Mark.PICKED_WRONG
+            else -> Mark.QUIET
+        }
+    }
+}

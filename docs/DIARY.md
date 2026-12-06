@@ -365,3 +365,6 @@ Editor end: Archive / Unarchive (kept by Save like other changes, TagChoice.arch
 
 ### 2026-12-06 20:00
 Onboarding "Add your own": a secondary button at the end of each page → address picker → editor; its Add hands the passage back (AddedPassage), a chosen card on top of For you, counted in Start, saved with the rest in one transaction (hand-added first). Kept over recreation (no ESV text in state). Editor's new-passage save moved to OnboardingStart.saveAdded. 3 new tests (753 unit, 83 device), lint green; review: 2 fixed, 2 left. Emulator: added Amos 5:24 (KJV text 404, typed), dark recreate, start, list shows both.
+
+### 2026-12-06 20:12
+Split level 1 into four tasks; did the first: TrainingScreen (✕ + leave sheet, dots, bug, text card, four addresses; right fills + tick + slide, wrong quiet with "It is …", Continue). Interim plan: one level-10 test per unarchived passage with text, ≤10; no history yet. New kit Sheet, CloseIcon. 15 new tests (772), lint green; review: 1 fixed, 4 left (rotation restarts the session, train mode ignored, no history, slide jump). Emulator light/dark checked; debug frames slow everywhere, not measured properly.

@@ -21,6 +21,7 @@ import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.stats.Streak
+import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -67,6 +68,7 @@ class AppScreensTest {
         changePassage = { _, _, _ -> },
         loadHome = {},
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
+        planTraining = {},
     )
 
     /** The translations new passages were handed over to be saved in, in order. */
@@ -451,9 +453,25 @@ class AppScreensTest {
     fun aSessionFromHomeEndsInItsSummaryAndContinuesHome() {
         val navigator = start(screens.home())
         navigator.home().trainOrAdd()
-        navigator.press(R.string.training_finish)
+        (navigator.top as TrainingScreen).finished()
         assertEquals(listOf(AppScreens.HOME, AppScreens.FINISH), navigator.kinds())
         navigator.press(R.string.finish_continue)
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+    }
+
+    @Test
+    fun leavingASessionGoesBackToWhereItWasStartedAndItsBugNamesTraining() {
+        val navigator = start(screens.home())
+        navigator.home().trainOrAdd()
+        val training = navigator.top as TrainingScreen
+        training.report()
+        assertEquals(AppScreens.TRAINING, (navigator.top as ReportScreen).from)
+        // Only the screen on top leaves or finishes: one under the report form stays where it is.
+        training.leave()
+        training.finished()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING, AppScreens.REPORT), navigator.kinds())
+        navigator.back()
+        training.leave()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
     }
 
@@ -463,7 +481,7 @@ class AppScreensTest {
         navigator.home().passages()
         (navigator.top as PassageListScreen).open("p1")
         (navigator.top as PassageEditorScreen).train()
-        navigator.press(R.string.training_finish)
+        (navigator.top as TrainingScreen).finished()
         assertEquals(
             listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR, AppScreens.FINISH),
             navigator.kinds(),
