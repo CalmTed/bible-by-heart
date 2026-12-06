@@ -6,38 +6,45 @@
 >   are allowed). The *why* comes from `VISION.md`, not from the line.
 > - A task too big for one session or one line is replaced, in place at the top, by several
 >   smaller tasks. Reordering, splitting and adding tasks is allowed when the flow needs it;
->   say so in the diary.
+>   say so in the diary. Nothing is ever moved or added above a `STOP` line from below it.
 > - `[api]` / `[shared]` mark work in the other repos. A line starting with `Ask Fedir` means:
 >   ask, stop, and wait.
 > - `- MILESTONE <version>: …` lines mark a developer build for Fedir to try on a device.
 >   Doing one means: set the version, make sure everything builds, list what to test,
 >   then stop and tell Fedir.
+> - `- STOP …` is a hard stop. A session that finds it on top does no work: it deletes
+>   `RUNNING`, reports that the queue is stopped, and ends. Only Fedir deletes a STOP line.
 > - A finished task is deleted by `scripts/commit-task.ps1`, which also uses it as the
 >   commit message. Never delete or edit the top task by hand after finishing it.
 
 ---
 
-- Onboarding picker: the approved views, recommendations first, topics and the whole list one switch away — waits for Fedir
-- Onboarding picker cards: the remembered part, the add button, a tap opens the whole text — waits for Fedir
-- MILESTONE 0.3.20: first native developer build (onboarding, passages stored), Fedir tries it on a phone
-- Address picker: the approved flow, translation first, books named in the translation's language, whole-chapter selection — waits for Fedir
-- Passage editor: translation, address, fetched or typed text, tags — waits for Fedir
-- Onboarding picker: "Add your own" at the end of each list opens the passage editor, and the passage joins the chosen ones
-- Level 10 and 11 screens — waits for Fedir
-- Level 20 and 21 screens — waits for Fedir
-- Level 30 screen — waits for Fedir
-- Level 40 and 50 screens: exact typing with the typeable comparison — waits for Fedir
-- Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down — waits for Fedir
+## Until Wednesday: learning works end to end, then stop
+
+- Onboarding picker: views as in DESIGNS.md (switch A, For you, Topics, All without book headings, a separate "Add your own")
+- Onboarding picker cards as in DESIGNS.md: closer to the old card, smaller text, our own add and check icons, no amber in the opened text
+- Address picker as in DESIGNS.md: translation first, books in the translation's language, everything on one screen, range by a second tap
+- Passage editor as in DESIGNS.md: address, translation, fetched or typed text, tags, Save and the discard question, level selector lower
+- Passage list: add opens the passage editor, a tap opens a passage in it, archive and delete there; simple, no new filters or search
+- Onboarding picker: "Add your own" opens the passage editor, and the passage joins the chosen ones
+- Level 10 and 11 screens, as approved in DESIGNS.md
+- Level 20 and 21 screens, as approved in DESIGNS.md, with the address picker as a sheet
+- Level 30 screen, as approved in DESIGNS.md
+- Level 40 and 50 screens: exact typing with the typeable comparison, as approved in DESIGNS.md
+- Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
-- MILESTONE 0.3.30: training works end to end, Fedir tries it on a phone
-- Finish screen: what was trained, time, level-ups, what needs repeating, never error counts; offer a level-up when earned — waits for Fedir
-- Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them
-- Home illustration: the approved movement for the manger — waits for Fedir
-- Stats and calendar screens
-- Heatmap of training days (a column per week, shades by the metric) as the other choice to home's week bars, never both at once; the demo is in `native/build/screenshots/heatmap/`
-- Propose seasonal home illustrations, our own drawings after Fedir's references: Easter (empty tomb, rolled stone, green hill, sunrise) and Good Friday (crown of thorns around a cross, purple)
+- Finish screen, as approved in DESIGNS.md: time, days in a row, level-ups offered at once, what needs repeating, never error counts
+- Learning hardening: a whole session at every level on the emulator, long passages, Ukrainian, leaving and process death mid-session; fix what breaks
 - Test that no screen renders an error count
-- MILESTONE 0.3.40: stats and finish screen, Fedir tries it on a phone
+- MILESTONE 0.3.20: learning end to end (onboarding, adding and editing passages, every level, finish screen); list what to test on the phone
+- STOP: Fedir pushes 0.3.20 with `scripts/push-staging.ps1`, tries it on his phone and deletes this line after Wednesday
+
+## After Wednesday: parity with the old app, then the production release
+
+- Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them
+- Stats and calendar screens
+- Home illustration as in the old app: the manger in the Christmas season, the sword the rest of the year
+- MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
 - Reminders and notifications, opening training from a notification
@@ -47,8 +54,14 @@
 - Login, register and password reset against bbh-api; tokens stored encrypted
 - User settings screen: account, logout, delete account link
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
+- MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
+
+## After the production release
+
 - Delete the React Native app, its configs and the Expo workflows; update CLAUDE.md
-- MILESTONE 0.4.0: native parity, Fedir tests and publishes
+- Heatmap of training days (a column per week, shades by the metric) as the other choice to home's week bars, never both at once; the demo is in `native/build/screenshots/heatmap/`
+- Propose the Easter home illustrations, our own drawings: the crown of thorns and the empty tomb
+- Home illustration at Easter: the crown of thorns and the empty tomb — waits for Fedir
 - Google sign-in with the native SDK through `POST /api/user/oauth`; never required
 - [api] Untrack `data/test.db` and create it on demand in tests
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)

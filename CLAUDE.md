@@ -20,7 +20,9 @@ it through the script, writes the diary, and ends.
 5. Run `git status` in all three repos. Uncommitted changes mean the previous session was cut
    off (usually by the usage limit): check them against the top task and finish that task.
    If they do not match the top task, ask (below).
-6. Take the **top task** of `docs/PLAN.md`. A task ending in ` — waits for Fedir` is never
+6. If the top task of `docs/PLAN.md` starts with `STOP`, the queue is stopped: delete
+   `RUNNING`, report that it is stopped, and end. Never move tasks past a `STOP` line.
+7. Take the **top task** of `docs/PLAN.md`. A task ending in ` — waits for Fedir` is never
    taken: if one is on top, move it down below the first task that does not wait and does not
    depend on its answer, then take the new top. If every task left waits or depends on an
    answer, delete `RUNNING`, report that the queue is blocked, and end.
@@ -97,3 +99,5 @@ goes on while he is away. He answers in the morning, all questions at once.
 - Native app (in `native/`): `.\gradlew.bat assembleDebug`, `.\gradlew.bat lintDebug testDebugUnitTest`
 - Frozen React Native app: `npm run lint`, `npm test`
 - `docs/FILEMAP.md` maps the React Native app, bbh-api and bbh-shared; open it when porting.
+- `docs/DESIGNS.md` records what Fedir approved in each proposed screen; open it before
+  building or revising one, and add to it when he answers a proposal.

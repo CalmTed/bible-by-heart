@@ -94,6 +94,15 @@ class SuggestionsTest {
     }
 
     @Test
+    fun everyThemeFillsItsHeadingInEveryLanguage() {
+        // A topic's heading shows its three most learned passages.
+        BookNameLanguage.entries.forEach { language ->
+            val counts = shipped.popular(language).groupingBy { it.theme }.eachCount()
+            SuggestionTheme.entries.forEach { assertTrue("$it in $language", (counts[it] ?: 0) >= 3) }
+        }
+    }
+
+    @Test
     fun everyLanguageHasSuggestions() {
         BookNameLanguage.entries.forEach { assertTrue("$it has none", shipped.popular(it).isNotEmpty()) }
     }
@@ -158,7 +167,7 @@ class SuggestionsTest {
 
     private fun passage(
         id: String,
-        theme: String = "gospel",
+        theme: String = "sharing",
         address: String = "John 3:16",
         with: String = "[]",
         extra: String? = null,

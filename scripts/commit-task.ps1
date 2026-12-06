@@ -68,6 +68,7 @@ for ($i = $separator + 1; $i -lt $planLines.Length; $i++) {
 if ($taskIndex -lt 0) { Fail 'docs/PLAN.md has no task left' }
 $message = $planLines[$taskIndex].TrimEnd("`r").Substring(2).Trim()
 if (-not $message) { Fail 'the top task line is empty' }
+if ($message.StartsWith('STOP')) { Fail 'the queue is stopped: only Fedir removes a STOP line' }
 Write-Host "Task: $message"
 
 # 3. Diary entry of today

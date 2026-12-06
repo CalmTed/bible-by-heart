@@ -78,10 +78,11 @@ In priority order:
    to choose how to look: it opens on **recommendations** (most learned first, each choice
    lifting related passages, a shared theme only gently); **topics** and **the whole list**
    are one switch away for someone looking for a kind of passage or a passage they already
-   know; a passage that is not there is **added by hand**, offered where a search ends (the
-   end of a list), not as a view of its own. A card shows the address and the part the
-   passage is remembered for (`…so loved the world…`, not always its first words), with an
-   add button in thumb reach; tapping the card opens its whole text.
+   know. Topics are situational or goal-based (praise, suffering, who I am in Christ,
+   purity, devotion), never generic. A passage that is not there is **added by hand** with a
+   separate "Add your own" button, not as a view of its own. A card shows the address and the
+   part the passage is remembered for (`…so loved the world…`, not always its first words),
+   with an add button in thumb reach; tapping the card opens its whole text.
 3. **Train one passage.** Add a passage by hand and train just that one, right away. It
    counts toward history, stats and the daily streak like any other session.
 4. **Stats that motivate honestly.** The home screen shows this week's graph with a
@@ -92,6 +93,11 @@ In priority order:
 5. **Accounts** (optional, never required): email/password and Google.
 6. **Sync** across devices.
 7. **Premium** through Google Play Billing, enough to cover hosting (> $150/year).
+
+**Learning comes first.** Training is the heart of the app and gets the most polish and
+robustness. Passage lists only need adding, editing, archiving and deleting, kept simple: no
+search or clever filters until later. Stats and settings are extras. The first phone build is
+learning end to end; the production release comes at parity with the old app.
 
 **Hearing people, from the first builds:** almost every screen has a report button (a bug
 icon) where the person writes what went wrong or what they wish for, and sends it; it needs no
@@ -187,13 +193,15 @@ Later a heatmap of training days comes as the other choice to the bars: one or t
 both together.
 
 **Screens replicate the old app by default,** changed only where they need it:
-- The home illustration (the manger) is kept and gains gentle movement. Seasonal variants
-  (an Easter empty tomb, a Good Friday crown of thorns around a cross) come later, each drawn
-  as our own artwork and approved by Fedir.
+- The home illustration changes with the season: the manger in the Christmas season, the
+  crown of thorns and the empty tomb at Easter, a sword the rest of the year, each drawn as our
+  own artwork and approved by Fedir. No movement for now.
 - Login, stats and the address picker's look are kept; the address picker's flow is
   rethought with Fedir before it is built.
 - The passage editor, the training screens and their wrapper, the finish screen and settings
   get a redesign proposed to Fedir before they are built.
+- What Fedir approved or changed in each proposed screen is recorded in `DESIGNS.md`; a screen
+  is built from there.
 
 ## 6. System overview
 

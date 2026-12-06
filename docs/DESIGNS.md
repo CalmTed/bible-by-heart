@@ -1,0 +1,142 @@
+# DESIGNS — screens Fedir approved
+
+What Fedir decided about each proposed screen, so the session that builds it follows the
+approved design, not the first proposal. The demos and their screenshots live in
+`native/build/screenshots/<folder>/` (the demo's code in its `src/`); that folder is not in git,
+so this file is the record. A screen marked **build from these notes** has Fedir's changes and
+no new demo: it is built straight from here, and Fedir checks it on his phone.
+
+## Onboarding picker — build from these notes (`picker-views`)
+
+Approved:
+- The three views (For you, Topics, All) lie side by side; a sideways swipe anywhere on the list
+  moves between them on a spring. The switch is **variant A**: a pill with the three names under
+  the translations, a gradient plate under the current name following the swipe.
+- Translations in one row that scrolls sideways.
+- Start shows how many are chosen: "Start learning · 2".
+- Topics: each topic a heading with its three most learned passages and "All 31 ›" that opens
+  the whole topic.
+
+Changed by Fedir:
+- **Card:** the address and the passage part closer to the old app's card, the text a little
+  smaller. The round add button stays, but its icons are our own, in the app's style, and can
+  take gradients (for example on outlines). The opened whole text shows the remembered part
+  **without amber**.
+- **Topics** are situational or goal-based, not generic: praise, suffering, who I am in Christ,
+  purity, devotion…
+- **All:** no book headings (each address already names its book) and no "in Bible order".
+- **Add your own** is a separate button, set apart; no "Not here?" line.
+
+## Address picker — build from these notes (`address-picker`)
+
+The old app's look stays (round cells, the picked ones in the gradient). Approved:
+- The translation in one sideways row above the books; tapping another renames the books at once;
+  after the book, the translation's name stays under the title.
+- A range by a second tap: one tap picks a verse and the Add button rises; a tap on a later verse
+  makes the range (ends filled, the verses between ringed); a tap on a picked verse starts again
+  from it. The old "Extend range" button, its extra steps and the long press go.
+- Across chapters: once a verse is picked, "Go on into chapter 4 ›" moves on and keeps the start.
+- The title and the Add button say what is picked so far ("John 3:16-18"), in the translation's
+  language; the old Done tick goes.
+- Too long (over 500 verses, or across chapters more than half the book): Add stays dim and one
+  line says "Too long to learn as one passage."
+- Each step slides in from the side it comes from; back slides it back.
+
+Changed by Fedir:
+- **Everything always fits on the screen** (books, chapters, verses: no scrolling).
+- **No Old and New Testament headings.**
+- **No whole-chapter button** (not a popular option for now).
+
+## Passage editor — build from these notes (`passage-editor`)
+
+Approved: one screen for a new and a saved passage.
+- The address is the title (tap opens the address picker); the translation a chip under it.
+- The text reads as scripture in a card with Edit at its corner; Edit turns it into a field with
+  Done and "Put back the KJV text" (asks only when the text was changed by hand). An empty text
+  is fetched by itself; "My own text" opens straight in the field.
+- Repeat every N days with − and +, and the next date under it.
+- Tags as chips: the passage's filled with ×, the others plain to tap, "+ New tag".
+- No error counts: the words that slip most are softly marked in the text, and one line says
+  "Often mixed up with John 3:18", no numbers.
+- About this passage at the end: added, last trained, how often and how long in all, when each
+  level was reached.
+- The bottom button in thumb reach: "Add John 3:16-17" for a new passage, "Train this passage"
+  for a saved one. Archive at the end; Delete only for an archived passage, after a confirm.
+
+Changed by Fedir:
+- **No "changes are kept as you make them":** a saved passage keeps the old app's Save in the
+  header and the "discard changes?" question on back.
+- **The level selector** (five round steps, "Level 3 is ready ›") goes lower on the screen, or
+  behind an extra label or button.
+
+## Training: the frame and level 1 — approved (`training`)
+
+- Top row: ✕ to leave, the progress in the middle, the report bug on the right.
+- Progress without wrong marks: one dot per test, done ones filled, the current one a wide pill,
+  the rest empty; tapping a done dot looks back at it. Past 13 tests, a thin bar that fills
+  **non-linearly: a little faster at the start and slower later**. No red, no numbers.
+- A level chip under the top row opens a sheet with the five round steps; picking one asks this
+  test again at that level, nothing counted. "Perfect tests 2/5" becomes a plain sentence.
+- The prompt at the top, the answers at the bottom in thumb reach. Level 11's options are set in
+  the scripture serif.
+- A right answer fills with the gradient and a check, a short vibration, then the next test
+  slides in from the right.
+- A wrong answer, no red: the picked one quiet and crossed out, the others quiet, the right one
+  outlined with a check, one calm line ("It is John 3:16."), **without "Have another look."**;
+  Continue asks the same test again.
+- Leaving (✕ or back) opens a sheet: "Keep training" on top, "Leave" under it.
+
+## Training: levels 2 and 3 — approved (`training-l2-3`)
+
+Same frame and same calm wrong answer (no "Have another look." anywhere in training).
+- Level 2: the verse in the scripture card, one button "Pick the address ›". The address picker
+  rises as a sheet, without the translation row; its button "Check John 3:16" checks at once.
+- A wrong address: the right one outlined with a check, the picked one crossed out, one calm line.
+- After the same test is missed a third time, a quiet amber line under Continue: "Too hard for
+  now? Step back to level 1". No count shown.
+- Level 2 by first words: the address large on top, the field right above the keyboard, the
+  matching passages rising above it (at most three, from two letters), the typed part in bold amber.
+- Level 3: gaps drawn as lines of the word's width, the next gap a thick amber line; the words as
+  serif chips at the bottom in alphabetical order; a right tap flies the word into its gap.
+- A wrong word: the right word shown in its gap in an amber ring, the chip crossed out, one calm
+  line, Continue; the words already put back are kept.
+- Once every word is back, "Pick the address ›" follows, as at level 2.
+
+## Training: levels 4 and 5 — approved (`training-l4-5`)
+
+- Level 4: the address large on top, the field in the scripture serif, the word row just above
+  the keyboard (only the passage's own words that start with what is typed; Enter takes the
+  first; a lone dash or colon comes along by itself). No "Press Enter to select…" line.
+- Letters that don't fit turn quiet over a dotted amber line, with "This does not fit the
+  passage yet." Nothing counted.
+- A wrong word: the right word ringed in place, the picked one crossed out, Continue starts again.
+- A part of a longer passage: the sentences around it quiet with "…", its first words already in
+  the field.
+- With the address given, the test ends by itself on the last right word; without it, the text
+  settles into the card and "Pick the address ›" follows.
+- Level 5: no word row, a plain "Check" button (no tries-left number). A missed check cuts the
+  text back to the right part plus the next letter in bold amber ("Almost. It goes on with “b”;
+  carry on from there."). When the tries run out, the right word ringed and Continue.
+- Pasting or whole-word suggestions are refused: a calm line the first time, a slip the next.
+  Gboard shows suggestions even when asked not to, so this guard is needed.
+- Step back: the same quiet amber line after 5 minutes on one test (10 at level 5).
+
+## Finish screen — approved (`finish`)
+
+- Top: "WELL DONE", one line "12 minutes · 3 passages", the days in a row in amber. No cup for now.
+- A level earned is offered at once in a gradient-outlined card: the five round steps, one line
+  why (counts clean runs, never slips), **Train at level 3** / **Not yet**. Several at once: one
+  card, a row per passage, one **Train at the new levels**. When levels rise by themselves, the
+  card only says so.
+- Trained: one row per passage with its level as five small dots and the minutes; a tap opens it.
+- A passage with any slip gets "Worth repeating soon" in the repeat red, and the words that
+  slipped in the serif. No numbers.
+- Bottom: **Continue**, and above it, only when something needs repeating, **Repeat … now**.
+
+## Home illustration — decided
+
+- By season: the **manger in the Christmas season**, the **crown of thorns and the empty tomb at
+  Easter**, a **sword the rest of the year**. Until the production release it is as in the old
+  app: the manger in December, the sword (the old app's mark) the other months. The Easter
+  pictures come after the release, drawn as our own artwork and approved first.
+- **No movement for now** (none of the proposed manger motions).

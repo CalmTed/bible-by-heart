@@ -311,3 +311,6 @@ No answers yet. Home split in three (this, the train-mode sheet, the week bars).
 
 ### 2026-12-06 09:50
 No answers yet; moved this up as the first task not waiting. With 2+ modes on, Train grows into a "How to train" sheet: name, passages a session takes, active one ticked, empty ones dimmed; a pick is stored as active, then training opens. Ported the mode filter (translation, tags, level) as training/TrainModePassages. 9 new tests (654 green), lint green; review: 1 fixed. Emulator slow (frames ~105 ms, same as the list's transition); growth not caught in stills, video in screenshots. Back does not close the sheet.
+
+### 2026-12-06 16:45
+Retagged the 320 suggestions into 15 situational and goal-based topics (my list, per the open question): sharing my faith, forgiveness, who I am in Christ, fear and worry, suffering, purity, devotion, learning to pray, praise, the Word in my heart, loving others, wisdom for every day, work and money, Christmas and Easter, heaven and Christ's return; English and Ukrainian names. One topic per passage. New test: every topic has 3+ passages per language. 655 green, lint green; review: none. Fedir's replanning edits were in the tree and go into this commit.
