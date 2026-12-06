@@ -21,7 +21,7 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Onboarding picker: views as in DESIGNS.md (switch A, For you, Topics, All without book headings, a separate "Add your own")
+- Onboarding picker: views as in DESIGNS.md (switch A, For you, Topics, All in Bible order without book headings or an "in Bible order" label, a separate "Add your own")
 - Onboarding picker cards as in DESIGNS.md: closer to the old card, smaller text, our own add and check icons, no amber in the opened text
 - Address picker as in DESIGNS.md: translation first, books in the translation's language, everything on one screen, range by a second tap
 - Passage editor as in DESIGNS.md: address, translation, fetched or typed text, tags, Save and the discard question, level selector lower
@@ -43,14 +43,17 @@
 
 - Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them
 - Stats and calendar screens
-- Home illustration as in the old app: the manger in the Christmas season, the sword the rest of the year
+- Passage list: sorting by address goes from Genesis to Revelation
+- [api] Reports keep an optional email for a reply; the admin page shows it
+- Report form: an optional email for a reply, off until the person turns it on
+- Home illustration as in the old app: the manger in the Christmas season, the sword the rest of the year; the outline turns to color once today is trained
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions
-- Ask Fedir whether importing the old app's backup file is wanted
+- Import a backup file exported from the old app
 - Login, register and password reset against bbh-api; tokens stored encrypted
 - User settings screen: account, logout, delete account link
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
@@ -60,8 +63,8 @@
 
 - Delete the React Native app, its configs and the Expo workflows; update CLAUDE.md
 - Heatmap of training days (a column per week, shades by the metric) as the other choice to home's week bars, never both at once; the demo is in `native/build/screenshots/heatmap/`
-- Propose the Easter home illustrations, our own drawings: the crown of thorns and the empty tomb
-- Home illustration at Easter: the crown of thorns and the empty tomb — waits for Fedir
+- Propose the Easter home illustrations, our own drawings: the crown of thorns (his death) and the empty tomb (his resurrection)
+- Home illustration at Easter by the Western date: the crown of thorns and the empty tomb, the colors red from Good Friday to Sunday
 - Google sign-in with the native SDK through `POST /api/user/oauth`; never required
 - [api] Untrack `data/test.db` and create it on demand in tests
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)

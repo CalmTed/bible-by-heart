@@ -314,3 +314,6 @@ No answers yet; moved this up as the first task not waiting. With 2+ modes on, T
 
 ### 2026-12-06 16:45
 Retagged the 320 suggestions into 15 situational and goal-based topics (my list, per the open question): sharing my faith, forgiveness, who I am in Christ, fear and worry, suffering, purity, devotion, learning to pray, praise, the Word in my heart, loving others, wisdom for every day, work and money, Christmas and Easter, heaven and Christ's return; English and Ukrainian names. One topic per passage. New test: every topic has 3+ passages per language. 655 green, lint green; review: none. Fedir's replanning edits were in the tree and go into this commit.
+
+### 2026-12-06 17:05
+Applied Fedir's answers live: reports get an optional reply email, off by default (VISION, an [api] task and a form task); passage list by address goes Genesis first (task); All keeps Bible order, only the label goes; home pictures are an outline until today is trained, Easter by the Western date, red from Good Friday to Sunday, not a priority; the 15 topics approved (DESIGNS); importing the old app's backup file is now a task. QUESTION.md emptied and deleted. No code changed.

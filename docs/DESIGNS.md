@@ -22,9 +22,12 @@ Changed by Fedir:
   smaller. The round add button stays, but its icons are our own, in the app's style, and can
   take gradients (for example on outlines). The opened whole text shows the remembered part
   **without amber**.
-- **Topics** are situational or goal-based, not generic: praise, suffering, who I am in Christ,
-  purity, devotion…
-- **All:** no book headings (each address already names its book) and no "in Bible order".
+- **Topics** are situational or goal-based, not generic. Approved, fifteen, one per passage:
+  Sharing my faith, Forgiveness, Who I am in Christ, Fear and worry, Suffering, Purity, Devotion,
+  Learning to pray, Praise, The Word in my heart, Loving others, Wisdom for every day, Work and
+  money, Christmas and Easter, Heaven and Christ's return.
+- **All:** in Bible order, with no book headings (each address already names its book) and no
+  "in Bible order" label (it is obvious).
 - **Add your own** is a separate button, set apart; no "Not here?" line.
 
 ## Address picker — build from these notes (`address-picker`)
@@ -140,3 +143,7 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
   app: the manger in December, the sword (the old app's mark) the other months. The Easter
   pictures come after the release, drawn as our own artwork and approved first.
 - **No movement for now** (none of the proposed manger motions).
+- Every picture is an **outline until today is trained**, then in color, so it shows the day's
+  state at a glance.
+- Easter (not a priority): two pictures, the crown of thorns for his death and the empty tomb for
+  his resurrection, by the **Western date**; the colors turn **red from Good Friday to Sunday**.

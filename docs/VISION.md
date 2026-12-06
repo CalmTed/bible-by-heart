@@ -101,7 +101,8 @@ learning end to end; the production release comes at parity with the old app.
 
 **Hearing people, from the first builds:** almost every screen has a report button (a bug
 icon) where the person writes what went wrong or what they wish for, and sends it; it needs no
-account and waits on the phone while offline. The API keeps these reports and a bare-bones
+account and waits on the phone while offline. An email for a reply is optional and off until
+the person turns it on; it is the only personal data a report carries. The API keeps these reports and a bare-bones
 admin page lists them. Kept small on purpose, so it never derails the main work.
 
 **Finished (1.0.0):** a stranger installs it from Google Play and uses it for years without
@@ -194,8 +195,9 @@ both together.
 
 **Screens replicate the old app by default,** changed only where they need it:
 - The home illustration changes with the season: the manger in the Christmas season, the
-  crown of thorns and the empty tomb at Easter, a sword the rest of the year, each drawn as our
-  own artwork and approved by Fedir. No movement for now.
+  crown of thorns and the empty tomb at Easter (by the Western date), a sword the rest of the
+  year, each drawn as our own artwork and approved by Fedir. Every picture is an outline until
+  today is trained, then in color. No movement for now.
 - Login, stats and the address picker's look are kept; the address picker's flow is
   rethought with Fedir before it is built.
 - The passage editor, the training screens and their wrapper, the finish screen and settings
