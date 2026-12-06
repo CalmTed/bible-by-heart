@@ -302,3 +302,6 @@ Ported a passage's totals as stats/PassageTotals: time, tests and average test, 
 
 ### 2026-12-06 08:55
 No answers yet; the finish proposal was the first task not waiting. Demo: WELL DONE, minutes · passages, days in a row; a level earned offered at once (Train at level N / Not yet; one card for several; only told when levels rise by themselves); trained passages with level dots and minutes; "Worth repeating soon" in red plus the slipped words, no numbers; Repeat these now and Continue. Shot light and dark; code parked in native/build/screenshots/finish. Asked Fedir; the finish task waits. No code changed.
+
+### 2026-12-06 09:14
+No answers yet; the manger movement was the first task not waiting. Demo of three: A rises in as home appears and the hay sways once; B the outline fills with color part by part after the day's first training; C a slow endless sway. Recorded as videos (adb screenrecord) plus stills, light and dark; code parked in native/build/screenshots/manger-motion. Recommended A+B (both end; C keeps drawing frames). Also asked: manger all year or only December, as the old app. The rest waits, placed after the home screen task. No code changed.
