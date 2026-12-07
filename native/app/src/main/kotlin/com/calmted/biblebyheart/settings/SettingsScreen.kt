@@ -1,0 +1,424 @@
+package com.calmted.biblebyheart.settings
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.Settings
+import com.calmted.biblebyheart.data.WeeklyMetric
+import com.calmted.biblebyheart.feedback.AppVersion
+import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.AppLanguage
+import com.calmted.biblebyheart.ui.art.Artwork
+import com.calmted.biblebyheart.ui.art.ArtworkView
+import com.calmted.biblebyheart.ui.art.BugIcon
+import com.calmted.biblebyheart.ui.art.ChevronIcon
+import com.calmted.biblebyheart.ui.art.RowIcons
+import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.ChoiceDialog
+import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.Toggle
+import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Theme
+
+/**
+ * The settings, on one page of groups, each a card of rows with an icon at the start: on/off
+ * settings switch in the row, a few choices are chips in the row, a longer list opens a dialog.
+ *
+ * It shows what [loadSettings] hands over, on the main thread. Each change shows at once and goes
+ * to [changeSettings], one at a time and in order, which stores it and calls back on the main
+ * thread. A changed language or theme is applied by [relook] once it is stored, which builds the
+ * app again in it.
+ *
+ * The feedback row and the bug both run [report].
+ */
+class SettingsScreen(
+    override val kind: String,
+    private val theme: () -> Theme,
+    private val clock: FrameClock,
+    private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,
+    private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
+    private val relook: () -> Unit,
+    val report: () -> Unit,
+) : Screen() {
+    private var parts: List<View> = emptyList()
+
+    /** The page as shown; null until it is loaded. */
+    var page: SettingsPage? = null
+        private set
+
+    /** Changes waiting to be stored, in the order they were made. */
+    private val waiting = ArrayDeque<Change>()
+    private var storing = false
+
+    /** A stored change changed the look; the app is built again once nothing waits. */
+    private var relookDue = false
+
+    /** Each control with how it shows the page, to show it again after a change. */
+    private val shows = mutableListOf<(SettingsPage) -> Unit>()
+
+    /** Where dialogs open; null until the view is built. */
+    private var root: FrameLayout? = null
+
+    /** A change to the settings; [relooks] when the app is built again once it is stored. */
+    private class Change(val change: (Settings) -> Settings, val relooks: Boolean)
+
+    override fun createView(context: Context): View {
+        val theme = theme()
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+        val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
+        this.root = root
+        val scroll = ScrollView(context).apply {
+            id = SCROLL
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
+        }
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+        }
+        scroll.addView(column)
+        root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_title) }
+        column.addView(ReportButton.titleRow(context, theme, clock, title, report))
+        parts = listOf(column.getChildAt(0))
+
+        // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
+        scroll.setOnApplyWindowInsetsListener { view, insets ->
+            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                0
+            }
+            view.setPadding(0, 0, 0, bar)
+            insets
+        }
+        // The navigator adds the screen after the window handed out its insets: ask for them again.
+        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
+
+        loadSettings { loaded ->
+            loaded.fold(
+                onSuccess = { show(column, it) },
+                onFailure = { error ->
+                    Log.e(LOG_TAG, "Settings not loaded", error)
+                    column.addView(
+                        Label(context, theme, TextStyle.BODY, theme.palette.attention).apply { setText(R.string.settings_not_loaded) },
+                        spaced(theme, Metrics.SPACE_XL),
+                    )
+                },
+            )
+        }
+        return root
+    }
+
+    override fun parts(): List<View> = parts
+
+    /** Builds the groups for [loaded]. */
+    private fun show(column: LinearLayout, loaded: SettingsPage) {
+        page = loaded
+        val context = column.context
+        group(
+            column, R.string.settings_training,
+            toggle(context, RowIcons.LEVEL, R.string.settings_auto_level_up, { it.autoLevelUp }) { s, on -> s.copy(autoLevelUp = on) },
+            toggle(context, RowIcons.VIBRATION, R.string.settings_vibration, { it.haptics }) { s, on -> s.copy(haptics = on) },
+        )
+        group(
+            column, R.string.settings_home,
+            chips(
+                context, RowIcons.BARS, R.string.settings_chart_shows,
+                METRICS.map { context.getString(it.second) }, { METRICS.indexOfFirst { m -> m.first == it.weeklyMetric } },
+                relooks = false,
+            ) { s, i -> s.copy(weeklyMetric = METRICS[i].first) },
+        )
+        group(
+            column, R.string.settings_passages,
+            opens(context, RowIcons.of(RowIcons.TAG, theme().palette.accent), R.string.settings_swipe_tag, value = { page ->
+                page.swipeTag?.name ?: context.getString(R.string.settings_swipe_tag_none)
+            }) { chooseSwipeTag() },
+        )
+        group(
+            column, R.string.settings_look,
+            opens(
+                context, RowIcons.of(RowIcons.GLOBE, theme().palette.accent), R.string.settings_language,
+                subtitle = { page -> if (page.settings.language == null) context.getString(R.string.settings_language_phone) else null },
+                value = { context.getString(R.string.settings_language_current) },
+            ) { chooseLanguage() },
+            chips(
+                context, RowIcons.MOON, R.string.settings_theme,
+                APPEARANCES.map { context.getString(it.second) }, { APPEARANCES.indexOfFirst { a -> a.first == it.appearance } },
+                relooks = true,
+            ) { s, i -> s.copy(appearance = APPEARANCES[i].first) },
+        )
+        group(
+            column, R.string.settings_about,
+            opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
+                context.getString(R.string.settings_feedback_line)
+            }) { report() },
+            plain(context, RowIcons.INFO, R.string.app_name, context.getString(R.string.settings_version, AppVersion.of(context))),
+            opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, PRIVACY) },
+            opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, TERMS) },
+        )
+        parts = (0 until column.childCount).map(column::getChildAt)
+    }
+
+    /** A group: its heading and a card of [rows] with a hairline between them. */
+    private fun group(column: LinearLayout, heading: Int, vararg rows: View) {
+        val context = column.context
+        val theme = theme()
+        column.addView(Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply {
+            setText(heading)
+            setPadding(theme.dp(Metrics.SPACE_XS), 0, 0, 0)
+        }, spaced(theme, Metrics.SPACE_XXL))
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = theme.rounded(theme.palette.surface, Metrics.CORNER)
+            clipToOutline = true
+        }
+        rows.forEachIndexed { i, row ->
+            if (i > 0) {
+                card.addView(View(context).apply { setBackgroundColor(theme.palette.background) }, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(1),
+                ).apply { marginStart = theme.dp(Metrics.SCREEN_EDGE + ICON + Metrics.SPACE_L) })
+            }
+            card.addView(row)
+        }
+        column.addView(card, spaced(theme, Metrics.SPACE_S))
+    }
+
+    /** A row with [icon] at its start. */
+    private fun row(context: Context, icon: Artwork, title: Int): ListRow {
+        val theme = theme()
+        return ListRow(context, theme).apply {
+            this.title = context.getString(title)
+            addView(ArtworkView(context, icon, theme.dp(ICON)), 0, LinearLayout.LayoutParams(theme.dp(ICON), theme.dp(ICON)).apply {
+                marginEnd = theme.dp(Metrics.SPACE_L)
+            })
+        }
+    }
+
+    /** A row that only says something. */
+    private fun plain(context: Context, icon: String, title: Int, subtitle: String): View =
+        row(context, RowIcons.of(icon, theme().palette.accent), title).apply { this.subtitle = subtitle }
+
+    /** A row with a switch for the setting [isOn] reads and [set] sets. A tap anywhere on the row switches it. */
+    private fun toggle(
+        context: Context,
+        icon: String,
+        title: Int,
+        isOn: (Settings) -> Boolean,
+        set: (Settings, Boolean) -> Settings,
+    ): View {
+        val on = page?.settings?.let(isOn) ?: false
+        val toggle = Toggle(context, theme(), clock, on)
+        val row = row(context, RowIcons.of(icon, theme().palette.accent), title).apply {
+            setTrailing(toggle)
+            setOnClickListener {
+                val settings = page?.settings ?: return@setOnClickListener
+                val next = !isOn(settings)
+                change(Change({ set(it, next) }, relooks = false))
+            }
+            // The row is the touch target, so it tells screen readers it is a switch and whether it is on.
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Switch::class.java.name
+                    info.isCheckable = true
+                    info.isChecked = toggle.isOn
+                }
+            }
+        }
+        shows += { page -> toggle.isOn = isOn(page.settings) }
+        return row
+    }
+
+    /** A row with the chips [names] under it, the one [chosen] gives filled; a tap on a chip stores what [set] makes of it. */
+    private fun chips(
+        context: Context,
+        icon: String,
+        title: Int,
+        names: List<String>,
+        chosen: (Settings) -> Int,
+        relooks: Boolean,
+        set: (Settings, Int) -> Settings,
+    ): View {
+        val theme = theme()
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, theme.dp(Metrics.SPACE_L))
+        }
+        box.addView(row(context, RowIcons.of(icon, theme.palette.accent), title))
+        val line = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+            setPadding(edge, 0, edge, 0)
+        }
+        val chips = names.mapIndexed { i, name ->
+            Chip(context, theme, clock, theme.palette.background).apply {
+                text = name
+                maxLines = 1
+                setOnClickListener {
+                    val settings = page?.settings ?: return@setOnClickListener
+                    if (chosen(settings) != i) change(Change({ set(it, i) }, relooks))
+                }
+            }.also {
+                line.addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i > 0) marginStart = theme.dp(Metrics.SPACE_S)
+                })
+            }
+        }
+        box.addView(line)
+        val select = { page: SettingsPage ->
+            val index = chosen(page.settings)
+            chips.forEachIndexed { i, chip -> chip.isSelected = i == index }
+        }
+        page?.let(select)
+        shows += select
+        return box
+    }
+
+    /** A row that opens a choice, with the [value] chosen and a chevron at its end. */
+    private fun opens(
+        context: Context,
+        icon: Artwork,
+        title: Int,
+        subtitle: (SettingsPage) -> String? = { null },
+        value: (SettingsPage) -> String? = { null },
+        open: () -> Unit,
+    ): View {
+        val theme = theme()
+        val valueLabel = Label(context, theme, TextStyle.BODY, theme.palette.textSecond)
+        val end = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(valueLabel)
+            addView(ArtworkView(context, ChevronIcon.of(theme.palette.textSecond, forward = true), theme.dp(CHEVRON)))
+        }
+        val row = row(context, icon, title).apply {
+            setTrailing(end)
+            setOnClickListener { open() }
+        }
+        val fill = { page: SettingsPage ->
+            row.subtitle = subtitle(page)
+            val text = value(page)
+            valueLabel.text = text
+            valueLabel.visibility = if (text == null) View.GONE else View.VISIBLE
+        }
+        page?.let(fill)
+        shows += fill
+        return row
+    }
+
+    /** The tags a swipe can put, and none. */
+    fun chooseSwipeTag() {
+        val shown = page ?: return
+        val host = root ?: return
+        val context = host.context
+        val options = listOf(context.getString(R.string.settings_swipe_tag_none)) + shown.swipeTags.map { it.name }
+        val chosen = shown.swipeTag?.let { tag -> shown.swipeTags.indexOf(tag) + 1 } ?: 0
+        ChoiceDialog(context, theme(), clock, R.string.settings_swipe_tag, options, chosen) { i ->
+            val id = if (i == 0) null else shown.swipeTags[i - 1].id
+            if (id != shown.swipeTag?.id) change(Change({ it.copy(swipeTagId = id) }, relooks = false))
+        }.showIn(host)
+    }
+
+    /** The phone's language, and each of the two the app speaks, in its own name. */
+    fun chooseLanguage() {
+        val shown = page ?: return
+        val host = root ?: return
+        val context = host.context
+        val options = listOf(context.getString(R.string.settings_language_phone)) + LANGUAGES.map { context.getString(it.second) }
+        val chosen = shown.settings.language?.let { language -> LANGUAGES.indexOfFirst { it.first == language } + 1 } ?: 0
+        ChoiceDialog(context, theme(), clock, R.string.settings_language, options, chosen) { i ->
+            val language = if (i == 0) null else LANGUAGES[i - 1].first
+            if (language != shown.settings.language) change(Change({ it.copy(language = language) }, relooks = true))
+        }.showIn(host)
+    }
+
+    /** Shows [change] at once and stores it after the changes before it. */
+    private fun change(change: Change) {
+        val shown = page ?: return
+        val next = shown.copy(settings = change.change(shown.settings))
+        page = next
+        shows.forEach { it(next) }
+        waiting.addLast(change)
+        store()
+    }
+
+    /** Stores the waiting changes one at a time; one that changes the look builds the app again once stored. */
+    private fun store() {
+        if (storing) return
+        val next = waiting.removeFirstOrNull() ?: return
+        storing = true
+        changeSettings(next.change) { stored ->
+            storing = false
+            stored.onFailure { Log.w(LOG_TAG, "Setting not stored", it) }
+            if (stored.isSuccess && next.relooks) relookDue = true
+            if (waiting.isNotEmpty()) {
+                store()
+            } else if (relookDue) {
+                relookDue = false
+                relook()
+            }
+        }
+    }
+
+    private fun openLink(context: Context, url: String) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(LOG_TAG, "No app opens $url", e)
+        }
+    }
+
+    private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { topMargin = theme.dp(topDp) }
+
+    private companion object {
+        /** Below the status bar, as on the other screens. */
+        const val TOP = 48
+        const val SCROLL = 1
+        const val ICON = 24
+        const val CHEVRON = 20
+        const val LOG_TAG = "Settings"
+
+        const val PRIVACY = "https://biblebyheart.app/static/bible-by-heart-privacy-policy.html"
+        const val TERMS = "https://biblebyheart.app/static/bible-by-heart-terms-of-service.html"
+
+        val METRICS = listOf(
+            WeeklyMetric.VERSES to R.string.settings_chart_verses,
+            WeeklyMetric.MINUTES to R.string.settings_chart_minutes,
+            WeeklyMetric.SESSIONS to R.string.settings_chart_sessions,
+        )
+
+        val APPEARANCES = listOf(
+            Theme.Appearance.SYSTEM to R.string.settings_theme_system,
+            Theme.Appearance.LIGHT to R.string.settings_theme_light,
+            Theme.Appearance.DARK to R.string.settings_theme_dark,
+        )
+
+        /** Each language in its own name, so a person who cannot read the other one still finds theirs. */
+        val LANGUAGES = listOf(
+            AppLanguage.ENGLISH to R.string.settings_language_english,
+            AppLanguage.UKRAINIAN to R.string.settings_language_ukrainian,
+        )
+    }
+}

@@ -283,7 +283,35 @@
     <string name="finish_at_levels_now">At their new levels now</string>
     <string name="finish_row_level">level %1$d</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_design_preview">Design preview</string>
+    <string name="settings_not_loaded">The settings could not be read. Try again later.</string>
+    <string name="settings_training">Training</string>
+    <string name="settings_auto_level_up">Automatic level up</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_home">Home screen</string>
+    <string name="settings_chart_shows">The chart shows</string>
+    <string name="settings_chart_verses">Verses</string>
+    <string name="settings_chart_minutes">Minutes</string>
+    <string name="settings_chart_sessions">Sessions</string>
+    <string name="settings_passages">Passages</string>
+    <string name="settings_swipe_tag">A swipe on a passage tags it</string>
+    <string name="settings_swipe_tag_none">None</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_phone">As on the phone</string>
+    <string name="settings_language_current">English</string>
+    <!-- Each language in its own name, the same in both interfaces. -->
+    <string name="settings_language_english" translatable="false">English</string>
+    <string name="settings_language_ukrainian" translatable="false">Українська</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_about">About</string>
+    <string name="settings_feedback">Feedback</string>
+    <string name="settings_feedback_line">A bug or a wish</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_terms">Terms of use</string>
 
     <string name="preview_today">Friday</string>
     <string name="preview_title">Ready to learn</string>

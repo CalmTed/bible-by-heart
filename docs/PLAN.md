@@ -24,7 +24,9 @@
 ## Until Wednesday: learning works end to end, then stop
 
 - Stats and day screens: build the redesign as `DESIGNS.md` records once Fedir answers (score counting up with its growth rising in, days card with heatmap and a big calendar button, level bars, records, level-ups, repeating, time; the day screen with a week strip and sessions) — waits for Fedir
-- Settings: tests, train modes, translations, statistics, about, log, one page with icons as `DESIGNS.md` records
+- Settings: scripture text size (three "A" chips, applied wherever scripture text is shown) and translation for new passages (a list page; the editor starts new passages in it), as `DESIGNS.md` records
+- Settings: train modes page (list, add, edit, delete, which one a session starts with), ported from `TrainModesSettingsScreen.tsx`, reached from the Training group
+- Settings: developer mode behind the password in About, and the log page (list, export, clear) ported from `LogSettingsScreen.tsx`; developer mode also opens the design preview, which the settings page no longer leads to
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app

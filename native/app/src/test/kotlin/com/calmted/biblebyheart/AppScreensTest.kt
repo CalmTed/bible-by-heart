@@ -21,6 +21,7 @@ import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
+import com.calmted.biblebyheart.settings.SettingsScreen
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
@@ -32,7 +33,6 @@ import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
-import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -85,6 +85,9 @@ class AppScreensTest {
         loadCalendar = { },
         loadDay = { day, _ -> dayLoads += day },
         today = { LocalDate.of(2026, 12, 7) },
+        loadSettings = {},
+        changeSettings = { _, _ -> },
+        relook = {},
     )
 
     /** The days the day screen asked for, in order. */
@@ -140,12 +143,6 @@ class AppScreensTest {
         Navigator(root, display).also { screens.navigator = it }
 
     private fun Navigator.kinds() = screens.map { it.kind }
-
-    /** Presses the button labelled [label] on the screen on top. */
-    private fun Navigator.press(label: Int) {
-        val screen = top as PlaceholderScreen
-        screen.actions.single { it.label == label }.run()
-    }
 
     /** Home, on top. */
     private fun Navigator.home() = top as HomeScreen
@@ -730,14 +727,6 @@ class AppScreensTest {
     }
 
     @Test
-    fun settingsOpensFromHomeAndLeadsToTheDesignPreview() {
-        val navigator = start(screens.home())
-        navigator.home().settings()
-        navigator.press(R.string.settings_design_preview)
-        assertEquals(listOf(AppScreens.HOME, AppScreens.SETTINGS, AppScreens.PREVIEW), navigator.kinds())
-    }
-
-    @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
@@ -751,7 +740,7 @@ class AppScreensTest {
     fun theBugOnAScreenOpensTheReportFormNamingThatScreen() {
         val navigator = start(screens.home())
         navigator.home().settings()
-        (navigator.top as PlaceholderScreen).report?.invoke()
+        (navigator.top as SettingsScreen).report()
         assertEquals(listOf(AppScreens.HOME, AppScreens.SETTINGS, AppScreens.REPORT), navigator.kinds())
         assertEquals(AppScreens.SETTINGS, (navigator.top as ReportScreen).from)
     }

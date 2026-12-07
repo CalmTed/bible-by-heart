@@ -23,14 +23,14 @@ enum class AppLanguage(val code: String) {
         }
 
         /**
-         * [base] with its locale set to the interface language of the phone's first language,
-         * keeping the phone's region, so resources resolve to that language's strings even
-         * where the phone's own language has none (Russian).
+         * [base] with its locale set to [chosen], or when null to the interface language of the
+         * phone's first language, keeping the phone's region, so resources resolve to that
+         * language's strings even where the phone's own language has none (Russian).
          */
-        fun wrap(base: Context): Context {
+        fun wrap(base: Context, chosen: AppLanguage? = null): Context {
             val config = Configuration(base.resources.configuration)
             val phone: Locale? = if (config.locales.isEmpty) null else config.locales[0]
-            val language = forPhone(phone?.language)
+            val language = chosen ?: forPhone(phone?.language)
             config.setLocale(
                 Locale.Builder().setLanguage(language.code).setRegion(phone?.country.orEmpty()).build(),
             )

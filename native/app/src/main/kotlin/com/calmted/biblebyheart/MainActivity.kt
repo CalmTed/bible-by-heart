@@ -25,6 +25,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TaskExecutor
@@ -42,6 +43,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
@@ -61,6 +63,7 @@ import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.lang.ref.WeakReference
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -73,17 +76,52 @@ class MainActivity : Activity() {
     /** The phone's first language, which may be one the interface is not in; null when it names none. */
     private var phoneLanguage: String? = null
 
+    /** The stored look being read before the first frame; cancelled if the activity goes before it arrives. */
+    private var readingLook: TaskExecutor.Task? = null
+
+    /** The stack the system saved, kept while the look is read, so a save meanwhile does not lose it. */
+    private var savedStack: Bundle? = null
+
     override fun attachBaseContext(newBase: Context) {
         val locales = newBase.resources.configuration.locales
         phoneLanguage = if (locales.isEmpty) null else locales[0].language
-        super.attachBaseContext(AppLanguage.wrap(newBase))
+        super.attachBaseContext(AppLanguage.wrap(newBase, look?.language))
     }
 
+    /**
+     * The person's language and theme apply from the first frame. Once this process has read them
+     * they are known at once; otherwise the first frame waits while they are read on a worker,
+     * and a chosen language other than the one the activity started in starts it again in it.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val theme = Theme.of(this)
+        live = WeakReference(this)
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
+        setContentView(root)
+        val stack = savedInstanceState?.getBundle(STACK)
+        look?.let { return open(root, clock, it, stack) }
+        savedStack = stack
+        val release = holdFirstFrame(root)
+        readingLook = storage().run({ Look.of(it.settings.read()) }) { read ->
+            readingLook = null
+            read.onFailure { Log.w(LOG_TAG, "Look not read; the phone's language and theme apply", it) }
+            val found = read.getOrNull()
+            if (found != null) look = found
+            val language = found?.language
+            if (language != null && language.code != resources.configuration.locales[0].language) {
+                recreate()
+            } else {
+                savedStack = null
+                open(root, clock, found ?: Look(), stack)
+                release()
+            }
+        }
+    }
+
+    /** Builds the screens in [look] and puts [stack] on [root], or the start's own route when there is none. */
+    private fun open(root: NavigatorView, clock: FrameClock, look: Look, stack: Bundle?) {
+        val theme = Theme.of(this, look.appearance)
         val interfaceLanguage = BookNameLanguage.of(resources.configuration.locales[0].language) ?: BookNameLanguage.ENGLISH
         val screens = AppScreens(
             { theme }, clock, ::findRoute, ::copyNoteSeen,
@@ -114,18 +152,39 @@ class MainActivity : Activity() {
             ::loadCalendar,
             { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
             { LocalDate.now() },
+            { onLoaded -> storage().run({ SettingsPage.load(it) }, onLoaded) },
+            ::changeSettings,
+            // The activity that built the screens may have been replaced while the change was stored.
+            { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
         )
-        val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
-        setContentView(root)
+        val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
             start(root, screens, restored)
         } else {
-            route(root, screens)
+            route(root, screens, look)
         }
-        if (!theme.isDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+        barsFor(theme)
+    }
+
+    /**
+     * Dark bar icons on the light theme, light ones on the dark theme, set both ways, since the
+     * chosen theme may differ from the phone's, which the window starts with.
+     */
+    private fun barsFor(theme: Theme) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val darkIcons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(dark, dark)
+            window.insetsController?.setSystemBarsAppearance(if (theme.isDark) 0 else darkIcons, darkIcons)
+        } else {
+            @Suppress("DEPRECATION")
+            val darkIcons = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            val decor = window.decorView
+            @Suppress("DEPRECATION")
+            decor.systemUiVisibility = if (theme.isDark) {
+                decor.systemUiVisibility and darkIcons.inv()
+            } else {
+                decor.systemUiVisibility or darkIcons
+            }
         }
     }
 
@@ -134,7 +193,30 @@ class MainActivity : Activity() {
      * until it is known, so the system's starting window stays up and the person never sees a
      * screen that is not theirs.
      */
-    private fun route(root: NavigatorView, screens: AppScreens) {
+    private fun route(root: NavigatorView, screens: AppScreens, shown: Look) {
+        val release = holdFirstFrame(root)
+        val oldFile = getDatabasePath(OldAppStorage.FILE_NAME)
+        val now = System.currentTimeMillis()
+        // The move can bring the old app's language and theme: the look is read again after it.
+        routing = storage().run({ StartRoute.find(it, oldFile, now) to Look.of(it.settings.read()) }) { found ->
+            routing = null
+            val moved = found.getOrNull()?.second
+            if (moved != null && moved != shown) {
+                look = moved
+                recreate()
+                return@run
+            }
+            release()
+            start(root, screens, listOf(screens.first(StartRoute.of(found.map { it.first }))))
+        }
+    }
+
+    /**
+     * Keeps [root] from drawing until the returned function is called, or the activity goes: an
+     * activity started again can keep the same window, which a hold left behind would keep from
+     * ever drawing.
+     */
+    private fun holdFirstFrame(root: View): () -> Unit {
         var ready = false
         root.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
@@ -143,9 +225,29 @@ class MainActivity : Activity() {
                 return true
             }
         })
-        findRoute { found ->
-            ready = true
-            start(root, screens, listOf(screens.first(StartRoute.of(found))))
+        val release = { ready = true }
+        holds += release
+        return release
+    }
+
+    /** The holds on the first frame, released when the activity goes. */
+    private val holds = mutableListOf<() -> Unit>()
+
+    /**
+     * Stores [change] to the settings on a worker (see [SettingsPage.change]), keeps the look it
+     * leaves for the activity built again, then calls [onStored] on the main thread.
+     */
+    private fun changeSettings(change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) {
+        storage().run({ SettingsPage.change(it, change) }) { stored ->
+            stored.onSuccess { look = Look.of(it) }
+            onStored(stored)
+        }
+    }
+
+    /** The person's interface language, null for the phone's, and theme. */
+    private data class Look(val language: AppLanguage? = null, val appearance: Theme.Appearance = Theme.Appearance.SYSTEM) {
+        companion object {
+            fun of(settings: Settings) = Look(settings.language, settings.appearance)
         }
     }
 
@@ -459,13 +561,22 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         routing?.cancel()
+        readingLook?.cancel()
+        holds.forEach { it() }
         super.onDestroy()
     }
 
-    /** Before the route is known there is no stack to save; the next start finds the route again. */
+    /**
+     * Before the route is known there is no stack to save; the next start finds the route again.
+     * While the look is read, the stack the system saved is saved again as it came.
+     */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (::navigator.isInitialized) outState.putBundle(STACK, SavedStack.save(navigator.screens))
+        if (::navigator.isInitialized) {
+            outState.putBundle(STACK, SavedStack.save(navigator.screens))
+        } else {
+            savedStack?.let { outState.putBundle(STACK, it) }
+        }
     }
 
     /**
@@ -537,6 +648,12 @@ class MainActivity : Activity() {
             }
         }
         private var storage: Storage? = null
+
+        /** The person's language and theme, once this process has read or stored them. */
+        private var look: Look? = null
+
+        /** The activity made last, which a changed language or theme builds again. */
+        private var live: WeakReference<MainActivity>? = null
         private var suggestions: SuggestionData? = null
         private var texts: TextRequests? = null
     }

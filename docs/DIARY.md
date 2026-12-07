@@ -540,3 +540,6 @@ Home bars: the tallest is 136 dp instead of 160. A long press on a trained day's
 
 ### 2026-12-07 23:50
 Fedir, live: motion in order top to bottom on the stats demo: the score, then the heatmap's cells pop in with a small overshoot (random or a sweep from the oldest week, both recorded in stats-redesign), then the level bars. Nearby-seed hashes gave a diagonal "random"; a seeded Random per cell fixed it. A scheduled session had just committed the home-bars task; I took RUNNING after it. App unchanged.
+
+### 2026-12-08 00:10
+Stats waits for Fedir, so Settings went first, split into four. Built the settings page: switches, chart and theme chips, swipe tag, language, About. Language and theme had never been applied; now read before the first frame, and a change rebuilds the activity. A relaunch kept the window and an old first-frame hold froze it on the splash; holds now drop on destroy. Review: the old-app move reloads the look. Cold start median 280 ms. Unit, lint green.

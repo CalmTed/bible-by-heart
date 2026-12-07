@@ -1,0 +1,36 @@
+package com.calmted.biblebyheart.settings
+
+import com.calmted.biblebyheart.data.Settings
+import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.passages.PassageList
+
+/**
+ * What the settings page shows: the stored [settings], and the [swipeTags] a swipe on a passage
+ * can put, in the order they were made.
+ */
+data class SettingsPage(val settings: Settings, val swipeTags: List<Tag>) {
+    /** The tag a swipe puts now; null for none, also when the stored one is gone. */
+    val swipeTag: Tag?
+        get() = PassageList.swipeTag(swipeTags, settings.swipeTagId)
+
+    companion object {
+        /** Reads the page. Disk work: run it through [Storage]. */
+        fun load(parts: Storage.Parts): SettingsPage = of(parts.settings.read(), parts.tags.all())
+
+        /** The page of [settings], offering of [tags] those a swipe can put. */
+        fun of(settings: Settings, tags: List<Tag>): SettingsPage =
+            SettingsPage(settings, tags.filter { PassageList.swipeTag(tags, it.id) != null })
+
+        /**
+         * Stores [change] made to the stored settings, read again in the same transaction, so a
+         * setting changed meanwhile elsewhere is kept; returns the settings stored. Disk work: run
+         * it through [Storage].
+         */
+        fun change(parts: Storage.Parts, change: (Settings) -> Settings): Settings = parts.inTransaction {
+            val next = change(parts.settings.read())
+            parts.settings.save(next)
+            next
+        }
+    }
+}

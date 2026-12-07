@@ -1,0 +1,48 @@
+package com.calmted.biblebyheart.ui.art
+
+import com.calmted.biblebyheart.ui.art.Artwork.Shape
+
+/** The line icons at the start of the settings rows, on a 24-unit canvas, outlined in one color. */
+object RowIcons {
+    const val SIZE = 24f
+
+    fun of(d: String, lineColor: Int): Artwork = Artwork(SIZE, SIZE, listOf(Shape(d, stroke = lineColor, strokeWidth = LINE)))
+
+    /** An upward arrow in a circle. */
+    val LEVEL = circle(12f, 12f, 9f) + "M12 16.5V8M8.5 11.5L12 8L15.5 11.5"
+
+    /** A phone between two pairs of buzz lines. */
+    const val VIBRATION = "M9 4H15V20H9ZM5 9V15M19 9V15M2 10.5V13.5M22 10.5V13.5"
+
+    /** Four bars of a chart. */
+    const val BARS = "M5 20V13M10 20V6M15 20V10M20 20V15"
+
+    /** A price tag with its hole. */
+    const val TAG = "M3 4V11L13 21L21 13L11 3H4ZM7.5 7.5H7.6"
+
+    /** A globe with its equator and one meridian. */
+    val GLOBE = circle(12f, 12f, 9f) + "M3 12H21M12 3C15 6 15 18 12 21M12 3C9 6 9 18 12 21"
+
+    /** A crescent moon. */
+    const val MOON = "M20 14.5C18.9 18.3 15.4 21 11.3 21C6.2 21 2 16.8 2 11.7C2 7.6 4.7 4.1 8.5 3C7.6 9.6 13.9 15.9 20 14.5Z"
+
+    /** An "i" in a circle. */
+    val INFO = circle(12f, 12f, 9f) + "M12 11V16.5M12 7.5V7.6"
+
+    /** A shield with a tick. */
+    const val SHIELD = "M12 3L20 6V12C20 16.5 16.5 20 12 21C7.5 20 4 16.5 4 12V6ZM8.5 12L11 14.5L15.5 10"
+
+    /** A page with a folded corner and two lines. */
+    const val DOC = "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H16"
+
+    private const val LINE = 1.9f
+
+    /** A circle around ([cx], [cy]) of radius [r], in four curves. */
+    private fun circle(cx: Float, cy: Float, r: Float): String {
+        val k = r * 0.5523f
+        return "M${cx - r} ${cy}C${cx - r} ${cy - k} ${cx - k} ${cy - r} $cx ${cy - r}" +
+            "C${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy}" +
+            "C${cx + r} ${cy + k} ${cx + k} ${cy + r} $cx ${cy + r}" +
+            "C${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy}Z"
+    }
+}
