@@ -68,7 +68,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * tap, and the level earned and not yet taken is offered beside the heading ("Level 3 is ready").
  * Its changes are kept only by Save in the header, which hands the passage to [save]
  * too; with nothing changed, Save only leaves. While something is changed, back asks first whether
- * to discard it. Its bottom button runs [train].
+ * to discard it. Its bottom button runs [train], once a level picked and not yet saved is kept by
+ * [saveLevel]; the other changes wait for Save.
  * At the end, Archive puts it in the archive, or takes it out, kept by Save like the other
  * changes; while it is archived, Delete asks first and then hands it to [delete], and [done] runs
  * once it is deleted.
@@ -96,6 +97,7 @@ class PassageEditorScreen(
     level: PassageLevel? = null,
     private val load: (onLoaded: (Result<Passage?>) -> Unit) -> Unit = {},
     val train: () -> Unit = {},
+    private val saveLevel: (level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit = { _, onSaved -> onSaved(Result.success(Unit)) },
     private val leave: () -> Unit = {},
     private val delete: (onDeleted: () -> Unit) -> Unit = {},
 ) : Screen() {
@@ -262,7 +264,7 @@ class PassageEditorScreen(
         }
 
         val addButton = Button(context, theme, clock).apply {
-            setOnClickListener { if (passageId == null) add() else if (saved != null) train() }
+            setOnClickListener { if (passageId == null) add() else trainPicked() }
         }
         this.addButton = addButton
         val addParams = FrameLayout.LayoutParams(
@@ -438,6 +440,34 @@ class PassageEditorScreen(
     /** Whether the passage is archived as the editor shows it; false until the tags are read. */
     val archived: Boolean
         get() = savedTags?.let(tags::archived) == true
+
+    /**
+     * Runs [train] for the saved passage, at the level picked: one that differs from the saved level
+     * is kept by [saveLevel] first, as training reads the stored one. One save at a time.
+     */
+    fun trainPicked() {
+        val saved = saved ?: return
+        if (saving) return
+        val picked = level?.takeIf { it != saved.level } ?: return train()
+        saving = true
+        refresh()
+        saveLevel(picked) { result ->
+            saving = false
+            result.fold(
+                onSuccess = {
+                    this.saved = SavedPassageEdit.leveled(saved, picked)
+                    refreshLevel()
+                    refresh()
+                    train()
+                },
+                onFailure = { error ->
+                    Log.e(LOG_TAG, "Level not saved", error)
+                    addButton?.let { Toast.makeText(it.context, R.string.passage_editor_not_saved, Toast.LENGTH_LONG).show() }
+                    refresh()
+                },
+            )
+        }
+    }
 
     /** Puts the passage in the archive, or takes it out, once Save keeps it; known only once the tags are read. */
     fun switchArchive() {

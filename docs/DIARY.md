@@ -428,3 +428,6 @@ Training keeps its place through rotation and process death: the session id, eac
 
 ### 2026-12-07 11:02
 1 Cor 13:4-7 (Турконяк) at levels 4 and 5 on the emulator, typed by tapping Gboard's Ukrainian layout (; from the symbols layer): whole sessions, misses, ✕ and back, process death mid-test. All held. Fixed: a typing test asked again after a word miss kept "It is “word”" on a wrong address; now names the address. emulator.ps1 launches as the launcher does (no stacked copies). Lint, tests green; review: nothing. Found: Judges is "Сідді" in book titles.
+
+### 2026-12-07 11:09
+Passage editor: Train after picking another level without Save now stores that level alone (other unsaved edits still wait for Save; back still asks for them) and trains at it; a failed store shows "not saved". One shared rule for the level in SavedPassageEdit. 2 new tests; lint, tests green. Emulator: Psalm 23 picked 2 → trained at 2, back left without asking, reopened at 2; then 5 → trained at 5. Review: nothing to fix. Found: after training changes a level, the editor below still shows the old one.

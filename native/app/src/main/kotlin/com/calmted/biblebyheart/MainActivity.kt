@@ -93,6 +93,7 @@ class MainActivity : Activity() {
             ::saveNewPassage,
             ::loadPassage,
             ::saveChangedPassage,
+            ::saveLevel,
             ::keepReport,
             { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
             ::chooseOrder,
@@ -209,6 +210,20 @@ class MainActivity : Activity() {
                 if (translationId == TranslationText.ESV && text.isNotEmpty()) {
                     PassageTextCache(parts).keep(TranslationText.ESV, chosen.address, text)
                 }
+            }
+        }) { saved -> onSaved(saved.map {}) }
+    }
+
+    /**
+     * Stores on a worker that the saved passage [id] is trained at [level], when its history has
+     * earned it, and nothing else; then calls [onSaved] on the main thread. A passage deleted
+     * meanwhile stays deleted.
+     */
+    private fun saveLevel(id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) {
+        storage().run({ parts ->
+            parts.inTransaction {
+                val saved = parts.passages.get(id) ?: return@inTransaction
+                parts.passages.save(SavedPassageEdit.leveled(saved, level))
             }
         }) { saved -> onSaved(saved.map {}) }
     }
