@@ -32,6 +32,12 @@ class TrainedTime private constructor(private val byDay: TreeMap<LocalDate, Long
     /** The nearest month after [month] with a day trained, null when there is none. */
     fun monthAfter(month: YearMonth): YearMonth? = byDay.higherKey(month.atEndOfMonth())?.let(YearMonth::from)
 
+    /** The nearest day trained before [day], null when there is none. */
+    fun dayBefore(day: LocalDate): LocalDate? = byDay.lowerKey(day)
+
+    /** The nearest day trained after [day], null when there is none. */
+    fun dayAfter(day: LocalDate): LocalDate? = byDay.higherKey(day)
+
     companion object {
         /** The shade of a trained day with the least time, so every trained day stays visible. */
         const val LEAST_SHADE = 0.05f

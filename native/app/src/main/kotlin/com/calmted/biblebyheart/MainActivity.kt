@@ -42,6 +42,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
 import com.calmted.biblebyheart.suggestions.SuggestionData
@@ -60,7 +61,7 @@ import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
-import java.time.YearMonth
+import java.time.LocalDate
 import java.time.ZoneId
 
 class MainActivity : Activity() {
@@ -111,7 +112,8 @@ class MainActivity : Activity() {
             ::takeLevels,
             ::loadStats,
             ::loadCalendar,
-            { YearMonth.now() },
+            { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
+            { LocalDate.now() },
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -256,6 +258,11 @@ class MainActivity : Activity() {
     private fun loadCalendar(onLoaded: (Result<TrainedTime>) -> Unit) {
         val zone = ZoneId.systemDefault()
         storage().run({ TrainedTime.of(it.history.all(), zone) }, onLoaded)
+    }
+
+    private fun loadDay(interfaceLanguage: BookNameLanguage, day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) {
+        val zone = ZoneId.systemDefault()
+        storage().run({ DaySummary.load(it, day, interfaceLanguage, zone) }, onLoaded)
     }
 
     /**

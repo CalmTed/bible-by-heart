@@ -22,6 +22,8 @@ import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.stats.CalendarScreen
+import com.calmted.biblebyheart.stats.DayScreen
+import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.training.FinishScreen
@@ -81,8 +83,12 @@ class AppScreensTest {
         takeLevels = { ids, onStored -> takenLevels += ids; onStored() },
         loadStats = { },
         loadCalendar = { },
-        thisMonth = { YearMonth.of(2026, 12) },
+        loadDay = { day, _ -> dayLoads += day },
+        today = { LocalDate.of(2026, 12, 7) },
     )
+
+    /** The days the day screen asked for, in order. */
+    private val dayLoads = mutableListOf<LocalDate>()
 
     /** The passages whose earned levels the finish screen took, in order. */
     private val takenLevels = mutableListOf<String>()
@@ -683,6 +689,26 @@ class AppScreensTest {
         calendar.openDay(LocalDate.of(2026, 12, 3))
         calendar.openDay(LocalDate.of(2026, 12, 3))
         assertEquals(listOf(AppScreens.HOME, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY), navigator.kinds())
+        assertEquals(LocalDate.of(2026, 12, 3), (navigator.top as DayScreen).day)
+    }
+
+    @Test
+    fun theCalendarTurnsToTheMonthOfTheDayTurnedTo() {
+        val navigator = start(screens.calendar())
+        val calendar = navigator.top as CalendarScreen
+        calendar.openDay(LocalDate.of(2026, 12, 3))
+        val day = navigator.top as DayScreen
+        day.show(DaySummary(LocalDate.of(2026, 12, 3), 0, 0, 0, emptyList(), LocalDate.of(2026, 10, 30), null))
+        day.step(forward = false)
+        assertEquals(listOf(LocalDate.of(2026, 10, 30)), dayLoads)
+        assertEquals(YearMonth.of(2026, 10), calendar.month)
+    }
+
+    @Test
+    fun theDayBugOpensTheReportFormNamingTheDay() {
+        val navigator = start(screens.calendarDay())
+        (navigator.top as DayScreen).report()
+        assertEquals(AppScreens.CALENDAR_DAY, (navigator.top as ReportScreen).from)
     }
 
     @Test

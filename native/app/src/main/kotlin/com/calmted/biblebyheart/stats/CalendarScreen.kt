@@ -61,6 +61,12 @@ class CalendarScreen(
         out.putString(MONTH, month.toString())
     }
 
+    /** Shows [month]. */
+    fun turnTo(month: YearMonth) {
+        this.month = month
+        show()
+    }
+
     /** Goes to the nearest month before (or, [forward], after) the one shown that has a day trained. */
     fun step(forward: Boolean) {
         val time = time ?: return

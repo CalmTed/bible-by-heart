@@ -110,6 +110,12 @@
     <string name="calendar_trained_on">%1$s, тренування: %2$s</string>
     <string name="calendar_nothing_trained">%1$s, тренувань немає</string>
     <string name="calendar_day_title">Статистика дня</string>
+    <string name="calendar_day_before">Попередній день тренування</string>
+    <string name="calendar_day_after">Наступний день тренування</string>
+    <string name="calendar_day_nothing">Цього дня тренувань не було.</string>
+    <string name="calendar_day_not_loaded">Цього разу день не вдалося прочитати.</string>
+    <string name="calendar_session">%1$s – %2$s</string>
+    <string name="calendar_level_up">Рівень %1$d → %2$d</string>
     <string name="dialog_close">Закрити</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>

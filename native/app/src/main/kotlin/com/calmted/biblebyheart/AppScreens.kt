@@ -32,9 +32,12 @@ import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.stats.CalendarScreen
+import com.calmted.biblebyheart.stats.DayScreen
+import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
+import java.time.LocalDate
 import java.time.YearMonth
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.FinishScreen
@@ -94,7 +97,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * A finished session's summary is what [loadFinish] hands over for its session, on the main thread;
  * the levels taken there are stored by [takeLevels], which calls back on the main thread once stored.
  * The stats screen shows what [loadStats] hands over, on the main thread, each time it comes into sight;
- * the calendar shows what [loadCalendar] hands over the same way, opening on [thisMonth].
+ * the calendar shows what [loadCalendar] hands over the same way, opening on the month of [today],
+ * and a day of it what [loadDay] hands over for that day.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -132,7 +136,8 @@ class AppScreens(
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
     private val loadStats: (onLoaded: (Result<StatsSummary>) -> Unit) -> Unit,
     private val loadCalendar: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
-    private val thisMonth: () -> YearMonth,
+    private val loadDay: (day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) -> Unit,
+    private val today: () -> LocalDate,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -435,18 +440,24 @@ class AppScreens(
         report = reportFrom(STATS),
     )
 
-    /** The calendar of days trained, on [month]; a trained day opens its statistics. */
-    fun calendar(month: YearMonth = thisMonth()): Screen {
-        lateinit var calendar: Screen
+    /** The calendar of days trained, on [month]; a trained day opens its statistics, and the calendar follows the days turned there. */
+    fun calendar(month: YearMonth = YearMonth.from(today())): Screen {
+        lateinit var calendar: CalendarScreen
         calendar = CalendarScreen(
             CALENDAR, theme, clock, month, loadCalendar,
-            openDay = { if (navigator.top === calendar) navigator.push(calendarDay()) },
+            openDay = { day ->
+                if (navigator.top === calendar) navigator.push(calendarDay(day) { calendar.turnTo(YearMonth.from(it)) })
+            },
             report = reportFrom(CALENDAR),
         )
         return calendar
     }
 
-    fun calendarDay(): Screen = placeholder(CALENDAR_DAY, R.string.calendar_day_title)
+    /** The statistics of [day]; [onDay] hears of each day turned to. */
+    fun calendarDay(day: LocalDate = today(), onDay: (LocalDate) -> Unit = {}): Screen = DayScreen(
+        CALENDAR_DAY, theme, clock, day, loadDay, onDay,
+        report = reportFrom(CALENDAR_DAY),
+    )
 
     fun settings(): Screen = placeholder(
         SETTINGS, R.string.settings_title,
@@ -478,7 +489,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from and whether it
-     * was sent, the finish screen its session and whether Not yet was chosen, the calendar its month, training its passages and where its session stands. The others are built again from their kind alone.
+     * was sent, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -495,7 +506,8 @@ class AppScreens(
         )
         TRAINING -> training(TrainingScreen.passageIds(state), TrainingScreen.saved(state))
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
-        CALENDAR -> calendar(CalendarScreen.month(state, thisMonth()))
+        CALENDAR -> calendar(CalendarScreen.month(state, YearMonth.from(today())))
+        CALENDAR_DAY -> calendarDay(DayScreen.day(state, today()))
         else -> screen(kind)
     }
 

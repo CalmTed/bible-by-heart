@@ -91,7 +91,7 @@ data class AppTotals(
         private fun average(sum: Long, count: Int): Long = if (count == 0) 0 else sum / count
 
         /** The score as it stood at [at]: the passages added by then, at the levels reached by then. */
-        private fun score(passages: List<Passage>, at: Long): Int = passages
+        internal fun score(passages: List<Passage>, at: Long): Int = passages
             .filter { !it.deleted && it.createdAt < at }
             .sumOf { passage ->
                 val level = passage.levelReachedAt.filterValues { it < at }.keys.maxOfOrNull { it.number } ?: 1
