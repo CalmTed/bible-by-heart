@@ -3,10 +3,9 @@ package com.calmted.biblebyheart.oldapp
 import android.content.Context
 import android.os.Bundle
 import android.view.View
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
+import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -70,34 +69,26 @@ class MoveMissedScreen(
     override fun createView(context: Context): View {
         val theme = theme()
         val p = theme.palette
-        val column = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            val edge = theme.dp(Metrics.SCREEN_EDGE)
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
-        }
-        column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.move_missed_title) })
-        column.addView(
+        val column = ActionColumn(context, theme)
+        column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.move_missed_title) })
+        column.addContent(
             Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.move_missed_body) },
-            spaced(theme, Metrics.SPACE_S),
+            Metrics.SPACE_S,
         )
-        status = Label(context, theme, TextStyle.BODY).apply { setText(R.string.move_missed_again) }
-        column.addView(status, spaced(theme, Metrics.SPACE_M))
+        val status = Label(context, theme, TextStyle.BODY).apply { setText(R.string.move_missed_again) }
+        this.status = status
+        column.addContent(status, Metrics.SPACE_M)
         buttons = actions.mapIndexed { i, action ->
             val kind = if (i == 0) Button.Kind.PRIMARY else Button.Kind.SECONDARY
             Button(context, theme, clock, kind).apply {
                 setText(action.label)
                 setOnClickListener { action.run() }
-            }.also { column.addView(it, spaced(theme, if (i == 0) Metrics.SPACE_XXL else Metrics.SPACE_M)) }
+            }.also { column.addAction(it, if (i == 0) ActionColumn.FIRST_ACTION_SPACE else Metrics.SPACE_M) }
         }
-        parts = (0 until column.childCount).map(column::getChildAt)
-        val root = ScrollView(context).apply {
-            setBackgroundColor(p.background)
-            isFillViewport = true
-            addView(column)
-        }
-        view = root
+        parts = column.parts()
+        view = column
         render()
-        return root
+        return column
     }
 
     private fun render() {
@@ -119,16 +110,9 @@ class MoveMissedScreen(
         reason = reason,
     )
 
-    private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-    ).apply { topMargin = theme.dp(topDp) }
-
     companion object {
         private const val REASON = "reason"
         private const val MISSED_AGAIN = "missed_again"
-
-        /** Below the status bar, as on the other screens. */
-        private const val TOP = 48
 
         /** The reason [save] wrote. */
         fun reason(state: Bundle): String = state.getString(REASON).orEmpty()

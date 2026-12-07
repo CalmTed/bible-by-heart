@@ -465,3 +465,6 @@ Level filter is one from–to range (new RangeSwitch: a gradient plate under the
 
 ### 2026-12-07 18:35
 Live, at Fedir's ask: debug builds now have the id com.CalmTed.bibleByHeart.debug and the name "Bible by Heart (debug)", so they install beside the Play build. emulator.ps1 pins adb to the emulator (a connected phone broke it) and knows both ids. New scripts/install-phone.ps1, now a session-end step in CLAUDE.md and the schedule. Lint, unit, 84 device tests green; review: nothing. Installed on the Pixel. Bench not rerun.
+
+### 2026-12-07 18:42
+Buttons at the bottom: new kit ActionColumn (content, then an ArtRoom placeholder card filling the room when it is 120 dp or more, then the buttons; clear of nav bar and keyboard). Used by the report form and thanks, being-built screens, both old-app notes; finish screen and editor got the room. Lint, unit green; review: 2 nits. Emulator: report (+keyboard), stats, editor, finish. Asked Fedir about training, the list's plus, buttonless screens.

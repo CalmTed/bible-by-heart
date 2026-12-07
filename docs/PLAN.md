@@ -23,8 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Action buttons at the bottom of every screen also when the content is short, the room above them an illustration placeholder, as changed by Fedir in DESIGNS.md after 0.3.20
 - Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
+- Action buttons at the bottom: training, the passage list's plus and screens with no buttons — waits for Fedir
 - Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them; the illustration as in the old app (the manger in the Christmas season, the sword the rest of the year), its outline turning to color once today is trained
 - Stats and calendar screens
 - Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on
