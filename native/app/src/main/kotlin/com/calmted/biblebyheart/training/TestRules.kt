@@ -16,4 +16,10 @@ object TestRules {
 
     /** How many sentences on each side of an asked part are shown around it while it is typed. */
     const val CONTEXT_SENTENCES = 3
+
+    /**
+     * How many times a level 5 check that misses cuts the text back before a miss is a wrong
+     * answer; a part of more than two sentences earns one more for each sentence past two.
+     */
+    const val CHECK_CUTS = 5
 }

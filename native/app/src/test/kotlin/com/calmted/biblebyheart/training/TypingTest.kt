@@ -82,4 +82,47 @@ class TypingTest {
         assertEquals(1, typing.at("In t"))
         assertEquals(2, typing.at("In the "))
     }
+
+    private val checked = typing.copy(cuts = 5)
+
+    @Test
+    fun aCheckedTypingHasNoRow() {
+        assertFalse(typing.checked)
+        assertTrue(checked.checked)
+        assertTrue(checked.row("In th").isEmpty())
+    }
+
+    @Test
+    fun aCutKeepsTheRightPartAndAddsTheNextLetter() {
+        assertEquals("In the be", checked.cut("In the bx"))
+        assertEquals("In the be", checked.cut("in THE bx and more"))
+        assertEquals("I", checked.cut(""))
+        assertEquals("I", checked.cut("On"))
+    }
+
+    @Test
+    fun aCutSkipsSpacesAndMarksOnTheWayToTheNextLetter() {
+        assertEquals("In the b", checked.cut("In the"))
+        assertEquals("In the beginning God created the heaven - and t", checked.cut("In the beginning God created the heaven and"))
+    }
+
+    @Test
+    fun aCutOfTheWholeTextIsTheWholeText() {
+        assertEquals("In the beginning God created the heaven - and the earth.", checked.cut("In the beginning God created the heaven - and the earth."))
+    }
+
+    @Test
+    fun theWrongWordIsTheFirstThatIsNotThePassages() {
+        assertEquals(Typing.WrongWord(2, "beginnin"), checked.wrongWord("In the beginnin God"))
+        assertEquals(Typing.WrongWord(2, null), checked.wrongWord("In the"))
+        assertEquals(Typing.WrongWord(1, "tha"), checked.wrongWord("In tha beginning"))
+        assertEquals(Typing.WrongWord(0, null), checked.wrongWord(""))
+        assertEquals(Typing.WrongWord(10, "More"), checked.wrongWord("In the beginning God created the heaven - and the earth. More"))
+    }
+
+    @Test
+    fun aLoneMarkLeftOutDoesNotMoveTheWrongWord() {
+        assertEquals(Typing.WrongWord(10, "erth"), checked.wrongWord("In the beginning God created the heaven and the erth"))
+        assertEquals(Typing.WrongWord(9, "tha"), checked.wrongWord("In the beginning God created the heaven - - and tha earth"))
+    }
 }

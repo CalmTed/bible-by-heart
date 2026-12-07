@@ -4,7 +4,7 @@
   the Play internal track. The AI never runs this script.
 
   Steps:
-    1. Refuse while an AI session is working (.claude/state/RUNNING younger than 6 hours).
+    1. Refuse while an AI session is working (.claude/state/RUNNING younger than 3 hours).
     2. Refuse unless bible-by-heart is on `staging` with nothing uncommitted.
     3. Show the commits that GitHub does not have yet.
     4. Run the native lint and unit tests (the workflow runs them too; here a failure shows in
@@ -28,7 +28,7 @@ function Invoke-Git {
 }
 
 $running = Join-Path $appRepo '.claude\state\RUNNING'
-if ((Test-Path $running) -and ((Get-Date) - (Get-Item $running).LastWriteTime).TotalHours -lt 6) {
+if ((Test-Path $running) -and ((Get-Date) - (Get-Item $running).LastWriteTime).TotalHours -lt 3) {
   Fail "an AI session is working (.claude/state/RUNNING). Wait for it to end, or delete the file if it was cut off."
 }
 
