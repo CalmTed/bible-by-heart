@@ -21,6 +21,7 @@ import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
+import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.training.FinishScreen
@@ -33,6 +34,8 @@ import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.Screen
+import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -77,6 +80,8 @@ class AppScreensTest {
         loadFinish = { id, _ -> finishLoads += id },
         takeLevels = { ids, onStored -> takenLevels += ids; onStored() },
         loadStats = { },
+        loadCalendar = { },
+        thisMonth = { YearMonth.of(2026, 12) },
     )
 
     /** The passages whose earned levels the finish screen took, in order. */
@@ -669,6 +674,25 @@ class AppScreensTest {
     }
 
     @Test
+    fun theCalendarOpensOnThisMonthAndATrainedDayOpensTheDayOnce() {
+        val navigator = start(screens.home())
+        navigator.home().stats()
+        (navigator.top as StatsScreen).calendar()
+        val calendar = navigator.top as CalendarScreen
+        assertEquals(YearMonth.of(2026, 12), calendar.month)
+        calendar.openDay(LocalDate.of(2026, 12, 3))
+        calendar.openDay(LocalDate.of(2026, 12, 3))
+        assertEquals(listOf(AppScreens.HOME, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY), navigator.kinds())
+    }
+
+    @Test
+    fun theCalendarBugOpensTheReportFormNamingTheCalendar() {
+        val navigator = start(screens.calendar())
+        (navigator.top as CalendarScreen).report()
+        assertEquals(AppScreens.CALENDAR, (navigator.top as ReportScreen).from)
+    }
+
+    @Test
     fun theStatsBugOpensTheReportFormNamingTheStats() {
         val navigator = start(screens.home())
         navigator.home().stats()
@@ -688,7 +712,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
-            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))

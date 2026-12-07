@@ -31,8 +31,11 @@ import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
+import com.calmted.biblebyheart.stats.TrainedTime
+import java.time.YearMonth
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.FinishSummary
@@ -90,7 +93,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * one, and [storeTraining] stores what it records.
  * A finished session's summary is what [loadFinish] hands over for its session, on the main thread;
  * the levels taken there are stored by [takeLevels], which calls back on the main thread once stored.
- * The stats screen shows what [loadStats] hands over, on the main thread, each time it comes into sight.
+ * The stats screen shows what [loadStats] hands over, on the main thread, each time it comes into sight;
+ * the calendar shows what [loadCalendar] hands over the same way, opening on [thisMonth].
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -127,6 +131,8 @@ class AppScreens(
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
     private val loadStats: (onLoaded: (Result<StatsSummary>) -> Unit) -> Unit,
+    private val loadCalendar: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
+    private val thisMonth: () -> YearMonth,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -429,7 +435,18 @@ class AppScreens(
         report = reportFrom(STATS),
     )
 
-    fun calendar(): Screen = placeholder(CALENDAR, R.string.calendar_title)
+    /** The calendar of days trained, on [month]; a trained day opens its statistics. */
+    fun calendar(month: YearMonth = thisMonth()): Screen {
+        lateinit var calendar: Screen
+        calendar = CalendarScreen(
+            CALENDAR, theme, clock, month, loadCalendar,
+            openDay = { if (navigator.top === calendar) navigator.push(calendarDay()) },
+            report = reportFrom(CALENDAR),
+        )
+        return calendar
+    }
+
+    fun calendarDay(): Screen = placeholder(CALENDAR_DAY, R.string.calendar_day_title)
 
     fun settings(): Screen = placeholder(
         SETTINGS, R.string.settings_title,
@@ -461,7 +478,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from and whether it
-     * was sent, the finish screen its session and whether Not yet was chosen, training its passages and where its session stands. The others are built again from their kind alone.
+     * was sent, the finish screen its session and whether Not yet was chosen, the calendar its month, training its passages and where its session stands. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -478,6 +495,7 @@ class AppScreens(
         )
         TRAINING -> training(TrainingScreen.passageIds(state), TrainingScreen.saved(state))
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
+        CALENDAR -> calendar(CalendarScreen.month(state, thisMonth()))
         else -> screen(kind)
     }
 
@@ -498,6 +516,7 @@ class AppScreens(
         FINISH -> finish("")
         STATS -> stats()
         CALENDAR -> calendar()
+        CALENDAR_DAY -> calendarDay()
         SETTINGS -> settings()
         PREVIEW -> preview()
         REPORT -> report(HOME)
@@ -523,6 +542,7 @@ class AppScreens(
         const val FINISH = "finish"
         const val STATS = "stats"
         const val CALENDAR = "calendar"
+        const val CALENDAR_DAY = "calendar_day"
         const val SETTINGS = "settings"
         const val PREVIEW = "preview"
         const val REPORT = "report"

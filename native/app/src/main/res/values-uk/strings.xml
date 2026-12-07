@@ -104,6 +104,12 @@
     <string name="stats_level_test_time">Середній час на завдання</string>
     <string name="stats_not_loaded">Цього разу статистику не вдалося прочитати.</string>
     <string name="calendar_title">Календар</string>
+    <string name="calendar_month">%1$s %2$d</string>
+    <string name="calendar_month_before">Попередній місяць</string>
+    <string name="calendar_month_after">Наступний місяць</string>
+    <string name="calendar_trained_on">%1$s, тренування: %2$s</string>
+    <string name="calendar_nothing_trained">%1$s, тренувань немає</string>
+    <string name="calendar_day_title">Статистика дня</string>
     <string name="dialog_close">Закрити</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>

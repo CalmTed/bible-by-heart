@@ -480,3 +480,6 @@ Home picture by month: new HomePicture (manger in December, sword the other mont
 
 ### 2026-12-07 19:40
 Applied Fedir's answer: milestone celebration on home and finish (DESIGNS, VISION, a plan task). Split stats/calendar. Stats screen as in the old app: score and month change with a "?" note (new NoteDialog; back closes it), 8 tiles that shrink to fit, each trained level's group, clock icon to a calendar placeholder, a calm line if loading fails. 4 new tests; lint, unit green; review: 3 fixed. Emulator: stats, note, calendar. Not done: device tests, bench, Ukrainian on screen.
+
+### 2026-12-07 19:45
+Split the calendar task (month now, day next). Calendar month as in the old app: new TrainedTime (time per day, nearest month trained before/after), MonthDays (one drawn grid, Monday first, trained days in the gradient as strong as their time, tap and swipe), ChevronIcon; a trained day opens a "Day statistics" placeholder; the month is saved. 9 new tests; lint, unit green; review: 4 fixed, 2 left (screen reader cannot open a day, quiet arrows still sink). Emulator: arrows, swipe, day. Not run: device tests, bench, Ukrainian.
