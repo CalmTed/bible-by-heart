@@ -40,9 +40,11 @@ class TrainingPlanTest {
     }
 
     @Test
-    fun aPassageAboveTheHighestAskedLevelIsAskedAtIt() {
+    fun asksAPassageAtLevelFiveByTypingItAndCheckingIt() {
         val asked = tests(listOf(passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FIVE))).single()
-        assertEquals(TestLevel.L40, asked.planned.level)
+        assertEquals(TestLevel.L50, asked.planned.level)
+        assertTrue(asked.typing?.checked == true)
+        assertTrue(asked.typing?.row("Te").orEmpty().isEmpty())
     }
 
     @Test
@@ -143,8 +145,8 @@ class TrainingPlanTest {
     }
 
     @Test
-    fun aTestAskedAgainAboveTheHighestAskedLevelIsAskedAtIt() {
+    fun aTestCanBeAskedAgainAtTheTopLevel() {
         val session = TrainingPlan.session(listOf(john, romans), emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
-        assertEquals(TrainingPlan.HIGHEST_ASKED, session.again(session.tests.first(), PassageLevel.FIVE).level)
+        assertEquals(PassageLevel.FIVE, session.again(session.tests.first(), PassageLevel.FIVE).level)
     }
 }

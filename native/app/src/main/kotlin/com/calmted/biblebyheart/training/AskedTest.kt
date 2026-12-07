@@ -56,7 +56,8 @@ data class AskedTest(
         is Answer.At -> place != null
         is Answer.Found -> firstWords?.textOf(answer.passageId) != null
         is Answer.Word -> gaps != null && answer.word in gaps.missing
-        is Answer.Taken, is Answer.Typed -> typing != null
+        is Answer.Taken -> typing != null && !typing.checked
+        is Answer.Typed -> typing != null
     }
 
     fun isRight(answer: Answer): Boolean = when (answer) {
@@ -113,9 +114,10 @@ data class AskedTest(
                 .copy(prompt = text, gaps = Gaps(PassageText.words(text), planned.question.missingWords))
 
         /**
-         * Level 4 for [passage], whose text is [text] and level [standing]: the planned part of the
-         * text to type, under its address shown in [language], or from its first words with the
-         * address picked once it is typed, and the sentences around the part.
+         * Level 4 or 5 for [passage], whose text is [text] and level [standing]: the planned part of
+         * the text to type, under its address shown in [language], or from its first words with the
+         * address picked once it is typed, and the sentences around the part. Level 5 checks the
+         * typed text with the cuts its length earns.
          */
         fun typingOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest {
             val range = planned.question.sentences
@@ -131,6 +133,11 @@ data class AskedTest(
                     start = if (showsAddress) "" else PassageText.firstWords(asked),
                     before = PassageText.contextBefore(text, range, TestRules.CONTEXT_SENTENCES)?.shownBefore().orEmpty(),
                     after = PassageText.contextAfter(text, range, TestRules.CONTEXT_SENTENCES)?.shownAfter().orEmpty(),
+                    cuts = if (planned.level == TestLevel.L50) {
+                        TestRules.CHECK_CUTS + maxOf(0, PassageText.sentences(asked).size - 2)
+                    } else {
+                        null
+                    },
                 ),
             )
         }

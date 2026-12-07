@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -174,10 +175,17 @@ class AskedTypingTest {
     private val john = passage("john", john316, text = LONG_TEXT)
     private val standing = LevelStanding(john, perfectRun = 0)
 
-    private fun asked(showsAddress: Boolean, sentences: IntRange? = null) = AskedTest.typingOf(
-        PlannedTest("john", TestLevel.L40, TestQuestion(showsAddress = showsAddress, sentences = sentences)),
+    private fun asked(showsAddress: Boolean, sentences: IntRange? = null, level: TestLevel = TestLevel.L40) = AskedTest.typingOf(
+        PlannedTest("john", level, TestQuestion(showsAddress = showsAddress, sentences = sentences)),
         john, LONG_TEXT, BookNameLanguage.ENGLISH, standing,
     )
+
+    @Test
+    fun levelFiveChecksWithMoreCutsForEachSentencePastTwo() {
+        assertNull(asked(showsAddress = true).typing?.cuts)
+        assertEquals(TestRules.CHECK_CUTS + 2, asked(showsAddress = true, level = TestLevel.L50).typing?.cuts)
+        assertEquals(TestRules.CHECK_CUTS, asked(showsAddress = true, sentences = 1..2, level = TestLevel.L50).typing?.cuts)
+    }
 
     @Test
     fun underTheAddressTheWholeTextIsTypedFromNothing() {

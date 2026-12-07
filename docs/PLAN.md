@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Level 5 screen, as approved in DESIGNS.md: a plain Check, a missed check cuts back to the right part plus the next letter in amber, tries run out to the ringed word
 - Levels 4 and 5: pasting or whole-word suggestions refused (a calm line, then a slip); the step-back line after 5 minutes on one test (10 at level 5)
 - Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
 - Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak

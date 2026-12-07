@@ -17,11 +17,11 @@ import kotlin.random.Random
  * the passage's level, at most [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
  * level 2 as one of its two kinds, left to chance: placing the text in the address picker, or
  * finding the passage at an address by typing its first words; level 3 by putting missing words back;
- * level 4 by typing the passage.
+ * levels 4 and 5 by typing the passage.
  */
 object TrainingPlan {
-    /** The highest level a session asks at; the levels above it have no test screen yet. */
-    val HIGHEST_ASKED = PassageLevel.FOUR
+    /** The highest level a session asks at. */
+    val HIGHEST_ASKED = PassageLevel.FIVE
 
     /** A session's [tests], and the way to ask one of them [again] at another level. */
     class Session(val tests: List<AskedTest>, private val maker: Maker) {
@@ -46,6 +46,7 @@ object TrainingPlan {
             val language = languageOf(passage)
             val asked = minOf(level, HIGHEST_ASKED)
             val planned = when {
+                asked == PassageLevel.FIVE -> Level50Generator.create(input, passage)
                 asked == PassageLevel.FOUR -> Level40Generator.create(input, passage)
                 asked == PassageLevel.THREE -> Level30Generator.create(input, passage)
                 asked == PassageLevel.TWO ->
@@ -54,7 +55,7 @@ object TrainingPlan {
                 else -> Level11Generator.create(withText, passage)
             }
             return when (planned.level) {
-                TestLevel.L40 -> AskedTest.typingOf(planned, passage, textOf(passage), language, standing)
+                TestLevel.L40, TestLevel.L50 -> AskedTest.typingOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L30 -> AskedTest.gapsOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L21 -> AskedTest.firstWordsOf(planned, passage, withText.passages, textOf, language, standing)
                 TestLevel.L20 -> AskedTest.placeOf(planned, passage, textOf(passage), language, standing)

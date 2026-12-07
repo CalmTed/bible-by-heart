@@ -261,6 +261,8 @@ class TrainingScreen(
 
     private fun type(text: String) = run?.let { settle(it.type(text)) }
 
+    private fun check() = run?.let { settle(it.check()) }
+
     /** Moves the session on to [picked], after an answer or a change to what is typed. */
     private fun settle(picked: TrainingRun) {
         val run = run ?: return
@@ -425,7 +427,7 @@ class TrainingScreen(
         private var settingText = false
         private var wasTyping = false
         private val typingField: TypingField? = passageTyping?.let {
-            TypingField(context, theme) { rowWords.firstOrNull()?.let(::take) }.apply {
+            TypingField(context, theme) { if (it.checked) check() else rowWords.firstOrNull()?.let(::take) }.apply {
                 setHint(R.string.training_start_typing)
                 gravity = Gravity.TOP or Gravity.START
                 addTextChangedListener(object : TextWatcher {
@@ -454,6 +456,14 @@ class TrainingScreen(
             setText(R.string.training_not_fit)
             visibility = View.GONE
         }
+
+        /** Level 5's check of the typed text, and the line naming the next letter after one that misses. */
+        private val checkText = Button(context, theme, clock).apply {
+            setText(R.string.training_check_text)
+            visibility = View.GONE
+            setOnClickListener { check() }
+        }
+        private val hintLine = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { visibility = View.GONE }
 
         /** The words the row offers to take, in its order. */
         private var rowWords: List<String> = emptyList()
@@ -534,6 +544,7 @@ class TrainingScreen(
             if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
             wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
             if (typingField != null) addView(rowScroll, below(Metrics.SPACE_M))
+            if (passageTyping?.checked == true) addView(checkText, below(Metrics.SPACE_M))
             addView(next, below(Metrics.SPACE_L))
             addView(stepBack, below(0))
         }
@@ -588,6 +599,7 @@ class TrainingScreen(
             addView(field, rest())
             surroundingAfter?.let { addView(it, below(Metrics.SPACE_S)) }
             addView(notFit, below(Metrics.SPACE_S))
+            addView(hintLine, below(Metrics.SPACE_S))
         }
 
         /**
@@ -617,13 +629,22 @@ class TrainingScreen(
                 val wrongAnswer = wrong && wrongWord == null
                 if (wrongAnswer) wrongPick.text = wrongText(shown)
                 wrongPick.show(Mark.PICKED_WRONG)
-                wrongPick.visibility = if (wrongAnswer) View.VISIBLE else View.GONE
+                // A text that stops short of its wrong word has no word to cross out.
+                wrongPick.visibility = if (wrongAnswer && wrongPick.text.isNotEmpty()) View.VISIBLE else View.GONE
                 pickPlace.visibility = if (answered || run.filling) View.GONE else View.VISIBLE
                 wordsField?.let { field ->
                     field.visibility = if (answered) View.GONE else View.VISIBLE
                     if (answered) showFound("") else openKeyboard(field)
                 }
-                passageTyping?.let { renderTyping(it, run, if (wrong) shown as? Answer.Taken else null, answered) }
+                passageTyping?.let { typing ->
+                    val wrongAt = when {
+                        !wrong -> null
+                        shown is Answer.Taken -> typing.at(shown.typed)
+                        shown is Answer.Typed -> typing.wrongWord(shown.text).index
+                        else -> null
+                    }
+                    renderTyping(typing, run, wrongAt, answered)
+                }
             }
             line.visibility = if (wrong) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
@@ -666,12 +687,14 @@ class TrainingScreen(
 
         /**
          * Shows [typing] as [run] has typed it: the field open while the text is typed, the
-         * letters that do not fit quiet with a line saying so, and the row of words to take. The
-         * card holds the text once it is typed, or up to a [wrongWord] taken, the right word ringed.
+         * letters that do not fit quiet with a line saying so, and the row of words to take; at
+         * level 5 the Check instead, and the next letter after a check that misses. The card holds
+         * the text once it is typed, or up to the word at [wrongAt] of a wrong answer, that word
+         * ringed.
          */
-        private fun renderTyping(typing: Typing, run: TrainingRun, wrongWord: Answer.Taken?, answered: Boolean) {
+        private fun renderTyping(typing: Typing, run: TrainingRun, wrongAt: Int?, answered: Boolean) {
             val field = typingField ?: return
-            val typingNow = !lookingBack && !answered && wrongWord == null && run.filling
+            val typingNow = !lookingBack && !answered && wrongAt == null && run.filling
             // The field closing on this page: the text settles from where it was typed into the card.
             val settleFrom = if (wasTyping && !typingNow && field.isShown) {
                 PointF(positionOf(field).x + field.totalPaddingLeft, positionOf(field).y + field.totalPaddingTop) to field.height
@@ -681,11 +704,12 @@ class TrainingScreen(
             field.visibility = if (typingNow) View.VISIBLE else View.GONE
             surroundingAfter?.visibility = field.visibility
             // A text cut at a wrong word does not go on into the sentences after the part.
-            cardAfter?.visibility = if (wrongWord == null) View.VISIBLE else View.GONE
+            cardAfter?.visibility = if (wrongAt == null) View.VISIBLE else View.GONE
             promptScroll.visibility = if (typingNow) View.GONE else View.VISIBLE
-            if (place != null && !typingNow && wrongWord == null) caption.setText(R.string.training_where_written)
-            if (wrongWord != null) {
-                val index = typing.at(wrongWord.typed)
+            if (place != null && !typingNow && wrongAt == null) caption.setText(R.string.training_where_written)
+            checkText.visibility = if (typingNow && typing.checked) View.VISIBLE else View.GONE
+            if (wrongAt != null) {
+                val index = wrongAt
                 val right = typing.words.getOrNull(index).orEmpty()
                 promptText.text = SpannableStringBuilder(typing.words.take(index).joinToString(" ")).apply {
                     if (isNotEmpty()) append(' ')
@@ -700,9 +724,10 @@ class TrainingScreen(
             if (!typingNow) {
                 settleFrom?.let { (textAt, height) -> settleInto(textAt, height) }
                 notFit.visibility = View.GONE
+                hintLine.visibility = View.GONE
                 showRow(emptyList())
                 // The address is asked next: the keyboard makes room for its button.
-                if (wasTyping && place != null && !answered && wrongWord == null) hideKeyboard()
+                if (wasTyping && place != null && !answered && wrongAt == null) hideKeyboard()
                 wasTyping = false
                 return
             }
@@ -714,9 +739,14 @@ class TrainingScreen(
                 field.setSelection(text.length)
                 settingText = false
             }
-            val fitting = typing.fitting(text)
+            // Level 5 tells nothing about the text until it is checked.
+            val fitting = if (typing.checked) text.length else typing.fitting(text)
             field.showUnfit(fitting)
             notFit.visibility = if (fitting < text.length) View.VISIBLE else View.GONE
+            val hint = run.hint?.takeIf { it < text.length }
+            field.showHint(hint)
+            hintLine.visibility = if (hint == null) View.GONE else View.VISIBLE
+            if (hint != null) hintLine.text = context.getString(R.string.training_goes_on, text[hint].toString())
             showRow(typing.row(text))
             if (!wasTyping) openKeyboard(field)
             wasTyping = true
@@ -883,6 +913,7 @@ class TrainingScreen(
             is Answer.At -> place?.let { answer.address.format(it.language) }.orEmpty()
             is Answer.Found -> firstWords?.textOf(answer.passageId)?.let { FirstWords.shown(it) }.orEmpty()
             is Answer.Taken -> answer.word
+            is Answer.Typed -> passageTyping?.wrongWord(answer.text)?.typed.orEmpty()
             else -> ""
         }
 

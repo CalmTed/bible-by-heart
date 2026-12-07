@@ -341,4 +341,92 @@ class TrainingRunTypingTest {
         val typing = run(showsAddress = true).type("For God")
         assertNull(typing.replace(typing.tests.first()).typed)
     }
+
+    private val text = "For God so loved the world, that he gave his Son."
+
+    private fun checked(showsAddress: Boolean) = TrainingRun(listOf(
+        AskedTest.typingOf(
+            PlannedTest("john", TestLevel.L50, TestQuestion(showsAddress = showsAddress)), john, john.text,
+            BookNameLanguage.ENGLISH, standing,
+        ),
+    ))
+
+    private fun TrainingRun.checkTimes(times: Int): TrainingRun = (1..times).fold(this) { run, _ -> run.type("For God so loved the word").check() }
+
+    @Test
+    fun atLevelFiveTheWholeTextAnswersOnlyWhenChecked() {
+        val typed = checked(showsAddress = true).type(text)
+        assertNull(typed.picked)
+        assertTrue(typed.filling)
+        assertTrue(typed.check().pickedRight)
+    }
+
+    @Test
+    fun aCheckThatMissesCutsTheTextBackWithTheNextLetterAndCountsNoMiss() {
+        val cut = checked(showsAddress = true).type("For God so loved the word").check()
+        assertNull(cut.picked)
+        assertEquals("For God so loved the worl", cut.typedText)
+        assertEquals(24, cut.hint)
+        assertEquals(1, cut.cuts)
+        assertEquals(0, cut.missed)
+    }
+
+    @Test
+    fun theHintStaysWhileTypingOnAndGoesWhenTheTextBeforeItChanges() {
+        val cut = checked(showsAddress = true).type("For God so loved the word").check()
+        assertEquals(24, cut.type("For God so loved the world").hint)
+        assertNull(cut.type("For God so loved the wor").hint)
+        assertNull(cut.type("For Gad so loved the worl").hint)
+    }
+
+    @Test
+    fun theMissAfterTheLastCutIsAWrongAnswerAndContinueStartsAgain() {
+        val last = checked(showsAddress = true).checkTimes(TestRules.CHECK_CUTS)
+        assertNull(last.picked)
+        val wrong = last.type("For God so loved the word").check()
+        assertTrue(wrong.pickedWrong)
+        assertEquals(1, wrong.missed)
+        assertEquals(wrong, wrong.check())
+        val again = wrong.next()
+        assertEquals("", again.typedText)
+        assertEquals(0, again.cuts)
+        assertNull(again.hint)
+        assertNull(again.type("For God so loved the word").check().picked)
+    }
+
+    @Test
+    fun atLevelFiveFromTheFirstWordsARightCheckAsksTheAddressAndAWrongAddressKeepsTheText() {
+        val typed = checked(showsAddress = false).type(text)
+        assertTrue(typed.filling)
+        assertEquals(typed, typed.pick(Answer.At(john316)))
+        val checkedText = typed.check()
+        assertNull(checkedText.picked)
+        assertFalse(checkedText.filling)
+        val wrong = checkedText.pick(Answer.At(Address(42, 3, 17)))
+        assertTrue(wrong.pickedWrong)
+        val again = wrong.next()
+        assertEquals(text, again.typedText)
+        assertFalse(again.filling)
+        assertTrue(again.pick(Answer.At(john316)).pickedRight)
+    }
+
+    @Test
+    fun aCutOfTheWholeTextGivesNoHintLetter() {
+        val cut = checked(showsAddress = true).type(text + "x").check()
+        assertEquals(text, cut.typedText)
+        assertNull(cut.hint)
+        assertTrue(cut.check().pickedRight)
+    }
+
+    @Test
+    fun atLevelFiveNoWordIsTaken() {
+        val typing = checked(showsAddress = true).type("For G")
+        assertEquals(typing, typing.pick(Answer.Taken("For G", "God")))
+    }
+
+    @Test
+    fun aLevelFourTestIsNotChecked() {
+        val typing = run(showsAddress = true).type("For God so loved the word")
+        assertEquals(typing, typing.check())
+    }
 }

@@ -13,8 +13,9 @@ it through the script, writes the diary, and ends.
    from Fedir: drop ` — waits for Fedir` from the task it unblocks (reword the task if the
    answer changes it) and delete the question from the file; delete the file when it is empty.
    Unanswered questions do not stop the session (see "Asking Fedir").
-2. If `.claude/state/RUNNING` exists and is younger than 6 hours, another session is working:
-   end immediately. Otherwise create it (contents: the current time).
+2. If `.claude/state/RUNNING` exists and is younger than 3 hours, another session is working:
+   end immediately. If it is older than 3 hours, the session that made it was cut off: delete
+   it. Then create it (contents: the current time).
 3. Read `docs/VISION.md` and `docs/CODING_RULES.md` in full.
 4. Read only the **last 5 entries** of `docs/DIARY.md`.
 5. Run `git status` in all three repos. Uncommitted changes mean the previous session was cut

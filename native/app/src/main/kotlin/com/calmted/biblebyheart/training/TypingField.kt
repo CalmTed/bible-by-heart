@@ -4,9 +4,11 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.text.InputType
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.inputmethod.EditorInfo
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.theme.TextStyle
@@ -14,12 +16,15 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The field a passage is typed into, in scripture's style, its lines wrapping. The letters from
- * [showUnfit]'s offset on are quiet over a dotted amber line: they do not fit the passage.
+ * [showUnfit]'s offset on are quiet over a dotted amber line: they do not fit the passage. The
+ * letter [showHint] names stands in bold amber.
  * The keyboard's action key stays on the keyboard's own row and asks the owner to [onEnter].
  */
 class TypingField(context: Context, private val theme: Theme, onEnter: () -> Unit) : Input(context, theme, TextStyle.SCRIPTURE) {
     private var unfitFrom = -1
     private val quiet = ForegroundColorSpan(theme.palette.textSecond)
+    private val hintColor = ForegroundColorSpan(theme.palette.accent)
+    private val hintWeight = StyleSpan(Typeface.BOLD)
     private val dots = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = theme.dp(DOT)
@@ -38,6 +43,16 @@ class TypingField(context: Context, private val theme: Theme, onEnter: () -> Uni
             onEnter()
             true
         }
+    }
+
+    /** Sets the letter at [at] in bold amber, the passage's next letter given after a check; null sets none. */
+    fun showHint(at: Int?) {
+        val text = text ?: return
+        text.removeSpan(hintColor)
+        text.removeSpan(hintWeight)
+        if (at == null || at !in 0 until text.length) return
+        text.setSpan(hintColor, at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        text.setSpan(hintWeight, at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     /** Marks the text from [from] to its end as not fitting; [from] at the end or past it marks nothing. */

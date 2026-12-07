@@ -398,3 +398,6 @@ Split levels 4–5 into four tasks; did level 4: Typing (row of the passage's ow
 
 ### 2026-12-07 01:34
 Levels 4–5, part of a longer passage: up to 3 sentences before and after, quiet, "…" pointing at the part (Typing.before/after, SurroundingText, at most 2 lines a side; the before side keeps its last words). Typed text settles into the card on the move spring (card from the field's height to its own). 4 new tests (861), lint green; review: 2 fixed (cut before-text showed its start; after-text under a wrong-word card), 1 left ("…" vs "..."). Emulator: both kinds, long context, settle. Not seen: dark, Ukrainian.
+
+### 2026-12-07 07:20
+Level 5: no row, a plain Check (Enter checks too); a missed check cuts back to the right part plus the next letter in bold amber with "Almost. It goes on with…"; 5 cuts (+1 per sentence past two), then the wrong word ringed, Continue starts again. No live unfit marks at level 5. HIGHEST_ASKED = 5. 15 new tests (876), lint green; review: 3 fixed (lone mark shifted the ringed word). Emulator: cut, tries out, right. Not seen: dark, Ukrainian, first-words kind. Fedir mid-session: RUNNING stale after 3 h; installed the build on his phone.
