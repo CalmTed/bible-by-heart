@@ -507,3 +507,6 @@ Fedir, live: the proposed cup was redundant, the old app had one. Ported src/svg
 
 ### 2026-12-07 22:20
 Wolf in sheep's clothing proposal: no such picture in src/svg, so drew our own (fleece hood slipping, sideways glance, blush, one fang; three sheep with half-lidded judging eyes), flat colors and black lines like the manger. scripts/reportWolf.mjs builds it from ellipses and wool bumps into M/L/C paths, renders PNGs with sharp and writes the Kotlin shapes. Shown in the report screen's picture place on the emulator, light and dark; app code put back. Asked Fedir; the build task waits after the milestone. No app code changed.
+
+### 2026-12-07 22:40
+Fedir, live: B, find ten flaws, polish, build. Fixed: floating wolf head, cloud-like hood, ear blob on his head, smug lids (round eyes glancing away, worried brows), drip-like fang, hat-brim sheep ears, invisible sheep mouths (lighter muzzle), totem back sheep (moved left), stiff leg rows and ball hooves, light-glow shadow in dark; added shaded wool, sweat drop, bushy tail. ActionColumn.setPicture; the script writes ReportWolf.kt. Lint, unit green; review: nothing. Emulator light and dark.

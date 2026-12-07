@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
-- Report screen picture: build the wolf in sheep's clothing as Fedir approved it (`scripts/reportWolf.mjs` writes its Kotlin shapes) into the report screen's picture place, with a unit test like the cup's — waits for Fedir
 - Propose a settings redesign to Fedir and wait for approval
 - Propose a statistics redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
