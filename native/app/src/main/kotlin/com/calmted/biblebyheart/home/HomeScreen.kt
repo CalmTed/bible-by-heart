@@ -13,7 +13,6 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.ArtworkView
-import com.calmted.biblebyheart.ui.art.Manger
 import com.calmted.biblebyheart.ui.art.SettingsIcon
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
@@ -22,11 +21,12 @@ import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalDate
 import java.time.format.TextStyle as DayNameStyle
 
 /**
- * Home: the manger, in color once today is trained and only its outline before, the app's name
- * and the days trained in a row under it; settings and the bug at the top; the toolbar at the
+ * Home: the picture (see [HomePicture]), in color once today is trained and only its outline
+ * before, the app's name and the days trained in a row under it; settings and the bug at the top; the toolbar at the
  * bottom (see [HomeToolbar]). This week's bars fill the room between the name and the toolbar
  * (see [WeekBars]), with a summary line under them once a day of the week is trained.
  *
@@ -59,7 +59,7 @@ class HomeScreen(
     private var loads = 0
 
     private var builtTheme: Theme? = null
-    private var manger: FrameLayout? = null
+    private var picture: FrameLayout? = null
     private var days: Label? = null
     private var weekBars: WeekBars? = null
     private var weekLine: Label? = null
@@ -67,8 +67,9 @@ class HomeScreen(
     private var root: FrameLayout? = null
     private var modeSheet: TrainModeSheet? = null
 
-    /** Whether the manger on screen is the trained-today one. */
-    private var mangerTrained = false
+    /** The picture on screen, and whether it is the trained-today one. */
+    private var pictureKind: HomePicture.Kind? = null
+    private var pictureTrained = false
 
     /**
      * Starts training, asking first which train mode when there is more than one, or opens the
@@ -98,10 +99,10 @@ class HomeScreen(
         ).also { it.showIn(root, theme.dp(Metrics.SPACE_L), bottom) }
     }
 
-    /** Shows [summary]: the manger's look, the days in a row, and what Train does. */
+    /** Shows [summary]: the picture's look, the days in a row, and what Train does. */
     fun show(summary: HomeSummary) {
         this.summary = summary
-        showManger(summary.streak.today)
+        showPicture(summary.streak.today)
         days?.let { line ->
             line.text = line.resources.getString(R.string.home_days_in_a_row, summary.streak.days)
             line.visibility = View.VISIBLE
@@ -144,16 +145,18 @@ class HomeScreen(
     }
 
     /**
-     * Draws the manger in color when [trainedToday], else its outline. Its paths are long, so the
-     * picture is built again only when its look changes.
+     * Draws today's picture in color when [trainedToday], else its outline. Its paths are long, so
+     * the picture is built again only when it or its look changes.
      */
-    private fun showManger(trainedToday: Boolean) {
+    private fun showPicture(trainedToday: Boolean) {
         val theme = builtTheme ?: return
-        val holder = manger ?: return
-        if (holder.childCount == 0 || mangerTrained != trainedToday) {
+        val holder = picture ?: return
+        val kind = HomePicture.kind(LocalDate.now())
+        if (holder.childCount == 0 || pictureKind != kind || pictureTrained != trainedToday) {
             holder.removeAllViews()
-            holder.addView(ArtworkView(holder.context, Manger.of(trainedToday, theme.palette.text), 0))
-            mangerTrained = trainedToday
+            holder.addView(ArtworkView(holder.context, HomePicture.of(kind, trainedToday, theme.palette.text), 0))
+            pictureKind = kind
+            pictureTrained = trainedToday
         }
         holder.visibility = View.VISIBLE
     }
@@ -163,8 +166,8 @@ class HomeScreen(
         builtTheme = theme
         val edge = theme.dp(Metrics.SCREEN_EDGE)
 
-        val manger = FrameLayout(context).apply { visibility = View.INVISIBLE }
-        this.manger = manger
+        val picture = FrameLayout(context).apply { visibility = View.INVISIBLE }
+        this.picture = picture
         val root = object : FrameLayout(context) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 // The picture is a share of the screen, so it is a picture on a small phone and
@@ -172,8 +175,8 @@ class HomeScreen(
                 val height = logoHeight(
                     MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec), theme.dp(1f),
                 )
-                manger.layoutParams.height = height
-                manger.layoutParams.width = (height * Manger.WIDTH / Manger.HEIGHT).toInt()
+                picture.layoutParams.height = height
+                picture.layoutParams.width = (height * HomePicture.RATIO).toInt()
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             }
         }
@@ -203,7 +206,7 @@ class HomeScreen(
         val block = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            addView(manger, LinearLayout.LayoutParams(0, 0))
+            addView(picture, LinearLayout.LayoutParams(0, 0))
             addView(name, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = theme.dp(Metrics.SPACE_S)
             })
@@ -281,7 +284,7 @@ class HomeScreen(
             loaded.onSuccess(::show).onFailure { error ->
                 Log.w(LOG_TAG, "Home summary not loaded", error)
                 // Home is never left without its picture: the outline until a load succeeds.
-                if (summary == null) showManger(trainedToday = false)
+                if (summary == null) showPicture(trainedToday = false)
             }
         }
     }
@@ -313,7 +316,7 @@ class HomeScreen(
          * dp: a fifth of the height, narrower than the column it stands in, never under [LOGO_MIN].
          */
         fun logoHeight(width: Int, height: Int, density: Float): Int {
-            val byWidth = (minOf(width.toFloat(), CONTENT_MAX * density) - LOGO_SIDE * 2 * density) * Manger.HEIGHT / Manger.WIDTH
+            val byWidth = (minOf(width.toFloat(), CONTENT_MAX * density) - LOGO_SIDE * 2 * density) / HomePicture.RATIO
             return maxOf(LOGO_MIN * density, minOf(height * LOGO_SHARE, byWidth)).toInt()
         }
     }

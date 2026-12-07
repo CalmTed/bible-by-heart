@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Home illustration as in the old app: the manger in December, the sword (the old app's mark) the other months, its outline turning to color once today is trained
 - Stats and calendar screens
 - Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
 - Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on

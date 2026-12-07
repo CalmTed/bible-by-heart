@@ -474,3 +474,6 @@ Home: this week's bars (new WeekBars, one drawn view: gradient bars up to 160 dp
 
 ### 2026-12-07 19:02
 ActionColumn takes roomOnTop: the room above, the content right over the buttons. Used by the report form and thanks and both old-app notes; being-built screens, finish and editor unchanged. Live, at Fedir's ask: launcher icons from the old app's adaptive PNGs (sword on #ECECEC; debug: striped sword on #434343). 4 new device tests; lint, unit, 90 device tests green; review: nothing. Emulator: report form (+keyboard), both icons in the drawer.
+
+### 2026-12-07 19:10
+Home picture by month: new HomePicture (manger in December, sword the other months) and Sword art from the old app's mark (steel, wood and gold gradients; outline in the text color until today is trained). Both fit one room of the manger's proportion, so the sword is drawn a little smaller than in the old app. 5 new tests; lint, unit tests green; review: nothing. Emulator: December manger, and with the clock set to July the sword's outline, then colored after one training (clock restored).
