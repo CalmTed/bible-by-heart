@@ -23,8 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Report screen picture: propose our own cartoon of a wolf in sheep's clothing among sheep, cute and simple, the wolf glancing sideways in shame (as 👀 or 🌚), the sheep looking at him judgingly; in the style of the app's other pictures (the manger, the cup); demo in the report screen's picture place, light and dark; ask Fedir and build only after his approval
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
+- Report screen picture: build the wolf in sheep's clothing as Fedir approved it (`scripts/reportWolf.mjs` writes its Kotlin shapes) into the report screen's picture place, with a unit test like the cup's — waits for Fedir
 - Propose a settings redesign to Fedir and wait for approval
 - Propose a statistics redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log

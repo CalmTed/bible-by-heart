@@ -504,3 +504,6 @@ Trophy cup proposal: our own drawing (golden cup, two handles, wooden plinth wit
 
 ### 2026-12-07 21:56
 Fedir, live: the proposed cup was redundant, the old app had one. Ported src/svg/finishCup.tsx (Artwork learns even-odd fill for the handles' holes) above WELL DONE at 195 × 187 dp. ArtRoom is now a fixed picture place on top of each screen (ActionColumn: header, picture, content, space, buttons; roomOnTop gone); editor's sits under its title row. DESIGNS: pictures above the content, old art ported. Added the wolf-in-sheep proposal task. Unit, lint, 91 device tests green; review: 1 fixed, 1 left (editor field with keyboard unchecked).
+
+### 2026-12-07 22:20
+Wolf in sheep's clothing proposal: no such picture in src/svg, so drew our own (fleece hood slipping, sideways glance, blush, one fang; three sheep with half-lidded judging eyes), flat colors and black lines like the manger. scripts/reportWolf.mjs builds it from ellipses and wool bumps into M/L/C paths, renders PNGs with sharp and writes the Kotlin shapes. Shown in the report screen's picture place on the emulator, light and dark; app code put back. Asked Fedir; the build task waits after the milestone. No app code changed.
