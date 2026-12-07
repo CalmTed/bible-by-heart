@@ -13,4 +13,7 @@ object TestRules {
 
     /** How many perfect tests in a row earn the next level. */
     const val PERFECT_RUN_TO_LEVEL_UP = 4
+
+    /** How many sentences on each side of an asked part are shown around it while it is typed. */
+    const val CONTEXT_SENTENCES = 3
 }

@@ -4,7 +4,17 @@ import java.text.Normalizer
 import kotlin.math.abs
 
 /** A few sentences shown around a range; [truncated] means more were left out on that side. */
-data class SentenceContext(val text: String, val truncated: Boolean)
+data class SentenceContext(val text: String, val truncated: Boolean) {
+    /** As read before the range: "…" after it points at the range, "…" in front where more was left out. */
+    fun shownBefore(): String = (if (truncated) "$ELLIPSIS " else "") + text + " $ELLIPSIS"
+
+    /** As read after the range: "…" in front points back at the range, "…" after it where more was left out. */
+    fun shownAfter(): String = "$ELLIPSIS " + text + (if (truncated) " $ELLIPSIS" else "")
+
+    private companion object {
+        const val ELLIPSIS = "…"
+    }
+}
 
 /**
  * Everything the app knows about the text of a passage: its sentences, its words, and how what

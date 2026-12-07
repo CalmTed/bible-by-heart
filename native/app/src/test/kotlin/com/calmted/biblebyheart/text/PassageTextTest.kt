@@ -101,6 +101,14 @@ class PassageTextTest {
     }
 
     @Test
+    fun shownContextPointsAtTheRangeAndMarksWhatWasLeftOut() {
+        assertEquals("One. Two. …", SentenceContext("One. Two.", false).shownBefore())
+        assertEquals("… B. C. D. …", SentenceContext("B. C. D.", true).shownBefore())
+        assertEquals("… Four. Five.", SentenceContext("Four. Five.", false).shownAfter())
+        assertEquals("… B. C. D. …", SentenceContext("B. C. D.", true).shownAfter())
+    }
+
+    @Test
     fun wordsCollapseRunsOfWhitespace() {
         assertEquals(listOf("all", "things", "work", "together"), PassageText.words("all  things   work together"))
         assertEquals(listOf("one", "two"), PassageText.words("one  two"))

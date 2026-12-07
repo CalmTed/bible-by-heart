@@ -395,3 +395,6 @@ Level 3: gaps as lines of the word's width, the next one thick amber; the bank a
 
 ### 2026-12-07 01:24
 Split levels 4–5 into four tasks; did level 4: Typing (row of the passage's own words, Enter takes the first, lone mark comes along, fit check forgiving what the end check forgives), TypingField with quiet letters over a dotted amber line, wrong word ringed in the card, address-given ends by itself, first-words kind asks the address after. HIGHEST_ASKED = 4. 23 new tests (857), lint green; review: 1 fixed (comma left out marked unfit), 3 left. Emulator: both kinds, row, Enter, unfit, wrong word. Not seen: dark, Ukrainian.
+
+### 2026-12-07 01:34
+Levels 4–5, part of a longer passage: up to 3 sentences before and after, quiet, "…" pointing at the part (Typing.before/after, SurroundingText, at most 2 lines a side; the before side keeps its last words). Typed text settles into the card on the move spring (card from the field's height to its own). 4 new tests (861), lint green; review: 2 fixed (cut before-text showed its start; after-text under a wrong-word card), 1 left ("…" vs "..."). Emulator: both kinds, long context, settle. Not seen: dark, Ukrainian.

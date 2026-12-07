@@ -115,17 +115,23 @@ data class AskedTest(
         /**
          * Level 4 for [passage], whose text is [text] and level [standing]: the planned part of the
          * text to type, under its address shown in [language], or from its first words with the
-         * address picked once it is typed.
+         * address picked once it is typed, and the sentences around the part.
          */
         fun typingOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest {
-            val asked = PassageText.rangeText(text, planned.question.sentences)
+            val range = planned.question.sentences
+            val asked = PassageText.rangeText(text, range)
             // A part too short to start from its first words is asked under its address.
             val showsAddress = planned.question.showsAddress != false || PassageText.words(asked).size <= PassageText.FIRST_FEW_WORDS
             val placed = placeOf(planned, passage, text, language, standing)
             return placed.copy(
                 prompt = passage.address.format(language),
                 place = if (showsAddress) null else placed.place,
-                typing = Typing(asked, start = if (showsAddress) "" else PassageText.firstWords(asked)),
+                typing = Typing(
+                    asked,
+                    start = if (showsAddress) "" else PassageText.firstWords(asked),
+                    before = PassageText.contextBefore(text, range, TestRules.CONTEXT_SENTENCES)?.shownBefore().orEmpty(),
+                    after = PassageText.contextAfter(text, range, TestRules.CONTEXT_SENTENCES)?.shownAfter().orEmpty(),
+                ),
             )
         }
 
