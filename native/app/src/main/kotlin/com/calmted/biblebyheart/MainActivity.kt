@@ -43,6 +43,7 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.translations.PassageTextCache
@@ -101,6 +102,7 @@ class MainActivity : Activity() {
             ::chooseTrainMode,
             { passageId, onPlanned -> planTraining(interfaceLanguage, passageId, onPlanned) },
             trainingResults::add,
+            { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -228,6 +230,17 @@ class MainActivity : Activity() {
     private fun planTraining(interfaceLanguage: BookNameLanguage, passageId: String?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
         val now = System.currentTimeMillis()
         storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageId) }, onPlanned)
+    }
+
+    /**
+     * Reads on a worker the summary of the training session [sessionId], once every result it
+     * recorded is stored, then calls [onLoaded] on the main thread.
+     */
+    private fun loadFinish(interfaceLanguage: BookNameLanguage, sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) {
+        trainingResults.whenStored {
+            val now = System.currentTimeMillis()
+            storage().run({ FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }, onLoaded)
+        }
     }
 
     /** Stores what training records, one result after another on a worker; a failed write is only logged. */

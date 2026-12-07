@@ -187,6 +187,29 @@
     <string name="training_step_back">Заважко поки що? Повернися на рівень %1$d</string>
     <string name="finish_title">Молодець</string>
     <string name="finish_continue">Далі</string>
+    <string name="finish_time_and_passages">%1$s · %2$s</string>
+    <plurals name="finish_minutes">
+        <item quantity="one">%1$d хвилина</item>
+        <item quantity="few">%1$d хвилини</item>
+        <item quantity="many">%1$d хвилин</item>
+        <item quantity="other">%1$d хвилини</item>
+    </plurals>
+    <plurals name="finish_passages">
+        <item quantity="one">%1$d уривок</item>
+        <item quantity="few">%1$d уривки</item>
+        <item quantity="many">%1$d уривків</item>
+        <item quantity="other">%1$d уривка</item>
+    </plurals>
+    <plurals name="finish_days_in_a_row">
+        <item quantity="one">%1$d день поспіль</item>
+        <item quantity="few">%1$d дні поспіль</item>
+        <item quantity="many">%1$d днів поспіль</item>
+        <item quantity="other">%1$d дня поспіль</item>
+    </plurals>
+    <string name="finish_trained">Натреновано</string>
+    <string name="finish_row_minutes">%1$d хв</string>
+    <string name="finish_worth_repeating">Варто скоро повторити</string>
+    <string name="finish_slipped_words">Поглянь ще раз: %1$s</string>
     <string name="settings_title">Налаштування</string>
     <string name="settings_design_preview">Перегляд дизайну</string>
 

@@ -58,7 +58,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
- * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
+ * the right; after the last one [finished] runs with the session id. A wrong answer goes quiet beside the right one
  * with one calm line, and Continue asks the same test again; after the third miss, or a long while
  * on a test at level 4 or 5, a quiet line steps the passage back to the level below and asks it
  * there. Another level picked in the levels' sheet replaces the test being asked with a new one
@@ -79,7 +79,7 @@ class TrainingScreen(
     private val interfaceLanguage: BookNameLanguage,
     private val passageId: String?,
     private val plan: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
-    val finished: () -> Unit,
+    val finished: (sessionId: String) -> Unit,
     val leave: () -> Unit,
     private val store: (TrainingResults) -> Unit,
     val report: () -> Unit,
@@ -342,7 +342,7 @@ class TrainingScreen(
         startTry()
         if (next.finished) {
             end()
-            finished()
+            session?.let { finished(it.id) }
         } else {
             show(next, slideFrom = if (next.current != run.current) 1 else 0)
         }

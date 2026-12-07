@@ -21,6 +21,7 @@ import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.stats.Streak
+import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -70,7 +71,11 @@ class AppScreensTest {
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
         planTraining = { _, _ -> },
         storeTraining = {},
+        loadFinish = { id, _ -> finishLoads += id },
     )
+
+    /** The sessions whose summary the finish screen asked for. */
+    private val finishLoads = mutableListOf<String>()
 
     /** The translations new passages were handed over to be saved in, in order. */
     private val savedIn = mutableListOf<String>()
@@ -454,9 +459,15 @@ class AppScreensTest {
     fun aSessionFromHomeEndsInItsSummaryAndContinuesHome() {
         val navigator = start(screens.home())
         navigator.home().trainOrAdd()
-        (navigator.top as TrainingScreen).finished()
+        (navigator.top as TrainingScreen).finished("s1")
         assertEquals(listOf(AppScreens.HOME, AppScreens.FINISH), navigator.kinds())
-        navigator.press(R.string.finish_continue)
+        val finish = navigator.top as FinishScreen
+        assertEquals("s1", finish.sessionId)
+        finish.open("p1")
+        assertEquals(listOf(AppScreens.HOME, AppScreens.FINISH, AppScreens.PASSAGE_EDITOR), navigator.kinds())
+        assertEquals("p1", (navigator.top as PassageEditorScreen).passageId)
+        navigator.back()
+        finish.continueOn()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
     }
 
@@ -469,7 +480,7 @@ class AppScreensTest {
         assertEquals(AppScreens.TRAINING, (navigator.top as ReportScreen).from)
         // Only the screen on top leaves or finishes: one under the report form stays where it is.
         training.leave()
-        training.finished()
+        training.finished("s1")
         assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING, AppScreens.REPORT), navigator.kinds())
         navigator.back()
         training.leave()
@@ -482,12 +493,12 @@ class AppScreensTest {
         navigator.home().passages()
         (navigator.top as PassageListScreen).open("p1")
         (navigator.top as PassageEditorScreen).train()
-        (navigator.top as TrainingScreen).finished()
+        (navigator.top as TrainingScreen).finished("s1")
         assertEquals(
             listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR, AppScreens.FINISH),
             navigator.kinds(),
         )
-        navigator.press(R.string.finish_continue)
+        (navigator.top as FinishScreen).continueOn()
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR), navigator.kinds())
     }
 

@@ -30,6 +30,8 @@ import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.training.FinishScreen
+import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.training.TrainingScreen
@@ -77,6 +79,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
  * once stored, and training opens after it. Training asks the tests [planTraining] hands over, on
  * the main thread, of one passage when it is given one, and [storeTraining] stores what it records.
+ * A finished session's summary is what [loadFinish] hands over for its session, on the main thread.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -109,6 +112,7 @@ class AppScreens(
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
     private val planTraining: (passageId: String?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
+    private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -327,7 +331,7 @@ class AppScreens(
         training = TrainingScreen(
             TRAINING, theme, clock, interfaceLanguage, passageId,
             plan = { onPlanned -> planTraining(passageId, onPlanned) },
-            finished = { if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish()) },
+            finished = { sessionId -> if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish(sessionId)) },
             leave = { if (navigator.top === training) navigator.pop() },
             store = storeTraining,
             report = reportFrom(TRAINING),
@@ -335,9 +339,16 @@ class AppScreens(
         return training
     }
 
-    fun finish(): Screen = placeholder(
-        FINISH, R.string.finish_title,
-        Action(R.string.finish_continue) { navigator.back() },
+    /**
+     * The summary of the training session [sessionId]; Continue goes back to where the session was
+     * started, and a trained passage opens in the passage editor.
+     */
+    fun finish(sessionId: String): Screen = FinishScreen(
+        FINISH, theme, clock, sessionId,
+        load = { onLoaded -> loadFinish(sessionId, onLoaded) },
+        continueOn = { navigator.back() },
+        open = { id -> navigator.push(passageEditor(passageId = id)) },
+        report = reportFrom(FINISH),
     )
 
     fun stats(): Screen = placeholder(STATS, R.string.stats_title)
@@ -372,7 +383,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding its translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from and whether it
-     * was sent. The others are built again from their kind alone.
+     * was sent, the finish screen its session. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -388,6 +399,7 @@ class AppScreens(
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
         TRAINING -> training(TrainingScreen.passageId(state))
+        FINISH -> finish(FinishScreen.sessionId(state))
         else -> screen(kind)
     }
 
@@ -404,7 +416,7 @@ class AppScreens(
         ADDRESS_PICKER -> addressPicker()
         PASSAGE_EDITOR -> passageEditor()
         TRAINING -> training()
-        FINISH -> finish()
+        FINISH -> finish("")
         STATS -> stats()
         SETTINGS -> settings()
         PREVIEW -> preview()

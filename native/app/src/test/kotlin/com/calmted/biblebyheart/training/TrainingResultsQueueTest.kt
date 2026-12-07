@@ -27,4 +27,18 @@ class TrainingResultsQueueTest {
         queue.add(first)
         assertEquals(listOf(first, second, third, first), started)
     }
+
+    @Test
+    fun whatWaitsForTheResultsRunsOnlyOnceTheResultsBeforeItAreStored() {
+        val waiting = mutableListOf<() -> Unit>()
+        val queue = TrainingResults.Queue { _, onStored -> waiting += onStored }
+        val ran = mutableListOf<String>()
+        queue.add(TrainingResults.Ended(setOf("a")))
+        queue.whenStored { ran += "summary" }
+        assertEquals(emptyList<String>(), ran)
+        waiting.removeAt(0)()
+        assertEquals(listOf("summary"), ran)
+        queue.whenStored { ran += "at once" }
+        assertEquals(listOf("summary", "at once"), ran)
+    }
 }

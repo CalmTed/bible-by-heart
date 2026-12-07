@@ -181,6 +181,23 @@
     <string name="training_step_back">Too hard for now? Step back to level %1$d</string>
     <string name="finish_title">Well done</string>
     <string name="finish_continue">Continue</string>
+    <string name="finish_time_and_passages">%1$s · %2$s</string>
+    <plurals name="finish_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="finish_passages">
+        <item quantity="one">%1$d passage</item>
+        <item quantity="other">%1$d passages</item>
+    </plurals>
+    <plurals name="finish_days_in_a_row">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="finish_trained">Trained</string>
+    <string name="finish_row_minutes">%1$d min</string>
+    <string name="finish_worth_repeating">Worth repeating soon</string>
+    <string name="finish_slipped_words">Look again at: %1$s</string>
     <string name="settings_title">Settings</string>
     <string name="settings_design_preview">Design preview</string>
 
