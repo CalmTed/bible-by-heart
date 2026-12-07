@@ -510,3 +510,6 @@ Wolf in sheep's clothing proposal: no such picture in src/svg, so drew our own (
 
 ### 2026-12-07 22:40
 Fedir, live: B, find ten flaws, polish, build. Fixed: floating wolf head, cloud-like hood, ear blob on his head, smug lids (round eyes glancing away, worried brows), drip-like fang, hat-brim sheep ears, invisible sheep mouths (lighter muzzle), totem back sheep (moved left), stiff leg rows and ball hooves, light-glow shadow in dark; added shaded wool, sweat drop, bushy tail. ActionColumn.setPicture; the script writes ReportWolf.kt. Lint, unit green; review: nothing. Emulator light and dark.
+
+### 2026-12-07 22:30
+Milestone 0.3.30: version set in package.json; debug build, lint, unit tests and the release bundle green, the built app reads 0.3.30. What to test on the phone written to .claude/state/TEST-0.3.30.md (home bars, picture and milestones, stats and calendar, finish cup, report wolf and email, range filter, Турконяк fixes, known open issues). No code changed, so no review. Next in the queue: the settings and statistics redesign proposals.

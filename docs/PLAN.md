@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval
 - Propose a statistics redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
