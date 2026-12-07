@@ -525,3 +525,6 @@ Fedir, live: no yellow eyes, use the previous wolf for now. Restored scripts/rep
 
 ### 2026-12-07 22:40
 Settings redesign proposal: a throwaway demo (SettingsDemo, hooked into MainActivity, both put back) shot on the emulator: A, one page of grouped cards with switches and chips in the rows, only lists open a page; B, the old app's list of group pages. Light, dark, Ukrainian, in native/build/screenshots/settings. Asked Fedir which, plus order, dropping passages-only export, dev mode, own reminder times. The settings build task waits. A live session committed the wolf meanwhile; no overlap.
+
+### 2026-12-07 23:05
+Fedir, live: settings one page (A) with icons, and rethink the set. Recorded in DESIGNS.md. Second-pass demo in screenshots/settings-2: amber line icons per row; new scripture text size chips, translation for new passages (own-translation list goes), one reminder time, last backup date, feedback row. Chips needed maxLines with minHeight and no baseline alignment; "Сесії" became "Заняття". Asked about the set; the build waits. App unchanged.

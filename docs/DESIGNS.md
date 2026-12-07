@@ -229,3 +229,23 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 - Milestones, from his diary: the streak in months and years; 10, 25, 50, 100, 250… verses
   learned (top level); the longest training and the most passages upgraded in a day, in the last
   month or year.
+
+## Settings — approved with changes (`settings`, second pass `settings-2`)
+
+Decided by Fedir:
+- **One page (A)**, not the old app's list of pages: groups under an overline heading, each a
+  card. On/off settings switch right in the row, a few choices are chips in the row, only lists
+  open a page of their own.
+- **Every row has an icon** at its start: our own line icons in the amber text-mark color.
+- The order, dropping the passages-only export and import (only the whole backup stays),
+  developer mode and the log behind the password in About: as proposed, no objection.
+- Fedir left the **set of settings** open to rethink: drop what is not needed, add what would
+  serve better. The second pass proposes the set below; it waits for his yes.
+
+Second pass, proposed: Training (train modes ›, level up without asking, vibration, scripture
+text size as three "A" chips), Reminders (remind me, not on a day already trained; When ›:
+the usual time or one set time, in place of the old list of times with days), Home (what the
+week's bars count), Passages (translation for new passages ›, in place of the old list of the
+person's own translations; the tag a swipe puts ›), Look (language ›, theme chips), Backup
+(save, with the date last saved; restore, also an old-app file), Account (sign in ›, share
+anonymous statistics, off), About (feedback ›, version, privacy, terms).
