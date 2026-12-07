@@ -501,3 +501,6 @@ Reply email for reports. API: optional email (own pattern, max 254), feedback ta
 
 ### 2026-12-07 21:38
 Trophy cup proposal: our own drawing (golden cup, two handles, wooden plinth with a golden plate, dark lines as the manger, soft shadow), shown in the finish screen's empty room in three looks: A on the warm card, B straight on the background (recommended), C outline until the session reaches a milestone. Shot light and dark on the emulator; code parked with the SVG in native/build/screenshots/finish-cup, app unchanged. Asked Fedir; the build task waits after the milestone. No code changed.
+
+### 2026-12-07 21:56
+Fedir, live: the proposed cup was redundant, the old app had one. Ported src/svg/finishCup.tsx (Artwork learns even-odd fill for the handles' holes) above WELL DONE at 195 × 187 dp. ArtRoom is now a fixed picture place on top of each screen (ActionColumn: header, picture, content, space, buttons; roomOnTop gone); editor's sits under its title row. DESIGNS: pictures above the content, old art ported. Added the wolf-in-sheep proposal task. Unit, lint, 91 device tests green; review: 1 fixed, 1 left (editor field with keyboard unchecked).

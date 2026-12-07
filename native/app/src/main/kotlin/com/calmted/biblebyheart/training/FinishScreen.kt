@@ -17,6 +17,8 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.MilestoneText
+import com.calmted.biblebyheart.ui.art.ArtworkView
+import com.calmted.biblebyheart.ui.art.FinishCup
 import com.calmted.biblebyheart.ui.kit.ArtRoom
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
@@ -147,12 +149,16 @@ class FinishScreen(
         }
         val top = ReportButton.titleRow(context, theme, clock, Space(context), report)
         body.addView(top)
+        val cup = ArtworkView(context, FinishCup.artwork, theme.dp(ArtRoom.HEIGHT))
+        body.addView(cup, LinearLayout.LayoutParams(theme.dp(ArtRoom.WIDTH), theme.dp(ArtRoom.HEIGHT)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
         val title = Label(context, theme, TextStyle.TITLE).apply {
             setText(R.string.finish_title)
             textSize = TITLE_SIZE
             gravity = Gravity.CENTER
         }
-        body.addView(title, spaced(theme, Metrics.SPACE_XL))
+        body.addView(title, spaced(theme, Metrics.SPACE_M))
         val line = Label(context, theme, TextStyle.BODY, p.textSecond).apply {
             gravity = Gravity.CENTER
             visibility = View.INVISIBLE
@@ -180,11 +186,6 @@ class FinishScreen(
         val trained = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         this.trained = trained
         body.addView(trained, spaced(theme, Metrics.SPACE_XXL))
-        // A short summary leaves room above the buttons: it holds the illustration's placeholder.
-        val room = ArtRoom(context, theme)
-        body.addView(room, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            topMargin = theme.dp(Metrics.SPACE_XL)
-        })
 
         val scroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
@@ -242,7 +243,7 @@ class FinishScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, title, line, days, celebration, levels, trained, room, footer)
+        parts = listOf(top, cup, title, line, days, celebration, levels, trained, footer)
         summary?.let(::show)
         return root
     }

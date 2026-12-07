@@ -13,6 +13,15 @@ no new demo: it is built straight from here, and Fedir checks it on his phone.
 action buttons sit at the bottom in thumb reach, also when the content is short and leaves room
 above them. That room gets a placeholder for an illustration (our own artwork later).
 
+**Big pictures sit above the content:** decided by Fedir. A screen's big picture (the finish
+screen's cup, any later illustration) goes at the top, above the title and the content, as the
+eye's anchor, never in the room between the content and the buttons. Its size is about the old
+app's (the finish cup was 195 × 187 dp): not so big it pushes the content down, not so small it
+reads as an icon. A picture the old app already has is ported from `src/svg/`, not redrawn.
+Until a screen has its own picture, a placeholder of that size stands in its place. The report
+screen's picture is to be a cartoon of a wolf in sheep's clothing among sheep: cute and simple,
+the wolf glancing sideways in shame (as 👀 or 🌚), the sheep looking at him judgingly; in the style of the app's other pictures (the manger, the cup). Proposed first, built only after Fedir approves it.
+
 ## Onboarding picker — build from these notes (`picker-views`)
 
 Approved:
@@ -168,7 +177,10 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 
 ## Finish screen — approved (`finish`)
 
-- Top: "WELL DONE", one line "12 minutes · 3 passages", the days in a row in amber. No cup for now.
+- Top: "WELL DONE", one line "12 minutes · 3 passages", the days in a row in amber.
+- Decided by Fedir: **the old app's cup** (`src/svg/finishCup.tsx`), ported as it is, sits above
+  "WELL DONE" at about its old size (195 × 187 dp). The room above the buttons keeps no picture.
+  The confetti still bursts only on a tap on the celebration block.
 - A level earned is offered at once in a gradient-outlined card: the five round steps, one line
   why (counts clean runs, never slips), **Train at level 3** / **Not yet**. Several at once: one
   card, a row per passage, one **Train at the new levels**. When levels rise by themselves, the

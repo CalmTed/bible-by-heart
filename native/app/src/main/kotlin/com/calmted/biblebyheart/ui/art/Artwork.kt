@@ -5,8 +5,17 @@ package com.calmted.biblebyheart.ui.art
  * artwork was drawn in its SVG. Plain data, so pictures are checked in unit tests.
  */
 data class Artwork(val width: Float, val height: Float, val shapes: List<Shape>) {
-    /** One path: filled, outlined, or both. Outlines have round ends and corners. */
-    data class Shape(val d: String, val fill: Fill? = null, val stroke: Int? = null, val strokeWidth: Float = 0f)
+    /**
+     * One path: filled, outlined, or both. Outlines have round ends and corners. With [evenOdd] a
+     * path inside another one cuts a hole in its fill, as SVG's fill-rule="evenodd".
+     */
+    data class Shape(
+        val d: String,
+        val fill: Fill? = null,
+        val stroke: Int? = null,
+        val strokeWidth: Float = 0f,
+        val evenOdd: Boolean = false,
+    )
 
     sealed interface Fill {
         data class Solid(val color: Int) : Fill
