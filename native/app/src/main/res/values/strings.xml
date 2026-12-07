@@ -75,6 +75,22 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <plurals name="home_milestone_months">
+        <item quantity="one">%1$d month in a row!</item>
+        <item quantity="other">%1$d months in a row!</item>
+    </plurals>
+    <plurals name="home_milestone_years">
+        <item quantity="one">%1$d year in a row!</item>
+        <item quantity="other">%1$d years in a row!</item>
+    </plurals>
+    <plurals name="home_milestone_verses">
+        <item quantity="one">%1$d verse learned!</item>
+        <item quantity="other">%1$d verses learned!</item>
+    </plurals>
+    <string name="home_milestone_longest_month">Your longest training in a month!</string>
+    <string name="home_milestone_longest_year">Your longest training in a year!</string>
+    <string name="home_milestone_level_ups_month">Most passages up a level in a month!</string>
+    <string name="home_milestone_level_ups_year">Most passages up a level in a year!</string>
     <string name="stats_title">Stats</string>
     <string name="stats_open_calendar">Calendar</string>
     <string name="stats_score">Total score</string>

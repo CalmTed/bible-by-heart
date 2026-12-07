@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.oldapp.OldAppCopy
+import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.TrainedDays
 import com.calmted.biblebyheart.stats.WeekTotals
@@ -18,7 +19,9 @@ import java.time.ZoneId
  * What home shows besides its ways on: whether there are passages to train, the days trained in
  * a row, this [week] (null when it could not be read), and the train modes Train offers to
  * choose from, which are listed only when there is more than one turned on; [activeTrainModeId]
- * is the one chosen last.
+ * is the one chosen last. [milestone] is what was reached today, celebrated in place of the week's
+ * summary line; null for none or when it could not be read. [haptics] when the person lets the app
+ * vibrate.
  */
 data class HomeSummary(
     val hasPassages: Boolean,
@@ -26,6 +29,8 @@ data class HomeSummary(
     val trainModes: List<HomeTrainMode> = emptyList(),
     val activeTrainModeId: String? = null,
     val week: HomeWeek? = null,
+    val milestone: Milestone? = null,
+    val haptics: Boolean = true,
 ) {
     /** Train asks which train mode to start with. */
     val choosesTrainMode: Boolean get() = trainModes.size > 1
@@ -38,26 +43,34 @@ data class HomeSummary(
             // The passages are read whole only when there are modes to count them for.
             val listed = if (modes.size > 1) HomeTrainMode.listOf(modes, parts.passages.all(), settings.developerMode) else emptyList()
             val history = parts.history.all()
-            val week = week(parts, history, settings.weeklyMetric, now, zone)
-            return of(
+            // Deleted passages count too, as their tests still do; when a stored passage cannot be
+            // read, what needs them is left out rather than home.
+            val passages = try {
+                parts.passages.allWithDeleted()
+            } catch (_: StoredDataException) {
+                null
+            }
+            val summary = of(
                 history, !parts.passages.isEmpty(),
                 parts.device.oldAppCopiedAt(), parts.device.oldAppMovedAt(), now, zone,
-            ).copy(trainModes = listed, activeTrainModeId = settings.activeTrainModeId, week = week)
+            )
+            return summary.copy(
+                trainModes = listed,
+                activeTrainModeId = settings.activeTrainModeId,
+                week = week(history, passages, settings.weeklyMetric, now, zone),
+                milestone = passages?.let { Milestone.of(history, it, summary.streak, now, zone) },
+                haptics = settings.haptics,
+            )
         }
 
         /**
-         * This week as of [now] in [zone], in [metric]. Verses are counted from the passages,
-         * deleted ones too, as their tests still count; when a stored passage cannot be read, the
-         * week is left out rather than home.
+         * This week as of [now] in [zone], in [metric]. Verses are counted from [passages]; null
+         * when they are needed and could not be read.
          */
-        private fun week(parts: Storage.Parts, history: List<HistoryEntry>, metric: WeeklyMetric, now: Long, zone: ZoneId): HomeWeek? {
+        private fun week(history: List<HistoryEntry>, passages: List<Passage>?, metric: WeeklyMetric, now: Long, zone: ZoneId): HomeWeek? {
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            val passages = try {
-                if (metric == WeeklyMetric.VERSES) parts.passages.allWithDeleted() else emptyList()
-            } catch (_: StoredDataException) {
-                return null
-            }
-            return HomeWeek(WeekTotals.of(history, passages, metric, today, zone), metric, today)
+            val counted = if (metric == WeeklyMetric.VERSES) passages ?: return null else emptyList()
+            return HomeWeek(WeekTotals.of(history, counted, metric, today, zone), metric, today)
         }
 
         /** Stores the train mode [id] as the one a session starts with. Disk work: run it through [Storage]. */
