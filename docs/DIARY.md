@@ -537,3 +537,6 @@ Stats redesign proposal, Fedir live: score kept on top, now counting up from las
 
 ### 2026-12-07 23:48
 Home bars: the tallest is 136 dp instead of 160. A long press on a trained day's bar opens that day's screen (the old-look DayScreen) with the system long-press tick, off when haptics are off; empty days do not answer. Column math unit-tested; checked on the emulator (Monday opened, empty Tuesday quiet). Review clean. Friction: my BACK on home left the app mid-check.
+
+### 2026-12-07 23:50
+Fedir, live: motion in order top to bottom on the stats demo: the score, then the heatmap's cells pop in with a small overshoot (random or a sweep from the oldest week, both recorded in stats-redesign), then the level bars. Nearby-seed hashes gave a diagonal "random"; a seeded Random per cell fixed it. A scheduled session had just committed the home-bars task; I took RUNNING after it. App unchanged.
