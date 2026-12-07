@@ -74,7 +74,7 @@ data class FilterChoices(
 )
 
 /** Why passages are not in the list, in the order the list names them. */
-enum class HideReason { SEARCH, ARCHIVED, UNTAGGED, TAGS, LEVEL, MAX_LEVEL, TRANSLATION }
+enum class HideReason { SEARCH, ARCHIVED, UNTAGGED, TAGS, LEVEL, TRANSLATION }
 
 /** The passages the list shows, how many it hides and every reason that hides one. */
 data class ShownPassages(val shown: List<ListedPassage>, val hidden: Int, val reasons: List<HideReason>)
@@ -184,8 +184,7 @@ object PassageList {
         if (filter.hideArchived && item.archived) add(HideReason.ARCHIVED)
         if (filter.hideUntagged && !item.archived && item.tagIds.isEmpty()) add(HideReason.UNTAGGED)
         if (item.tagIds.any { it in filter.hiddenTagIds }) add(HideReason.TAGS)
-        if (item.level in filter.hiddenLevels) add(HideReason.LEVEL)
-        if (item.maxLevel in filter.hiddenMaxLevels) add(HideReason.MAX_LEVEL)
+        if (item.level !in filter.levels) add(HideReason.LEVEL)
         if (item.translationId != null && item.translationId in filter.hiddenTranslationIds) add(HideReason.TRANSLATION)
     }
 

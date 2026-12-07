@@ -105,8 +105,7 @@ class SettingsStore internal constructor(
     /** Sorted, so an unchanged filter encodes to the same text and is not written again. */
     private fun encodeFilter(filter: PassageFilter): JsonValue = JsonObject(
         mapOf(
-            LEVELS to levels(filter.hiddenLevels),
-            MAX_LEVELS to levels(filter.hiddenMaxLevels),
+            LEVEL_RANGE to range(filter.levels),
             TAGS to JsonArray(filter.hiddenTagIds.sorted().map(::JsonString)),
             ARCHIVED to JsonBoolean(filter.hideArchived),
             UNTAGGED to JsonBoolean(filter.hideUntagged),
@@ -114,25 +113,40 @@ class SettingsStore internal constructor(
         ),
     )
 
-    private fun levels(levels: Set<PassageLevel>): JsonValue =
-        JsonArray(levels.map { it.number }.sorted().map { JsonInteger(it.toLong()) })
+    private fun range(range: LevelRange): JsonValue =
+        JsonArray(listOf(range.from, range.to).map { JsonInteger(it.number.toLong()) })
 
     private fun decodeFilter(value: JsonObject): PassageFilter = PassageFilter(
-        hiddenLevels = levelsOf(value.required(LEVELS)),
-        hiddenMaxLevels = levelsOf(value.required(MAX_LEVELS)),
+        levels = rangeOf(value),
         hiddenTagIds = value.required(TAGS).asArray().mapTo(HashSet()) { it.asString() },
         hideArchived = value.required(ARCHIVED).asBoolean(),
         hideUntagged = value.required(UNTAGGED).asBoolean(),
         hiddenTranslationIds = value.required(TRANSLATIONS).asArray().mapTo(HashSet()) { it.asString() },
     )
 
-    private fun levelsOf(value: JsonValue): Set<PassageLevel> =
-        value.asArray().mapTo(HashSet()) { stored(PassageLevel.of(it.asInt()), "level $it") }
+    /**
+     * The level range stored in [filter]; for a filter that keeps levels hidden one by one instead,
+     * the range around the levels it shows.
+     */
+    private fun rangeOf(filter: JsonObject): LevelRange {
+        val range = filter[LEVEL_RANGE] ?: return LevelRange.around(levelsOf(filter.required(HIDDEN_LEVELS)).toSet())
+        val ends = levelsOf(range)
+        if (ends.size != 2 || ends[0] > ends[1]) throw StoredDataException("level range $range")
+        return LevelRange(ends[0], ends[1])
+    }
+
+    private fun levelsOf(value: JsonValue): List<PassageLevel> =
+        value.asArray().map { stored(PassageLevel.of(it.asInt()), "level $it") }
 
     /** The member names of the stored filter. Never renamed: stored records and syncs use them. */
     private companion object {
-        const val LEVELS = "levels"
-        const val MAX_LEVELS = "max-levels"
+        const val LEVEL_RANGE = "level-range"
+        /**
+         * Levels hidden one by one: a filter stored in this shape is still read, never written. Its
+         * highest levels hidden one by one, under "max-levels", are left out: the list does not
+         * filter by highest level.
+         */
+        const val HIDDEN_LEVELS = "levels"
         const val TAGS = "tags"
         const val ARCHIVED = "archived"
         const val UNTAGGED = "untagged"

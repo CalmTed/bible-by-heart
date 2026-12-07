@@ -83,7 +83,6 @@
     <string name="passage_list_hidden_untagged">no tags</string>
     <string name="passage_list_hidden_tags">tags</string>
     <string name="passage_list_hidden_level">level</string>
-    <string name="passage_list_hidden_max_level">highest level</string>
     <string name="passage_list_hidden_translation">translation</string>
     <string name="passage_swipe_archive">Archive</string>
     <string name="passage_swipe_unarchive">Unarchive</string>

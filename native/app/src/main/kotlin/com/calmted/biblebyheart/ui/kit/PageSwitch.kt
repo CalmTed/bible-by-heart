@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.blend
 import com.calmted.biblebyheart.ui.theme.Theme
 import kotlin.math.abs
 
@@ -72,15 +73,6 @@ class PageSwitch(
             plate.layoutParams = plateParams
             follow(pages.position)
         }
-    }
-
-    private fun blend(from: Int, to: Int, t: Float): Int {
-        fun channel(shift: Int): Int {
-            val a = (from shr shift) and 0xFF
-            val b = (to shr shift) and 0xFF
-            return (a + (b - a) * t).toInt() and 0xFF
-        }
-        return (channel(24) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
     }
 
     private companion object {

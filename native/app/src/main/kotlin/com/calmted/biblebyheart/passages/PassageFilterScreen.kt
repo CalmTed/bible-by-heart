@@ -8,12 +8,14 @@ import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.RangeSwitch
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -21,10 +23,10 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * What the passage list hides: a chip for each level, highest level, tag and translation the
- * saved passages, which [loadPassages] hands over with the stored filter, have. A filled chip is
- * shown, a plain one hidden; a tap switches it. Each change goes to [changed] at once and to
- * [chooseFilter], which stores it and calls back on the main thread once it is stored. The
+ * What the passage list hides: the run of levels it shows, and a chip for each tag and
+ * translation the saved passages, which [loadPassages] hands over with the stored filter, have. A
+ * filled chip is shown, a plain one hidden; a tap switches it. Each change goes to [changed] at
+ * once and to [chooseFilter], which stores it and calls back on the main thread once it is stored. The
  * screen starts from the filter [shown] gives, when it gives one, rather than the stored one,
  * which may still be on its way to the store.
  * The bug runs [report].
@@ -50,6 +52,9 @@ class PassageFilterScreen(
 
     /** Each chip with whether [filter] shows what it stands for, to paint it again after a change. */
     private val chips = mutableListOf<Pair<Chip, (PassageFilter) -> Boolean>>()
+
+    /** The run of levels [filter] shows; null until the filter is loaded. */
+    private var levels: RangeSwitch? = null
 
     override fun createView(context: Context): View {
         val theme = theme()
@@ -110,17 +115,7 @@ class PassageFilterScreen(
 
     /** Adds a section of chips for each kind of thing the filter can hide. */
     private fun showChoices(column: LinearLayout, choices: FilterChoices) {
-        val levels = PassageLevel.entries
-        section(column, R.string.passage_list_sort_level, levels.map { level ->
-            Option(level.number.toString(), { level !in it.hiddenLevels }) {
-                it.copy(hiddenLevels = it.hiddenLevels.switched(level))
-            }
-        })
-        section(column, R.string.passage_list_sort_max_level, levels.map { level ->
-            Option(level.number.toString(), { level !in it.hiddenMaxLevels }) {
-                it.copy(hiddenMaxLevels = it.hiddenMaxLevels.switched(level))
-            }
-        })
+        levelSection(column)
         val context = column.context
         val tags = buildList {
             if (choices.archived) {
@@ -181,12 +176,33 @@ class PassageFilterScreen(
         column.addView(flow, spaced(theme, Metrics.SPACE_M))
     }
 
+    /** A section with a switch over the five levels showing the filter's run, which a tap or a drag changes. */
+    private fun levelSection(column: LinearLayout) {
+        val context = column.context
+        val theme = theme()
+        column.addView(
+            Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply { setText(R.string.passage_list_sort_level) },
+            spaced(theme, Metrics.SPACE_XXL),
+        )
+        val all = PassageLevel.entries
+        val switch = RangeSwitch(
+            context, theme, clock, all.map { it.number.toString() },
+            onTap = { i -> change { it.copy(levels = it.levels.tapped(all[i])) } },
+            onDrag = { from, to -> change { it.copy(levels = LevelRange(all[from], all[to])) } },
+        )
+        filter?.levels?.let { switch.show(it.from.ordinal, it.to.ordinal) }
+        levels = switch
+        column.addView(switch, spaced(theme, Metrics.SPACE_M))
+    }
+
     /** Shows the filter [switch] makes of the shown one, hands it on and stores it. */
     private fun change(switch: (PassageFilter) -> PassageFilter) {
         val current = filter ?: return
         val next = switch(current)
+        if (next == current) return
         filter = next
         chips.forEach { (chip, shows) -> chip.isSelected = shows(next) }
+        levels?.show(next.levels.from.ordinal, next.levels.to.ordinal)
         changed(next)
         store()
     }

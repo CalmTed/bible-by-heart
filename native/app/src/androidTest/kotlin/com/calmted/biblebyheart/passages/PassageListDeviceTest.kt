@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -118,7 +119,7 @@ class PassageListDeviceTest {
             assertTrue(first.choices.archived)
             assertTrue(PassageList.show(first.passages, first.filter, "").shown.isEmpty())
 
-            val shown = PassageFilter(hideArchived = false, hiddenLevels = setOf(PassageLevel.TWO))
+            val shown = PassageFilter(hideArchived = false, levels = LevelRange(PassageLevel.ONE, PassageLevel.THREE))
             PassageList.chooseFilter(parts, shown)
             val again = PassageList.load(parts, BookNameLanguage.ENGLISH)
             assertEquals(shown, again.filter)
