@@ -27,8 +27,8 @@
                                against its budget and the app's janky (dropped) frames against
                                the reference's share; exit code 2 when the cold start is over
                                budget or the app's share is over 8 points larger. The emulator
-                               must be running. The benchmark build stays installed; `install`
-                               brings back debug.
+                               must be running. The benchmark build has the store's package id,
+                               so it is installed beside the debug build.
 
   Text with double quotes loses them when it passes through `powershell -File` from another
   PowerShell; call the script in-process instead: & .\scripts\emulator.ps1 type 'say "amen"'
@@ -84,16 +84,25 @@ function ConvertTo-DeviceQuoted([string]$value) {
   "'" + ($value -replace "'", "'\''") + "'"
 }
 
-function Get-ApplicationId {
+# The package id of a build type: debug builds carry the suffix that keeps them beside the
+# store build.
+function Get-ApplicationId([string]$buildType = 'debug') {
   $gradle = [System.IO.File]::ReadAllText((Join-Path $nativeDir 'app\build.gradle.kts'))
   $match = [regex]::Match($gradle, 'applicationId\s*=\s*"([^"]+)"')
   if (-not $match.Success) { Fail 'applicationId not found in native/app/build.gradle.kts' }
-  $match.Groups[1].Value
+  if ($buildType -ne 'debug') { return $match.Groups[1].Value }
+  $suffix = [regex]::Match($gradle, 'applicationIdSuffix\s*=\s*"([^"]+)"')
+  if (-not $suffix.Success) { Fail 'applicationIdSuffix not found in native/app/build.gradle.kts' }
+  $match.Groups[1].Value + $suffix.Groups[1].Value
 }
 
+# Also points every later adb call at the emulator: a phone on wireless debugging may be
+# connected too, and nothing here is meant for it.
 function Test-Running {
   $devices = & $adb devices
-  @($devices | Where-Object { $_ -match '^emulator-\d+\s+device$' }).Count -gt 0
+  $running = @($devices | Where-Object { $_ -match '^emulator-\d+\s+device$' })
+  if ($running.Count -gt 0) { $env:ANDROID_SERIAL = ($running[0] -split '\s+')[0] }
+  $running.Count -gt 0
 }
 
 function Assert-Running {
@@ -133,8 +142,7 @@ function Stop-Emulator {
   Write-Host 'Emulator stopped.'
 }
 
-# Builds one build type (debug or benchmark) and installs it. Both are signed with the debug
-# key, so either replaces the other in place.
+# Builds one build type (debug or benchmark) and installs it over the earlier build of that type.
 function Install-App([string]$buildType = 'debug') {
   Assert-Running
   $task = 'assemble' + $buildType.Substring(0, 1).ToUpperInvariant() + $buildType.Substring(1)
@@ -157,8 +165,7 @@ function Get-LaunchComponent([string]$package) {
 
 # Stops the app and starts it again from nothing; returns the launch time in ms that the
 # system reports (process start to the first frame drawn).
-function Measure-ColdStart {
-  $id = Get-ApplicationId
+function Measure-ColdStart([string]$id) {
   $component = Get-LaunchComponent $id
   Invoke-DeviceShell "am force-stop $id" | Out-Null
   # Started as the launcher starts it, so a later launcher start brings this task back instead
@@ -174,8 +181,9 @@ function Measure-ColdStart {
 
 function Start-App {
   Assert-Running
-  $ms = Measure-ColdStart
-  Write-Host "Launched $(Get-ApplicationId). TotalTime: $ms"
+  $id = Get-ApplicationId
+  $ms = Measure-ColdStart $id
+  Write-Host "Launched $id. TotalTime: $ms"
 }
 
 function Get-ScreenSize {
@@ -224,14 +232,14 @@ function Format-Frames($frames) {
 function Invoke-Benchmark([int]$runs) {
   Assert-Running
   Install-App 'benchmark'
-  $id = Get-ApplicationId
+  $id = Get-ApplicationId 'benchmark'
 
   # The first start after an install also verifies and compiles the code, so it is not counted.
-  Measure-ColdStart | Out-Null
+  Measure-ColdStart $id | Out-Null
   $times = @()
   for ($i = 0; $i -lt $runs; $i++) {
     Start-Sleep -Seconds 1
-    $times += Measure-ColdStart
+    $times += Measure-ColdStart $id
   }
   $median = Get-Median $times
   $startOk = $median -le $coldStartBudgetMs
