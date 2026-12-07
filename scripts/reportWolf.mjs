@@ -9,9 +9,9 @@ const sharp = require('sharp');
 const OUT = 'C:/Code/bible-by-heart/native/build/screenshots/report-wolf/';
 mkdirSync(OUT, { recursive: true });
 
-const W = 300, H = 268;
-// The scene is drawn in coordinates 22 units lower than the canvas; every y is lifted by DY.
-const DY = -22;
+const W = 300, H = 254;
+// The scene is drawn in coordinates 36 units lower than the canvas; every y is lifted by DY.
+const DY = -36;
 const f = (n) => +n.toFixed(1);
 const shapes = [];
 const LINE = '#000000';
@@ -76,10 +76,109 @@ function woolly(cx, cy, rx, ry, n, puff, start) {
   add(wool(cx - rx * 0.1, cy - ry * 0.16, rx * 0.8, ry * 0.7, n, puff, start), WOOL, null);
 }
 
-/** A rounded leg from [top] to the ground at [bottom], with a hoof or paw of [foot] color. */
-function leg(x, top, bottom, w, color, foot, footW) {
-  add(`M${f(x - w / 2)} ${f(top)}L${f(x - w / 2)} ${f(bottom - 3)}L${f(x + w / 2)} ${f(bottom - 3)}L${f(x + w / 2)} ${f(top)}Z`, color);
-  add(ellipse(x, bottom - 2.5, footW, 3.4), foot);
+/** A leaf shape from its stem at (bx, by) to its point at (tx, ty), [w] wide at the middle. */
+function leaf(bx, by, tx, ty, w) {
+  const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy), nx = -dy / len * w, ny = dx / len * w;
+  return `M${f(bx)} ${f(by)}C${f(bx + nx + dx * 0.2)} ${f(by + ny + dy * 0.2)} ${f(tx + nx * 0.7 - dx * 0.2)} ${f(ty + ny * 0.7 - dy * 0.2)} ${f(tx)} ${f(ty)}` +
+    `C${f(tx - nx * 0.7 - dx * 0.2)} ${f(ty - ny * 0.7 - dy * 0.2)} ${f(bx - nx + dx * 0.2)} ${f(by - ny + dy * 0.2)} ${f(bx)} ${f(by)}Z`;
+}
+
+/** A leg's outline from the hip at [top] down to the ankle at [ankle]: a little wider at the knee. */
+function limb(x, top, ankle, w) {
+  const h = w / 2, k = top + (ankle - top) * 0.55, a = w * 0.38;
+  return `M${f(x - h)} ${f(top)}C${f(x - h)} ${f(k - 6)} ${f(x - h - 0.9)} ${f(k - 2)} ${f(x - h - 0.7)} ${f(k)}` +
+    `C${f(x - h - 0.5)} ${f(k + 3)} ${f(x - a)} ${f(ankle - 3)} ${f(x - a)} ${f(ankle)}L${f(x + a)} ${f(ankle)}` +
+    `C${f(x + a)} ${f(ankle - 3)} ${f(x + h + 0.5)} ${f(k + 3)} ${f(x + h + 0.7)} ${f(k)}` +
+    `C${f(x + h + 0.9)} ${f(k - 2)} ${f(x + h)} ${f(k - 6)} ${f(x + h)} ${f(top)}Z`;
+}
+
+/** A sheep's leg ending in a cloven hoof on the ground at [bottom]. */
+function sheepLeg(x, top, bottom, w, color) {
+  const hoof = w * 0.75, a = w * 0.38;
+  add(limb(x, top, bottom - hoof, w), color);
+  for (const side of [-1, 1]) {
+    const inner = x + side * 0.5, outer = x + side * (a + 0.6);
+    add(`M${f(inner)} ${f(bottom - hoof)}L${f(x + side * a)} ${f(bottom - hoof)}` +
+      `C${f(outer)} ${f(bottom - hoof * 0.5)} ${f(outer + side * 0.4)} ${f(bottom - 0.6)} ${f(outer)} ${f(bottom)}` +
+      `L${f(inner)} ${f(bottom)}Z`, HOOF, LINE, DETAIL);
+  }
+}
+
+/** A wolf's leg ending in a paw with three toes, on the ground at [bottom]. */
+function wolfLeg(x, top, bottom, w, color) {
+  const pw = w * 0.62, ankle = bottom - 5;
+  add(limb(x, top, ankle + 1, w), color);
+  const t = pw / 3;
+  add(`M${f(x - pw + 0.6)} ${f(ankle - 1)}C${f(x - pw - 0.8)} ${f(ankle + 1)} ${f(x - pw - 0.6)} ${f(bottom)} ${f(x - pw + 1.2)} ${f(bottom)}` +
+    `C${f(x - t - 1)} ${f(bottom + 0.8)} ${f(x - t + 0.4)} ${f(bottom + 0.4)} ${f(x - t)} ${f(bottom - 0.6)}` +
+    `C${f(x - t + 1)} ${f(bottom + 1)} ${f(x + t - 1)} ${f(bottom + 1)} ${f(x + t)} ${f(bottom - 0.6)}` +
+    `C${f(x + t - 0.4)} ${f(bottom + 0.4)} ${f(x + t + 1)} ${f(bottom + 0.8)} ${f(x + pw - 1.2)} ${f(bottom)}` +
+    `C${f(x + pw + 0.6)} ${f(bottom)} ${f(x + pw + 0.8)} ${f(ankle + 1)} ${f(x + pw - 0.6)} ${f(ankle - 1)}` +
+    `C${f(x + pw * 0.4)} ${f(ankle - 2.4)} ${f(x - pw * 0.4)} ${f(ankle - 2.4)} ${f(x - pw + 0.6)} ${f(ankle - 1)}Z`, color);
+  for (const tx of [x - t, x + t]) add(`M${f(tx)} ${f(bottom - 0.6)}L${f(tx)} ${f(bottom - 3.4)}`, null, LINE, 1.2);
+}
+
+/** A soft shadow on the ground under an animal standing at [ground]. */
+function shadow(cx, ground, rx) {
+  add(ellipse(cx, ground, rx, rx * 0.12), '#0000001A', null);
+}
+
+/**
+ * A bushy tail along a curve from its root under the fleece to its tip, as one furry outline:
+ * tufts along both edges lie toward the tip. The fur along its top is darker, its tip pale,
+ * and a few strands run along it.
+ */
+function tail(p0, p1, p2, p3) {
+  const at = (t) => {
+    const u = 1 - t;
+    return [0, 1].map((i) => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i]);
+  };
+  const normal = (t) => {
+    const [ax, ay] = at(Math.max(0, t - 0.01)), [bx, by] = at(Math.min(1, t + 0.01));
+    const len = Math.hypot(bx - ax, by - ay);
+    return [-(by - ay) / len, (bx - ax) / len];
+  };
+  const width = (t) => (3 + 30 * t * (1 - t) ** 0.7) * (1 - t ** 8) + 0.4;
+  const edge = (t, side, k = 1) => {
+    const [cx, cy] = at(t), [nx, ny] = normal(t);
+    return [cx + side * nx * width(t) * k, cy + side * ny * width(t) * k];
+  };
+  // One edge from t0 to t1 as curves, a tuft curling out toward the tip between every two
+  // samples, tufts a little uneven. Each segment is [control, control, end].
+  const edgeCurves = (t0, t1, side, k, n) => {
+    const segs = [];
+    const dt = (t1 - t0) / n;
+    for (let i = 0; i < n; i++) {
+      const t = t0 + dt * i, tuft = k * (1.16 + 0.07 * ((i * 5) % 3));
+      segs.push([edge(t + dt * 0.35, side, k * 1.08), edge(t + dt * 0.62, side, tuft), edge(t + dt * 0.78, side, tuft)]);
+      segs.push([edge(t + dt * 0.84, side, k * 1.02), edge(t + dt * 0.94, side, k * 0.98), edge(t + dt, side, k)]);
+    }
+    return segs;
+  };
+  const reversed = (start, segs) => {
+    const ends = [start, ...segs.map((seg) => seg[2])];
+    return segs.map((seg, i) => [seg[1], seg[0], ends[i]]).reverse();
+  };
+  const pt = ([x, y]) => `${f(x)} ${f(y)}`;
+  const closed = (t0, t1, k, n) => {
+    const top = edgeCurves(t0, t1, -1, k, n), bottom = edgeCurves(t0, t1, 1, k, n);
+    const d = [...top, ...[[edge(t1, -1, k), edge(t1, 1, k), edge(t1, 1, k)]], ...reversed(edge(t0, 1, k), bottom)];
+    return `M${pt(edge(t0, -1, k))}` + d.map(([a, b, c]) => `C${pt(a)} ${pt(b)} ${pt(c)}`).join('') + 'Z';
+  };
+  const whole = closed(0, 1, 1, 8);
+  add(whole, WOLF, null);
+  // the darker fur along the top
+  const ridgeTop = edgeCurves(0.06, 0.76, -1, 1, 6);
+  add(`M${pt(edge(0.06, -1))}` + ridgeTop.map(([a, b, c]) => `C${pt(a)} ${pt(b)} ${pt(c)}`).join('') +
+    `L${pt(edge(0.76, -1, 0.15))}L${pt(edge(0.4, -1, 0.3))}L${pt(edge(0.06, -1, 0.2))}Z`, WOLF_DARK, null);
+  // the pale tip
+  add(closed(0.8, 1, 1, 2), WOLF_LIGHT, null);
+  // strands of fur, curving along it
+  for (const [t0, k] of [[0.16, 0.25], [0.3, -0.4], [0.44, 0.4], [0.56, -0.05], [0.68, 0.5], [0.84, -0.3]]) {
+    const a = edge(t0, 1, k), b = edge(t0 + 0.05, 1, k * 0.8 + 0.1), c = edge(t0 + 0.1, 1, k * 0.6);
+    add(`M${pt(a)}C${pt(a)} ${pt(b)} ${pt(c)}`, null, '#55504A', 1.1);
+  }
+  add(whole, null, LINE, SW);
 }
 
 /**
@@ -88,12 +187,16 @@ function leg(x, top, bottom, w, color, foot, footW) {
  */
 function sheep(bx, by, brx, bry, hx, hy, dir, s = 1) {
   const ground = by + bry + 18 * s;
-  for (const lx of [-0.42, 0.42]) leg(bx + brx * lx, by + bry * 0.4, ground - 5 * s, 6.5 * s, HOOF, HOOF, 3.6 * s);
-  for (const lx of [-0.62, 0.22]) leg(bx + brx * lx, by + bry * 0.4, ground, 7 * s, FACE, HOOF, 4 * s);
+  shadow(bx, ground - 1, brx * 1.2);
+  for (const lx of [-0.42, 0.42]) sheepLeg(bx + brx * lx, by + bry * 0.4, ground - 4 * s, 6.5 * s, '#3A312B');
+  for (const lx of [-0.62, 0.22]) sheepLeg(bx + brx * lx, by + bry * 0.4, ground, 7 * s, FACE);
   woolly(bx, by, brx, bry, 11, 1.3, 0.3);
   // ears hang down and out from under the tuft
-  add(rotate(ellipse(hx - 18 * s, hy - 6 * s, 10 * s, 4.6 * s), hx - 12 * s, hy - 8 * s, -28), FACE);
-  add(rotate(ellipse(hx + 18 * s, hy - 6 * s, 10 * s, 4.6 * s), hx + 12 * s, hy - 8 * s, 28), FACE);
+  for (const side of [-1, 1]) {
+    const bx0 = hx + side * 10 * s, by0 = hy - 9 * s, tx = hx + side * 27 * s, ty = hy - 1 * s;
+    add(leaf(bx0, by0, tx, ty, 5 * s), FACE);
+    add(`M${f(bx0 + side * 3 * s)} ${f(by0 + 0.6 * s)}C${f(bx0 + side * 8 * s)} ${f(by0 + 2.5 * s)} ${f(tx - side * 7 * s)} ${f(ty - 0.6 * s)} ${f(tx - side * 3 * s)} ${f(ty - 0.4 * s)}`, null, FACE_LIGHT, 1.4 * s);
+  }
   // face, longer at the nose
   add(`M${f(hx)} ${f(hy - 20 * s)}C${f(hx + 16 * s)} ${f(hy - 20 * s)} ${f(hx + 15 * s)} ${f(hy + 6 * s)} ${f(hx + 10 * s)} ${f(hy + 16 * s)}` +
       `C${f(hx + 6 * s)} ${f(hy + 24 * s)} ${f(hx - 6 * s)} ${f(hy + 24 * s)} ${f(hx - 10 * s)} ${f(hy + 16 * s)}` +
@@ -114,22 +217,20 @@ function sheep(bx, by, brx, bry, hx, hy, dir, s = 1) {
   }
 }
 
-// Ground shadow: darker than the background in light and in dark.
-add(ellipse(150, 262, 136, 15), '#0000001A', null);
-
-// Behind on the left, peering over at the wolf.
-sheep(78, 112, 40, 24, 104, 80, 1, 0.85);
+// Each animal stands on its own shadow, darker than the background in light and in dark.
+// Behind on the left, peering over at the wolf; its legs are hidden by the sheep in front.
+sheep(78, 128, 40, 24, 106, 96, 1, 0.85);
 // Left in front, looking right at the wolf.
-sheep(60, 180, 44, 32, 90, 142, 1);
+sheep(58, 194, 44, 32, 90, 156, 1);
 // Right in front, looking left at the wolf.
-sheep(240, 182, 44, 32, 210, 144, -1);
+sheep(242, 196, 44, 32, 210, 158, -1);
 
 // The wolf: gray legs under a borrowed fleece, a bushy tail giving him away, and his own head
 // poking out, the fleece's hood slipping off it.
-for (const lx of [140, 162]) leg(lx, 210, 254, 10, WOLF_DARK, WOLF_DARK, 7);
-for (const lx of [127, 175]) leg(lx, 210, 259, 11, WOLF, WOLF_DARK, 8);
-add(`M186 214C204 220 222 214 230 198L236 184L241 196L238 199L243 205C238 224 216 236 196 232L190 226Z`, WOLF);
-add(`M230 198L236 184L241 196L238 199L243 205C240 208 234 206 230 198Z`, WOLF_LIGHT, null);
+shadow(151, 260, 58);
+for (const lx of [140, 162]) wolfLeg(lx, 210, 255, 10, WOLF_DARK);
+for (const lx of [127, 175]) wolfLeg(lx, 210, 260, 11, WOLF);
+tail([184, 214], [214, 228], [244, 214], [246, 178]);
 woolly(151, 192, 46, 32, 12, 1.3, 0.1);
 // ears: pointed, gray, inner pink
 add(poly([[124, 112], [118, 74], [146, 98]]), WOLF);
@@ -142,10 +243,9 @@ add(`M150 96C176 96 186 114 184 130L192 138L182 140L186 148L174 150C168 160 160 
 add(`M150 128C164 128 170 138 168 147C166 156 158 162 150 162C142 162 134 156 132 147C130 138 136 128 150 128Z`, WOLF_LIGHT);
 // the fleece's hood, slipped back and askew
 woolly(147, 96, 22, 7, 7, 1.45, Math.PI);
-// blush of shame and a drop of sweat
-add(ellipse(126, 141, 7, 4), '#F2A7A0CC', null);
-add(ellipse(174, 141, 7, 4), '#F2A7A0CC', null);
-add(`M193 104C196 109 198 112 198 115C198 118 196 120 193 120C190 120 188 118 188 115C188 112 190 109 193 104Z`, '#A9DBF5', LINE, DETAIL);
+// a faint blush of shame
+add(ellipse(126, 141, 5.5, 3), '#F2A7A066', null);
+add(ellipse(174, 141, 5.5, 3), '#F2A7A066', null);
 // worried brows, inner ends raised
 add(`M131 111C135 109 139 106 142 103`, null, LINE, 2.2);
 add(`M169 111C165 109 161 106 158 103`, null, LINE, 2.2);
