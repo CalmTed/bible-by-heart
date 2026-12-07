@@ -14,8 +14,8 @@ import kotlin.random.Random
 
 /**
  * The tests a training session asks: one test for each passage its train mode picks among those
- * that are not archived and have text (see [TrainModePassages.pick]), or [ONE_PASSAGE_REPEATS]
- * tests of one passage. Each is asked at the mode's level, else at the passage's, at most
+ * that are not archived and have text (see [TrainModePassages.pick]), or a few tests of chosen
+ * passages (see [these]). Each is asked at the mode's level, else at the passage's, at most
  * [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
  * level 2 as one of its two kinds, left to chance: placing the text in the address picker, or
  * finding the passage at an address by typing its first words; level 3 by putting missing words back;
@@ -25,8 +25,8 @@ object TrainingPlan {
     /** The highest level a session asks at. */
     val HIGHEST_ASKED = PassageLevel.FIVE
 
-    /** How many tests a session of one passage asks it. */
-    const val ONE_PASSAGE_REPEATS = 3
+    /** The fewest tests a session of chosen passages asks: one passage is asked this many times. */
+    const val FEWEST_CHOSEN_TESTS = 3
 
     /** The mode a session takes when no train mode is turned on: every passage at its own level, oldest trained first. */
     val EVERY_PASSAGE = TrainMode(id = "", updatedAt = 0L, name = "")
@@ -101,11 +101,12 @@ object TrainingPlan {
     }
 
     /**
-     * The session of the passage [passageId] alone, asked [ONE_PASSAGE_REPEATS] times at its
-     * level, archived or not; no tests when it is gone or has no text.
+     * The session of the passages [passageIds] alone, archived or not, each at its level: asked in
+     * rounds in the order given, one test each a round, until at least [FEWEST_CHOSEN_TESTS] are
+     * asked. A passage gone or without text is left out; none left, no tests.
      */
-    fun one(
-        passageId: String,
+    fun these(
+        passageIds: List<String>,
         passages: List<Passage>,
         history: List<HistoryEntry>,
         textOf: (Passage) -> String,
@@ -113,22 +114,23 @@ object TrainingPlan {
         random: Random,
     ): Session {
         val maker = Maker(passages, history, textOf, languageOf, random)
-        val passage = maker.withText.passages.firstOrNull { it.id == passageId }
-        val standing = passage?.let { LevelStanding.of(it, history) }
-        val tests = if (passage == null || standing == null) emptyList() else List(ONE_PASSAGE_REPEATS) { maker.at(passage, passage.level, standing) }
+        val byId = maker.withText.passages.associateBy { it.id }
+        val chosen = passageIds.distinct().mapNotNull { byId[it] }.map { it to LevelStanding.of(it, history) }
+        val rounds = if (chosen.isEmpty()) 0 else (FEWEST_CHOSEN_TESTS + chosen.size - 1) / chosen.size
+        val tests = (1..rounds).flatMap { chosen.map { (passage, standing) -> maker.at(passage, passage.level, standing) } }
         return Session(RecordId.random(), tests, maker)
     }
 
     /**
-     * The session for the passages saved in [parts]: of the passage [passageId] alone when one is
-     * given, else of the train mode chosen last, the first one turned on when that one is not, or
-     * [EVERY_PASSAGE] when none is. Disk work: run it through [Storage].
+     * The session for the passages saved in [parts]: of the passages [passageIds] alone when any
+     * are given, else of the train mode chosen last, the first one turned on when that one is not,
+     * or [EVERY_PASSAGE] when none is. Disk work: run it through [Storage].
      */
     fun load(
         parts: Storage.Parts,
         interfaceLanguage: BookNameLanguage,
         now: Long,
-        passageId: String? = null,
+        passageIds: List<String> = emptyList(),
         random: Random = Random.Default,
     ): Session {
         val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
@@ -138,7 +140,7 @@ object TrainingPlan {
         val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage) }
         val passages = parts.passages.all()
         val history = parts.history.all()
-        if (passageId != null) return one(passageId, passages, history, textOf, languageOf, random)
+        if (passageIds.isNotEmpty()) return these(passageIds, passages, history, textOf, languageOf, random)
         val settings = parts.settings.read()
         val modes = parts.trainModes.all().filter { it.enabled }
         val mode = modes.firstOrNull { it.id == settings.activeTrainModeId } ?: modes.firstOrNull() ?: EVERY_PASSAGE

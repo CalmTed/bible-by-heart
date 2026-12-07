@@ -210,6 +210,13 @@
     <string name="finish_row_minutes">%1$d хв</string>
     <string name="finish_worth_repeating">Варто скоро повторити</string>
     <string name="finish_slipped_words">Поглянь ще раз: %1$s</string>
+    <string name="finish_repeat_one">Повтори %1$s зараз</string>
+    <plurals name="finish_repeat_these">
+        <item quantity="one">Повтори ці %1$d зараз</item>
+        <item quantity="few">Повтори ці %1$d зараз</item>
+        <item quantity="many">Повтори ці %1$d зараз</item>
+        <item quantity="other">Повтори ці %1$d зараз</item>
+    </plurals>
     <string name="finish_new_level">Новий рівень</string>
     <string name="finish_new_levels">Нові рівні</string>
     <string name="finish_ready_for_level">%1$s — час для рівня %2$d</string>

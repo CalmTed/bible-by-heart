@@ -111,7 +111,7 @@ class AppScreens(
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
-    private val planTraining: (passageId: String?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
+    private val planTraining: (passageIds: List<String>, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
@@ -288,7 +288,7 @@ class AppScreens(
             passageId = passageId,
             level = level,
             load = { onLoaded -> passageId?.let { loadPassage(it, onLoaded) } },
-            train = { navigator.push(training(passageId)) },
+            train = { navigator.push(training(listOfNotNull(passageId))) },
             leave = { if (navigator.top === editor) navigator.pop() },
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
         )
@@ -325,14 +325,14 @@ class AppScreens(
         translationId?.takeIf { id -> id == OwnText.ID || translations.any { it.id == id } } ?: defaultTranslation()
 
     /**
-     * A training session, of the passage [passageId] alone when one is given; once it is done its
-     * summary takes its place, and Leave goes back to where it was started.
+     * A training session, of the passages [passageIds] alone when any are given; once it is done
+     * its summary takes its place, and Leave goes back to where it was started.
      */
-    fun training(passageId: String? = null): Screen {
+    fun training(passageIds: List<String> = emptyList()): Screen {
         lateinit var training: Screen
         training = TrainingScreen(
-            TRAINING, theme, clock, interfaceLanguage, passageId,
-            plan = { onPlanned -> planTraining(passageId, onPlanned) },
+            TRAINING, theme, clock, interfaceLanguage, passageIds,
+            plan = { onPlanned -> planTraining(passageIds, onPlanned) },
             finished = { sessionId -> if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish(sessionId)) },
             leave = { if (navigator.top === training) navigator.pop() },
             store = storeTraining,
@@ -343,17 +343,23 @@ class AppScreens(
 
     /**
      * The summary of the training session [sessionId]; Continue goes back to where the session was
-     * started, and a trained passage opens in the passage editor. [declined] once Not yet was chosen
-     * for the levels it offered.
+     * started, and a trained passage opens in the passage editor. Repeat takes its place with a
+     * short session of the passages worth repeating. [declined] once Not yet was chosen for the
+     * levels it offered.
      */
-    fun finish(sessionId: String, declined: Boolean = false): Screen = FinishScreen(
-        FINISH, theme, clock, sessionId, declined,
-        load = { onLoaded -> loadFinish(sessionId, onLoaded) },
-        continueOn = { navigator.back() },
-        open = { id -> navigator.push(passageEditor(passageId = id)) },
-        takeLevels = takeLevels,
-        report = reportFrom(FINISH),
-    )
+    fun finish(sessionId: String, declined: Boolean = false): Screen {
+        lateinit var finish: Screen
+        finish = FinishScreen(
+            FINISH, theme, clock, sessionId, declined,
+            load = { onLoaded -> loadFinish(sessionId, onLoaded) },
+            continueOn = { navigator.back() },
+            repeat = { ids -> if (navigator.top === finish) navigator.replace(navigator.screens.dropLast(1) + training(ids)) },
+            open = { id -> navigator.push(passageEditor(passageId = id)) },
+            takeLevels = takeLevels,
+            report = reportFrom(FINISH),
+        )
+        return finish
+    }
 
     fun stats(): Screen = placeholder(STATS, R.string.stats_title)
 
@@ -402,7 +408,7 @@ class AppScreens(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
-        TRAINING -> training(TrainingScreen.passageId(state))
+        TRAINING -> training(TrainingScreen.passageIds(state))
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
         else -> screen(kind)
     }

@@ -198,6 +198,11 @@
     <string name="finish_row_minutes">%1$d min</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>
     <string name="finish_slipped_words">Look again at: %1$s</string>
+    <string name="finish_repeat_one">Repeat %1$s now</string>
+    <plurals name="finish_repeat_these">
+        <item quantity="one">Repeat this %1$d now</item>
+        <item quantity="other">Repeat these %1$d now</item>
+    </plurals>
     <string name="finish_new_level">New level</string>
     <string name="finish_new_levels">New levels</string>
     <string name="finish_ready_for_level">%1$s is ready for level %2$d</string>

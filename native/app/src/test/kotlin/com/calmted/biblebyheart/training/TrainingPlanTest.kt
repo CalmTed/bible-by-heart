@@ -168,15 +168,26 @@ class TrainingPlanTest {
     @Test
     fun aSessionOfOnePassageAsksItSeveralTimesArchivedOrNot() {
         val archived = john.copy(tagIds = listOf("archive"))
-        val session = TrainingPlan.one("john", listOf(archived, romans), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
-        assertEquals(List(TrainingPlan.ONE_PASSAGE_REPEATS) { "john" }, session.tests.map { it.planned.passageId })
+        val session = TrainingPlan.these(listOf("john"), listOf(archived, romans), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
+        assertEquals(List(TrainingPlan.FEWEST_CHOSEN_TESTS) { "john" }, session.tests.map { it.planned.passageId })
+    }
+
+    @Test
+    fun aSessionOfChosenPassagesAsksThemInRoundsUntilEnoughAreAsked() {
+        val psalm = passage("psalm", Address(18, 23, 1))
+        fun asked(vararg ids: String) = TrainingPlan.these(
+            ids.toList(), listOf(john, romans, psalm), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0),
+        ).tests.map { it.planned.passageId }
+        assertEquals(listOf("romans", "john", "romans", "john"), asked("romans", "john"))
+        assertEquals(listOf("psalm", "john", "romans"), asked("psalm", "john", "romans"))
+        assertEquals(listOf("john", "john", "john"), asked("gone", "john", "john"))
     }
 
     @Test
     fun aSessionOfAPassageGoneOrWithoutTextAsksNothing() {
         val textless = passage("textless", Address(0, 1, 3), text = "")
-        assertTrue(TrainingPlan.one("gone", listOf(john), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
-        assertTrue(TrainingPlan.one("textless", listOf(textless), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
+        assertTrue(TrainingPlan.these(listOf("gone"), listOf(john), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
+        assertTrue(TrainingPlan.these(listOf("textless"), listOf(textless), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
     }
 
     @Test

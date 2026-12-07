@@ -31,8 +31,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The end of a training session, [sessionId]: "Well done", how long it took and how many passages,
  * the days trained in a row in amber, then a row for each passage trained, with its level as five
  * small steps and its minutes. A passage that slipped says it is worth repeating soon, with the
- * words that slipped. No count of slips anywhere. Continue, in thumb reach, runs [continueOn]; a
- * tap on a row runs [open] with its passage's id, and the bug [report].
+ * words that slipped. No count of slips anywhere. Continue, in thumb reach, runs [continueOn]; above
+ * it, only when some passage is worth repeating, Repeat … now runs [repeat] with those passages' ids.
+ * A tap on a row runs [open] with its passage's id, and the bug [report].
  *
  * A level earned in the session is offered at once in a card with a gradient outline, one card for
  * all such passages: its choice runs [takeLevels] with their ids, which calls back once they are
@@ -51,6 +52,7 @@ class FinishScreen(
     declined: Boolean,
     private val load: (onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     val continueOn: () -> Unit,
+    val repeat: (passageIds: List<String>) -> Unit,
     val open: (passageId: String) -> Unit,
     val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
     val report: () -> Unit,
@@ -71,6 +73,7 @@ class FinishScreen(
     private var days: Label? = null
     private var trained: LinearLayout? = null
     private var levels: LinearLayout? = null
+    private var repeatButton: Button? = null
 
     /** The levels' height while it settles after a choice; null when it is not settling. */
     private var levelsHeight: AnimatedValue? = null
@@ -104,6 +107,7 @@ class FinishScreen(
             it.text = resources.getQuantityString(R.plurals.finish_days_in_a_row, summary.streak.days, summary.streak.days)
             it.visibility = if (summary.streak.days > 0) View.VISIBLE else View.GONE
         }
+        showRepeat(summary)
         if (settleNext) {
             settleNext = false
             settleLevels { showLevels(theme, summary) }
@@ -162,9 +166,18 @@ class FinishScreen(
             isVerticalScrollBarEnabled = false
             addView(body)
         }
+        val repeatButton = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            visibility = View.GONE
+            setOnClickListener { summary?.let { shown -> repeat(shown.toRepeat.map { it.id }) } }
+        }
+        this.repeatButton = repeatButton
         val footer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(p.background)
+            // Hidden, the button takes no room, its margin above Continue neither.
+            addView(repeatButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = theme.dp(Metrics.SPACE_S) })
             addView(Button(context, theme, clock).apply {
                 setText(R.string.finish_continue)
                 setOnClickListener { continueOn() }
@@ -214,6 +227,22 @@ class FinishScreen(
                 Log.w(LOG_TAG, "Finish summary not loaded", it)
             }
         }
+    }
+
+    /**
+     * Repeat … now above Continue, only when some passage is worth repeating: named by its address
+     * when it is one, else by how many there are.
+     */
+    private fun showRepeat(summary: FinishSummary) {
+        val button = repeatButton ?: return
+        val toRepeat = summary.toRepeat
+        val resources = button.resources
+        button.text = when (toRepeat.size) {
+            0 -> ""
+            1 -> resources.getString(R.string.finish_repeat_one, toRepeat[0].address)
+            else -> resources.getQuantityString(R.plurals.finish_repeat_these, toRepeat.size, toRepeat.size)
+        }
+        button.visibility = if (toRepeat.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /** The levels earned in the session: the card offering them, unless [declined], and the quiet one saying those taken. */

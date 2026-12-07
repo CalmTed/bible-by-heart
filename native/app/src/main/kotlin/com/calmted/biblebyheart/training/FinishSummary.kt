@@ -26,6 +26,10 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
     val risen: List<FinishedPassage>
         get() = passages.filter { it.newLevel == NewLevel.TAKEN }
 
+    /** The passages worth repeating, in the order trained. */
+    val toRepeat: List<FinishedPassage>
+        get() = passages.filter { it.worthRepeating }
+
     companion object {
         /** The most slipped words shown for one passage. */
         const val SLIPPED_WORDS_SHOWN = 5
