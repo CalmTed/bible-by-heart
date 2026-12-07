@@ -31,6 +31,8 @@ import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.stats.StatsScreen
+import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.FinishSummary
@@ -88,6 +90,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * one, and [storeTraining] stores what it records.
  * A finished session's summary is what [loadFinish] hands over for its session, on the main thread;
  * the levels taken there are stored by [takeLevels], which calls back on the main thread once stored.
+ * The stats screen shows what [loadStats] hands over, on the main thread, each time it comes into sight.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -123,6 +126,7 @@ class AppScreens(
     private val storeTraining: (TrainingResults) -> Unit,
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
+    private val loadStats: (onLoaded: (Result<StatsSummary>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -419,7 +423,13 @@ class AppScreens(
         return finish
     }
 
-    fun stats(): Screen = placeholder(STATS, R.string.stats_title)
+    fun stats(): Screen = StatsScreen(
+        STATS, theme, clock, loadStats,
+        calendar = { navigator.push(calendar()) },
+        report = reportFrom(STATS),
+    )
+
+    fun calendar(): Screen = placeholder(CALENDAR, R.string.calendar_title)
 
     fun settings(): Screen = placeholder(
         SETTINGS, R.string.settings_title,
@@ -487,6 +497,7 @@ class AppScreens(
         TRAINING -> training()
         FINISH -> finish("")
         STATS -> stats()
+        CALENDAR -> calendar()
         SETTINGS -> settings()
         PREVIEW -> preview()
         REPORT -> report(HOME)
@@ -511,6 +522,7 @@ class AppScreens(
         const val TRAINING = "training"
         const val FINISH = "finish"
         const val STATS = "stats"
+        const val CALENDAR = "calendar"
         const val SETTINGS = "settings"
         const val PREVIEW = "preview"
         const val REPORT = "report"
