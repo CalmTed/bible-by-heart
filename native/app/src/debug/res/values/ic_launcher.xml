@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark behind the striped sword, so the debug build is told apart from the store build at a glance. -->
+    <color name="ic_launcher_background">#434343</color>
+</resources>
