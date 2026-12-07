@@ -449,3 +449,7 @@ Training: a missed test now moves two tests later (to the end when fewer are lef
 
 ### 2026-12-07 13:40
 Турконяк checked against bible.com (UBS 2011 edition, same numbering) for all 201 chapters of the suggested passages: 84 verses fixed in bbh-api's file (lost first letters «осподи», «емля», merged words, Ps 118 stanza names, stray spaces/dashes), 12 bundled passages rebuilt. Kept 4 where bible.com is wrong. Ps 22:1 already matches the edition. New scripts/compareTurkonyak.mjs; rest of the Bible queued. Fedir's two questions answered in .claude/state/ANSWERS.md. Tests green; review: nothing.
+
+
+### 2026-12-07 14:37
+Milestone 0.3.20: version set in package.json (the one place); debug build, lint, unit tests and the release bundle green, the built app reads 0.3.20. What to test on the phone written to .claude/state/TEST-0.3.20.md (onboarding, passages, every level, finish screen, the old-data move, known open issues). No code changed, so no review. Found: package-lock.json still says 0.3.8 (left alone). The queue stops at Fedir's STOP line next.

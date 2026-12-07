@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- MILESTONE 0.3.20: learning end to end (onboarding, adding and editing passages, every level, finish screen); list what to test on the phone
 - STOP: Fedir pushes 0.3.20 with `scripts/push-staging.ps1`, tries it on his phone and deletes this line after Wednesday
 
 ## After Wednesday: parity with the old app, then the production release
