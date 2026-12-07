@@ -44,6 +44,7 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.TrainingPlan
+import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -98,7 +99,8 @@ class MainActivity : Activity() {
             ::changePassage,
             ::loadHome,
             ::chooseTrainMode,
-            { onPlanned -> planTraining(interfaceLanguage, onPlanned) },
+            { passageId, onPlanned -> planTraining(interfaceLanguage, passageId, onPlanned) },
+            trainingResults::add,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -219,9 +221,24 @@ class MainActivity : Activity() {
         storage().run({ HomeSummary.load(it, now, zone) }, onLoaded)
     }
 
-    /** Plans a training session's tests on a worker, then calls [onPlanned] on the main thread. */
-    private fun planTraining(interfaceLanguage: BookNameLanguage, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
-        storage().run({ TrainingPlan.load(it, interfaceLanguage) }, onPlanned)
+    /**
+     * Plans a training session's tests on a worker, of the passage [passageId] alone when one
+     * is given, then calls [onPlanned] on the main thread.
+     */
+    private fun planTraining(interfaceLanguage: BookNameLanguage, passageId: String?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
+        val now = System.currentTimeMillis()
+        storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageId) }, onPlanned)
+    }
+
+    /** Stores what training records, one result after another on a worker; a failed write is only logged. */
+    private val trainingResults by lazy {
+        TrainingResults.Queue { result, onStored ->
+            val now = System.currentTimeMillis()
+            storage().run({ TrainingResults.store(it, result, now) }) { stored ->
+                stored.onFailure { Log.w(LOG_TAG, "Training result not stored", it) }
+                onStored()
+            }
+        }
     }
 
     /** Stores on a worker the train mode [id] as the active one, then calls [onStored] on the main thread; a failed write is only logged. */

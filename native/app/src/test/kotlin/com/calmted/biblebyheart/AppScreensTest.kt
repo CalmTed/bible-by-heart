@@ -68,7 +68,8 @@ class AppScreensTest {
         changePassage = { _, _, _ -> },
         loadHome = {},
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
-        planTraining = {},
+        planTraining = { _, _ -> },
+        storeTraining = {},
     )
 
     /** The translations new passages were handed over to be saved in, in order. */

@@ -104,6 +104,15 @@ Changed by Fedir:
   outlined with a check, one calm line ("It is John 3:16."), **without "Have another look."**;
   Continue asks the same test again.
 - Leaving (✕ or back) opens a sheet: "Keep training" on top, "Leave" under it.
+- Changed by Fedir after trying it (not built yet):
+  - **A sideways swipe opens the previous test.** While looking back, only the shown test's dot
+    is wide; the unfinished test's dot is only outlined, not wide.
+  - **No "It is …" line for simple errors** (level 1 and the like at other levels): the marked
+    answers say it already. Helper lines are not overused.
+  - **A missed test moves one or more tests ahead** instead of being asked again right away
+    (unless it is the last), since answering right just after seeing the answer is too easy.
+- Changed by Fedir for the passage list (not built yet): adding a passage after onboarding goes
+  through one Add button with two ways, **from the suggestions** and **by hand**.
 
 ## Training: levels 2 and 3 — approved (`training-l2-3`)
 

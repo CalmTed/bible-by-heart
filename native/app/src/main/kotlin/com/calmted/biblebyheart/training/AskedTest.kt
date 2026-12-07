@@ -58,6 +58,7 @@ data class AskedTest(
         is Answer.Word -> gaps != null && answer.word in gaps.missing
         is Answer.Taken -> typing != null && !typing.checked
         is Answer.Typed -> typing != null
+        is Answer.Pasted -> typing != null
     }
 
     fun isRight(answer: Answer): Boolean = when (answer) {
@@ -67,6 +68,7 @@ data class AskedTest(
         is Answer.Word -> gaps?.fits(answer.gap, answer.word) == true
         is Answer.Taken -> typing?.isRight(answer.typed, answer.word) == true
         is Answer.Typed -> typing?.done(answer.text) == true
+        is Answer.Pasted -> false
     }
 
     /** The level the test is asked at. */
@@ -138,6 +140,7 @@ data class AskedTest(
                     } else {
                         null
                     },
+                    firstWord = range?.let { SentenceRuns.wordsBefore(PassageText.sentences(text), minOf(it.first, PassageText.sentences(text).size)) } ?: 0,
                 ),
             )
         }

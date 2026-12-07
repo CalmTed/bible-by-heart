@@ -1,0 +1,68 @@
+package com.calmted.biblebyheart.training
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.TestLevel
+import com.calmted.biblebyheart.training.GeneratorFixtures.passage
+import com.calmted.biblebyheart.training.GeneratorFixtures.perfectRun
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SessionLevelsTest {
+    private val atTwo = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.TWO)
+        .copy(levelReachedAt = mapOf(PassageLevel.TWO to 5L))
+
+    @Test
+    fun aFullPerfectRunEarnsTheNextLevelAndTakesItWhenLevelsRiseByThemselves() {
+        val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L20)
+        val after = SessionLevels.afterSession(atTwo, history, autoLevelUp = true, now = 9L)
+        assertEquals(PassageLevel.THREE, after.maxLevel)
+        assertEquals(PassageLevel.THREE, after.level)
+        assertFalse(after.levelUpAvailable)
+        assertEquals(9L, after.levelReachedAt[PassageLevel.THREE])
+    }
+
+    @Test
+    fun withoutAutoLevelUpTheLevelIsOfferedAndTheOldOneKept() {
+        val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L20)
+        val after = SessionLevels.afterSession(atTwo, history, autoLevelUp = false, now = 9L)
+        assertEquals(PassageLevel.THREE, after.maxLevel)
+        assertEquals(PassageLevel.TWO, after.level)
+        assertTrue(after.levelUpAvailable)
+    }
+
+    @Test
+    fun aShortRunOrATestBelowTheTopLevelEarnsNothing() {
+        val short = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP - 1, TestLevel.L20)
+        assertEquals(atTwo, SessionLevels.afterSession(atTwo, short, autoLevelUp = true, now = 9L))
+        val lower = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L10)
+        assertEquals(atTwo, SessionLevels.afterSession(atTwo, lower, autoLevelUp = true, now = 9L))
+    }
+
+    @Test
+    fun theLastLevelEarnsNothingMore() {
+        val top = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FIVE)
+        val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L50)
+        assertEquals(top, SessionLevels.afterSession(top, history, autoLevelUp = true, now = 9L))
+    }
+
+    @Test
+    fun steppingBackLowersBothLevelsAndForgetsWhenTheHigherOnesWereReached() {
+        val atFour = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FOUR)
+            .copy(levelUpAvailable = true, levelReachedAt = mapOf(PassageLevel.TWO to 1L, PassageLevel.THREE to 2L, PassageLevel.FOUR to 3L))
+        val back = SessionLevels.stepBack(atFour, PassageLevel.THREE)
+        assertEquals(PassageLevel.THREE, back.level)
+        assertEquals(PassageLevel.THREE, back.maxLevel)
+        assertFalse(back.levelUpAvailable)
+        assertEquals(mapOf(PassageLevel.TWO to 1L, PassageLevel.THREE to 2L), back.levelReachedAt)
+    }
+
+    @Test
+    fun steppingBackFromALevelNotEarnedNeverRaisesThePassage() {
+        val back = SessionLevels.stepBack(atTwo, PassageLevel.FOUR)
+        assertEquals(PassageLevel.TWO, back.level)
+        assertEquals(PassageLevel.TWO, back.maxLevel)
+    }
+}

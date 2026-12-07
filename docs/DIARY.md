@@ -401,3 +401,6 @@ Levels 4–5, part of a longer passage: up to 3 sentences before and after, quie
 
 ### 2026-12-07 07:20
 Level 5: no row, a plain Check (Enter checks too); a missed check cuts back to the right part plus the next letter in bold amber with "Almost. It goes on with…"; 5 cuts (+1 per sentence past two), then the wrong word ringed, Continue starts again. No live unfit marks at level 5. HIGHEST_ASKED = 5. 15 new tests (876), lint green; review: 3 fixed (lone mark shifted the ringed word). Emulator: cut, tries out, right. Not seen: dark, Ukrainian, first-words kind. Fedir mid-session: RUNNING stale after 3 h; installed the build on his phone.
+
+### 2026-12-07 07:35
+Fedir merged three tasks into one. Paste/suggestion guard at 4–5 (calm line, then a slip), step back after 5/10 min. Sessions pick by train mode, tags, due date; each right test goes to history with its errors; step back lowers the passage; level-up at session end. Train this passage: 3 tests. 33 new tests (909), lint green; review: 2 fixed, 3 left (2 asked). Emulator: Gboard suggestion refused, slip, step back, history rows, streak, one-passage session. Not seen: timed line, level-up, Ukrainian. Fedir mid-session: schedule now 15 min; his feedback added to plan.

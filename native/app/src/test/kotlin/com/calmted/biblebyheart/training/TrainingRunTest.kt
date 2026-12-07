@@ -139,16 +139,32 @@ class TrainingRunTest {
     @Test
     fun theThirdMissOffersTheLevelBelow() {
         val atTwo = level("john", PassageLevel.TWO)
-        assertNull(atTwo.miss(2).stepBack)
+        assertNull(atTwo.miss(2).stepBack(0))
         assertEquals(2, atTwo.miss(2).missed)
-        assertEquals(PassageLevel.ONE, atTwo.miss(3).stepBack)
-        assertEquals(PassageLevel.ONE, atTwo.miss(4).stepBack)
-        assertNull(atTwo.miss(3).next().stepBack)
+        assertEquals(PassageLevel.ONE, atTwo.miss(3).stepBack(0))
+        assertEquals(PassageLevel.ONE, atTwo.miss(4).stepBack(0))
+        assertNull(atTwo.miss(3).next().stepBack(0))
+    }
+
+    @Test
+    fun theLevelBelowIsNeverAboveTheLevelEarned() {
+        val earnedOne = TrainingRun(listOf(
+            AskedTest.placeOf(
+                PlannedTest("john", TestLevel.L40, TestQuestion()), GeneratorFixtures.passage("john", john316),
+                "For God so loved the world.", BookNameLanguage.ENGLISH, LevelStanding(GeneratorFixtures.passage("john", john316), perfectRun = 0),
+            ),
+        ))
+        assertEquals(PassageLevel.ONE, earnedOne.stepBack(5 * 60_000L))
+    }
+
+    @Test
+    fun timeOffersNoLevelBelowBeforeLevelFour() {
+        assertNull(level("john", PassageLevel.TWO).stepBack(60 * 60_000L))
     }
 
     @Test
     fun theFirstLevelOffersNoLevelBelow() {
-        assertNull(level("john", PassageLevel.ONE).miss(3).stepBack)
+        assertNull(level("john", PassageLevel.ONE).miss(3).stepBack(0))
     }
 
     @Test
@@ -260,7 +276,7 @@ class TrainingRunGapsTest {
 
 class TrainingRunTypingTest {
     private val john316 = Address(42, 3, 16)
-    private val john = GeneratorFixtures.passage("john", john316, text = "For God so loved the world, that he gave his Son.")
+    private val john = GeneratorFixtures.passage("john", john316, text = "For God so loved the world, that he gave his Son.", maxLevel = PassageLevel.FIVE)
     private val standing = LevelStanding(john, perfectRun = 0)
 
     private fun run(showsAddress: Boolean) = TrainingRun(listOf(
@@ -428,5 +444,82 @@ class TrainingRunTypingTest {
     fun aLevelFourTestIsNotChecked() {
         val typing = run(showsAddress = true).type("For God so loved the word")
         assertEquals(typing, typing.check())
+    }
+
+    /** Keys [text] in a letter at a time, as a keyboard types it. */
+    private fun TrainingRun.keyLetters(text: String): TrainingRun =
+        text.indices.fold(this) { run, i -> run.keyIn(run.typedText + text[i]) }
+
+    @Test
+    fun lettersKeyedInOneAtATimeAreTyped() {
+        val typing = run(showsAddress = true).keyLetters("For God")
+        assertEquals("For God", typing.typedText)
+        assertFalse(typing.warned)
+    }
+
+    @Test
+    fun textPutInAtOnceIsRefusedWithAWarningFirstThenMissed() {
+        val typing = run(showsAddress = true).keyLetters("For G")
+        val warned = typing.keyIn("For God ")
+        assertEquals("For G", warned.typedText)
+        assertTrue(warned.warned)
+        assertNull(warned.picked)
+        val slipped = warned.keyIn("For God so loved the world, that he gave his Son.")
+        assertTrue(slipped.pickedWrong)
+        assertEquals(Answer.Pasted("For G"), slipped.picked)
+        assertEquals(1, slipped.missed)
+        val again = slipped.next()
+        assertEquals("", again.typedText)
+        assertTrue(again.warned)
+    }
+
+    @Test
+    fun deletingSeveralLettersAtOnceAndReplacingOneAreTyped() {
+        val typing = run(showsAddress = true).keyLetters("For God so")
+        assertEquals("For God ", typing.keyIn("For God ").typedText)
+        assertEquals("For Gad ", typing.keyIn("For God ").keyIn("For Gad ").typedText)
+        assertFalse(typing.keyIn("For God ").keyIn("For Gad ").warned)
+    }
+
+    @Test
+    fun aNewTestStartsWithoutTheWarning() {
+        val warned = run(showsAddress = true).keyIn("For God")
+        assertTrue(warned.warned)
+        assertFalse(warned.replace(warned.tests.first()).warned)
+    }
+
+    @Test
+    fun levelFiveRefusesPastingToo() {
+        val typing = checked(showsAddress = true).keyIn(text)
+        assertEquals("", typing.typedText)
+        assertTrue(typing.warned)
+    }
+
+    @Test
+    fun insertedAtOnceCountsOnlyWhatCameIn() {
+        assertEquals(1, TrainingRun.insertedAtOnce("For G", "For Go"))
+        assertEquals(0, TrainingRun.insertedAtOnce("For God", "For"))
+        assertEquals(1, TrainingRun.insertedAtOnce("For God", "For Gad"))
+        assertEquals(2, TrainingRun.insertedAtOnce("teh", "the"))
+        assertEquals(3, TrainingRun.insertedAtOnce("so so", "so so so"))
+    }
+
+    @Test
+    fun aLongTestAtLevelFourOffersTheLevelBelowAfterFiveMinutes() {
+        val typing = run(showsAddress = true)
+        assertNull(typing.stepBack(5 * 60_000L - 1))
+        assertEquals(PassageLevel.THREE, typing.stepBack(5 * 60_000L))
+    }
+
+    @Test
+    fun aLongTestAtLevelFiveOffersTheLevelBelowAfterTenMinutes() {
+        val typing = checked(showsAddress = true)
+        assertNull(typing.stepBack(10 * 60_000L - 1))
+        assertEquals(PassageLevel.FOUR, typing.stepBack(10 * 60_000L))
+    }
+
+    @Test
+    fun timeOffersNoLevelBelowOnceAnsweredRight() {
+        assertNull(run(showsAddress = true).type("For God so loved the world, that he gave his Son.").stepBack(60 * 60_000L))
     }
 }

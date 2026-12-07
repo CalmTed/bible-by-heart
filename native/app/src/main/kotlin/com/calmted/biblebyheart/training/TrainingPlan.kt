@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TestLevel
@@ -12,9 +13,10 @@ import com.calmted.biblebyheart.passages.PassageList
 import kotlin.random.Random
 
 /**
- * The tests a training session asks: one test for each passage that is not archived and has text,
- * at most [TrainMode.DEFAULT_SESSION_LENGTH] of them, in an order left to chance. Each is asked at
- * the passage's level, at most [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
+ * The tests a training session asks: one test for each passage its train mode picks among those
+ * that are not archived and have text (see [TrainModePassages.pick]), or [ONE_PASSAGE_REPEATS]
+ * tests of one passage. Each is asked at the mode's level, else at the passage's, at most
+ * [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
  * level 2 as one of its two kinds, left to chance: placing the text in the address picker, or
  * finding the passage at an address by typing its first words; level 3 by putting missing words back;
  * levels 4 and 5 by typing the passage.
@@ -23,10 +25,19 @@ object TrainingPlan {
     /** The highest level a session asks at. */
     val HIGHEST_ASKED = PassageLevel.FIVE
 
-    /** A session's [tests], and the way to ask one of them [again] at another level. */
-    class Session(val tests: List<AskedTest>, private val maker: Maker) {
+    /** How many tests a session of one passage asks it. */
+    const val ONE_PASSAGE_REPEATS = 3
+
+    /** The mode a session takes when no train mode is turned on: every passage at its own level, oldest trained first. */
+    val EVERY_PASSAGE = TrainMode(id = "", updatedAt = 0L, name = "")
+
+    /** A session's [id] and [tests], and the way to ask one of them [again] at another level. */
+    class Session(val id: String, val tests: List<AskedTest>, private val maker: Maker) {
         /** A new test for the passage [test] asks, at [level] (at most [HIGHEST_ASKED]); its standing stays. */
         fun again(test: AskedTest, level: PassageLevel): AskedTest = maker.at(test.standing.passage, level, test.standing)
+
+        /** A new test for [passage] just stepped back a level, at its level, its perfect run broken by the step. */
+        fun steppedBack(passage: Passage): AskedTest = maker.at(passage, passage.level, LevelStanding(passage, perfectRun = 0))
     }
 
     /** Makes a passage's test at a level from the library, text and history a session draws on. */
@@ -66,8 +77,9 @@ object TrainingPlan {
     }
 
     /**
-     * The session for [passages], whose text [textOf] gives, the archive tags [archiveTagIds] and
-     * the [history] they draw on, with the books named as [languageOf] says.
+     * The session of [mode] for [passages], whose text [textOf] gives, the archive tags
+     * [archiveTagIds] and the [history] they draw on, with the books named as [languageOf] says;
+     * the passages due by [lastTrainedAt] at [now] first, as the mode orders them.
      */
     fun session(
         passages: List<Passage>,
@@ -76,29 +88,67 @@ object TrainingPlan {
         textOf: (Passage) -> String,
         languageOf: (Passage) -> BookNameLanguage,
         random: Random,
+        mode: TrainMode,
+        lastTrainedAt: Map<String, Long> = emptyMap(),
+        now: Long = 0L,
+        developerMode: Boolean = false,
     ): Session {
         val maker = Maker(passages, history, textOf, languageOf, random)
-        val tests = maker.withText.passages
-            .filter { passage -> passage.tagIds.none { it in archiveTagIds } }
-            .shuffled(random)
-            .take(TrainMode.DEFAULT_SESSION_LENGTH)
-            .map { passage -> maker.at(passage, passage.level, LevelStanding.of(passage, history)) }
-        return Session(tests, maker)
+        val trainable = maker.withText.passages.filter { passage -> passage.tagIds.none { it in archiveTagIds } }
+        val tests = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random)
+            .map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history)) }
+        return Session(RecordId.random(), tests, maker)
     }
 
-    /** The [session] for the passages saved in [parts]. Disk work: run it through [Storage]. */
-    fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, random: Random = Random.Default): Session {
-        val archiveTagIds = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
+    /**
+     * The session of the passage [passageId] alone, asked [ONE_PASSAGE_REPEATS] times at its
+     * level, archived or not; no tests when it is gone or has no text.
+     */
+    fun one(
+        passageId: String,
+        passages: List<Passage>,
+        history: List<HistoryEntry>,
+        textOf: (Passage) -> String,
+        languageOf: (Passage) -> BookNameLanguage,
+        random: Random,
+    ): Session {
+        val maker = Maker(passages, history, textOf, languageOf, random)
+        val passage = maker.withText.passages.firstOrNull { it.id == passageId }
+        val standing = passage?.let { LevelStanding.of(it, history) }
+        val tests = if (passage == null || standing == null) emptyList() else List(ONE_PASSAGE_REPEATS) { maker.at(passage, passage.level, standing) }
+        return Session(RecordId.random(), tests, maker)
+    }
+
+    /**
+     * The session for the passages saved in [parts]: of the passage [passageId] alone when one is
+     * given, else of the train mode chosen last, the first one turned on when that one is not, or
+     * [EVERY_PASSAGE] when none is. Disk work: run it through [Storage].
+     */
+    fun load(
+        parts: Storage.Parts,
+        interfaceLanguage: BookNameLanguage,
+        now: Long,
+        passageId: String? = null,
+        random: Random = Random.Default,
+    ): Session {
         val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
+        val textOf = { passage: Passage ->
+            passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
+        }
+        val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage) }
+        val passages = parts.passages.all()
+        val history = parts.history.all()
+        if (passageId != null) return one(passageId, passages, history, textOf, languageOf, random)
+        val settings = parts.settings.read()
+        val modes = parts.trainModes.all().filter { it.enabled }
+        val mode = modes.firstOrNull { it.id == settings.activeTrainModeId } ?: modes.firstOrNull() ?: EVERY_PASSAGE
+        val archiveTagIds = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
         return session(
-            parts.passages.all(),
-            archiveTagIds,
-            parts.history.all(),
-            textOf = { passage ->
-                passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
-            },
-            languageOf = { PassageList.languageOf(it.translationId, namedLanguages, interfaceLanguage) },
-            random = random,
+            passages, archiveTagIds, history, textOf, languageOf, random,
+            mode = mode,
+            lastTrainedAt = parts.history.lastTrainedAt(),
+            now = now,
+            developerMode = settings.developerMode,
         )
     }
 }

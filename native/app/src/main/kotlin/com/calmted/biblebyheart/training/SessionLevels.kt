@@ -1,0 +1,39 @@
+package com.calmted.biblebyheart.training
+
+import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
+
+/** How training moves a passage's levels: down when the person steps back, up when a run earns it. */
+object SessionLevels {
+    /**
+     * [passage] stepped back to [level], or to its highest level earned when that is lower: asked
+     * there from now on, and the levels above it to be earned again.
+     */
+    fun stepBack(passage: Passage, level: PassageLevel): Passage {
+        val back = minOf(level, passage.maxLevel)
+        return passage.copy(
+            level = back,
+            maxLevel = back,
+            levelUpAvailable = false,
+            levelReachedAt = passage.levelReachedAt.filterKeys { it <= back },
+        )
+    }
+
+    /**
+     * [passage] after a session, with [history] holding its tests: the next level earned at [now]
+     * once its perfect run reaches [TestRules.PERFECT_RUN_TO_LEVEL_UP], and taken at once when
+     * [autoLevelUp] is on, else offered. The same passage when nothing is earned.
+     */
+    fun afterSession(passage: Passage, history: List<HistoryEntry>, autoLevelUp: Boolean, now: Long): Passage {
+        val top = passage.maxLevel
+        if (top == PassageLevel.entries.last() || PerfectRun.of(history, passage) < TestRules.PERFECT_RUN_TO_LEVEL_UP) return passage
+        val earned = PassageLevel.entries[top.ordinal + 1]
+        return passage.copy(
+            maxLevel = earned,
+            level = if (autoLevelUp) earned else passage.level,
+            levelUpAvailable = !autoLevelUp,
+            levelReachedAt = passage.levelReachedAt + (earned to now),
+        )
+    }
+}

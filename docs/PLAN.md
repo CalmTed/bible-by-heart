@@ -21,14 +21,12 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Levels 4 and 5: pasting or whole-word suggestions refused (a calm line, then a slip); the step-back line after 5 minutes on one test (10 at level 5)
-- Training session: pick passages by train mode, filters and due date; run tests; write history; level up and down
-- Train one passage: start a session from a passage's screen with just that passage; counts toward history and streak
 - Finish screen, as approved in DESIGNS.md: time, days in a row, level-ups offered at once, what needs repeating, never error counts
-- Learning hardening: a whole session at every level on the emulator, long passages, Ukrainian, leaving and process death mid-session; fix what breaks
-- Test that no screen renders an error count
-- Passage list: sorting works (Fedir found it does nothing on his phone); by address it goes from Genesis to Revelation
-- Passage editor: with the keyboard open, the new tag field stays in sight and the screen scrolls far enough to show it
+- Learning hardening: a whole session at every level on the emulator, long passages, Ukrainian, leaving and process death mid-session; fix what breaks; Test that no screen renders an error count
+- Passage list: sorting works (Fedir found it does nothing on his phone); by address it goes from Genesis to Revelation; Passage editor: with the keyboard open, the new tag field stays in sight and the screen scrolls far enough to show it
+- Training, as changed by Fedir in DESIGNS.md: a sideways swipe opens the previous test; while looking back only the shown dot is wide, the unfinished test's dot only outlined
+- Training wrong answers, as changed by Fedir in DESIGNS.md: no "It is …" line for simple errors (level 1 and the like); a missed test comes back one or more tests later, unless it is the last
+- Passage list: Add offers two ways, from the suggestions and by hand, as changed by Fedir in DESIGNS.md
 - Турконяк text: check the bundled text against the current edition, suggested passages first, and update it (Fedir saw "осподи" in 138:1, "Господь мій Пастир" worded wrong)
 - MILESTONE 0.3.20: learning end to end (onboarding, adding and editing passages, every level, finish screen); list what to test on the phone
 - STOP: Fedir pushes 0.3.20 with `scripts/push-staging.ps1`, tries it on his phone and deletes this line after Wednesday
