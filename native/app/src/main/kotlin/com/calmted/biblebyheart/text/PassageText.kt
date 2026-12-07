@@ -165,6 +165,47 @@ object PassageText {
         return matched
     }
 
+    /**
+     * How many characters of [typed] fit [target] from the start, forgiving what [typedEquals]
+     * forgives: lookalikes, case, and the ungraded punctuation, skipped on either side. Counted
+     * in [typed], composed.
+     */
+    fun typedFitLength(typed: String, target: String): Int {
+        val (typedForm, ends) = comparedWithEnds(typed)
+        val targetForm = comparedWithEnds(target).first
+        var matched = 0
+        while (matched < typedForm.length && matched < targetForm.length && typedForm[matched] == targetForm[matched]) matched++
+        return when {
+            matched == typedForm.length -> typed.length
+            matched == 0 -> 0
+            else -> ends[matched - 1]
+        }
+    }
+
+    /**
+     * [text] in the comparison form, built one character at a time, and for each of its characters
+     * where in the composed [text] the character it came from ends.
+     */
+    private fun comparedWithEnds(text: String): Pair<String, IntArray> {
+        val folded = foldTypeable(text)
+        val form = StringBuilder()
+        val ends = ArrayList<Int>()
+        folded.forEachIndexed { index, character ->
+            when {
+                IGNORED_PUNCTUATION.matches(character.toString()) -> Unit
+                WHITESPACE_RUN.matches(character.toString()) -> if (form.isNotEmpty() && form.last() != ' ') {
+                    form.append(' ')
+                    ends += index + 1
+                }
+                else -> {
+                    form.append(character.lowercaseChar())
+                    ends += index + 1
+                }
+            }
+        }
+        return form.toString() to ends.toIntArray()
+    }
+
     /** Whether [target] begins with everything [typed] so far, forgiving as [typedPrefixLength]. */
     fun typedStartsWith(target: String, typed: String): Boolean =
         typedPrefixLength(typed, target) == foldTypeable(typed).length

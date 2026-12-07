@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.text.Editable
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.ForegroundColorSpan
@@ -20,6 +21,7 @@ import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
@@ -57,7 +59,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * under Continue offers the level below. Another level, picked there or in the levels' sheet,
  * replaces the test being asked with a new one at it. A test answered by an address opens
  * the address picker in a sheet, its books named as [interfaceLanguage] says for own text.
- * A test answered by first words opens the keyboard under its field. A tap
+ * A test answered by first words opens the keyboard under its field, and so does one answered by
+ * typing the passage, with a row of the passage's words to take above the keyboard. A tap
  * on a done dot looks back at that test, its right answer marked, sliding in from the left; its
  * button, the current dot or back return to the test being asked. ✕ or back asks first in a sheet, whose Leave runs [leave].
  * The bug runs [report].
@@ -254,9 +257,13 @@ class TrainingScreen(
         leaving?.translationX = -slideFrom * t * width
     }
 
-    private fun pick(answer: Answer) {
+    private fun pick(answer: Answer) = run?.let { settle(it.pick(answer)) }
+
+    private fun type(text: String) = run?.let { settle(it.type(text)) }
+
+    /** Moves the session on to [picked], after an answer or a change to what is typed. */
+    private fun settle(picked: TrainingRun) {
         val run = run ?: return
-        val picked = run.pick(answer)
         if (picked == run) return
         this.run = picked
         page?.render(picked)
@@ -265,7 +272,7 @@ class TrainingScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
             )
             root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
-        } else {
+        } else if (picked.pickedWrong) {
             // The keyboard stays through a right answer's pause, as the next test may want it too.
             hideKeyboard()
         }
@@ -336,6 +343,9 @@ class TrainingScreen(
      * rising over it, the typed part in bold amber. Once answered, the right answer shows where the
      * answers would, and a wrong one stands crossed out under it. A done test [lookingBack] at shows
      * its right answer and a button back to the test being asked, and nothing in it can be picked.
+     * A test answered by typing the passage has its address large on top, unless the address is
+     * asked after the text, and the field under it, the row of words to take at the bottom; a
+     * wrong word taken shows the text up to it in the card, the right word ringed.
      */
     private inner class TestPage(
         context: Context,
@@ -359,6 +369,7 @@ class TrainingScreen(
         private val pageTheme = theme
 
         private val gaps = test.gaps
+        private val passageTyping = test.typing
         private val caption = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond)
         private val promptText = Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE)
         private val promptScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
@@ -411,6 +422,34 @@ class TrainingScreen(
                 })
             }
         }
+        private var settingText = false
+        private var wasTyping = false
+        private val typingField: TypingField? = passageTyping?.let {
+            TypingField(context, theme) { rowWords.firstOrNull()?.let(::take) }.apply {
+                setHint(R.string.training_start_typing)
+                gravity = Gravity.TOP or Gravity.START
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                    override fun afterTextChanged(s: Editable?) {
+                        if (!settingText) type(s?.toString().orEmpty())
+                    }
+                })
+            }
+        }
+        private val notFit = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            setText(R.string.training_not_fit)
+            visibility = View.GONE
+        }
+
+        /** The words the row offers to take, in its order. */
+        private var rowWords: List<String> = emptyList()
+        private val rowLine = LinearLayout(context).apply { orientation = HORIZONTAL }
+        private val rowScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            addView(rowLine)
+        }
         private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
             text = when {
@@ -437,14 +476,12 @@ class TrainingScreen(
 
         /** Whether the field is open for typing: the keyboard belongs to this page. */
         val typing: Boolean
-            get() = wordsField?.visibility == View.VISIBLE
+            get() = wordsField?.visibility == View.VISIBLE || typingField?.visibility == View.VISIBLE
 
         init {
             orientation = VERTICAL
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, 0, edge, 0)
-            fun below(gap: Int, height: Int = LayoutParams.WRAP_CONTENT) =
-                LayoutParams(LayoutParams.MATCH_PARENT, height).apply { topMargin = theme.dp(gap) }
 
             addView(Chip(context, theme, clock).apply {
                 theme.style(this, TextStyle.OVERLINE, theme.palette.accent)
@@ -460,17 +497,44 @@ class TrainingScreen(
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
             caption.setText(
                 when {
+                    passageTyping != null && place == null -> R.string.training_type_passage
+                    passageTyping != null -> R.string.training_finish_passage
                     firstWords != null -> R.string.training_how_it_begins
                     test.choosesText -> R.string.training_which_text
                     else -> R.string.training_where_written
                 },
             )
             addView(caption, below(Metrics.SPACE_XL))
+            if (typingField != null) {
+                addView(typingRoom(typingField), LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            } else {
+                addRoom()
+            }
+            addView(line, below(Metrics.SPACE_L))
+            val choosing = test.choosing
+            options = test.options.mapIndexed { i, text ->
+                AnswerOption(context, theme, clock, text, answerStyle, answerGravity).apply { if (choosing) setOnClickListener { pick(Answer.Option(i)) } }
+            }
+            options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
+            if (!choosing) addView(wrongPick, below(Metrics.SPACE_S))
+            if (gaps != null) addView(bankScroll, below(Metrics.SPACE_M))
+            if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
+            wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
+            if (typingField != null) addView(rowScroll, below(Metrics.SPACE_M))
+            addView(next, below(Metrics.SPACE_L))
+            addView(stepBack, below(0))
+        }
+
+        private fun below(gap: Int, height: Int = LayoutParams.WRAP_CONTENT) =
+            LayoutParams(LayoutParams.MATCH_PARENT, height).apply { topMargin = pageTheme.dp(gap) }
+
+        /** The prompt in a card, or the address large, with the passages found by first words rising over it. */
+        private fun addRoom() {
             val prompt = if (firstWords != null) {
-                Label(context, theme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt }
+                Label(context, pageTheme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt }
             } else {
                 promptText.text = test.prompt
-                Card(context, theme).apply { addView(promptText) }
+                Card(context, pageTheme).apply { addView(promptText) }
             }
             promptScroll.addView(prompt)
             // The passages found rise into the room under the address and scroll there when it is short, so the field stays in sight.
@@ -481,25 +545,28 @@ class TrainingScreen(
                     foundOptions.forEachIndexed { i, option -> column.addView(option, below(if (i == 0) 0 else Metrics.SPACE_S)) }
                     val foundScroll = ScrollView(context).apply {
                         isVerticalScrollBarEnabled = false
-                        setBackgroundColor(theme.palette.background)
+                        setBackgroundColor(pageTheme.palette.background)
                         addView(column)
                     }
                     addView(foundScroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
                 }
             }
-            addView(room, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = theme.dp(Metrics.SPACE_S) })
-            addView(line, below(Metrics.SPACE_L))
-            val choosing = place == null && firstWords == null
-            options = test.options.mapIndexed { i, text ->
-                AnswerOption(context, theme, clock, text, answerStyle, answerGravity).apply { if (choosing) setOnClickListener { pick(Answer.Option(i)) } }
-            }
-            options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
-            if (!choosing) addView(wrongPick, below(Metrics.SPACE_S))
-            if (gaps != null) addView(bankScroll, below(Metrics.SPACE_M))
-            if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
-            wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
-            addView(next, below(Metrics.SPACE_L))
-            addView(stepBack, below(0))
+            addView(room, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = pageTheme.dp(Metrics.SPACE_S) })
+        }
+
+        /**
+         * The address large, when the test gives it, over the [field] the passage is typed into,
+         * and the card the typed text shows in once the field is closed; the field and the card
+         * take the room left.
+         */
+        private fun typingRoom(field: TypingField): View = LinearLayout(context).apply {
+            orientation = VERTICAL
+            if (place == null) addView(Label(context, pageTheme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt })
+            promptScroll.addView(Card(context, pageTheme).apply { addView(promptText) })
+            val rest = { LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = pageTheme.dp(Metrics.SPACE_M) } }
+            addView(promptScroll, rest())
+            addView(field, rest())
+            addView(notFit, below(Metrics.SPACE_S))
         }
 
         /**
@@ -512,14 +579,15 @@ class TrainingScreen(
             // A wrong word is shown in its gap and the bank: the address is not answered yet.
             val wrongWord = shown as? Answer.Word
             gaps?.let { renderGaps(it, run, wrongWord) }
-            if (place == null && firstWords == null) {
+            if (test.choosing) {
                 val shownPick = if (lookingBack) test.right else (shown as? Answer.Option)?.index
                 options.forEachIndexed { i, option ->
                     option.show(markOf(i, shownPick, test.right))
                     option.isEnabled = shownPick == null
                 }
             } else {
-                val answered = (shown != null && wrongWord == null) || lookingBack
+                // A wrong word, put in a gap or taken while typing, is shown before the address is asked.
+                val answered = (shown != null && !(wrong && shown.fills)) || lookingBack
                 options.forEach { option ->
                     option.isEnabled = false
                     option.show(if (shown != null && !wrong) Mark.PICKED_RIGHT else Mark.SHOWN_RIGHT)
@@ -534,6 +602,7 @@ class TrainingScreen(
                     field.visibility = if (answered) View.GONE else View.VISIBLE
                     if (answered) showFound("") else openKeyboard(field)
                 }
+                passageTyping?.let { renderTyping(it, run, if (wrong) shown as? Answer.Taken else null, answered) }
             }
             line.visibility = if (wrong) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
@@ -572,6 +641,78 @@ class TrainingScreen(
             }
             // A word on its way in aims at where its gap stands now: the text scrolls once it has landed.
             if (filling && landing == null) shown.next?.let(::bringIntoSight)
+        }
+
+        /**
+         * Shows [typing] as [run] has typed it: the field open while the text is typed, the
+         * letters that do not fit quiet with a line saying so, and the row of words to take. The
+         * card holds the text once it is typed, or up to a [wrongWord] taken, the right word ringed.
+         */
+        private fun renderTyping(typing: Typing, run: TrainingRun, wrongWord: Answer.Taken?, answered: Boolean) {
+            val field = typingField ?: return
+            val typingNow = !lookingBack && !answered && wrongWord == null && run.filling
+            field.visibility = if (typingNow) View.VISIBLE else View.GONE
+            promptScroll.visibility = if (typingNow) View.GONE else View.VISIBLE
+            if (place != null && !typingNow && wrongWord == null) caption.setText(R.string.training_where_written)
+            if (wrongWord != null) {
+                val index = typing.at(wrongWord.typed)
+                val right = typing.words.getOrNull(index).orEmpty()
+                promptText.text = SpannableStringBuilder(typing.words.take(index).joinToString(" ")).apply {
+                    if (isNotEmpty()) append(' ')
+                    val start = length
+                    append(right)
+                    setSpan(RingSpan(pageTheme), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                line.text = context.getString(R.string.training_it_is_text, right)
+            } else {
+                promptText.text = typing.text
+            }
+            if (!typingNow) {
+                notFit.visibility = View.GONE
+                showRow(emptyList())
+                // The address is asked next: the keyboard makes room for its button.
+                if (wasTyping && place != null && !answered && wrongWord == null) hideKeyboard()
+                wasTyping = false
+                return
+            }
+            val text = run.typedText
+            if (field.text?.toString() != text) {
+                settingText = true
+                field.setText(text)
+                field.setSelection(text.length)
+                settingText = false
+            }
+            val fitting = typing.fitting(text)
+            field.showUnfit(fitting)
+            notFit.visibility = if (fitting < text.length) View.VISIBLE else View.GONE
+            showRow(typing.row(text))
+            if (!wasTyping) openKeyboard(field)
+            wasTyping = true
+        }
+
+        /** Offers [words] in the row above the keyboard, each a chip that takes it; none hides the row. */
+        private fun showRow(words: List<String>) {
+            if (words == rowWords) return
+            rowWords = words
+            rowLine.removeAllViews()
+            words.forEach { word ->
+                rowLine.addView(
+                    Chip(context, pageTheme, clock).apply {
+                        pageTheme.style(this, TextStyle.SCRIPTURE_CARD)
+                        text = word
+                        setOnClickListener { take(word) }
+                    },
+                    LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = pageTheme.dp(Metrics.SPACE_S) },
+                )
+            }
+            rowScroll.scrollTo(0, 0)
+            rowScroll.visibility = if (words.isEmpty()) View.GONE else View.VISIBLE
+        }
+
+        /** Takes [word] from the row for the word being typed. */
+        private fun take(word: String) {
+            val run = this@TrainingScreen.run ?: return
+            pick(Answer.Taken(run.typedText, word))
         }
 
         /** Scrolls the text, once it is laid out, so the character at [offset] stands in sight. */
@@ -678,6 +819,7 @@ class TrainingScreen(
         private fun wrongText(answer: Answer?): CharSequence = when (answer) {
             is Answer.At -> place?.let { answer.address.format(it.language) }.orEmpty()
             is Answer.Found -> firstWords?.textOf(answer.passageId)?.let { FirstWords.shown(it) }.orEmpty()
+            is Answer.Taken -> answer.word
             else -> ""
         }
 

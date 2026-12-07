@@ -168,3 +168,47 @@ class AskedFirstWordsTest {
         }
     }
 }
+
+class AskedTypingTest {
+    private val john316 = Address(42, 3, 16)
+    private val john = passage("john", john316, text = LONG_TEXT)
+    private val standing = LevelStanding(john, perfectRun = 0)
+
+    private fun asked(showsAddress: Boolean, sentences: IntRange? = null) = AskedTest.typingOf(
+        PlannedTest("john", TestLevel.L40, TestQuestion(showsAddress = showsAddress, sentences = sentences)),
+        john, LONG_TEXT, BookNameLanguage.ENGLISH, standing,
+    )
+
+    @Test
+    fun underTheAddressTheWholeTextIsTypedFromNothing() {
+        val asked = asked(showsAddress = true)
+        assertEquals("John 3:16", asked.prompt)
+        assertEquals(LONG_TEXT, asked.typing?.text)
+        assertEquals("", asked.typing?.start)
+        assertEquals(null, asked.place)
+        assertFalse(asked.choosing)
+        assertFalse(asked.takes(Answer.Option(0)))
+        assertFalse(asked.takes(Answer.At(john316)))
+    }
+
+    @Test
+    fun fromItsFirstWordsTheAskedPartIsTypedThenPlaced() {
+        val asked = asked(showsAddress = false, sentences = 1..1)
+        assertEquals("That whosoever believeth in him should not perish, but have everlasting life.", asked.typing?.text)
+        assertEquals("That whosoever believeth in ", asked.typing?.start)
+        assertEquals(john316, asked.place?.address)
+        assertEquals(listOf("John 3:16"), asked.options)
+        assertTrue(asked.takes(Answer.At(john316)))
+    }
+
+    @Test
+    fun aPartTooShortToStartFromItsFirstWordsIsAskedUnderTheAddress() {
+        val short = passage("short", john316, text = "Jesus wept. And the Jews said, Behold how he loved him!")
+        val asked = AskedTest.typingOf(
+            PlannedTest("short", TestLevel.L40, TestQuestion(showsAddress = false, sentences = 0..0)),
+            short, short.text, BookNameLanguage.ENGLISH, LevelStanding(short, perfectRun = 0),
+        )
+        assertEquals("", asked.typing?.start)
+        assertEquals(null, asked.place)
+    }
+}

@@ -41,8 +41,16 @@ class TrainingPlanTest {
 
     @Test
     fun aPassageAboveTheHighestAskedLevelIsAskedAtIt() {
+        val asked = tests(listOf(passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FIVE))).single()
+        assertEquals(TestLevel.L40, asked.planned.level)
+    }
+
+    @Test
+    fun asksAPassageAtLevelFourByTypingIt() {
         val asked = tests(listOf(passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FOUR))).single()
-        assertEquals(TestLevel.L30, asked.planned.level)
+        assertEquals(TestLevel.L40, asked.planned.level)
+        assertTrue(asked.typing?.text in listOf("Text of john. It has two sentences.", "Text of john.", "It has two sentences."))
+        assertEquals("John 3:16", asked.prompt)
     }
 
     @Test

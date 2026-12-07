@@ -15,4 +15,14 @@ sealed interface Answer {
 
     /** The bank's word at passage index [word], put into gap number [gap] of the gaps' order. */
     data class Word(val gap: Int, val word: Int) : Answer
+
+    /** The [word] taken from the row of a typed passage's words, with [typed] in the field. */
+    data class Taken(val typed: String, val word: String) : Answer
+
+    /** The whole passage typed, as [text]. */
+    data class Typed(val text: String) : Answer
+
+    /** Whether the answer fills the text in, before the address is asked. */
+    val fills: Boolean
+        get() = this is Word || this is Taken || this is Typed
 }
