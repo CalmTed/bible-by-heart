@@ -12,9 +12,15 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * One choice of a few laid out side by side, picked with a single tap: the chosen one is filled
- * with the accent gradient, the others sit on the card color.
+ * with the accent gradient, the others sit on [restColor], the card color unless given (a chip on a
+ * card sits on the background color instead).
  */
-class Chip(context: Context, private val theme: Theme, clock: FrameClock) : TextView(context) {
+class Chip(
+    context: Context,
+    private val theme: Theme,
+    clock: FrameClock,
+    private val restColor: Int = theme.palette.surface,
+) : TextView(context) {
     private val press = PressScale(this, clock, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
 
     init {
@@ -45,7 +51,7 @@ class Chip(context: Context, private val theme: Theme, clock: FrameClock) : Text
     override fun getAccessibilityClassName(): CharSequence = android.widget.Button::class.java.name
 
     private fun paint() {
-        background = if (isSelected) theme.gradient(Metrics.CORNER) else theme.rounded(theme.palette.surface, Metrics.CORNER)
+        background = if (isSelected) theme.gradient(Metrics.CORNER) else theme.rounded(restColor, Metrics.CORNER)
     }
 
     private companion object {

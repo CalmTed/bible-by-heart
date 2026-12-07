@@ -13,6 +13,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
@@ -31,6 +32,8 @@ import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.settings.SettingsPage
+import com.calmted.biblebyheart.settings.SettingsScreen
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
@@ -50,7 +53,6 @@ import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.ui.DesignPreview
-import com.calmted.biblebyheart.ui.PlaceholderScreen
 import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
@@ -99,6 +101,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The stats screen shows what [loadStats] hands over, on the main thread, each time it comes into sight;
  * the calendar shows what [loadCalendar] hands over the same way, opening on the month of [today],
  * and a day of it what [loadDay] hands over for that day.
+ * Settings show what [loadSettings] hands over, on the main thread; [changeSettings] stores a change
+ * and calls back on the main thread, and [relook] builds the app again in a changed language or theme.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -138,6 +142,9 @@ class AppScreens(
     private val loadCalendar: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
     private val loadDay: (day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) -> Unit,
     private val today: () -> LocalDate,
+    private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,
+    private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
+    private val relook: () -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -460,9 +467,9 @@ class AppScreens(
         report = reportFrom(CALENDAR_DAY),
     )
 
-    fun settings(): Screen = placeholder(
-        SETTINGS, R.string.settings_title,
-        Action(R.string.settings_design_preview) { navigator.push(preview()) },
+    fun settings(): Screen = SettingsScreen(
+        SETTINGS, theme, clock, loadSettings, changeSettings, relook,
+        report = reportFrom(SETTINGS),
     )
 
     /**
@@ -538,9 +545,6 @@ class AppScreens(
         REPORT -> report(HOME)
         else -> null
     }
-
-    private fun placeholder(kind: String, title: Int, vararg actions: Action) =
-        PlaceholderScreen(kind, title, actions.toList(), theme, clock, reportFrom(kind))
 
     companion object {
         const val MOVE_MISSED = "move_missed"
