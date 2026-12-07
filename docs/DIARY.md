@@ -431,3 +431,6 @@ Training keeps its place through rotation and process death: the session id, eac
 
 ### 2026-12-07 11:09
 Passage editor: Train after picking another level without Save now stores that level alone (other unsaved edits still wait for Save; back still asks for them) and trains at it; a failed store shows "not saved". One shared rule for the level in SavedPassageEdit. 2 new tests; lint, tests green. Emulator: Psalm 23 picked 2 → trained at 2, back left without asking, reopened at 2; then 5 → trained at 5. Review: nothing to fix. Found: after training changes a level, the editor below still shows the old one.
+
+### 2026-12-07 11:32
+Split the passage-list task in three (sort; Add two ways; editor tag field). Sorting worked on the emulator; on a fresh phone every passage ties (level 1, never trained, onboarding saved all at one instant), so each order looked the same. Now address order runs Genesis→Revelation (also the tie-break), and onboarding passages are created a millisecond apart in pick order. 1 new test, lint, 939 unit and 83 device tests green; review: nothing. Emulator: Address order Psalms→1 Cor.
