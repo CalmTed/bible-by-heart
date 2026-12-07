@@ -513,3 +513,6 @@ Fedir, live: B, find ten flaws, polish, build. Fixed: floating wolf head, cloud-
 
 ### 2026-12-07 22:30
 Milestone 0.3.30: version set in package.json; debug build, lint, unit tests and the release bundle green, the built app reads 0.3.30. What to test on the phone written to .claude/state/TEST-0.3.30.md (home bars, picture and milestones, stats and calendar, finish cup, report wolf and email, range filter, Турконяк fixes, known open issues). No code changed, so no review. Next in the queue: the settings and statistics redesign proposals.
+
+### 2026-12-07 23:30
+Fedir, live, second wolf pass: sheep stood above the shared shadow (looked flying), so each animal has its own shadow at its feet and the back sheep sits lower behind the front one; sweat drop gone, blush fainter; cloven hooves, three-toed paws and leaf ears as paths; the tail is one furry path with curling uneven tufts, darker ridge, pale tip, strands. Lint, unit green; emulator light. A scheduled milestone session ran meanwhile; I overwrote its RUNNING by mistake, it finished fine.
