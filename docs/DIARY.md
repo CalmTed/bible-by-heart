@@ -419,3 +419,6 @@ Split the hardening task into four (error-count test; levels 1–3; levels 4–5
 
 ### 2026-12-07 09:29
 Finished the cut-off error-count test session: the test and its diary entry were in place but never committed. Lint and all unit tests green again, then committed. The same commit carries the uncommitted doc edits found in the tree (CLAUDE.md RUNNING rule, PLAN regrouped into fuller tasks, two DESIGNS decisions: glide typing refused, a left test stores nothing). No code changed this session.
+
+### 2026-12-07 10:15
+Hardening run on the emulator, no code changed. Psalm 23:1-6 (KJV) at levels 1–5 and 1 Cor 13:4-7 (Турконяк) at 1–3: whole sessions, a miss at each, leave by ✕ and back (an unfinished test stores nothing). All fine. Found: rotation or process death mid-session plans the session again from test 1; next task. "am kill + launcher lands on home" was the script's `am start -n` (no launcher category). Asked: Train after a level pick without Save trains the saved level. Not done: Ukrainian 4–5 (adb types ASCII only).

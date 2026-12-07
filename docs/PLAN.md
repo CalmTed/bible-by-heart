@@ -23,7 +23,9 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Learning hardening on the emulator: a whole session at every level (1–5) with a long passage and a Ukrainian one, then leaving (✕ → Leave) and process death mid-session at every level; fix what breaks
+- Training keeps its place through rotation and process death: the session's id, its planned tests and where it stands (answers, words put back, typed text, cuts) saved with the screen and rebuilt on restore instead of planned again; checked on the emulator at every level
+- Learning hardening on the emulator: a Ukrainian passage at levels 4 and 5 (typed through the keyboard's Ukrainian layout), a whole session each, with a miss, leaving and process death; fix what breaks
+- Passage editor: "Train this passage" after picking another level without Save, as Fedir answers — waits for Fedir
 - Passage list: sorting works (Fedir found it does nothing on his phone), by address from Genesis to Revelation; Add offers two ways, from the suggestions and by hand, as changed by Fedir in DESIGNS.md; Passage editor: with the keyboard open, the new tag field stays in sight and the screen scrolls far enough to show it
 - Training, as changed by Fedir in DESIGNS.md: a sideways swipe opens the previous test (while looking back only the shown dot is wide, the unfinished test's dot only outlined); no "It is …" line for simple errors (level 1 and the like); a missed test comes back one or more tests later, unless it is the last
 - Турконяк text: check the bundled text against the current edition, suggested passages first, and update it (Fedir saw "осподи" in 138:1, "Господь мій Пастир" worded wrong)
