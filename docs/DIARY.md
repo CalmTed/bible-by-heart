@@ -437,3 +437,6 @@ Split the passage-list task in three (sort; Add two ways; editor tag field). Sor
 
 ### 2026-12-07 11:48
 Passage list plus opens a choice: "From the suggestions" (onboarding's picker, own kind, "Add · N", back to the list rebuilt) or "By hand" (address picker). Suggestions leave out passages saved in that translation and follow those saved in any. 7 new tests (946), lint green; review: 3 fixed (Show more stuck, log), 1 left (save done while off-screen leaves the list stale). Emulator: added 2, they left the suggestions, by hand, rotation. The choice's form was mine: Fedir to see it.
+
+### 2026-12-07 11:58
+Passage editor: the screen now reacts to the keyboard. With it up, the scroll ends above it (the bottom button stays under it), so the focused field scrolls into sight as in a resized window, and the new-tag field gets a screen edge of room under it. Emulator: "+ New tag" high and low on Psalm 23, with and without a tag chip; text Edit keeps the cursor above the keyboard; closing it brings the button back. Lint, tests green; review: nothing. Found: the title sits under the status bar at the top.

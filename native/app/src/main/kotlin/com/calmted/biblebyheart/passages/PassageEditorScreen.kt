@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.passages
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
@@ -272,22 +273,35 @@ class PassageEditorScreen(
         ).apply { setMargins(edge, 0, edge, edge) }
         val root = FrameLayout(context)
         this.root = root
+        val scrollParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         root.apply {
             setBackgroundColor(p.background)
-            addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(scroll, scrollParams)
             addView(addButton, addParams)
         }
-        // The window reaches under the navigation bar from Android 15 on: the button sits above it,
-        // and the end of the text scrolls clear of the button.
+        // The window reaches under the navigation bar and the keyboard from Android 15 on: the button
+        // sits above the bar, and the end of the screen scrolls clear of the button. With the keyboard
+        // up, the button stays under it and the scroll ends above it, so the focused field is scrolled
+        // into sight as in a window the keyboard resizes.
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            val bar: Int
+            val keyboard: Int
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                bar = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
             } else {
-                0
+                bar = 0
+                keyboard = 0
             }
             addParams.bottomMargin = edge + bar
             addButton.layoutParams = addParams
-            column.setPadding(edge, theme.dp(TOP), edge, edge + bar + theme.dp(Metrics.BUTTON_HEIGHT) + edge)
+            if (scrollParams.bottomMargin != keyboard) {
+                scrollParams.bottomMargin = keyboard
+                scroll.layoutParams = scrollParams
+                if (keyboard > 0) scroll.post { showTagField() }
+            }
+            val end = if (keyboard > 0) edge else edge + bar + theme.dp(Metrics.BUTTON_HEIGHT) + edge
+            column.setPadding(edge, theme.dp(TOP), edge, end)
             insets
         }
         // The navigator adds the screen after the window handed out its insets: ask for them again.
@@ -584,6 +598,18 @@ class PassageEditorScreen(
         field.requestFocus()
         field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
         renderTags()
+    }
+
+    /**
+     * Scrolls the open new-tag field fully into sight, with a screen edge of room under it. Not
+     * immediate on purpose: the scroll's own move to the focused field may still be running, and
+     * only a smooth scroll takes its place instead of being overrun by it.
+     */
+    private fun showTagField() {
+        val field = tagField ?: return
+        if (!field.hasFocus()) return
+        val room = theme().dp(Metrics.SCREEN_EDGE)
+        field.requestRectangleOnScreen(Rect(0, 0, field.width, field.height + room), false)
     }
 
     /** Puts the tag typed in the field on the passage and closes the field; an empty field only closes. */
