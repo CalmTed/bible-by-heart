@@ -522,3 +522,6 @@ Fedir, live: the wolf a little more serious. Narrow almond eyes with amber irise
 
 ### 2026-12-07 23:55
 Fedir, live: no yellow eyes, use the previous wolf for now. Restored scripts/reportWolf.mjs and ReportWolf.kt from the second pass (round eyes, worried brows, faint blush, smile with fang). Unit, lint green.
+
+### 2026-12-07 22:40
+Settings redesign proposal: a throwaway demo (SettingsDemo, hooked into MainActivity, both put back) shot on the emulator: A, one page of grouped cards with switches and chips in the rows, only lists open a page; B, the old app's list of group pages. Light, dark, Ukrainian, in native/build/screenshots/settings. Asked Fedir which, plus order, dropping passages-only export, dev mode, own reminder times. The settings build task waits. A live session committed the wolf meanwhile; no overlap.

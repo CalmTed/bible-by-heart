@@ -23,9 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Propose a settings redesign to Fedir and wait for approval
 - Propose a statistics redesign to Fedir and wait for approval
-- Settings: tests, train modes, translations, statistics, about, log
+- Settings: tests, train modes, translations, statistics, about, log, built as Fedir chose in the settings proposal (record his answer in `DESIGNS.md` first) — waits for Fedir
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app
