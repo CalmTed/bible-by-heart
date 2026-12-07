@@ -42,12 +42,24 @@ class SavedTrainingTest {
         val run = TrainingRun(
             session.tests, current = 1, picked = Answer.Pasted("For"), wrongs = answers, looking = 0,
             putBack = listOf(3, 5), typed = "For God", cuts = 1, hint = 6, textChecked = true, warned = true,
+            waiting = mapOf(
+                1 to TrainingRun.Waiting(answers, listOf(3, 5), "For God", 1, textChecked = true, warned = true, listOf(TestTry(5L, 6L)), spent = 7L),
+                2 to TrainingRun.Waiting(emptyList(), emptyList(), null, 0, textChecked = false, warned = false, emptyList(), spent = 0L),
+            ),
         )
         val back = SavedTraining.decode(saved(session, run).encode())
         assertEquals(saved(session, run), back)
         assertEquals(run, back.run.copy(tests = session.tests))
         assertEquals(listOf(TestTry(1L, 2L)), back.tries)
         assertEquals("For Go", back.firstWords)
+    }
+
+    @Test(expected = StoredDataException::class)
+    fun refusesATestWaitingBehindTheOneAsked() {
+        val session = planned(2)
+        val waiting = TrainingRun.Waiting(emptyList(), emptyList(), null, 0, textChecked = false, warned = false, emptyList(), spent = 0L)
+        val text = saved(session, TrainingRun(session.tests, current = 2, waiting = mapOf(1 to waiting))).encode()
+        SavedTraining.decode(text)
     }
 
     @Test

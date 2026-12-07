@@ -443,3 +443,6 @@ Passage editor: the screen now reacts to the keyboard. With it up, the scroll en
 
 ### 2026-12-07 12:22
 Split the training task: "missed test comes later" is next. Done: a sideways drag moves the test with the one beside it (right: before, left: back), settles past half or on a flick; looking back, only that dot is wide, the current one a small ring. No "It is …" line anywhere; only the pasted-text line stays. 6 new tests, lint, unit, 83 device tests green; review: 1 fixed. Emulator: both ways, short drag, edges, level 4 keyboard. adb swipes miss ~1 in 4 (lift reads as a stop).
+
+### 2026-12-07 12:30
+Training: a missed test now moves two tests later (to the end when fewer are left) and the next test slides in; the last test left is asked again at once. It comes back with its misses, tries, time and kept words or text; saved through rotation. Step back on a later test drops its waiting misses. 7 new tests, lint and unit tests green; review: 1 nit fixed. Emulator: level 1 miss → level 4 test slid in. Installed on the Pixel at Fedir's ask, mid-session.

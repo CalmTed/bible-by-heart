@@ -1,15 +1,19 @@
 package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.TestTry
 
 /**
  * Where a training session stands: its [tests], the one being asked, the answer [picked] in it,
  * if any, the [wrongs] given to it, the done test the person is [looking] back at, if any,
  * the banked words [putBack] into the gaps of the one being asked, in the order they went in, and
  * the passage [typed] in it so far, null for where its typing starts.
- * A right answer moves on to the next test; a wrong one asks the same test again. A right word
- * only fills its gap: the test is answered by the address once every gap is filled, and the words
- * put back stay through a wrong answer. A right word taken while typing only goes into the text;
+ * A right answer moves on to the next test. A wrong one moves the test [MISSED_MOVES_AHEAD] tests
+ * later, or to the end when fewer are left, and the next test is asked in its place; the last test
+ * left is asked again at once. A test moved later is [waiting] with its misses, tries and time, and
+ * comes back where its wrong answer left it. A right word only fills its gap: the test is
+ * answered by the address once every gap is filled, and the words put back stay through a wrong
+ * answer. A right word taken while typing only goes into the text;
  * the typed text answers the test once it is whole, or asks the address when the test has one to
  * pick. A wrong word taken starts the typing again; a wrong address keeps the text.
  *
@@ -34,7 +38,25 @@ data class TrainingRun(
     val hint: Int? = null,
     val textChecked: Boolean = false,
     val warned: Boolean = false,
+    val waiting: Map<Int, Waiting> = emptyMap(),
 ) {
+    /**
+     * A missed test moved later in the session, as it comes back: its [wrongs], the words [putBack]
+     * and text [typed] it keeps, its level 5 [cuts] and [textChecked], whether it [warned] about
+     * pasting, and the [tries] and milliseconds [spent] on it so far. The entry of the test being
+     * asked stays until it is answered right, replaced or moved again.
+     */
+    data class Waiting(
+        val wrongs: List<Answer>,
+        val putBack: List<Int>,
+        val typed: String?,
+        val cuts: Int,
+        val textChecked: Boolean,
+        val warned: Boolean,
+        val tries: List<TestTry>,
+        val spent: Long,
+    )
+
     /** How many times the test being asked was missed. */
     val missed: Int
         get() = wrongs.size
@@ -157,13 +179,39 @@ data class TrainingRun(
     /** Picks the option [index] in the test being asked. */
     fun pick(index: Int): TrainingRun = pick(Answer.Option(index))
 
-    /** After a right answer the next test, after a wrong one the same test again, else no change. */
-    fun next(): TrainingRun = when {
-        looking != null -> this
-        pickedRight -> copy(current = current + 1, picked = null, wrongs = emptyList(), putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false, warned = false)
+    /**
+     * After a right answer the next test; after a wrong one the next test with the missed one moved
+     * later, taking the [tries] at it and the milliseconds [spent] on it along, or the same test
+     * again when it is the last; else no change.
+     */
+    fun next(tries: List<TestTry> = emptyList(), spent: Long = 0L): TrainingRun {
+        if (looking != null) return this
+        if (pickedRight) return asking(current + 1, tests, waiting - current)
+        if (!pickedWrong) return this
         // A wrong word starts the typing again; a wrong address keeps the text.
-        pickedWrong -> if (picked is Answer.At) copy(picked = null) else copy(picked = null, typed = null, cuts = 0, hint = null)
-        else -> this
+        val again = if (picked is Answer.At) copy(picked = null) else copy(picked = null, typed = null, cuts = 0, hint = null)
+        val later = minOf(current + MISSED_MOVES_AHEAD, tests.size - 1)
+        if (later == current) return again
+        val moved = tests.toMutableList().apply { add(later, removeAt(current)) }
+        val shifted = (waiting - current).mapKeys { (i, _) -> if (i in current + 1..later) i - 1 else i }
+        val left = Waiting(again.wrongs, again.putBack, again.typed, again.cuts, again.textChecked, again.warned, tries, spent)
+        return asking(current, moved, shifted + (later to left))
+    }
+
+    /** The test [index] of [tests] asked, where its [waiting] entry left it, else from its start. */
+    private fun asking(index: Int, tests: List<AskedTest>, waiting: Map<Int, Waiting>): TrainingRun {
+        val back = waiting[index]
+        return TrainingRun(
+            tests = tests,
+            current = index,
+            wrongs = back?.wrongs.orEmpty(),
+            putBack = back?.putBack.orEmpty(),
+            typed = back?.typed,
+            cuts = back?.cuts ?: 0,
+            textChecked = back?.textChecked ?: false,
+            warned = back?.warned ?: false,
+            waiting = waiting,
+        )
     }
 
     /**
@@ -172,7 +220,7 @@ data class TrainingRun(
      */
     fun replace(test: AskedTest): TrainingRun {
         if (finished || pickedRight || looking != null) return this
-        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, wrongs = emptyList(), putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false, warned = false)
+        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, wrongs = emptyList(), putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false, warned = false, waiting = waiting - current)
     }
 
     /**
@@ -189,6 +237,9 @@ data class TrainingRun(
     companion object {
         /** How many misses of the same test offer to step back a level. */
         const val MISSES_TO_STEP_BACK = 3
+
+        /** How many tests later a missed test is asked again, when that many are left. */
+        const val MISSED_MOVES_AHEAD = 2
 
         private const val MINUTE_MS = 60_000L
 
