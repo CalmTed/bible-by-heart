@@ -69,7 +69,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * editor names and numbers as [OwnText] says for [interfaceLanguage].
  * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
  * with its tags; for a saved passage [loadPassage] hands it over and [saveChangedPassage] keeps its
- * changes, the level picked among them. All four call back on the main thread.
+ * changes, the level picked among them, and [saveLevel] the level alone, picked before training it.
+ * All five call back on the main thread.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
  * order [chooseOrder] stores, without the passages the filter [chooseFilter] stores hides;
  * [showWholeText] stores whether a card shows its whole text, and [changePassage] a swipe's change
@@ -105,6 +106,7 @@ class AppScreens(
         id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?,
         onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
+    private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val keepReport: (text: String, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
@@ -290,7 +292,9 @@ class AppScreens(
             passageId = passageId,
             level = level,
             load = { onLoaded -> passageId?.let { loadPassage(it, onLoaded) } },
-            train = { navigator.push(training(listOfNotNull(passageId))) },
+            // Keeping a level takes a moment; training opens only if the editor is still where the person is.
+            train = { if (navigator.top === editor) navigator.push(training(listOfNotNull(passageId))) },
+            saveLevel = { picked, onSaved -> passageId?.let { saveLevel(it, picked, onSaved) } },
             leave = { if (navigator.top === editor) navigator.pop() },
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
         )

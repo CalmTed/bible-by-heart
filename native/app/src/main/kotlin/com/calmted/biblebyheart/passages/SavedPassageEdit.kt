@@ -52,22 +52,27 @@ data class SavedPassageEdit(
         /**
          * [saved] changed to [text] at [address] in [translationId] (the editor's) with the tags
          * [tagIds], trained at [level], or at its own level when that is null or not earned; its highest level,
-         * its repeating and its history stay. A level picked is the earned level taken or passed by,
-         * so it is no longer offered. An ESV passage keeps no text.
+         * its repeating and its history stay, the level as [leveled] sets it. An ESV passage keeps no text.
          */
         fun changed(
             saved: Passage, translationId: String, address: Address, text: String, tagIds: List<String>, level: PassageLevel?,
         ): Passage {
             val stored = OwnText.storedId(translationId)
-            val trained = level?.takeIf { it <= saved.maxLevel } ?: saved.level
-            return saved.copy(
+            return leveled(saved, level).copy(
                 translationId = stored,
                 address = address,
                 text = if (stored == TranslationText.ESV) "" else text,
                 tagIds = tagIds,
-                level = trained,
-                levelUpAvailable = saved.levelUpAvailable && trained == saved.level,
             )
+        }
+
+        /**
+         * [saved] trained at [level], or at its own level when that is null or not earned; nothing
+         * else changes. A level picked is the earned level taken or passed by, so it is no longer offered.
+         */
+        fun leveled(saved: Passage, level: PassageLevel?): Passage {
+            val trained = level?.takeIf { it <= saved.maxLevel } ?: saved.level
+            return saved.copy(level = trained, levelUpAvailable = saved.levelUpAvailable && trained == saved.level)
         }
     }
 }

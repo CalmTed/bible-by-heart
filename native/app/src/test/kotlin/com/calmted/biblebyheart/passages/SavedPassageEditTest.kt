@@ -111,6 +111,19 @@ class SavedPassageEditTest {
     }
 
     @Test
+    fun aLevelAloneChangesNothingElse() {
+        val leveled = SavedPassageEdit.leveled(saved, PassageLevel.TWO)
+        assertEquals(saved.copy(level = PassageLevel.TWO, levelUpAvailable = false), leveled)
+    }
+
+    @Test
+    fun aLevelAloneKeepsTheReadyOneOfferedWhileTheLevelStays() {
+        assertTrue(SavedPassageEdit.leveled(saved, PassageLevel.THREE).levelUpAvailable)
+        assertFalse(SavedPassageEdit.leveled(saved, PassageLevel.FOUR).levelUpAvailable)
+        assertEquals(PassageLevel.THREE, SavedPassageEdit.leveled(saved, PassageLevel.FIVE).level)
+    }
+
+    @Test
     fun aLevelNotEarnedIsNotSaved() {
         val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FIVE)
         assertEquals(PassageLevel.THREE, changed.level)

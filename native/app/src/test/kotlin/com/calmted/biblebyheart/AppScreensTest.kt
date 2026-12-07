@@ -61,6 +61,7 @@ class AppScreensTest {
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         loadPassage = { _, _ -> },
         saveChangedPassage = { _, _, _, _, _, _ -> },
+        saveLevel = { _, _, _ -> },
         keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
         loadPassages = {},
         chooseOrder = { _, _ -> },
