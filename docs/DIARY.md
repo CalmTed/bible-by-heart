@@ -534,3 +534,6 @@ Fedir, live: the second settings set approved with his Ukrainian wording (авт
 
 ### 2026-12-07 23:42
 Stats redesign proposal, Fedir live: score kept on top, now counting up from last month with "+96" rising in; days card with heatmap and a big calendar button; level bars instead of per-level tiles; records, level-ups, repeating, time last. New day screen: week strip, day numbers, sessions with slipped words. Demo in screenshots/stats-redesign (src kept), app unchanged; asked Fedir. Added his home-bars long-press task after this one. PowerShell `>` corrupts screencap PNGs: pull instead.
+
+### 2026-12-07 23:48
+Home bars: the tallest is 136 dp instead of 160. A long press on a trained day's bar opens that day's screen (the old-look DayScreen) with the system long-press tick, off when haptics are off; empty days do not answer. Column math unit-tested; checked on the emulator (Monday opened, empty Tuesday quiet). Review clean. Friction: my BACK on home left the app mid-check.

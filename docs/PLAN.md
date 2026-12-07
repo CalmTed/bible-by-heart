@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Home: this week's bars take a little less height; a long press on a day's bar opens that day's stats (the calendar day screen) with a haptic tick, as Fedir asked live
 - Stats and day screens: build the redesign as `DESIGNS.md` records once Fedir answers (score counting up with its growth rising in, days card with heatmap and a big calendar button, level bars, records, level-ups, repeating, time; the day screen with a week strip and sessions) — waits for Fedir
 - Settings: tests, train modes, translations, statistics, about, log, one page with icons as `DESIGNS.md` records
 - Reminders and notifications, opening training from a notification

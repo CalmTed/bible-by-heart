@@ -272,6 +272,7 @@ class AppScreens(
         addPassages = { navigator.push(passageList()) },
         passages = { navigator.push(passageList()) },
         stats = { navigator.push(stats()) },
+        openDay = { day -> if (navigator.top.kind == HOME) navigator.push(calendarDay(day)) },
         settings = { navigator.push(settings()) },
         report = reportFrom(HOME),
     )
