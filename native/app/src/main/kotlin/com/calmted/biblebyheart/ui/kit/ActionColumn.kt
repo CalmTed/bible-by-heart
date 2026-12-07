@@ -6,27 +6,24 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Space
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * A screen's scrolling column with its action buttons at the bottom, in thumb reach, also when
- * the content is short: the room left over is an [ArtRoom]. The room sits between the content
- * and the buttons, or, with [roomOnTop], above the content as on home, so a little content sits
- * just above its buttons. A long content pushes the buttons down and scrolls. The column ends
- * above the navigation bar and the keyboard, both of which the window reaches under.
+ * A screen's scrolling column: its picture's [ArtRoom] on top, then the content, then the action
+ * buttons at the bottom, in thumb reach, also when the content is short: the space left over
+ * sits between the content and the buttons. A long content pushes the buttons down and scrolls.
+ * The column ends above the navigation bar and the keyboard, both of which the window reaches under.
  */
-class ActionColumn(
-    context: Context,
-    private val theme: Theme,
-    private val roomOnTop: Boolean = false,
-) : ScrollView(context) {
+class ActionColumn(context: Context, private val theme: Theme) : ScrollView(context) {
     private val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
     }
     private val room = ArtRoom(context, theme)
+    private val gap = Space(context)
 
     /** How many buttons are at the end of the column. */
     private var actions = 0
@@ -59,10 +56,15 @@ class ActionColumn(
         })
     }
 
+    /** Puts [view] above the picture, as a title row with the screen's top buttons; the picture then sits [Metrics.SPACE_L] below it. */
+    fun addHeader(view: View) {
+        column.addView(view, 0, spaced(0))
+        (room.layoutParams as LinearLayout.LayoutParams).topMargin = theme.dp(Metrics.SPACE_L)
+    }
+
     /** Adds [view] at the end of the content, [topDp] below what is above it. */
     fun addContent(view: View, topDp: Int = 0) {
-        val at = if (roomOnTop) column.childCount - actions else column.indexOfChild(room)
-        column.addView(view, at, spaced(topDp))
+        column.addView(view, column.indexOfChild(gap), spaced(topDp))
     }
 
     /** Adds [view] under the buttons already there; the first one sits [topDp] below what is above it. */
@@ -72,15 +74,16 @@ class ActionColumn(
     }
 
     /** The column's room, content and buttons, top to bottom, for the screen's parts. */
-    fun parts(): List<View> = (0 until column.childCount).map(column::getChildAt)
+    fun parts(): List<View> = (0 until column.childCount).map(column::getChildAt).filter { it !== gap }
 
-    /** Takes out the content and the buttons, leaving the empty room. */
+    /** Takes out the header, the content and the buttons, leaving the room. */
     fun clear() {
         column.removeAllViews()
         actions = 0
-        column.addView(room, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            if (roomOnTop) bottomMargin = theme.dp(Metrics.SPACE_XL) else topMargin = theme.dp(Metrics.SPACE_XL)
-        })
+        column.addView(room, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { bottomMargin = theme.dp(Metrics.SPACE_XL) })
+        column.addView(gap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     private fun spaced(topDp: Int) = LinearLayout.LayoutParams(

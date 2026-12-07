@@ -3,12 +3,13 @@ package com.calmted.biblebyheart.ui.kit
 import android.view.View
 import android.view.View.MeasureSpec
 import com.calmted.biblebyheart.DeviceTestRunner
+import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Where a short screen's room, content and buttons land in the column. */
+/** Where a screen's picture, content and buttons land in the column. */
 class ActionColumnDeviceTest {
     private val context = DeviceTestRunner.appContext
     private val theme = Theme.of(context)
@@ -29,8 +30,8 @@ class ActionColumnDeviceTest {
     }
 
     @Test
-    fun roomOnTopPutsTheShortContentRightAboveTheButtons() {
-        val column = ActionColumn(context, theme, roomOnTop = true)
+    fun thePictureSitsAboveTheContentAndTheShortContentLeavesSpaceAboveTheButtons() {
+        val column = ActionColumn(context, theme)
         val title = block(40)
         val body = block(60)
         val button = block(56)
@@ -42,13 +43,33 @@ class ActionColumnDeviceTest {
         val room = column.parts().first()
         assertTrue(room is ArtRoom)
         assertEquals(listOf(room, title, body, button), column.parts())
-        assertEquals(theme.dp(ActionColumn.FIRST_ACTION_SPACE), button.top - body.bottom)
-        assertTrue("the room fills what the content leaves", room.height > theme.dp(400))
+        assertEquals(theme.dp(ArtRoom.HEIGHT), room.height)
+        assertEquals(theme.dp(ActionColumn.TOP), room.top)
+        assertTrue("the room left over sits above the buttons", button.top - body.bottom > theme.dp(200))
+    }
+
+    @Test
+    fun aHeaderSitsAboveThePicture() {
+        val column = ActionColumn(context, theme)
+        val header = block(40)
+        val body = block(60)
+        val button = block(56)
+        column.addHeader(header)
+        column.addContent(body)
+        column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
+        laidOut(column)
+
+        val parts = column.parts()
+        assertEquals(header, parts[0])
+        assertTrue(parts[1] is ArtRoom)
+        assertEquals(listOf(body, button), parts.drop(2))
+        assertEquals(theme.dp(ActionColumn.TOP), header.top)
+        assertEquals(theme.dp(Metrics.SPACE_L), parts[1].top - header.bottom)
     }
 
     @Test
     fun contentAddedAfterTheButtonsStillGoesAboveThem() {
-        val column = ActionColumn(context, theme, roomOnTop = true)
+        val column = ActionColumn(context, theme)
         val button = block(56)
         val note = block(20)
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
@@ -58,24 +79,8 @@ class ActionColumnDeviceTest {
     }
 
     @Test
-    fun byDefaultTheRoomSitsBetweenTheContentAndTheButtons() {
+    fun clearingLeavesOnlyThePictureAndCountsButtonsAfresh() {
         val column = ActionColumn(context, theme)
-        val title = block(40)
-        val button = block(56)
-        column.addContent(title)
-        column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
-        laidOut(column)
-
-        val parts = column.parts()
-        assertEquals(title, parts[0])
-        assertTrue(parts[1] is ArtRoom)
-        assertEquals(button, parts[2])
-        assertEquals(theme.dp(ActionColumn.TOP), title.top)
-    }
-
-    @Test
-    fun clearingLeavesOnlyTheRoomAndCountsButtonsAfresh() {
-        val column = ActionColumn(context, theme, roomOnTop = true)
         column.addContent(block(40))
         column.addAction(block(56), ActionColumn.FIRST_ACTION_SPACE)
         column.clear()

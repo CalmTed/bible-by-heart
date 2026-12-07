@@ -17,6 +17,7 @@ class ArtworkView(context: Context, private val artwork: Artwork, private val he
 
     private val drawn = artwork.shapes.map { shape ->
         val path = Path()
+        if (shape.evenOdd) path.fillType = Path.FillType.EVEN_ODD
         PathData.draw(shape.d, object : PathData.Sink {
             override fun moveTo(x: Float, y: Float) = path.moveTo(x, y)
             override fun lineTo(x: Float, y: Float) = path.lineTo(x, y)

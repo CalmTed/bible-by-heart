@@ -69,7 +69,7 @@ class MoveMissedScreen(
     override fun createView(context: Context): View {
         val theme = theme()
         val p = theme.palette
-        val column = ActionColumn(context, theme, roomOnTop = true)
+        val column = ActionColumn(context, theme)
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.move_missed_title) })
         column.addContent(
             Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.move_missed_body) },

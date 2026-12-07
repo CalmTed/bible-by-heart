@@ -37,7 +37,7 @@ class PlaceholderScreen(
         val theme = theme()
         val column = ActionColumn(context, theme)
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(title) }
-        column.addContent(report?.let { ReportButton.titleRow(context, theme, clock, heading, it) } ?: heading)
+        column.addHeader(report?.let { ReportButton.titleRow(context, theme, clock, heading, it) } ?: heading)
         column.addContent(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
                 setText(R.string.placeholder_being_built)
