@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.onboarding
 
+import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionOrder
 import com.calmted.biblebyheart.suggestions.SuggestionTheme
@@ -17,6 +18,10 @@ import com.calmted.biblebyheart.translations.ShippedTranslation
  *
  * A topic shows its [TOPIC_PASSAGES] most learned passages until it is opened, then all of them.
  *
+ * The passages the person has saved already, [held], are left out wherever the picker's translation
+ * is theirs, as saving them again would add nothing; the recommendations follow them, saved in any
+ * translation, as they follow the choices.
+ *
  * [shownIds], [chosenIds] and [openedCodes] restore a picker as it was left; ids the translation
  * does not offer, and codes no topic has, are dropped.
  */
@@ -26,14 +31,21 @@ class PassagePicker(
     shownIds: List<String> = emptyList(),
     chosenIds: Collection<String> = emptyList(),
     openedCodes: Collection<String> = emptyList(),
+    private val held: List<Held> = emptyList(),
 ) {
     var translation: ShippedTranslation = translation
         private set
 
     private var order = SuggestionOrder(suggestions, translation.language, translation.id)
 
+    /** The suggestions the person has saved in some translation; they lift the recommendations. */
+    private val lifting: List<SuggestedPassage> = held.mapNotNullTo(LinkedHashSet()) { it.translationId }.flatMap { id ->
+        val saved = savedIn(id)
+        suggestions.passages.filter { it.addressIn(id) in saved }
+    }.distinctBy { it.id }
+
     /** Every passage the translation is offered, by id. */
-    private var offered: Map<String, SuggestedPassage> = order.after(emptyList()).associateBy { it.id }
+    private var offered: Map<String, SuggestedPassage> = offeredIn(translation)
 
     /** The recommendations in sight, top to bottom. */
     var shown: List<SuggestedPassage> = shownIds.distinct().mapNotNull(offered::get)
@@ -73,8 +85,11 @@ class PassagePicker(
         return topic.passages.drop(TOPIC_PASSAGES)
     }
 
-    /** Whether [showMore] has recommendations left to bring; a passage chosen elsewhere is not one. */
-    val hasMore: Boolean get() = shown.size + chosen.count { it !in shown } < offered.size
+    /**
+     * Whether [showMore] has recommendations left to bring; a passage chosen elsewhere is not
+     * one, nor one saved in another translation, which the recommendations follow instead.
+     */
+    val hasMore: Boolean get() = shown.size + chosen.count { it !in shown } + lifting.count { it.id in offered && it !in shown && it !in chosen } < offered.size
 
     fun isChosen(passage: SuggestedPassage): Boolean = passage in chosen
 
@@ -105,7 +120,7 @@ class PassagePicker(
         val count = shown.size
         translation = next
         order = SuggestionOrder(suggestions, next.language, next.id)
-        offered = order.after(emptyList()).associateBy { it.id }
+        offered = offeredIn(next)
         topics = topicsOf(offered.values)
         inBibleOrder = inBibleOrderOf(offered.values)
         chosen = chosen.mapNotNull { offered[it.id] }
@@ -120,8 +135,18 @@ class PassagePicker(
     private fun topUp(count: Int) {
         if (shown.size >= count) return
         val inSight = shown.mapTo(HashSet()) { it.id }
-        shown = shown + order.after(chosen).filter { it.id !in inSight }.take(count - shown.size)
+        shown = shown + order.after(chosen + lifting).filter { it.id in offered && it.id !in inSight }.take(count - shown.size)
     }
+
+    /** The passages [translation] is offered, by id, without those the person has saved in it. */
+    private fun offeredIn(translation: ShippedTranslation): Map<String, SuggestedPassage> {
+        val saved = savedIn(translation.id)
+        return order.after(emptyList()).filter { it.addressIn(translation.id) !in saved }.associateBy { it.id }
+    }
+
+    /** The addresses of the passages the person has saved in the translation [translationId]. */
+    private fun savedIn(translationId: String): Set<Address> =
+        held.filter { it.translationId == translationId }.mapTo(HashSet()) { it.address }
 
     /** [passages], in the order of popularity [offered] keeps, grouped by topic. */
     private fun topicsOf(passages: Collection<SuggestedPassage>): List<Topic> {
@@ -133,6 +158,9 @@ class PassagePicker(
         val id = translation.id
         return passages.sortedBy { it.addressIn(id) }
     }
+
+    /** A passage the person has saved: its translation, null for own text, and its address. */
+    data class Held(val translationId: String?, val address: Address)
 
     /** A topic and its passages, most learned first. */
     data class Topic(val theme: SuggestionTheme, val passages: List<SuggestedPassage>)

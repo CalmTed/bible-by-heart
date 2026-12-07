@@ -434,3 +434,6 @@ Passage editor: Train after picking another level without Save now stores that l
 
 ### 2026-12-07 11:32
 Split the passage-list task in three (sort; Add two ways; editor tag field). Sorting worked on the emulator; on a fresh phone every passage ties (level 1, never trained, onboarding saved all at one instant), so each order looked the same. Now address order runs Genesis→Revelation (also the tie-break), and onboarding passages are created a millisecond apart in pick order. 1 new test, lint, 939 unit and 83 device tests green; review: nothing. Emulator: Address order Psalms→1 Cor.
+
+### 2026-12-07 11:48
+Passage list plus opens a choice: "From the suggestions" (onboarding's picker, own kind, "Add · N", back to the list rebuilt) or "By hand" (address picker). Suggestions leave out passages saved in that translation and follow those saved in any. 7 new tests (946), lint green; review: 3 fixed (Show more stuck, log), 1 left (save done while off-screen leaves the list stale). Emulator: added 2, they left the suggestions, by hand, rotation. The choice's form was mine: Fedir to see it.

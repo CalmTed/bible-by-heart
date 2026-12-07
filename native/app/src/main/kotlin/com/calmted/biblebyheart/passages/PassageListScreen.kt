@@ -49,7 +49,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * or archives it or takes it out of the archive when no tag is chosen; swiped left, the action
  * that archives it, or deletes an archived one after asking. [change] stores each change, one
  * at a time in the order they are made, and calls back on the main thread once it is stored.
- * The plus beside the title runs [add], the bug runs [report].
+ * The plus beside the title offers the two ways to add a passage: from the suggestions, which runs
+ * [suggested], and by hand, which runs [byHand]. The bug runs [report].
  */
 class PassageListScreen(
     override val kind: String,
@@ -61,7 +62,8 @@ class PassageListScreen(
     private val change: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     val open: (id: String) -> Unit,
     val filters: () -> Unit,
-    val add: () -> Unit,
+    val suggested: () -> Unit,
+    val byHand: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
@@ -85,6 +87,9 @@ class PassageListScreen(
 
     /** The choice of order while it is open. */
     private var sortDialog: ChoiceDialog? = null
+
+    /** The choice of how to add a passage while it is open. */
+    private var addDialog: ChoiceDialog? = null
 
     private var search: Input? = null
     private var empty: Label? = null
@@ -118,7 +123,7 @@ class PassageListScreen(
         }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.passage_list_title) }
-        val plus = IconButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add, add)
+        val plus = IconButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add) { openAdd(root) }
         val titleRow = ReportButton.titleRow(context, theme, clock, title, report, listOf(plus))
         column.addView(titleRow, edged(edge, 0))
 
@@ -219,6 +224,15 @@ class PassageListScreen(
         val chosen = ORDERS.indexOfFirst { it.first == order }
         sortDialog = ChoiceDialog(root.context, theme(), clock, R.string.passage_list_sort, options, chosen) { index ->
             sortBy(ORDERS[index].first)
+        }.also { it.showIn(root) }
+    }
+
+    /** Opens the choice of how to add a passage over the screen; one at a time. */
+    private fun openAdd(root: FrameLayout) {
+        if (addDialog?.isAttachedToWindow == true) return
+        val options = listOf(R.string.passage_list_add_suggested, R.string.passage_list_add_by_hand).map(root.context::getString)
+        addDialog = ChoiceDialog(root.context, theme(), clock, R.string.passage_list_add, options, NONE_CHOSEN) { index ->
+            if (index == 0) suggested() else byHand()
         }.also { it.showIn(root) }
     }
 
@@ -418,6 +432,9 @@ class PassageListScreen(
         const val TOP = 48
         const val SEARCH = 1
         const val LIST = 2
+
+        /** A choice with no option marked. */
+        const val NONE_CHOSEN = -1
         const val LOG_TAG = "PassageList"
 
         /** The orders the list offers, in the order the choice lists them, with their names. */

@@ -111,8 +111,10 @@ Changed by Fedir:
     answers say it already. Helper lines are not overused.
   - **A missed test moves one or more tests ahead** instead of being asked again right away
     (unless it is the last), since answering right just after seeing the answer is too easy.
-- Changed by Fedir for the passage list (not built yet): adding a passage after onboarding goes
-  through one Add button with two ways, **from the suggestions** and **by hand**.
+- Changed by Fedir for the passage list: adding a passage after onboarding goes
+  through one Add button with two ways, **from the suggestions** and **by hand**. Built as the plus
+  opening a two-row choice; the suggestions are onboarding's picker with "Add · N", without the
+  passages saved already (not yet seen by Fedir).
 
 ## Training: levels 2 and 3 — approved (`training-l2-3`)
 

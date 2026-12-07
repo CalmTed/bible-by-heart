@@ -17,6 +17,7 @@
     <string name="onboarding_suggestions_missing">The suggested passages could not be opened. You can still add your own below.</string>
     <string name="onboarding_add_own">Add your own</string>
     <string name="onboarding_not_saved">The chosen passages could not be saved. Try again.</string>
+    <string name="suggested_add">Add · %1$d</string>
     <string name="move_missed_title">Your passages are safe</string>
     <string name="move_missed_body">This time the app could not bring over your passages, history and settings from its earlier version. Nothing is lost: they stay on this phone untouched, and the app tries again each time it starts.</string>
     <string name="move_missed_again">It did not work this time either. Your data is still safe.</string>
@@ -59,6 +60,8 @@
     <string name="stats_title">Stats</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>
+    <string name="passage_list_add_suggested">From the suggestions</string>
+    <string name="passage_list_add_by_hand">By hand</string>
     <string name="passage_list_search">Search</string>
     <string name="passage_list_empty">No passages yet. Add one with the plus above.</string>
     <string name="passage_list_nothing_found">Nothing found.</string>

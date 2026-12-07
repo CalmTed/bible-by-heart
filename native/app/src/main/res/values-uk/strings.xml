@@ -17,6 +17,7 @@
     <string name="onboarding_suggestions_missing">Не вдалося відкрити запропоновані уривки. Свій уривок можна додати нижче.</string>
     <string name="onboarding_add_own">Додати свій уривок</string>
     <string name="onboarding_not_saved">Не вдалося зберегти обрані уривки. Спробуй ще раз.</string>
+    <string name="suggested_add">Додати · %1$d</string>
     <string name="move_missed_title">Твої уривки в безпеці</string>
     <string name="move_missed_body">Цього разу застосунок не зміг перенести твої уривки, історію та налаштування зі своєї попередньої версії. Нічого не втрачено: вони лишаються на цьому телефоні недоторкані, і застосунок пробує знову під час кожного запуску.</string>
     <string name="move_missed_again">Не вдалося й цього разу. Твої дані досі в безпеці.</string>
@@ -61,6 +62,8 @@
     <string name="stats_title">Статистика</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>
+    <string name="passage_list_add_suggested">З пропозицій</string>
+    <string name="passage_list_add_by_hand">Вручну</string>
     <string name="passage_list_search">Пошук</string>
     <string name="passage_list_empty">Уривків ще немає. Додай перший плюсом угорі.</string>
     <string name="passage_list_nothing_found">Нічого не знайдено.</string>
