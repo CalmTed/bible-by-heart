@@ -16,11 +16,14 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -31,6 +34,12 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * words that slipped. No count of slips anywhere. Continue, in thumb reach, runs [continueOn]; a
  * tap on a row runs [open] with its passage's id, and the bug [report].
  *
+ * A level earned in the session is offered at once in a card with a gradient outline, one card for
+ * all such passages: its choice runs [takeLevels] with their ids, which calls back once they are
+ * stored, and the card settles into a quiet one saying they are at their new levels; Not yet puts
+ * the card away for this screen, [declined], and leaves each level offered on its passage. A level
+ * taken by itself is only said, in the quiet card.
+ *
  * [load] hands over the summary, on the main thread, each time the screen comes into sight, so a
  * level changed in a passage opened from here shows on the way back.
  */
@@ -39,11 +48,17 @@ class FinishScreen(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     val sessionId: String,
+    declined: Boolean,
     private val load: (onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     val continueOn: () -> Unit,
     val open: (passageId: String) -> Unit,
+    val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
+    /** Not yet was chosen for the levels offered: they are no longer offered on this screen. */
+    var declined: Boolean = declined
+        private set
+
     /** What the screen shows; null until it is first loaded. */
     var summary: FinishSummary? = null
         private set
@@ -55,10 +70,18 @@ class FinishScreen(
     private var line: Label? = null
     private var days: Label? = null
     private var trained: LinearLayout? = null
+    private var levels: LinearLayout? = null
+
+    /** The levels' height while it settles after a choice; null when it is not settling. */
+    private var levelsHeight: AnimatedValue? = null
+
+    /** The next summary shown settles the levels into their new height instead of jumping. */
+    private var settleNext = false
     private var parts: List<View> = emptyList()
 
     override fun save(out: Bundle) {
         out.putString(SESSION_ID, sessionId)
+        out.putBoolean(DECLINED, declined)
     }
 
     /** Shows [summary]: the line about the session, the days in a row and the passages. */
@@ -80,6 +103,12 @@ class FinishScreen(
         days?.let {
             it.text = resources.getQuantityString(R.plurals.finish_days_in_a_row, summary.streak.days, summary.streak.days)
             it.visibility = if (summary.streak.days > 0) View.VISIBLE else View.GONE
+        }
+        if (settleNext) {
+            settleNext = false
+            settleLevels { showLevels(theme, summary) }
+        } else {
+            showLevels(theme, summary)
         }
         trained.removeAllViews()
         if (summary.passages.isEmpty()) return
@@ -119,6 +148,12 @@ class FinishScreen(
         }
         this.days = days
         body.addView(days, spaced(theme, Metrics.SPACE_XS))
+        val levels = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        this.levels = levels
+        body.addView(levels, spaced(theme, 0))
         val trained = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         this.trained = trained
         body.addView(trained, spaced(theme, Metrics.SPACE_XXL))
@@ -163,7 +198,7 @@ class FinishScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, title, line, days, trained, footer)
+        parts = listOf(top, title, line, days, levels, trained, footer)
         summary?.let(::show)
         return root
     }
@@ -174,7 +209,160 @@ class FinishScreen(
         val asked = ++loads
         load { loaded ->
             if (asked != loads) return@load
-            loaded.onSuccess(::show).onFailure { Log.w(LOG_TAG, "Finish summary not loaded", it) }
+            loaded.onSuccess(::show).onFailure {
+                settleNext = false
+                Log.w(LOG_TAG, "Finish summary not loaded", it)
+            }
+        }
+    }
+
+    /** The levels earned in the session: the card offering them, unless [declined], and the quiet one saying those taken. */
+    private fun showLevels(theme: Theme, summary: FinishSummary) {
+        val levels = levels ?: return
+        levels.removeAllViews()
+        val offered = if (declined) emptyList() else summary.offered
+        if (offered.isNotEmpty()) levels.addView(offerCard(levels.context, theme, offered), spaced(theme, Metrics.SPACE_XXL))
+        if (summary.risen.isNotEmpty()) levels.addView(risenCard(levels.context, theme, summary.risen), spaced(theme, Metrics.SPACE_XXL))
+        levels.visibility = if (levels.childCount == 0) View.GONE else View.VISIBLE
+    }
+
+    /**
+     * The levels earned and not yet taken, in a card with a gradient outline: for one passage the
+     * steps, why it is ready and Train at level N beside Not yet; for several a row each and one
+     * choice for all of them.
+     */
+    private fun offerCard(context: Context, theme: Theme, offered: List<FinishedPassage>): View {
+        val p = theme.palette
+        val resources = context.resources
+        val card = Card(context, theme).apply { background = theme.gradientOutline(Metrics.CORNER) }
+        val one = offered.singleOrNull()
+        card.addView(Label(context, theme, TextStyle.OVERLINE, p.accent).apply {
+            setText(if (one != null) R.string.finish_new_level else R.string.finish_new_levels)
+        })
+        card.addView(Label(context, theme, TextStyle.HEADING).apply {
+            text = if (one != null) {
+                resources.getString(R.string.finish_ready_for_level, one.address, one.maxLevel)
+            } else {
+                resources.getString(R.string.finish_ready_for_levels)
+            }
+        }, spaced(theme, Metrics.SPACE_XS))
+        val ids = offered.map { it.id }
+        val take = Button(context, theme, clock).apply {
+            text = if (one != null) {
+                resources.getString(R.string.finish_train_at_level, one.maxLevel)
+            } else {
+                resources.getString(R.string.finish_train_at_levels)
+            }
+            setOnClickListener {
+                isEnabled = false
+                takeLevels(ids) {
+                    settleNext = true
+                    reload()
+                }
+            }
+        }
+        val notYet = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            setText(R.string.finish_not_yet)
+            setOnClickListener {
+                declined = true
+                summary?.let { shown -> settleLevels { showLevels(theme, shown) } }
+            }
+        }
+        if (one != null) {
+            card.addView(steps(context, theme, one, big = true), spaced(theme, Metrics.SPACE_M))
+            card.addView(Label(context, theme, TextStyle.BODY, p.textSecond).apply {
+                val runs = TestRules.PERFECT_RUN_TO_LEVEL_UP
+                text = resources.getQuantityString(R.plurals.finish_level_why, runs, runs, one.maxLevel)
+            }, spaced(theme, Metrics.SPACE_M))
+            val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            buttons.addView(notYet, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, NOT_YET_SHARE))
+            buttons.addView(take, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, TAKE_SHARE).apply {
+                marginStart = theme.dp(Metrics.SPACE_S)
+            })
+            card.addView(buttons, spaced(theme, Metrics.SPACE_L))
+        } else {
+            offered.forEach { card.addView(levelRow(context, theme, it), spaced(theme, Metrics.SPACE_M)) }
+            card.addView(take, spaced(theme, Metrics.SPACE_L))
+            card.addView(notYet, spaced(theme, Metrics.SPACE_S))
+        }
+        return card
+    }
+
+    /** The levels earned and taken, only said in a quiet card: the steps for one passage, a row each for several. */
+    private fun risenCard(context: Context, theme: Theme, risen: List<FinishedPassage>): View {
+        val p = theme.palette
+        val resources = context.resources
+        val card = Card(context, theme)
+        val one = risen.singleOrNull()
+        card.addView(Label(context, theme, TextStyle.OVERLINE, p.accent).apply {
+            setText(if (one != null) R.string.finish_new_level else R.string.finish_new_levels)
+        })
+        card.addView(Label(context, theme, TextStyle.HEADING).apply {
+            text = if (one != null) {
+                resources.getString(R.string.finish_at_level_now, one.address, one.level)
+            } else {
+                resources.getString(R.string.finish_at_levels_now)
+            }
+        }, spaced(theme, Metrics.SPACE_XS))
+        if (one != null) {
+            card.addView(steps(context, theme, one, big = true), spaced(theme, Metrics.SPACE_M))
+        } else {
+            risen.forEach { card.addView(levelRow(context, theme, it), spaced(theme, Metrics.SPACE_M)) }
+        }
+        return card
+    }
+
+    /** One passage in a card of several: its address, its level as small steps, and the level it earned. */
+    private fun levelRow(context: Context, theme: Theme, passage: FinishedPassage): View = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(
+            Label(context, theme, TextStyle.BODY_STRONG).apply { text = passage.address },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        addView(steps(context, theme, passage, big = false))
+        addView(
+            Label(context, theme, TextStyle.CAPTION_STRONG, theme.palette.accent).apply {
+                text = resources.getString(R.string.finish_row_level, passage.maxLevel)
+                gravity = Gravity.END
+            },
+            LinearLayout.LayoutParams(theme.dp(LEVEL_WIDTH), LinearLayout.LayoutParams.WRAP_CONTENT),
+        )
+    }
+
+    /**
+     * Runs [change] on the levels and moves their height from what it was to what [change] leaves,
+     * on the move spring, so the passages below slide instead of jumping.
+     */
+    private fun settleLevels(change: () -> Unit) {
+        val levels = levels ?: return change()
+        val from = if (levels.visibility == View.GONE) 0 else levels.height
+        levelsHeight?.stop()
+        levelsHeight = null
+        change()
+        if (!levels.isLaidOut) {
+            levels.layoutParams = levels.layoutParams.apply { height = LinearLayout.LayoutParams.WRAP_CONTENT }
+            return
+        }
+        levels.measure(
+            View.MeasureSpec.makeMeasureSpec(levels.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val to = if (levels.visibility == View.GONE) 0 else levels.measuredHeight
+        if (from == to) return
+        val shown = levels.visibility
+        levels.visibility = View.VISIBLE
+        val params = levels.layoutParams
+        val height = AnimatedValue(clock, from.toFloat(), threshold = 0.5f) { value ->
+            params.height = value.toInt()
+            levels.layoutParams = params
+        }
+        levelsHeight = height
+        height.animateTo(to.toFloat(), Motion.MOVE) {
+            params.height = LinearLayout.LayoutParams.WRAP_CONTENT
+            levels.layoutParams = params
+            levels.visibility = shown
+            levelsHeight = null
         }
     }
 
@@ -196,7 +384,7 @@ class FinishScreen(
             Label(context, theme, TextStyle.BODY_STRONG).apply { text = passage.address },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
         )
-        top.addView(steps(context, theme, passage))
+        top.addView(steps(context, theme, passage, big = false))
         top.addView(
             Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
                 text = resources.getString(R.string.finish_row_minutes, FinishSummary.minutes(passage.timeMs))
@@ -220,21 +408,31 @@ class FinishScreen(
         return row
     }
 
-    /** Five small round steps: up to the passage's level filled, up to its highest earned ringed, the rest empty. */
-    private fun steps(context: Context, theme: Theme, passage: FinishedPassage): View = LinearLayout(context).apply {
+    /**
+     * Five round steps: up to the passage's level filled, up to its highest earned ringed, the rest
+     * empty; small dots in a row, or [big] ones with their numbers in a card.
+     */
+    private fun steps(context: Context, theme: Theme, passage: FinishedPassage, big: Boolean): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         contentDescription = resources.getString(R.string.passage_editor_level_step, passage.level)
-        val size = theme.dp(STEP)
-        val radius = STEP / 2f
+        val side = if (big) BIG_STEP else STEP
+        val size = theme.dp(side)
+        val radius = side / 2f
         (1..PassageLevel.entries.size).forEach { step ->
-            addView(View(context).apply {
+            val filled = step <= passage.level
+            addView(Label(context, theme, TextStyle.CAPTION_STRONG, if (filled) theme.palette.text else theme.palette.textSecond).apply {
+                gravity = Gravity.CENTER
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                if (big) text = step.toString()
                 background = when {
-                    step <= passage.level -> theme.gradient(radius)
+                    filled -> theme.gradient(radius)
                     step <= passage.maxLevel -> theme.gradientOutline(radius)
                     else -> theme.rounded(theme.palette.emptyMark, radius)
                 }
-            }, LinearLayout.LayoutParams(size, size).apply { marginStart = theme.dp(STEP_GAP) })
+            }, LinearLayout.LayoutParams(size, size).apply {
+                marginStart = if (big && step == 1) 0 else theme.dp(if (big) BIG_STEP_GAP else STEP_GAP)
+            })
         }
     }
 
@@ -260,6 +458,7 @@ class FinishScreen(
     companion object {
         private const val LOG_TAG = "Finish"
         private const val SESSION_ID = "sessionId"
+        private const val DECLINED = "declined"
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48
@@ -274,10 +473,24 @@ class FinishScreen(
         private const val STEP = 8
         private const val STEP_GAP = 3
 
+        /** A step's side and the room between two in a level card, in dp. */
+        private const val BIG_STEP = 26
+        private const val BIG_STEP_GAP = 8
+
         /** The minutes' column, in dp. */
         private const val MINUTES_WIDTH = 48
 
+        /** The earned level's column in a card of several, in dp. */
+        private const val LEVEL_WIDTH = 64
+
+        /** How the row of one passage's choice shares its width: Train at level N gets more. */
+        private const val NOT_YET_SHARE = 1f
+        private const val TAKE_SHARE = 1.4f
+
         /** The session id saved in [state]; empty when there is none. */
         fun sessionId(state: Bundle): String = state.getString(SESSION_ID).orEmpty()
+
+        /** Whether Not yet was chosen, as saved in [state]. */
+        fun declined(state: Bundle): Boolean = state.getBoolean(DECLINED)
     }
 }

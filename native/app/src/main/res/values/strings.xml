@@ -198,6 +198,20 @@
     <string name="finish_row_minutes">%1$d min</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>
     <string name="finish_slipped_words">Look again at: %1$s</string>
+    <string name="finish_new_level">New level</string>
+    <string name="finish_new_levels">New levels</string>
+    <string name="finish_ready_for_level">%1$s is ready for level %2$d</string>
+    <string name="finish_ready_for_levels">Ready for the next level</string>
+    <plurals name="finish_level_why">
+        <item quantity="one">%1$d clean run in a row. Level %2$d asks more of it.</item>
+        <item quantity="other">%1$d clean runs in a row. Level %2$d asks more of it.</item>
+    </plurals>
+    <string name="finish_train_at_level">Train at level %1$d</string>
+    <string name="finish_train_at_levels">Train at the new levels</string>
+    <string name="finish_not_yet">Not yet</string>
+    <string name="finish_at_level_now">%1$s is at level %2$d now</string>
+    <string name="finish_at_levels_now">At their new levels now</string>
+    <string name="finish_row_level">level %1$d</string>
     <string name="settings_title">Settings</string>
     <string name="settings_design_preview">Design preview</string>
 

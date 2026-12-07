@@ -72,7 +72,11 @@ class AppScreensTest {
         planTraining = { _, _ -> },
         storeTraining = {},
         loadFinish = { id, _ -> finishLoads += id },
+        takeLevels = { ids, onStored -> takenLevels += ids; onStored() },
     )
+
+    /** The passages whose earned levels the finish screen took, in order. */
+    private val takenLevels = mutableListOf<String>()
 
     /** The sessions whose summary the finish screen asked for. */
     private val finishLoads = mutableListOf<String>()
@@ -467,6 +471,11 @@ class AppScreensTest {
         assertEquals(listOf(AppScreens.HOME, AppScreens.FINISH, AppScreens.PASSAGE_EDITOR), navigator.kinds())
         assertEquals("p1", (navigator.top as PassageEditorScreen).passageId)
         navigator.back()
+        var stored = false
+        finish.takeLevels(listOf("p1", "p2")) { stored = true }
+        assertEquals(listOf("p1", "p2"), takenLevels)
+        assertTrue(stored)
+        assertFalse(finish.declined)
         finish.continueOn()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
     }
