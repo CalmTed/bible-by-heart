@@ -242,8 +242,7 @@ class StorageTest {
                 developerMode = true,
                 passageListOrder = PassageOrder.LEVEL,
                 passageListFilter = PassageFilter(
-                    hiddenLevels = setOf(PassageLevel.ONE, PassageLevel.FIVE),
-                    hiddenMaxLevels = setOf(PassageLevel.TWO),
+                    levels = LevelRange(PassageLevel.TWO, PassageLevel.FOUR),
                     hiddenTagIds = setOf("t2", "t1"),
                     hideArchived = false,
                     hideUntagged = true,
@@ -290,6 +289,25 @@ class StorageTest {
             assertEquals(Settings(haptics = false), parts.settings.read())
             parts.settings.save(Settings(haptics = true))
             assertEquals(listOf(listOf("18")), rows(db, "SELECT value FROM settings WHERE key = 'font-size'"))
+        }
+    }
+
+    @Test
+    fun aFilterStoredAsHiddenLevelsReadsAsTheRangeAroundTheShownOnes() {
+        val (db, parts) = open("settings-hidden-levels")
+        db.use {
+            db.execSQL(
+                "INSERT INTO settings VALUES ('passage-list-filter', " +
+                    "'{\"levels\":[1,3],\"max-levels\":[5],\"tags\":[],\"archived\":true,\"untagged\":false,\"translations\":[]}', 1)",
+            )
+            val filter = parts.settings.read().passageListFilter
+            assertEquals(LevelRange(PassageLevel.TWO, PassageLevel.FIVE), filter.levels)
+            parts.settings.save(Settings(passageListFilter = filter))
+            assertEquals(Settings(passageListFilter = filter), parts.settings.read())
+            assertEquals(
+                listOf(listOf("""{"level-range":[2,5],"tags":[],"archived":true,"untagged":false,"translations":[]}""")),
+                rows(db, "SELECT value FROM settings WHERE key = 'passage-list-filter'"),
+            )
         }
     }
 

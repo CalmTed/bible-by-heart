@@ -185,6 +185,7 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 ## Passage list — changed by Fedir after trying 0.3.20
 
 - **The level filter is a range, from … to**, instead of tapping each level on and off.
+- Decided by Fedir: **one range picker only**, for the level; the highest-level filter goes.
 - **A long press that expands a passage is animated a little**, not instant.
 
 ## Report form — changed by Fedir after trying 0.3.20

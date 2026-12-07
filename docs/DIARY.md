@@ -459,3 +459,6 @@ Wording from Fedir's 0.3.20 notes, both languages: finish title «Чудова �
 
 ### 2026-12-07 18:20
 Motion: training dots now ease between dot and wide pill on the quick spring (every dot drawn as a pill so corners stay round mid-way); the passage card grows or shrinks to its new height on the move spring when long-pressed, the text cut to one line only after it shrinks. 1 new test, lint, unit tests green; review: nothing. Emulator: end states right; a temporary log showed ~14 frames each way (1514<->215 px). Screencap too slow to catch frames.
+
+### 2026-12-07 18:30
+Level filter is one from–to range (new RangeSwitch: a gradient plate under the run, ends dragged, a tap stretches or pulls the nearer end). Fedir, live: one picker only, so the highest-level filter is gone. Stored hidden-level lists read as the range around the shown levels. 6 new tests; lint, unit, 84 device tests green; review: 4 fixed (a quick second tap caught mid-move). Emulator: tap, drag, drag past the other end, two quick taps. Intro line still says "tap again".

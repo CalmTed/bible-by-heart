@@ -424,7 +424,6 @@ class PassageListScreen(
             HideReason.UNTAGGED to R.string.passage_list_hidden_untagged,
             HideReason.TAGS to R.string.passage_list_hidden_tags,
             HideReason.LEVEL to R.string.passage_list_hidden_level,
-            HideReason.MAX_LEVEL to R.string.passage_list_hidden_max_level,
             HideReason.TRANSLATION to R.string.passage_list_hidden_translation,
         )
 

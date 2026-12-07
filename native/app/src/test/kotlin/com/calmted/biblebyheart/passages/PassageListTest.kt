@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -221,14 +222,14 @@ class PassageListTest {
         val open = PassageFilter(hideArchived = false)
         assertEquals(listOf("archived", "esv", "gospel", "five"), shownIds(open.copy(hideUntagged = true)))
         assertEquals(listOf("archived", "bare", "gospel"), shownIds(open.copy(hiddenTagIds = setOf("t2"))))
-        assertEquals(listOf("archived", "bare", "esv", "gospel"), shownIds(open.copy(hiddenLevels = setOf(PassageLevel.FIVE))))
-        assertEquals(listOf("archived", "bare", "gospel", "five"), shownIds(open.copy(hiddenMaxLevels = setOf(PassageLevel.THREE))))
+        assertEquals(listOf("archived", "bare", "esv", "gospel"), shownIds(open.copy(levels = LevelRange(PassageLevel.ONE, PassageLevel.FOUR))))
+        assertEquals(listOf("five"), shownIds(open.copy(levels = LevelRange(PassageLevel.THREE, PassageLevel.FIVE))))
         assertEquals(listOf("archived", "bare", "gospel", "five"), shownIds(open.copy(hiddenTranslationIds = setOf(TranslationText.ESV))))
     }
 
     @Test
     fun theHiddenCountNamesEveryReasonThatHidOne() {
-        val filter = PassageFilter(hiddenLevels = setOf(PassageLevel.FIVE), hiddenTranslationIds = setOf("unused"))
+        val filter = PassageFilter(levels = LevelRange(PassageLevel.ONE, PassageLevel.FOUR), hiddenTranslationIds = setOf("unused"))
         val shown = PassageList.show(filterable, filter, "gosp")
         assertEquals(listOf("gospel"), shown.shown.map { it.id })
         assertEquals(4, shown.hidden)

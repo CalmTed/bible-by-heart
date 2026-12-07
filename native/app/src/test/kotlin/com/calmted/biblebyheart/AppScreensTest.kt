@@ -5,6 +5,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
@@ -594,7 +595,7 @@ class AppScreensTest {
         list.filters()
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_FILTERS), navigator.kinds())
         val filters = navigator.top as PassageFilterScreen
-        val chosen = PassageFilter(hiddenLevels = setOf(PassageLevel.TWO), hideArchived = false)
+        val chosen = PassageFilter(levels = LevelRange(PassageLevel.TWO, PassageLevel.FIVE), hideArchived = false)
         filters.changed(chosen)
         assertEquals(chosen, list.filter)
         filters.report()

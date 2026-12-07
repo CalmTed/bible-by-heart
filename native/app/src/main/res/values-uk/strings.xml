@@ -87,7 +87,6 @@
     <string name="passage_list_hidden_untagged">без категорій</string>
     <string name="passage_list_hidden_tags">категорії</string>
     <string name="passage_list_hidden_level">рівень</string>
-    <string name="passage_list_hidden_max_level">найвищий рівень</string>
     <string name="passage_list_hidden_translation">переклад</string>
     <string name="passage_swipe_archive">Архівувати</string>
     <string name="passage_swipe_unarchive">Розархівувати</string>

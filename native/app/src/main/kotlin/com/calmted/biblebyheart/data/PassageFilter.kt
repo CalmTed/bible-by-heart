@@ -5,8 +5,8 @@ package com.calmted.biblebyheart.data
  * passages are hidden until the person shows them.
  */
 data class PassageFilter(
-    val hiddenLevels: Set<PassageLevel> = emptySet(),
-    val hiddenMaxLevels: Set<PassageLevel> = emptySet(),
+    /** Passages whose level is outside it are hidden. */
+    val levels: LevelRange = LevelRange(),
     /** Passages carrying any of these tags are hidden. The archive tag is [hideArchived] instead, whatever its id. */
     val hiddenTagIds: Set<String> = emptySet(),
     val hideArchived: Boolean = true,
