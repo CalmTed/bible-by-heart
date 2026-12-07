@@ -23,10 +23,10 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
-- Action buttons at the bottom: training, the passage list's plus and screens with no buttons — waits for Fedir
-- Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them; the illustration as in the old app (the manger in the Christmas season, the sword the rest of the year), its outline turning to color once today is trained
+- Screens with little content (the report form first): the picture placeholder on top, home-like, pushing the little content down toward the buttons at the bottom, as Fedir answered; being-built screens, training and the passage list's plus stay as they are
+- Home illustration as in the old app: the manger in December, the sword (the old app's mark) the other months, its outline turning to color once today is trained
 - Stats and calendar screens
+- Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
 - Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval

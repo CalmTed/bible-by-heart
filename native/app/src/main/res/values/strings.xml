@@ -56,6 +56,25 @@
         <item quantity="one">%1$d passage</item>
         <item quantity="other">%1$d passages</item>
     </plurals>
+    <string name="home_week_day">%1$s: %2$d</string>
+    <string name="home_week_summary">%1$s · %2$s · best: %3$s</string>
+    <string name="home_week_summary_short">%1$s · %2$s</string>
+    <plurals name="home_week_verses">
+        <item quantity="one">%1$d verse</item>
+        <item quantity="other">%1$d verses</item>
+    </plurals>
+    <plurals name="home_week_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="home_week_sessions">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <plurals name="home_week_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="stats_title">Stats</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>

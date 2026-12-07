@@ -1,0 +1,132 @@
+package com.calmted.biblebyheart.home
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.View
+import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.format.TextStyle as DayNameStyle
+import java.util.Locale
+
+/**
+ * This week's bars, Monday to Sunday: each day a rounded bar as tall as its share of the week's
+ * biggest day, its number at the top inside it and the day's short name under it, today's in
+ * bold. A day with nothing is a low empty bar. The bars stand on the bottom of the view and grow
+ * at most [BAR_MAX] dp high, so on a tall screen the room left is above them.
+ */
+class WeekBars(context: Context, private val theme: Theme) : View(context) {
+    private var week: HomeWeek? = null
+
+    private val locale: Locale = resources.configuration.locales[0]
+
+    private val numberPaint = textPaint(TextStyle.CAPTION)
+    private val todayNumberPaint = textPaint(TextStyle.CAPTION, bold = true)
+    private val namePaint = textPaint(TextStyle.CAPTION, theme.palette.textSecond)
+    private val todayNamePaint = textPaint(TextStyle.CAPTION, bold = true)
+
+    /** The bars as laid out for the view's size, rebuilt only when the week or the size changes. */
+    private var bars: List<Bar> = emptyList()
+
+    private class Bar(val shape: GradientDrawable, val number: String, val name: String, val today: Boolean, val empty: Boolean)
+
+    /** Shows [week]. */
+    fun show(week: HomeWeek) {
+        if (week == this.week) return
+        this.week = week
+        contentDescription = week.days.joinToString(", ") { day ->
+            resources.getString(
+                R.string.home_week_day, day.date.dayOfWeek.getDisplayName(DayNameStyle.FULL_STANDALONE, locale), day.total,
+            )
+        }
+        layoutBars()
+        invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        layoutBars()
+    }
+
+    private fun layoutBars() {
+        val week = week
+        if (week == null || width == 0 || height == 0) {
+            bars = emptyList()
+            return
+        }
+        val column = (width - paddingLeft - paddingRight) / week.days.size.toFloat()
+        val barWidth = minOf(column - theme.dp(Metrics.SPACE_S.toFloat()), theme.dp(BAR_WIDTH))
+        val nameRoom = namePaint.textHeight() + theme.dp(Metrics.SPACE_XS.toFloat())
+        val bottom = height - paddingBottom - nameRoom
+        val tallest = minOf(bottom - paddingTop, theme.dp(BAR_MAX))
+        if (tallest <= 0f) {
+            bars = emptyList()
+            return
+        }
+        val lowest = minOf(tallest, numberPaint.textHeight() + 2 * theme.dp(NUMBER_PAD))
+        val most = week.days.maxOf { it.total }
+        val radius = minOf(barWidth / 2, theme.dp(BAR_CORNER))
+        bars = week.days.mapIndexed { i, day ->
+            val share = if (most > 0) day.total.toFloat() / most else 0f
+            val barHeight = lowest + (tallest - lowest) * share
+            val left = paddingLeft + column * i + (column - barWidth) / 2
+            val empty = day.total == 0
+            val shape = if (empty) {
+                theme.rounded(theme.palette.emptyMark, 0f)
+            } else {
+                theme.gradient()
+            }
+            shape.cornerRadius = radius
+            shape.setBounds(left.toInt(), (bottom - barHeight).toInt(), (left + barWidth).toInt(), bottom.toInt())
+            Bar(
+                shape, number(day.total),
+                day.date.dayOfWeek.getDisplayName(DayNameStyle.SHORT_STANDALONE, locale).uppercase(locale),
+                day.date == week.today, empty,
+            )
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val nameBaseline = height - paddingBottom - namePaint.fontMetrics.descent
+        val pad = theme.dp(NUMBER_PAD)
+        bars.forEach { bar ->
+            bar.shape.draw(canvas)
+            val box = bar.shape.bounds
+            val numbers = if (bar.today) todayNumberPaint else numberPaint
+            numbers.color = if (bar.empty) theme.palette.textSecond else theme.palette.text
+            canvas.drawText(bar.number, box.exactCenterX(), box.top + pad - numbers.fontMetrics.ascent, numbers)
+            canvas.drawText(bar.name, box.exactCenterX(), nameBaseline, if (bar.today) todayNamePaint else namePaint)
+        }
+    }
+
+    private fun textPaint(style: TextStyle, color: Int = theme.palette.text, bold: Boolean = false) =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = theme.typeface(if (bold) TextStyle.Font.SANS_BOLD else style.font)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.sizeSp, resources.displayMetrics)
+            textAlign = Paint.Align.CENTER
+            this.color = color
+        }
+
+    private fun Paint.textHeight(): Float = fontMetrics.let { it.descent - it.ascent }
+
+    companion object {
+        /** The tallest a bar gets, in dp. */
+        private const val BAR_MAX = 160f
+
+        /** The widest a bar gets, in dp; on a narrow screen it is narrower. */
+        private const val BAR_WIDTH = 32f
+
+        private const val BAR_CORNER = 10f
+
+        /** Room around the number inside its bar, in dp. */
+        private const val NUMBER_PAD = 4f
+
+        /** A day's number as its bar shows it: thousands rounded to a "k", so it fits the bar. */
+        fun number(total: Int): String = if (total < 1000) total.toString() else "${Math.round(total / 1000f)}k"
+    }
+}

@@ -468,3 +468,6 @@ Live, at Fedir's ask: debug builds now have the id com.CalmTed.bibleByHeart.debu
 
 ### 2026-12-07 18:42
 Buttons at the bottom: new kit ActionColumn (content, then an ArtRoom placeholder card filling the room when it is 120 dp or more, then the buttons; clear of nav bar and keyboard). Used by the report form and thanks, being-built screens, both old-app notes; finish screen and editor got the room. Lint, unit green; review: 2 nits. Emulator: report (+keyboard), stats, editor, finish. Asked Fedir about training, the list's plus, buttonless screens.
+
+### 2026-12-07 19:05
+Home: this week's bars (new WeekBars, one drawn view: gradient bars up to 160 dp, number inside, day name under, today bold, empty days a low gray bar) and a summary line ("3 verses · 1 day · best: …"). Deleted passages' verses count (new allWithDeleted); a damaged row hides only the week. Split the task: sword illustration next. Fedir answered the buttons question live; asked about his diary's dynamic home line. 5 new tests; lint, unit, 86 device tests green; review: 5 fixed. Emulator checked.

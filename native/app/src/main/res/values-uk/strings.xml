@@ -58,6 +58,33 @@
         <item quantity="many">%1$d уривків</item>
         <item quantity="other">%1$d уривка</item>
     </plurals>
+    <string name="home_week_day">%1$s: %2$d</string>
+    <string name="home_week_summary">%1$s · %2$s · найкращий: %3$s</string>
+    <string name="home_week_summary_short">%1$s · %2$s</string>
+    <plurals name="home_week_verses">
+        <item quantity="one">%1$d вірш</item>
+        <item quantity="few">%1$d вірші</item>
+        <item quantity="many">%1$d віршів</item>
+        <item quantity="other">%1$d вірша</item>
+    </plurals>
+    <plurals name="home_week_minutes">
+        <item quantity="one">%1$d хвилина</item>
+        <item quantity="few">%1$d хвилини</item>
+        <item quantity="many">%1$d хвилин</item>
+        <item quantity="other">%1$d хвилини</item>
+    </plurals>
+    <plurals name="home_week_sessions">
+        <item quantity="one">%1$d тренування</item>
+        <item quantity="few">%1$d тренування</item>
+        <item quantity="many">%1$d тренувань</item>
+        <item quantity="other">%1$d тренування</item>
+    </plurals>
+    <plurals name="home_week_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
     <string name="stats_title">Статистика</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>

@@ -102,6 +102,9 @@ class StorageTest {
             assertTrue(parts.passages.delete("p1"))
             assertEquals(listOf("p2"), parts.passages.all().map { it.id })
             assertNull(parts.passages.get("p1"))
+            val withDeleted = parts.passages.allWithDeleted()
+            assertEquals(listOf("p1" to true, "p2" to false), withDeleted.map { it.id to it.deleted })
+            assertEquals(john316.address, withDeleted.first().address)
             assertEquals(
                 listOf(listOf("p1", "1", "3000", "Бо так полюбив Бог світ"), listOf("p2", "0", "1000", "Бо так полюбив Бог світ")),
                 rows(db, "SELECT id, deleted, updated_at, text FROM passages ORDER BY id"),

@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.Manger
@@ -21,11 +22,13 @@ import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.format.TextStyle as DayNameStyle
 
 /**
  * Home: the manger, in color once today is trained and only its outline before, the app's name
  * and the days trained in a row under it; settings and the bug at the top; the toolbar at the
- * bottom (see [HomeToolbar]). The room between the name and the toolbar is kept for this week.
+ * bottom (see [HomeToolbar]). This week's bars fill the room between the name and the toolbar
+ * (see [WeekBars]), with a summary line under them once a day of the week is trained.
  *
  * [loadSummary] hands over what it shows, on the main thread; it is asked each time home comes
  * into sight, so a session just finished shows at once. Train runs [train], or [addPassages]
@@ -58,6 +61,8 @@ class HomeScreen(
     private var builtTheme: Theme? = null
     private var manger: FrameLayout? = null
     private var days: Label? = null
+    private var weekBars: WeekBars? = null
+    private var weekLine: Label? = null
     private var toolbar: HomeToolbar? = null
     private var root: FrameLayout? = null
     private var modeSheet: TrainModeSheet? = null
@@ -102,6 +107,40 @@ class HomeScreen(
             line.visibility = View.VISIBLE
         }
         toolbar?.showTrain(summary.hasPassages)
+        summary.week?.let(::showWeek)
+    }
+
+    /** Shows [week]'s bars and its summary line, which keeps its room while there is nothing to sum up. */
+    private fun showWeek(week: HomeWeek) {
+        weekBars?.let { bars ->
+            bars.show(week)
+            bars.visibility = View.VISIBLE
+        }
+        weekLine?.let { line ->
+            val text = weekSummary(line, week)
+            line.text = text
+            line.visibility = if (text == null) View.INVISIBLE else View.VISIBLE
+        }
+    }
+
+    /**
+     * What [week] adds up to, the days trained and, when there are several, the best of them;
+     * null before any day of the week is trained.
+     */
+    private fun weekSummary(view: View, week: HomeWeek): String? {
+        if (week.daysTrained == 0) return null
+        val resources = view.resources
+        val totals = when (week.metric) {
+            WeeklyMetric.VERSES -> R.plurals.home_week_verses
+            WeeklyMetric.MINUTES -> R.plurals.home_week_minutes
+            WeeklyMetric.SESSIONS -> R.plurals.home_week_sessions
+        }
+        val total = resources.getQuantityString(totals, week.total, week.total)
+        val days = resources.getQuantityString(R.plurals.home_week_days, week.daysTrained, week.daysTrained)
+        val best = week.bestDay?.takeIf { week.daysTrained > 1 }
+            ?: return resources.getString(R.string.home_week_summary_short, total, days)
+        val name = best.date.dayOfWeek.getDisplayName(DayNameStyle.FULL_STANDALONE, resources.configuration.locales[0])
+        return resources.getString(R.string.home_week_summary, total, days, name)
     }
 
     /**
@@ -176,7 +215,26 @@ class HomeScreen(
             marginStart = edge
             marginEnd = edge
         })
-        column.addView(Space(context), LinearLayout.LayoutParams(0, 0, BELOW))
+        val bars = WeekBars(context, theme).apply { visibility = View.INVISIBLE }
+        this.weekBars = bars
+        val line = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            gravity = Gravity.CENTER
+            visibility = View.INVISIBLE
+        }
+        this.weekLine = line
+        val week = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(bars, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_S)
+            })
+        }
+        column.addView(week, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, BELOW).apply {
+            marginStart = edge
+            marginEnd = edge
+            topMargin = theme.dp(Metrics.SPACE_XXL)
+            bottomMargin = theme.dp(Metrics.SPACE_L)
+        })
 
         val toolbar = HomeToolbar(context, theme, clock, passages, ::trainOrAdd, stats)
         this.toolbar = toolbar
@@ -209,7 +267,7 @@ class HomeScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, block, toolbar)
+        parts = listOf(top, block, week, toolbar)
         summary?.let(::show)
         return root
     }
@@ -234,7 +292,7 @@ class HomeScreen(
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48
 
-        /** The room left over goes a quarter above the picture and the rest below it. */
+        /** The room left over goes a quarter above the picture and the rest to this week below it. */
         private const val ABOVE = 1f
         private const val BELOW = 3f
 
