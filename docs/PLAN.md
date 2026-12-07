@@ -23,7 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Stats and calendar screens
+- Calendar screen as in the old app: month and day activity
+- Milestone celebration as in DESIGNS.md: on the day one is reached, home's summary line becomes a celebration block (a tap bursts confetti with a happy vibration, again on each tap that day), and the finish screen celebrates it too
 - Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
 - Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone

@@ -86,6 +86,25 @@
         <item quantity="other">%1$d дня</item>
     </plurals>
     <string name="stats_title">Статистика</string>
+    <string name="stats_open_calendar">Календар</string>
+    <string name="stats_score">Загальна оцінка</string>
+    <string name="stats_score_hint_open">Як рахується оцінка</string>
+    <string name="stats_score_hint_title">Як рахується оцінка</string>
+    <string name="stats_score_hint">Загальна оцінка — це сума оцінок усіх уривків: кількість віршів × (найвищий рівень − 1) × 2.\n\nЧисло поруч — на скільки оцінка зросла з такого ж дня минулого місяця.</string>
+    <string name="stats_percent">%1$s%%</string>
+    <string name="stats_passages">Уривки</string>
+    <string name="stats_verses">Вірші</string>
+    <string name="stats_day_time">Часу на день</string>
+    <string name="stats_week_time">Часу на тиждень</string>
+    <string name="stats_test_time">Середній час завдання</string>
+    <string name="stats_session_time">Середній час підходу</string>
+    <string name="stats_time_spent">Часу витрачено</string>
+    <string name="stats_sessions">Кількість підходів</string>
+    <string name="stats_level">Рівень %1$d</string>
+    <string name="stats_level_test_time">Середній час на завдання</string>
+    <string name="stats_not_loaded">Цього разу статистику не вдалося прочитати.</string>
+    <string name="calendar_title">Календар</string>
+    <string name="dialog_close">Закрити</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>
     <string name="passage_list_add_suggested">З пропозицій</string>

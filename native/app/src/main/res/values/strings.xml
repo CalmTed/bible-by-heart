@@ -76,6 +76,25 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="stats_title">Stats</string>
+    <string name="stats_open_calendar">Calendar</string>
+    <string name="stats_score">Total score</string>
+    <string name="stats_score_hint_open">How the score is counted</string>
+    <string name="stats_score_hint_title">How the score is counted</string>
+    <string name="stats_score_hint">The total score adds up every passage: its verses × (its highest level − 1) × 2.\n\nThe number beside it is how much the score grew since the same day last month.</string>
+    <string name="stats_percent">%1$s%%</string>
+    <string name="stats_passages">Passages</string>
+    <string name="stats_verses">Verses</string>
+    <string name="stats_day_time">Average time per day</string>
+    <string name="stats_week_time">Average time per week</string>
+    <string name="stats_test_time">Average test time</string>
+    <string name="stats_session_time">Average session time</string>
+    <string name="stats_time_spent">Time spent</string>
+    <string name="stats_sessions">Sessions</string>
+    <string name="stats_level">Level %1$d</string>
+    <string name="stats_level_test_time">Average per test</string>
+    <string name="stats_not_loaded">The stats could not be read this time.</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="dialog_close">Close</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>
     <string name="passage_list_add_suggested">From the suggestions</string>

@@ -87,7 +87,8 @@ In priority order:
    counts toward history, stats and the daily streak like any other session.
 4. **Stats that motivate honestly.** The home screen shows this week's graph with a
    summary line; records and milestones (best streak, passages mastered, recent level-ups) live
-   on the stats screen. The finish screen shows what was trained, for how
+   on the stats screen. On the day a milestone is reached, home's summary line celebrates it
+   instead, and so does the finish screen. The finish screen shows what was trained, for how
    long, level-ups and what needs repeating, **never error counts**, and offers a level-up
    the moment it is earned.
 5. **Accounts** (optional, never required): email/password and Google.

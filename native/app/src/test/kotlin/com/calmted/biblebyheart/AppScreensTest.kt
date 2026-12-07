@@ -21,6 +21,7 @@ import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
+import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.TrainingScreen
@@ -75,6 +76,7 @@ class AppScreensTest {
         storeTraining = {},
         loadFinish = { id, _ -> finishLoads += id },
         takeLevels = { ids, onStored -> takenLevels += ids; onStored() },
+        loadStats = { },
     )
 
     /** The passages whose earned levels the finish screen took, in order. */
@@ -658,11 +660,19 @@ class AppScreensTest {
     }
 
     @Test
-    fun statsOpensFromHome() {
+    fun statsOpensFromHomeAndLeadsToTheCalendar() {
         val navigator = start(screens.home())
         navigator.home().stats()
         assertEquals(listOf(AppScreens.HOME, AppScreens.STATS), navigator.kinds())
-        (navigator.top as PlaceholderScreen).report?.invoke()
+        (navigator.top as StatsScreen).calendar()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.STATS, AppScreens.CALENDAR), navigator.kinds())
+    }
+
+    @Test
+    fun theStatsBugOpensTheReportFormNamingTheStats() {
+        val navigator = start(screens.home())
+        navigator.home().stats()
+        (navigator.top as StatsScreen).report()
         assertEquals(AppScreens.STATS, (navigator.top as ReportScreen).from)
     }
 
@@ -678,7 +688,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
-            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))

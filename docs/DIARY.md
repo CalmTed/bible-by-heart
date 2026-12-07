@@ -477,3 +477,6 @@ ActionColumn takes roomOnTop: the room above, the content right over the buttons
 
 ### 2026-12-07 19:10
 Home picture by month: new HomePicture (manger in December, sword the other months) and Sword art from the old app's mark (steel, wood and gold gradients; outline in the text color until today is trained). Both fit one room of the manger's proportion, so the sword is drawn a little smaller than in the old app. 5 new tests; lint, unit tests green; review: nothing. Emulator: December manger, and with the clock set to July the sword's outline, then colored after one training (clock restored).
+
+### 2026-12-07 19:40
+Applied Fedir's answer: milestone celebration on home and finish (DESIGNS, VISION, a plan task). Split stats/calendar. Stats screen as in the old app: score and month change with a "?" note (new NoteDialog; back closes it), 8 tiles that shrink to fit, each trained level's group, clock icon to a calendar placeholder, a calm line if loading fails. 4 new tests; lint, unit green; review: 3 fixed. Emulator: stats, note, calendar. Not done: device tests, bench, Ukrainian on screen.

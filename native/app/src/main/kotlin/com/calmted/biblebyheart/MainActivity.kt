@@ -42,6 +42,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.SavedTraining
@@ -106,6 +107,7 @@ class MainActivity : Activity() {
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
             ::takeLevels,
+            ::loadStats,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -238,6 +240,13 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         storage().run({ HomeSummary.load(it, now, zone) }, onLoaded)
+    }
+
+    /** Reads what the stats screen shows on a worker, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
+    private fun loadStats(onLoaded: (Result<StatsSummary>) -> Unit) {
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        storage().run({ StatsSummary.load(it, now, zone) }, onLoaded)
     }
 
     /**

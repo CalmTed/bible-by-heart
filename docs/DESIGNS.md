@@ -207,3 +207,13 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
   several weeks before Easter, then the **empty tomb** for his resurrection until several days
   after it. From **Good Friday to Easter Sunday** the app's theme turns **red in place of the
   amber**.
+
+## Home: milestones of the day — decided by Fedir
+
+- On a day a milestone is reached, home's summary line under the week bars becomes a
+  **celebration block** naming it ("100 verses learned!"); the next day the usual summary is back.
+- **A tap on it bursts confetti with a happy vibration**, again on every tap that day.
+- **The finish screen celebrates it too**, when the training reached it.
+- Milestones, from his diary: the streak in months and years; 10, 25, 50, 100, 250… verses
+  learned (top level); the longest training and the most passages upgraded in a day, in the last
+  month or year.
