@@ -486,3 +486,6 @@ Split the calendar task (month now, day next). Calendar month as in the old app:
 
 ### 2026-12-07 20:00
 Calendar day as in the old app: new DaySummary (score at the day's end, time, sessions, verses tested; tests by session with level-ups and slipped words, no counts) and DayScreen (arrows and swipe to the nearest day trained; the calendar follows its month). Shared StatTiles, FinishSummary helpers. Fixed a one-card row collapsing to 0 height. 13 new tests; lint, unit green; review: 1 fixed, 2 left (restored day doesn't move the calendar; a re-reached level marks only its latest day). Not run: device tests, bench, Ukrainian.
+
+### 2026-12-07 20:26
+Split the milestone task (home now, finish screen next). New Milestone (streak in whole months/years, verse steps 10…50 000 at level 5, longest day and most passages up a level in the last month/year once history reaches that far; one, by priority), Confetti and HappyVibration (VIBRATE permission) in the kit; a SECONDARY button replaces home's line. 14 tests; lint, unit green; review: 4 left. Emulator: block, burst, 10–12% janky (push 18%) after restarting a stuck emulator. Not run: device tests, bench, Ukrainian.

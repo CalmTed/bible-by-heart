@@ -12,8 +12,12 @@ import android.widget.Space
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.SettingsIcon
+import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.Confetti
+import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -28,7 +32,9 @@ import java.time.format.TextStyle as DayNameStyle
  * Home: the picture (see [HomePicture]), in color once today is trained and only its outline
  * before, the app's name and the days trained in a row under it; settings and the bug at the top; the toolbar at the
  * bottom (see [HomeToolbar]). This week's bars fill the room between the name and the toolbar
- * (see [WeekBars]), with a summary line under them once a day of the week is trained.
+ * (see [WeekBars]), with a summary line under them once a day of the week is trained. On a day a
+ * milestone is reached, a celebration block naming it stands in place of that line; a tap on it
+ * bursts confetti with a happy vibration, as often as it is tapped.
  *
  * [loadSummary] hands over what it shows, on the main thread; it is asked each time home comes
  * into sight, so a session just finished shows at once. Train runs [train], or [addPassages]
@@ -63,6 +69,8 @@ class HomeScreen(
     private var days: Label? = null
     private var weekBars: WeekBars? = null
     private var weekLine: Label? = null
+    private var celebration: Button? = null
+    private var confetti: Confetti? = null
     private var toolbar: HomeToolbar? = null
     private var root: FrameLayout? = null
     private var modeSheet: TrainModeSheet? = null
@@ -109,6 +117,33 @@ class HomeScreen(
         }
         toolbar?.showTrain(summary.hasPassages)
         summary.week?.let(::showWeek)
+        showMilestone(summary.milestone)
+    }
+
+    /** Puts the block celebrating [milestone] in place of the week's summary line; null brings the line back. */
+    private fun showMilestone(milestone: Milestone?) {
+        val block = celebration ?: return
+        val line = weekLine ?: return
+        if (milestone == null) {
+            block.visibility = View.GONE
+            line.visibility = if (line.text.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
+            return
+        }
+        block.text = milestoneText(block, milestone)
+        block.visibility = View.VISIBLE
+        line.visibility = View.GONE
+    }
+
+    /** Bursts confetti from the celebration block, with a happy vibration when the person lets the app vibrate. */
+    fun celebrate() {
+        val block = celebration ?: return
+        val confetti = confetti ?: return
+        val at = IntArray(2)
+        val origin = IntArray(2)
+        block.getLocationInWindow(at)
+        confetti.getLocationInWindow(origin)
+        confetti.burst(at[0] - origin[0] + block.width / 2f, at[1] - origin[1] + block.height / 2f)
+        if (summary?.haptics != false) HappyVibration.play(block.context)
     }
 
     /** Shows [week]'s bars and its summary line, which keeps its room while there is nothing to sum up. */
@@ -121,6 +156,26 @@ class HomeScreen(
             val text = weekSummary(line, week)
             line.text = text
             line.visibility = if (text == null) View.INVISIBLE else View.VISIBLE
+        }
+    }
+
+    /** What [milestone] is called on [view]'s screen. */
+    private fun milestoneText(view: View, milestone: Milestone): String {
+        val resources = view.resources
+        return when (milestone) {
+            is Milestone.StreakMonths -> if (milestone.months % MONTHS_IN_YEAR == 0) {
+                val years = milestone.months / MONTHS_IN_YEAR
+                resources.getQuantityString(R.plurals.home_milestone_years, years, years)
+            } else {
+                resources.getQuantityString(R.plurals.home_milestone_months, milestone.months, milestone.months)
+            }
+            is Milestone.VersesLearned -> resources.getQuantityString(R.plurals.home_milestone_verses, milestone.verses, milestone.verses)
+            is Milestone.LongestTraining -> resources.getString(
+                if (milestone.span == Milestone.Span.YEAR) R.string.home_milestone_longest_year else R.string.home_milestone_longest_month,
+            )
+            is Milestone.MostLevelUps -> resources.getString(
+                if (milestone.span == Milestone.Span.YEAR) R.string.home_milestone_level_ups_year else R.string.home_milestone_level_ups_month,
+            )
         }
     }
 
@@ -225,11 +280,19 @@ class HomeScreen(
             visibility = View.INVISIBLE
         }
         this.weekLine = line
+        val celebration = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            visibility = View.GONE
+            setOnClickListener { celebrate() }
+        }
+        this.celebration = celebration
         val week = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(bars, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = theme.dp(Metrics.SPACE_S)
+            })
+            addView(celebration, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_M)
             })
         }
         column.addView(week, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, BELOW).apply {
@@ -247,6 +310,9 @@ class HomeScreen(
             rightMargin = side
         }
         root.addView(toolbar, toolbarParams)
+        val confetti = Confetti(context, theme, clock)
+        this.confetti = confetti
+        root.addView(confetti, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         // The window reaches under the system bars from Android 15 on: the toolbar sits above the navigation bar.
         root.setOnApplyWindowInsetsListener { _, insets ->
@@ -291,6 +357,8 @@ class HomeScreen(
 
     companion object {
         private const val LOG_TAG = "Home"
+
+        private const val MONTHS_IN_YEAR = 12
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48

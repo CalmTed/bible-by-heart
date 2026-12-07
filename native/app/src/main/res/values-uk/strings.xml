@@ -85,6 +85,28 @@
         <item quantity="many">%1$d днів</item>
         <item quantity="other">%1$d дня</item>
     </plurals>
+    <plurals name="home_milestone_months">
+        <item quantity="one">%1$d місяць поспіль!</item>
+        <item quantity="few">%1$d місяці поспіль!</item>
+        <item quantity="many">%1$d місяців поспіль!</item>
+        <item quantity="other">%1$d місяця поспіль!</item>
+    </plurals>
+    <plurals name="home_milestone_years">
+        <item quantity="one">%1$d рік поспіль!</item>
+        <item quantity="few">%1$d роки поспіль!</item>
+        <item quantity="many">%1$d років поспіль!</item>
+        <item quantity="other">%1$d року поспіль!</item>
+    </plurals>
+    <plurals name="home_milestone_verses">
+        <item quantity="one">%1$d вірш вивчено!</item>
+        <item quantity="few">%1$d вірші вивчено!</item>
+        <item quantity="many">%1$d віршів вивчено!</item>
+        <item quantity="other">%1$d вірша вивчено!</item>
+    </plurals>
+    <string name="home_milestone_longest_month">Найдовше тренування за місяць!</string>
+    <string name="home_milestone_longest_year">Найдовше тренування за рік!</string>
+    <string name="home_milestone_level_ups_month">Найбільше уривків на новий рівень за місяць!</string>
+    <string name="home_milestone_level_ups_year">Найбільше уривків на новий рівень за рік!</string>
     <string name="stats_title">Статистика</string>
     <string name="stats_open_calendar">Календар</string>
     <string name="stats_score">Загальна оцінка</string>

@@ -21,4 +21,17 @@ object Motion {
 
     /** How small an action behind a swiped row starts, growing to its size as it is uncovered. */
     const val REVEAL_SCALE = 0.8f
+
+    /** How long a confetti piece flies, in seconds; it fades out over the last [CONFETTI_FADE] of it. */
+    const val CONFETTI_LIFE = 2.2f
+    const val CONFETTI_FADE = 0.35f
+
+    /** The fastest a confetti piece leaves, in dp per second; each one leaves at a random share of it. */
+    const val CONFETTI_SPEED = 2200f
+
+    /** How fast confetti falls back, in dp per second squared. */
+    const val CONFETTI_GRAVITY = 1200f
+
+    /** How quickly the air slows confetti, per second: paper flutters down, it does not drop. */
+    const val CONFETTI_DRAG = 2f
 }
