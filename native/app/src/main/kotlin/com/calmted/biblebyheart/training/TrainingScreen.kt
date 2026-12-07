@@ -30,6 +30,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.RecordId
+import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.training.AnswerOption.Mark
@@ -64,7 +65,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * there. Another level picked in the levels' sheet replaces the test being asked with a new one
  * at it, the passage's own level kept. Each test answered right goes to [store] with the errors
  * made on the way, and so do a step back and the session's end, finished or left, for the
- * levels earned. A session of the passages [passageIds] alone keeps them through a restart. A test answered by an address opens
+ * levels earned. A session of the passages [passageIds] alone keeps them through a restart, and
+ * every session keeps where it stands: [plan] hands the [saved] one over again, and the screen
+ * takes up its answers, words, text and tries where they were. A test answered by an address opens
  * the address picker in a sheet, its books named as [interfaceLanguage] says for own text.
  * A test answered by first words opens the keyboard under its field, and so does one answered by
  * typing the passage, with a row of the passage's words to take above the keyboard. A tap
@@ -78,6 +81,7 @@ class TrainingScreen(
     private val clock: FrameClock,
     private val interfaceLanguage: BookNameLanguage,
     val passageIds: List<String>,
+    saved: SavedTraining?,
     private val plan: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     val finished: (sessionId: String) -> Unit,
     val leave: () -> Unit,
@@ -90,6 +94,9 @@ class TrainingScreen(
 
     /** Where the session's tests come from, to ask one at another level; null until planned. */
     private var session: TrainingPlan.Session? = null
+
+    /** The session saved before the screen was built again, until its tests are planned. */
+    private var restoring: SavedTraining? = saved
 
     private var planning = false
     private var parts: List<View> = emptyList()
@@ -218,6 +225,16 @@ class TrainingScreen(
 
     override fun save(out: Bundle) {
         out.putStringArrayList(PASSAGE_IDS, ArrayList(passageIds))
+        val session = session
+        val run = run
+        val saved = when {
+            session != null && run != null -> {
+                val firstWords = page?.takeIf { it.index == run.current }?.firstWordsTyped.orEmpty()
+                SavedTraining.of(session.id, run, tries, tryStartedAt, spent(), firstWords)
+            }
+            else -> restoring
+        }
+        saved?.let { out.putString(SAVED, it.encode()) }
     }
 
     private fun load() {
@@ -227,11 +244,24 @@ class TrainingScreen(
             planning = false
             planned.onSuccess { session ->
                 this.session = session
-                val run = TrainingRun(session.tests)
+                val saved = restoring?.takeIf { it.sessionId == session.id }
+                if (restoring != null && saved == null) Log.w(LOG_TAG, "Saved training not built again: planned anew")
+                restoring = null
+                val run = saved?.run?.copy(tests = session.tests) ?: TrainingRun(session.tests)
                 this.run = run
-                askedAt = SystemClock.elapsedRealtime()
-                startTry()
+                askedAt = SystemClock.elapsedRealtime() - (saved?.spent ?: 0L)
+                if (saved != null) {
+                    tries = saved.tries
+                    tryStartedAt = saved.tryStartedAt
+                } else {
+                    startTry()
+                }
                 if (run.finished) showMessage(R.string.training_nothing) else show(run, slideFrom = 0)
+                if (saved != null) {
+                    page?.takeIf { it.index == run.current }?.firstWordsTyped = saved.firstWords
+                    // A right answer saved on its way to the next test moves on, as it would have.
+                    if (run.pickedRight) root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
+                }
             }.onFailure { error ->
                 Log.w(LOG_TAG, "Training not planned", error)
                 showMessage(R.string.training_not_planned)
@@ -614,6 +644,16 @@ class TrainingScreen(
                 setOnClickListener { advance() }
             }
         }
+
+        /** The first words typed in the field of a test answered by them; empty for any other test. */
+        var firstWordsTyped: String
+            get() = wordsField?.text?.toString().orEmpty()
+            set(value) {
+                wordsField?.apply {
+                    setText(value)
+                    setSelection(value.length)
+                }
+            }
 
         /** Whether the field is open for typing: the keyboard belongs to this page. */
         val typing: Boolean
@@ -1077,9 +1117,20 @@ class TrainingScreen(
     companion object {
         private const val LOG_TAG = "Training"
         private const val PASSAGE_IDS = "passage_ids"
+        private const val SAVED = "saved"
 
         /** The passages a saved session of chosen passages trains; empty for a session of a train mode. */
         fun passageIds(state: Bundle): List<String> = state.getStringArrayList(PASSAGE_IDS).orEmpty()
+
+        /** The session saved in [state], where it stood; null when none was planned or it cannot be read. */
+        fun saved(state: Bundle): SavedTraining? = state.getString(SAVED)?.let { text ->
+            try {
+                SavedTraining.decode(text)
+            } catch (e: StoredDataException) {
+                Log.w(LOG_TAG, "Saved training not read", e)
+                null
+            }
+        }
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48

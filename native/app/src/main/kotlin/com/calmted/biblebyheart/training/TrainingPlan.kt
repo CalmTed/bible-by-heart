@@ -54,7 +54,6 @@ object TrainingPlan {
         val withText = TestInput(input.passages.filter { textOf(it).isNotEmpty() }, history, textOf, random)
 
         fun at(passage: Passage, level: PassageLevel, standing: LevelStanding): AskedTest {
-            val language = languageOf(passage)
             val asked = minOf(level, HIGHEST_ASKED)
             val planned = when {
                 asked == PassageLevel.FIVE -> Level50Generator.create(input, passage)
@@ -65,6 +64,12 @@ object TrainingPlan {
                 random.nextBoolean() -> Level10Generator.create(input, passage)
                 else -> Level11Generator.create(withText, passage)
             }
+            return ask(planned, passage, standing)
+        }
+
+        /** The test [planned] for [passage] as the screen asks it, the passage's level [standing]. */
+        fun ask(planned: PlannedTest, passage: Passage, standing: LevelStanding): AskedTest {
+            val language = languageOf(passage)
             return when (planned.level) {
                 TestLevel.L40, TestLevel.L50 -> AskedTest.typingOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L30 -> AskedTest.gapsOf(planned, passage, textOf(passage), language, standing)
@@ -122,15 +127,38 @@ object TrainingPlan {
     }
 
     /**
-     * The session for the passages saved in [parts]: of the passages [passageIds] alone when any
-     * are given, else of the train mode chosen last, the first one turned on when that one is not,
-     * or [EVERY_PASSAGE] when none is. Disk work: run it through [Storage].
+     * The session [saved] again, each test asked as it was planned, for the passages as they are
+     * now. A test whose passage is gone or has no text fails it with an [IllegalArgumentException].
+     */
+    fun restored(
+        saved: SavedTraining,
+        passages: List<Passage>,
+        history: List<HistoryEntry>,
+        textOf: (Passage) -> String,
+        languageOf: (Passage) -> BookNameLanguage,
+        random: Random,
+    ): Session {
+        val maker = Maker(passages, history, textOf, languageOf, random)
+        val byId = maker.withText.passages.associateBy { it.id }
+        val tests = saved.tests.map { test ->
+            val passage = requireNotNull(byId[test.planned.passageId]) { "A saved test's passage is gone or has no text" }
+            maker.ask(test.planned, passage, LevelStanding(passage, test.perfectRun))
+        }
+        return Session(saved.sessionId, tests, maker)
+    }
+
+    /**
+     * The session for the passages saved in [parts]: the [saved] one again when it can be built
+     * again, else of the passages [passageIds] alone when any are given, else of the train mode
+     * chosen last, the first one turned on when that one is not, or [EVERY_PASSAGE] when none is.
+     * Disk work: run it through [Storage].
      */
     fun load(
         parts: Storage.Parts,
         interfaceLanguage: BookNameLanguage,
         now: Long,
         passageIds: List<String> = emptyList(),
+        saved: SavedTraining? = null,
         random: Random = Random.Default,
     ): Session {
         val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
@@ -140,6 +168,13 @@ object TrainingPlan {
         val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage) }
         val passages = parts.passages.all()
         val history = parts.history.all()
+        if (saved != null) {
+            // A session whose passages changed under it is planned anew; the screen sees the new id.
+            try {
+                return restored(saved, passages, history, textOf, languageOf, random)
+            } catch (_: IllegalArgumentException) {
+            }
+        }
         if (passageIds.isNotEmpty()) return these(passageIds, passages, history, textOf, languageOf, random)
         val settings = parts.settings.read()
         val modes = parts.trainModes.all().filter { it.enabled }
