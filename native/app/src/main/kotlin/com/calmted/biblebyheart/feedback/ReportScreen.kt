@@ -79,7 +79,7 @@ class ReportScreen(
 
     override fun createView(context: Context): View {
         val theme = theme()
-        val scroll = ActionColumn(context, theme).apply { id = SCROLL }
+        val scroll = ActionColumn(context, theme, roomOnTop = true).apply { id = SCROLL }
         this.scroll = scroll
         if (sent) showThanks(scroll) else showForm(scroll)
         // With the keyboard up, Send is scrolled into sight above it.

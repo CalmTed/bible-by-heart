@@ -11,17 +11,25 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * A screen's scrolling column with its action buttons at the bottom, in thumb reach, also when
- * the content is short: the room left between the content and the buttons is an [ArtRoom]. A
- * long content pushes the buttons down and scrolls. The column ends above the navigation bar and
- * the keyboard, both of which the window reaches under.
+ * the content is short: the room left over is an [ArtRoom]. The room sits between the content
+ * and the buttons, or, with [roomOnTop], above the content as on home, so a little content sits
+ * just above its buttons. A long content pushes the buttons down and scrolls. The column ends
+ * above the navigation bar and the keyboard, both of which the window reaches under.
  */
-class ActionColumn(context: Context, private val theme: Theme) : ScrollView(context) {
+class ActionColumn(
+    context: Context,
+    private val theme: Theme,
+    private val roomOnTop: Boolean = false,
+) : ScrollView(context) {
     private val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
     }
     private val room = ArtRoom(context, theme)
+
+    /** How many buttons are at the end of the column. */
+    private var actions = 0
 
     /** Runs when the room the navigation bar and the keyboard take at the bottom changes. */
     var onBottomChanged: (() -> Unit)? = null
@@ -52,19 +60,26 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
     }
 
     /** Adds [view] at the end of the content, [topDp] below what is above it. */
-    fun addContent(view: View, topDp: Int = 0) = column.addView(view, column.indexOfChild(room), spaced(topDp))
+    fun addContent(view: View, topDp: Int = 0) {
+        val at = if (roomOnTop) column.childCount - actions else column.indexOfChild(room)
+        column.addView(view, at, spaced(topDp))
+    }
 
-    /** Adds [view] under the buttons already there; the first one sits [topDp] below the room. */
-    fun addAction(view: View, topDp: Int) = column.addView(view, spaced(topDp))
+    /** Adds [view] under the buttons already there; the first one sits [topDp] below what is above it. */
+    fun addAction(view: View, topDp: Int) {
+        column.addView(view, spaced(topDp))
+        actions++
+    }
 
-    /** The column's content, room and buttons, top to bottom, for the screen's parts. */
+    /** The column's room, content and buttons, top to bottom, for the screen's parts. */
     fun parts(): List<View> = (0 until column.childCount).map(column::getChildAt)
 
     /** Takes out the content and the buttons, leaving the empty room. */
     fun clear() {
         column.removeAllViews()
+        actions = 0
         column.addView(room, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            topMargin = theme.dp(Metrics.SPACE_XL)
+            if (roomOnTop) bottomMargin = theme.dp(Metrics.SPACE_XL) else topMargin = theme.dp(Metrics.SPACE_XL)
         })
     }
 
@@ -76,7 +91,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
         /** Below the status bar, as on the other screens. */
         const val TOP = 48
 
-        /** Above the first action button, with the room's own space above it. */
+        /** Above the first action button. */
         const val FIRST_ACTION_SPACE = Metrics.SPACE_XL
     }
 }
