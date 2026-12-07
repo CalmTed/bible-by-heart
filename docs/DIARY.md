@@ -440,3 +440,6 @@ Passage list plus opens a choice: "From the suggestions" (onboarding's picker, o
 
 ### 2026-12-07 11:58
 Passage editor: the screen now reacts to the keyboard. With it up, the scroll ends above it (the bottom button stays under it), so the focused field scrolls into sight as in a resized window, and the new-tag field gets a screen edge of room under it. Emulator: "+ New tag" high and low on Psalm 23, with and without a tag chip; text Edit keeps the cursor above the keyboard; closing it brings the button back. Lint, tests green; review: nothing. Found: the title sits under the status bar at the top.
+
+### 2026-12-07 12:22
+Split the training task: "missed test comes later" is next. Done: a sideways drag moves the test with the one beside it (right: before, left: back), settles past half or on a flick; looking back, only that dot is wide, the current one a small ring. No "It is …" line anywhere; only the pasted-text line stays. 6 new tests, lint, unit, 83 device tests green; review: 1 fixed. Emulator: both ways, short drag, edges, level 4 keyboard. adb swipes miss ~1 in 4 (lift reads as a stop).

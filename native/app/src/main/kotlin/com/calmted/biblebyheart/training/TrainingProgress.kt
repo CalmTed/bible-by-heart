@@ -16,7 +16,8 @@ import kotlin.math.pow
 /**
  * How far a session has come, in the middle of the row. Up to [MOST_DOTS] tests it is one dot per
  * test: the done ones filled with the gradient, the current one a wide outlined pill, the rest
- * empty, and the done test looked back at a wide filled pill. A tap on a dot runs [onDot] with its
+ * empty. While a done test is looked back at, it alone is wide, a filled pill, and the current
+ * one shrinks to an outlined dot. A tap on a dot runs [onDot] with its
  * index. Past [MOST_DOTS] tests it is a thin bar that fills a little faster at the start and
  * slower later. It marks no wrong answers and shows no numbers.
  */
@@ -29,6 +30,7 @@ class TrainingProgress(
     private val doneDot = theme.gradient(DOT / 2f)
     private val lookedDot = theme.gradient(CURRENT_HEIGHT / 2f)
     private val currentDot = theme.gradientOutline(CURRENT_HEIGHT / 2f)
+    private val waitingDot = theme.gradientOutline(DOT / 2f)
     private val emptyDot = theme.rounded(theme.palette.emptyMark, DOT / 2f)
     private val barTrack = theme.rounded(theme.palette.emptyMark, BAR / 2f)
     private val barFill = theme.gradient(BAR / 2f)
@@ -78,7 +80,7 @@ class TrainingProgress(
         val dot = theme.dp(DOT)
         val wide = theme.dp(CURRENT_WIDTH)
         val gap = theme.dp(GAP)
-        val widths = IntArray(total) { if (it == done || it == looking) wide else dot }
+        val widths = IntArray(total) { if (it == wideDot(done, looking)) wide else dot }
         var left = (width - (widths.sum() + (total - 1) * gap)) / 2
         val lefts = IntArray(total)
         val middle = height / 2
@@ -89,7 +91,7 @@ class TrainingProgress(
             val drawable: Drawable = when {
                 i == looking -> lookedDot
                 i < done -> doneDot
-                i == done -> currentDot
+                i == done -> if (looking == null) currentDot else waitingDot
                 else -> emptyDot
             }
             drawable.setBounds(left, middle - h / 2, left + w, middle - h / 2 + h)
@@ -150,6 +152,9 @@ class TrainingProgress(
             val share = done.coerceIn(0, total).toDouble() / total
             return (1.0 - (1.0 - share).pow(BAR_CURVE)).toFloat()
         }
+
+        /** The one wide dot: the done test [looking] back at, else the current one, the [done] count. */
+        fun wideDot(done: Int, looking: Int?): Int = looking ?: done
 
         /** The dot nearest to [x] among those starting at [lefts] with [widths], if its middle is within [reach]. */
         fun dotAt(x: Float, lefts: IntArray, widths: IntArray, reach: Float): Int? {

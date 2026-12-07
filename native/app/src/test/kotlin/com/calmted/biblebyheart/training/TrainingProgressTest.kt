@@ -33,4 +33,10 @@ class TrainingProgressTest {
         assertNull(TrainingProgress.dotAt(70f, lefts, widths, 12f))
         assertNull(TrainingProgress.dotAt(5f, IntArray(0), IntArray(0), 12f))
     }
+
+    @Test
+    fun onlyTheTestLookedBackAtIsWideWhileLookingBack() {
+        assertEquals(3, TrainingProgress.wideDot(done = 3, looking = null))
+        assertEquals(1, TrainingProgress.wideDot(done = 3, looking = 1))
+    }
 }
