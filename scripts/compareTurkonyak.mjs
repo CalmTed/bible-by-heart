@@ -22,9 +22,10 @@ const work = join(root, "native/build/turkonyak");
 const webFile = join(work, "web.json");
 const diffsFile = join(work, "diffs.json");
 
-/** bible.com's book codes, in the order of bbh-api's book list. */
-const USFM = ("GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA " +
-  "JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH " +
+/** bible.com's book codes, in the order of bbh-api's book list. This edition files Esther and Daniel
+ * as their Greek forms, ESG and DAG. */
+const USFM = ("GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH ESG JOB PSA PRO ECC SNG ISA " +
+  "JER LAM EZK DAG HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH " +
   "PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV").split(" ");
 const books = [...readFileSync(join(root, "../bbh-api/src/bibleBooks.ts"), "utf8")
   .matchAll(/code: "([^"]+)", englishName: "([^"]+)"/g)]

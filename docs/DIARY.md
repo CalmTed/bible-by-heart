@@ -492,3 +492,6 @@ Split the milestone task (home now, finish screen next). New Milestone (streak i
 
 ### 2026-12-07 20:45
 Finish screen celebrates a milestone the training reached: Milestone.allOf; the session's is the first of today's that was not reached before its first test, counting tests only up to its last. Shared MilestoneText and Confetti.burstFrom with home. Same block as home, burst on tap; asked Fedir whether it should burst by itself. 7 tests; lint, unit green; review: 1 fixed, 3 left. Emulator (clock a month ahead, then restored): block, burst, no block on a second session that day. Not run: device tests, bench, Ukrainian.
+
+### 2026-12-07 21:40
+Турконяк, the whole Bible against bible.com: 1017 verses differed; applied 753 (merged words, lost first letters in Deut 32–33 and elsewhere, book titles stuck to chapter ends, shuffled word order) plus 2 by hand; 8 verses joined with " - " split, so 9 verses exist again (Eccl 5:19 in the app's table). Kept: Esther, Isa 63–64, Jer 32/34, Dan 3, Joel 3 (numbering differs), 6 bible.com merges. bible.com files Esther/Daniel as ESG/DAG. Superseded the leftover patch. Tests green; review: nothing.
