@@ -23,12 +23,19 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Турконяк text: check the bundled text against the current edition, suggested passages first, and update it (Fedir saw "осподи" in 138:1, "Господь мій Пастир" worded wrong)
 - MILESTONE 0.3.20: learning end to end (onboarding, adding and editing passages, every level, finish screen); list what to test on the phone
 - STOP: Fedir pushes 0.3.20 with `scripts/push-staging.ps1`, tries it on his phone and deletes this line after Wednesday
 
 ## After Wednesday: parity with the old app, then the production release
-
+- FEEDBACK:
+    - "натреновано"-> "повторено" "молодець"-> "чудова робота", "повторити ці три ще раз"
+    - range level filter "from to"
+    - "напиши нам" "зворотній зв'язок" без "без акаунта, нічого більше"
+    - action buttons should be at the bottom even if not much heght - add illustraction placeholders for future us
+    - "якщо зміниш рівень..." "Зміна рівня генерує завдання заново"
+    - gradual animation of dots while learning - one goes from wide to normal
+in pass. list long press expanding should be animated a bit
+- Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
 - Home screen: this week's bars of the metric set in settings (verses by default) filling the room between the manger and the toolbar, the summary line under them; the illustration as in the old app (the manger in the Christmas season, the sword the rest of the year), its outline turning to color once today is trained
 - Stats and calendar screens
 - Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on

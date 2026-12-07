@@ -446,3 +446,6 @@ Split the training task: "missed test comes later" is next. Done: a sideways dra
 
 ### 2026-12-07 12:30
 Training: a missed test now moves two tests later (to the end when fewer are left) and the next test slides in; the last test left is asked again at once. It comes back with its misses, tries, time and kept words or text; saved through rotation. Step back on a later test drops its waiting misses. 7 new tests, lint and unit tests green; review: 1 nit fixed. Emulator: level 1 miss → level 4 test slid in. Installed on the Pixel at Fedir's ask, mid-session.
+
+### 2026-12-07 13:40
+Турконяк checked against bible.com (UBS 2011 edition, same numbering) for all 201 chapters of the suggested passages: 84 verses fixed in bbh-api's file (lost first letters «осподи», «емля», merged words, Ps 118 stanza names, stray spaces/dashes), 12 bundled passages rebuilt. Kept 4 where bible.com is wrong. Ps 22:1 already matches the edition. New scripts/compareTurkonyak.mjs; rest of the Bible queued. Fedir's two questions answered in .claude/state/ANSWERS.md. Tests green; review: nothing.
