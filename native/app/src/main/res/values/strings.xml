@@ -149,9 +149,7 @@
     <string name="address_picker_add">Add %1$s</string>
     <string name="training_where_written">Where is this written?</string>
     <string name="training_put_back">Put the missing words back</string>
-    <string name="training_it_is">It is %1$s.</string>
     <string name="training_which_text">Which text is written here?</string>
-    <string name="training_it_is_text">It is “%1$s”</string>
     <string name="training_how_it_begins">How does it begin?</string>
     <string name="training_first_words">Write its first words</string>
     <string name="training_type_passage">Type the passage</string>

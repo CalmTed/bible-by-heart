@@ -18,7 +18,9 @@ import android.text.style.StyleSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -45,12 +47,15 @@ import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.Sheet
 import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
+import com.calmted.biblebyheart.ui.motion.DragGesture
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * A training session: ✕ to leave, the progress in the middle and the bug at the top; under them
@@ -59,8 +64,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  *
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
- * the right; after the last one [finished] runs with the session id. A wrong answer goes quiet beside the right one
- * with one calm line, and Continue asks the same test again; after the third miss, or a long while
+ * the right; after the last one [finished] runs with the session id. A wrong answer goes quiet
+ * beside the right one, marked, and Continue asks the same test again; after the third miss, or a long while
  * on a test at level 4 or 5, a quiet line steps the passage back to the level below and asks it
  * there. Another level picked in the levels' sheet replaces the test being asked with a new one
  * at it, the passage's own level kept. Each test answered right goes to [store] with the errors
@@ -72,7 +77,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * A test answered by first words opens the keyboard under its field, and so does one answered by
  * typing the passage, with a row of the passage's words to take above the keyboard. A tap
  * on a done dot looks back at that test, its right answer marked, sliding in from the left; its
- * button, the current dot or back return to the test being asked. ✕ or back asks first in a sheet, whose Leave runs [leave].
+ * button, the current dot or back return to the test being asked. A sideways drag moves the test
+ * in sight under the finger with the one beside it: to the right the test before, to the left the
+ * next one while looking back; released past half the way, or flicked, it settles there. ✕ or back asks first in a sheet, whose Leave runs [leave].
  * The bug runs [report].
  */
 class TrainingScreen(
@@ -130,6 +137,17 @@ class TrainingScreen(
     /** The edge the sliding test comes from: 1 the right, -1 the left. */
     private var slideFrom = 1
 
+    /** How far a sideways drag has moved the test in sight, in pixels: to the right toward the test before it. */
+    private val swipe = AnimatedValue(clock, 0f, threshold = 0.5f) { applySwipe() }
+    private var swipeGesture: DragGesture? = null
+
+    /** Whether the touch under way may drag the tests sideways. */
+    private var swipeTouch = false
+
+    /** The test the drag uncovers beside the one in sight, and its side: -1 the one before, 1 the one after. */
+    private var peek: TestPage? = null
+    private var peekSide = 0
+
     /** Back asks before leaving while there are tests to answer. */
     override val canStepBack: Boolean
         get() = run?.finished == false
@@ -177,7 +195,17 @@ class TrainingScreen(
             marginEnd = edge
         })
 
-        val stage = FrameLayout(context).apply { clipChildren = true }
+        // A drag under way belongs to the view being replaced.
+        swipe.stop()
+        peek = null
+        peekSide = 0
+        val swipeGesture = DragGesture(DragGesture.Axis.HORIZONTAL, ViewConfiguration.get(context).scaledTouchSlop.toFloat(), swipe, ::releaseSwipe)
+        this.swipeGesture = swipeGesture
+        val stage = object : FrameLayout(context) {
+            override fun onInterceptTouchEvent(event: MotionEvent): Boolean = swipeTouch(event, this) && swipeGesture.isDragging
+
+            override fun onTouchEvent(event: MotionEvent): Boolean = swipeTouch(event, this)
+        }.apply { clipChildren = true }
         this.stage = stage
         val message = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
@@ -284,6 +312,8 @@ class TrainingScreen(
         val stage = stage ?: return
         val theme = builtTheme ?: return
         val test = run.tests.getOrNull(run.shown) ?: return
+        swipe.snapTo(0f)
+        dropPeek()
         progress?.show(run.current, run.tests.size, run.looking)
         scheduleStepBack(run)
         val old = page
@@ -315,6 +345,92 @@ class TrainingScreen(
         val t = slide.value
         page?.translationX = slideFrom * (1f - t) * width
         leaving?.translationX = -slideFrom * t * width
+    }
+
+    /**
+     * Feeds [event] on the [stage] to the sideways drag, when the touch began where it may drag:
+     * nothing settling, no right answer on its way, and not on the row of words, which scrolls
+     * sideways itself. Returns whether the drag still wants the touch.
+     */
+    private fun swipeTouch(event: MotionEvent, stage: View): Boolean {
+        val gesture = swipeGesture ?: return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            val run = run
+            swipeTouch = run != null && !run.finished && !run.pickedRight && !slide.isAnimating &&
+                page?.scrollsSideways(event.rawX, event.rawY) != true
+        }
+        if (!swipeTouch) return false
+        return gesture.onTouchEvent(event, stage)
+    }
+
+    /** The test beside the one in sight on [side], -1 before and 1 after, if it can be shown from here. */
+    private fun besideShown(run: TrainingRun, side: Int): Int? =
+        (run.shown + side).takeIf { side != 0 && run.lookAt(it) != run }
+
+    /**
+     * Places the test in sight where the drag has moved it, and the one it uncovers beside it,
+     * built on its first frame in sight. With none on that side, the test moves a third as far.
+     */
+    private fun applySwipe() {
+        val stage = stage ?: return
+        val page = page ?: return
+        val run = run ?: return
+        val theme = builtTheme ?: return
+        val moved = swipe.value
+        val side = -sign(moved).toInt()
+        if (side != peekSide) dropPeek()
+        val beside = besideShown(run, side)
+        if (peek == null && beside != null) {
+            val test = run.tests[beside]
+            peek = TestPage(stage.context, theme, test, beside, lookingBack = beside != run.current).also {
+                it.render(run)
+                stage.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            }
+            peekSide = side
+        }
+        val shownAt = if (peek == null) moved / RESISTANCE else moved
+        page.translationX = shownAt
+        peek?.translationX = shownAt + peekSide * stage.width
+    }
+
+    /** Removes the test a drag uncovered, if any. */
+    private fun dropPeek() {
+        peek?.let { stage?.removeView(it) }
+        peek = null
+        peekSide = 0
+    }
+
+    /**
+     * Ends a sideways drag let go at [velocity]: past half the way, or flicked there, the test
+     * uncovered settles in sight; else the one in sight settles back.
+     */
+    private fun releaseSwipe(velocity: Float) {
+        val width = stage?.width?.toFloat() ?: return
+        val moved = swipe.value
+        val peek = peek
+        val run = run
+        val next = peek?.let { run?.lookAt(it.index) }
+        if (peek == null || run == null || next == null || next == run || !swipeSettlesBeside(moved, velocity, width)) {
+            swipe.animateTo(0f, Motion.MOVE, velocity) { dropPeek() }
+            return
+        }
+        this.run = next
+        progress?.show(next.current, next.tests.size, next.looking)
+        scheduleStepBack(next)
+        leaving?.let { stage?.removeView(it) }
+        leaving = page
+        page = peek
+        this.peek = null
+        slideFrom = peekSide
+        peekSide = 0
+        swipe.snapTo(0f)
+        peek.render(next)
+        if (peek.typing) peek.openField() else hideKeyboard()
+        slide.snapTo(abs(moved) / width)
+        slide.animateTo(1f, Motion.MOVE, -slideFrom * velocity / width) {
+            leaving?.let { stage?.removeView(it) }
+            leaving = null
+        }
     }
 
     private fun pick(answer: Answer) = run?.let { settle(it.pick(answer)) }
@@ -621,13 +737,10 @@ class TrainingScreen(
             visibility = View.GONE
             addView(rowLine)
         }
+        /** The calm line under a wrong answer refused for text put in at once; any other wrong answer is said by its marks alone. */
         private val line = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
-            text = when {
-                firstWords != null -> context.getString(R.string.training_it_is, test.prompt)
-                test.choosesText -> context.getString(R.string.training_it_is_text, test.rightOption)
-                else -> context.getString(R.string.training_it_is, test.rightOption)
-            }
+            setText(R.string.training_typed_only)
         }
         private val stepBack = TextLink(context, theme, clock).apply {
             gravity = Gravity.CENTER
@@ -806,7 +919,7 @@ class TrainingScreen(
                     renderTyping(typing, run, wrongAt, answered)
                 }
             }
-            line.visibility = if (wrong) View.VISIBLE else View.GONE
+            line.visibility = if (wrong && shown is Answer.Pasted) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
             val lower = if (lookingBack) null else run.stepBack(spent())
             stepBack.visibility = if (lower == null) View.GONE else View.VISIBLE
@@ -835,11 +948,6 @@ class TrainingScreen(
                 chip.setTextColor(if (crossed) pageTheme.palette.textSecond else pageTheme.palette.text)
                 chip.paintFlags = if (crossed) chip.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 else chip.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-            }
-            if (wrongWord != null) {
-                line.text = context.getString(R.string.training_it_is_text, gaps.words[gaps.order[wrongWord.gap]])
-            } else if (place != null) {
-                line.text = context.getString(R.string.training_it_is, test.rightOption)
             }
             // A word on its way in aims at where its gap stands now: the text scrolls once it has landed.
             if (filling && landing == null) shown.next?.let(::bringIntoSight)
@@ -877,11 +985,8 @@ class TrainingScreen(
                     append(right)
                     setSpan(RingSpan(pageTheme), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                line.text = if (run.picked is Answer.Pasted) context.getString(R.string.training_typed_only) else context.getString(R.string.training_it_is_text, right)
             } else {
                 promptText.text = typing.text
-                // The page is reused when a missed test is asked again: the line names the address, not the word missed before.
-                if (place != null) line.text = context.getString(R.string.training_it_is, test.rightOption)
             }
             if (!typingNow) {
                 settleFrom?.let { (textAt, height) -> settleInto(textAt, height) }
@@ -1106,10 +1211,22 @@ class TrainingScreen(
             pick(Answer.Found(passage.passageId))
         }
 
+        /** Opens the keyboard for the field open on this page, if any. */
+        fun openField() {
+            (wordsField ?: typingField)?.takeIf { it.visibility == View.VISIBLE }?.let(::openKeyboard)
+        }
+
+        /** Whether the point at ([x], [y]) on the screen is on the row of words, which scrolls sideways. */
+        fun scrollsSideways(x: Float, y: Float): Boolean {
+            if (!rowScroll.isShown) return false
+            val at = IntArray(2).also(rowScroll::getLocationOnScreen)
+            return x >= at[0] && x < at[0] + rowScroll.width && y >= at[1] && y < at[1] + rowScroll.height
+        }
+
         private fun openKeyboard(field: Input) {
             // The keyboard opens for a field in a window: on a page still on its way in, once it is there.
             field.post {
-                if (!field.isShown) return@post
+                if (!field.isShown || page !== this) return@post
                 field.requestFocus()
                 field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
             }
@@ -1136,6 +1253,22 @@ class TrainingScreen(
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48
+
+        /** How far ahead a sideways drag's release looks along the finger's speed, in seconds. */
+        private const val FLING_SECONDS = 0.25f
+
+        /** How much less the test in sight moves under a drag toward a side with no test. */
+        private const val RESISTANCE = 3f
+
+        /**
+         * Whether a sideways drag let go [moved] pixels from its start at [velocity] settles on
+         * the test beside: past half the [width], or flicked past it, in the way it moved.
+         */
+        fun swipeSettlesBeside(moved: Float, velocity: Float, width: Float): Boolean {
+            if (width <= 0f || moved == 0f) return false
+            val reached = moved + velocity * FLING_SECONDS
+            return sign(reached) == sign(moved) && abs(reached) >= width / 2
+        }
 
         /** How long a right answer stays in sight before the next test comes in. */
         private const val RIGHT_PAUSE_MS = 450L
