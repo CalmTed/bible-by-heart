@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.onboarding
 
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionOrder
 import com.calmted.biblebyheart.suggestions.SuggestionTheme
 import com.calmted.biblebyheart.suggestions.Suggestions
@@ -224,5 +225,53 @@ class PassagePickerTest {
         val again = PassagePicker(shipped, turkoniak, inSight + "gone", listOf("gone", outOfSight, inSight[1]))
         assertEquals(inSight, ids(again))
         assertEquals(listOf(outOfSight, inSight[1]), again.chosen.map { it.id })
+    }
+
+    /** A popular passage both Турконяк and the ESV have, and where it is saved in [translationId]. */
+    private fun savedIn(translationId: String): Pair<SuggestedPassage, PassagePicker.Held> {
+        val passage = PassagePicker(shipped, turkoniak).shown.first { it.addressIn(esv.id) != null }
+        val address = passage.addressIn(translationId) ?: error("no address")
+        return passage to PassagePicker.Held(translationId, address)
+    }
+
+    @Test
+    fun aPassageSavedInTheTranslationIsLeftOutOfEveryViewAndCannotBeChosen() {
+        val (passage, held) = savedIn(turkoniak.id)
+        val picker = PassagePicker(shipped, turkoniak, chosenIds = listOf(passage.id), held = listOf(held))
+        assertFalse(passage in picker.shown)
+        assertFalse(passage in picker.inBibleOrder)
+        assertFalse(picker.topics.any { passage in it.passages })
+        assertTrue(picker.chosen.isEmpty())
+        assertFalse(picker.toggle(passage))
+    }
+
+    @Test
+    fun aPassageSavedInAnotherTranslationIsOfferedAndTheRecommendationsFollowIt() {
+        val (passage, held) = savedIn(esv.id)
+        val picker = PassagePicker(shipped, turkoniak, held = listOf(held))
+        assertTrue(passage in picker.inBibleOrder)
+        val following = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(listOf(passage))
+        assertEquals(following.take(PassagePicker.BATCH), picker.shown)
+        assertNotEquals(PassagePicker(shipped, turkoniak).shown, picker.shown)
+        while (picker.hasMore) assertTrue(picker.showMore().isNotEmpty())
+        assertFalse(passage in picker.shown)
+    }
+
+    @Test
+    fun switchingToTheTranslationAPassageIsSavedInLeavesItOut() {
+        val (passage, held) = savedIn(turkoniak.id)
+        val picker = PassagePicker(shipped, esv, held = listOf(held))
+        assertTrue(passage in picker.inBibleOrder)
+        picker.switchTo(turkoniak)
+        assertFalse(passage in picker.inBibleOrder)
+        assertFalse(passage in picker.shown)
+    }
+
+    @Test
+    fun ownTextNeitherLeavesOutNorLiftsAnything() {
+        val (passage, held) = savedIn(turkoniak.id)
+        val picker = PassagePicker(shipped, turkoniak, held = listOf(held.copy(translationId = null)))
+        assertTrue(passage in picker.inBibleOrder)
+        assertEquals(PassagePicker(shipped, turkoniak).shown, picker.shown)
     }
 }

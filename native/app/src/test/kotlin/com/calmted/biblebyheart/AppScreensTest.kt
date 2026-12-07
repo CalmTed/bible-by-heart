@@ -284,6 +284,43 @@ class AppScreensTest {
     }
 
     @Test
+    fun passagesAddedFromTheSuggestionsShowInThePassageListBuiltAgainBelow() {
+        val navigator = start(screens.home())
+        navigator.home().passages()
+        val list = navigator.top as PassageListScreen
+        list.suggested()
+        (navigator.top as OnboardingScreen).start()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST), navigator.kinds())
+        assertFalse(navigator.top === list)
+    }
+
+    @Test
+    fun addYourOwnInTheSuggestionsHandsThePassageBackToThemUnsaved() {
+        val navigator = start(screens.home())
+        navigator.home().passages()
+        (navigator.top as PassageListScreen).suggested()
+        val suggested = navigator.top as OnboardingScreen
+        suggested.addOwn()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.SUGGESTED, AppScreens.ADDRESS_PICKER), navigator.kinds())
+        navigator.pop()
+        navigator.push(screens.addressPicker(OwnText.ID, AddressPick().withBook(JOHN).withChapter(3).tap(16)))
+        (navigator.top as AddressPickerScreen).add()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.SUGGESTED, AppScreens.PASSAGE_EDITOR), navigator.kinds())
+        navigator.replace(navigator.screens.dropLast(1) + screens.passageEditor(OwnText.ID, Address(JOHN, 3, 16), EditedText(own = "My words")))
+        (navigator.top as PassageEditorScreen).add()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.SUGGESTED), navigator.kinds())
+        assertEquals(emptyList<String>(), savedIn)
+        assertEquals(Address(JOHN, 3, 16), suggested.added.single().passage.address)
+    }
+
+    @Test
+    fun theSuggestionsAreAScreenOfTheirOwnKindKeepingTheirTranslation() {
+        val suggested = screens.suggested(ShippedTranslations.KJV)
+        assertEquals(AppScreens.SUGGESTED, suggested.kind)
+        assertEquals(ShippedTranslations.KJV, (suggested as OnboardingScreen).translationId)
+    }
+
+    @Test
     fun onboardingStartsFromTheDefaultTranslationAndAnotherIsChosenWithOneCall() {
         defaultTranslation = TranslationText.ESV
         val onboarding = screens.onboarding() as OnboardingScreen
@@ -321,7 +358,7 @@ class AppScreensTest {
     fun aNewPassageStartsAtTheAddressPickerWhichBecomesItsEditor() {
         val navigator = start(screens.home())
         navigator.home().passages()
-        (navigator.top as PassageListScreen).add()
+        (navigator.top as PassageListScreen).byHand()
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER), navigator.kinds())
         navigator.pop()
         navigator.push(screens.addressPicker(ShippedTranslations.KJV, AddressPick().withBook(JOHN).withChapter(3).tap(16).tap(17)))
@@ -535,12 +572,15 @@ class AppScreensTest {
     }
 
     @Test
-    fun thePassageListAddsAPassageAndHasTheBug() {
+    fun thePassageListAddsAPassageByHandOrFromTheSuggestionsAndHasTheBug() {
         val navigator = start(screens.home())
         navigator.home().passages()
         val list = navigator.top as PassageListScreen
-        list.add()
+        list.byHand()
         assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER), navigator.kinds())
+        navigator.pop()
+        list.suggested()
+        assertEquals(listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.SUGGESTED), navigator.kinds())
         navigator.pop()
         list.report()
         assertEquals(AppScreens.PASSAGE_LIST, (navigator.top as ReportScreen).from)
@@ -636,7 +676,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
+            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
             AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })

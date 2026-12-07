@@ -59,6 +59,10 @@ import kotlin.math.abs
  * its card comes near sight, and which may come only once the phone is online. [shownIds],
  * [chosenIds], [page], [openedTopics] and [added] restore the picker as it was left. The bug beside
  * the title runs [report].
+ *
+ * Opened [adding] to the passages of someone who has some, the button says "Add" instead of
+ * "Start learning", and the suggestions wait for the passages [loadHeld] hands over, on the main
+ * thread, to leave out those saved already (see [PassagePicker]).
  */
 class OnboardingScreen(
     override val kind: String,
@@ -80,6 +84,8 @@ class OnboardingScreen(
     private val page: Int = FOR_YOU,
     private val openedTopics: List<String> = emptyList(),
     added: List<AddedPassage> = emptyList(),
+    private val adding: Boolean = false,
+    private val loadHeld: (onLoaded: (List<PassagePicker.Held>) -> Unit) -> Unit = { it(emptyList()) },
 ) : Screen() {
     /** The chosen translation's id. */
     var translationId: String = translationId
@@ -244,7 +250,9 @@ class OnboardingScreen(
         // Passages added by hand are chosen before the suggestions arrive.
         followChoices()
 
-        loadSuggestions { loaded -> loaded.fold(::showSuggestions) { showMissing(context, theme, it) } }
+        loadSuggestions { loaded ->
+            loaded.fold({ data -> loadHeld { held -> showSuggestions(data, held) } }) { showMissing(context, theme, it) }
+        }
         return root
     }
 
@@ -274,10 +282,10 @@ class OnboardingScreen(
         }
     }
 
-    private fun showSuggestions(data: SuggestionData) {
+    private fun showSuggestions(data: SuggestionData, held: List<PassagePicker.Held>) {
         val translation = translations.firstOrNull { it.id == translationId } ?: return
         this.data = data
-        picker = PassagePicker(data.suggestions, translation, shownIds, chosenIds, openedTopics)
+        picker = PassagePicker(data.suggestions, translation, shownIds, chosenIds, openedTopics, held)
         layOut()
     }
 
@@ -522,7 +530,7 @@ class OnboardingScreen(
     private fun followChoices() {
         val count = (picker?.chosen?.size ?: 0) + added.count { it.chosen }
         startButton?.let { button ->
-            if (count > 0) button.text = button.context.getString(R.string.onboarding_start, count)
+            if (count > 0) button.text = button.context.getString(if (adding) R.string.suggested_add else R.string.onboarding_start, count)
             button.isEnabled = count > 0 && !saving
         }
         startShown?.animateTo(if (count > 0) 1f else 0f, Motion.MOVE)

@@ -2,6 +2,7 @@ package com.calmted.biblebyheart
 
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
@@ -21,6 +22,7 @@ import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
+import com.calmted.biblebyheart.onboarding.PassagePicker
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageChange
@@ -65,6 +67,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
  * Its "Add your own" goes through the address picker to the passage editor, which hands its
  * passage back to onboarding instead of saving it, so it is saved with the chosen ones.
+ * The passage list's plus offers the suggestions again, in onboarding's picker without the passages
+ * [loadPassages] hands over, or the address picker for a passage added by hand.
  * The address picker offers the same [translations] and own text after them, which the passage
  * editor names and numbers as [OwnText] says for [interfaceLanguage].
  * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
@@ -188,24 +192,56 @@ class AppScreens(
         page: Int = OnboardingScreen.FOR_YOU,
         openedTopics: List<String> = emptyList(),
         added: List<AddedPassage> = emptyList(),
+    ): Screen = picker(ONBOARDING, translationId, shownIds, chosenIds, page, openedTopics, added)
+
+    /** The passage picker of [kind]: onboarding, or the suggestions again once the person has passages. */
+    private fun picker(
+        kind: String,
+        translationId: String?,
+        shownIds: List<String>,
+        chosenIds: List<String>,
+        page: Int,
+        openedTopics: List<String>,
+        added: List<AddedPassage>,
     ): Screen {
-        lateinit var onboarding: OnboardingScreen
-        onboarding = OnboardingScreen(
-            ONBOARDING, theme, clock, translations, interfaceLanguage,
+        val adding = kind == SUGGESTED
+        lateinit var picker: OnboardingScreen
+        picker = OnboardingScreen(
+            kind, theme, clock, translations, interfaceLanguage,
             translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
             loadSuggestions,
             texts,
             save = savePassages,
-            start = { navigator.replace(listOf(home(), training())) },
-            addOwn = { if (navigator.top === onboarding) navigator.push(addressPicker(onboarding.translationId)) },
-            report = reportFrom(ONBOARDING),
+            start = {
+                if (!adding) {
+                    navigator.replace(listOf(home(), training()))
+                } else if (navigator.top === picker) {
+                    // Saving takes a moment; the picker closes only if it is still where the person is.
+                    val below = navigator.screens.dropLast(1)
+                    if (below.lastOrNull()?.kind == PASSAGE_LIST) navigator.replace(below.dropLast(1) + passageList()) else navigator.pop()
+                }
+            },
+            addOwn = { if (navigator.top === picker) navigator.push(addressPicker(picker.translationId)) },
+            report = reportFrom(kind),
             shownIds = shownIds,
             chosenIds = chosenIds,
             page = page,
             openedTopics = openedTopics,
             added = added,
+            adding = adding,
+            loadHeld = if (adding) {
+                { onLoaded ->
+                    loadPassages { loaded ->
+                        // Saving skips a passage saved already, so without the list nothing is added twice.
+                        loaded.exceptionOrNull()?.let { Log.e(LOG_TAG, "Saved passages not loaded for the suggestions", it) }
+                        onLoaded(loaded.getOrNull()?.passages.orEmpty().map { PassagePicker.Held(it.translationId, it.address) })
+                    }
+                }
+            } else {
+                { onLoaded -> onLoaded(emptyList()) }
+            },
         )
-        return onboarding
+        return picker
     }
 
     fun home(): Screen = HomeScreen(
@@ -229,9 +265,24 @@ class AppScreens(
         PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText, changePassage,
         open = { id -> navigator.push(passageEditor(passageId = id)) },
         filters = { navigator.push(passageFilters()) },
-        add = { navigator.push(addressPicker()) },
+        suggested = { navigator.push(suggested()) },
+        byHand = { navigator.push(addressPicker()) },
         report = reportFrom(PASSAGE_LIST),
     )
+
+    /**
+     * The suggestions again, to add more passages: onboarding's picker without the passages saved
+     * already, restored from the same values. Once the chosen ones are saved, the passage list below
+     * is built again, so it shows them.
+     */
+    fun suggested(
+        translationId: String? = null,
+        shownIds: List<String> = emptyList(),
+        chosenIds: List<String> = emptyList(),
+        page: Int = OnboardingScreen.FOR_YOU,
+        openedTopics: List<String> = emptyList(),
+        added: List<AddedPassage> = emptyList(),
+    ): Screen = picker(SUGGESTED, translationId, shownIds, chosenIds, page, openedTopics, added)
 
     fun passageFilters(): Screen = PassageFilterScreen(
         PASSAGE_FILTERS, theme, clock, loadPassages, chooseFilter,
@@ -398,7 +449,7 @@ class AppScreens(
 
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
-     * again, the copy note its date and reason, onboarding its translation and passages, the address
+     * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from and whether it
      * was sent, the finish screen its session and whether Not yet was chosen, training its passages and where its session stands. The others are built again from their kind alone.
      */
@@ -411,8 +462,8 @@ class AppScreens(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
             PassageEditorScreen.tags(state), PassageEditorScreen.passageId(state), PassageEditorScreen.level(state),
         )
-        ONBOARDING -> onboarding(
-            OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
+        ONBOARDING, SUGGESTED -> picker(
+            kind, OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
         TRAINING -> training(TrainingScreen.passageIds(state), TrainingScreen.saved(state))
@@ -427,6 +478,7 @@ class AppScreens(
         WELCOME -> welcome()
         WELCOME_NOT -> welcomeNot()
         ONBOARDING -> onboarding()
+        SUGGESTED -> suggested()
         HOME -> home()
         PASSAGE_LIST -> passageList()
         PASSAGE_FILTERS -> passageFilters()
@@ -450,6 +502,7 @@ class AppScreens(
         const val WELCOME = "welcome"
         const val WELCOME_NOT = "welcome_not"
         const val ONBOARDING = "onboarding"
+        const val SUGGESTED = "suggested"
         const val HOME = "home"
         const val PASSAGE_LIST = "passage_list"
         const val PASSAGE_FILTERS = "passage_filters"
@@ -461,5 +514,6 @@ class AppScreens(
         const val SETTINGS = "settings"
         const val PREVIEW = "preview"
         const val REPORT = "report"
+        private const val LOG_TAG = "AppScreens"
     }
 }
