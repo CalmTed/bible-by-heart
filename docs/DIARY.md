@@ -519,3 +519,6 @@ Fedir, live, second wolf pass: sheep stood above the shared shadow (looked flyin
 
 ### 2026-12-07 23:45
 Fedir, live: the wolf a little more serious. Narrow almond eyes with amber irises under heavy lids, still glancing away; brows drawn together; blush gone; the smile became a shut mouth with one fang. Lint, unit green; emulator light.
+
+### 2026-12-07 23:55
+Fedir, live: no yellow eyes, use the previous wolf for now. Restored scripts/reportWolf.mjs and ReportWolf.kt from the second pass (round eyes, worried brows, faint blush, smile with fang). Unit, lint green.

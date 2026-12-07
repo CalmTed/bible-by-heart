@@ -243,23 +243,25 @@ add(`M150 96C176 96 186 114 184 130L192 138L182 140L186 148L174 150C168 160 160 
 add(`M150 128C164 128 170 138 168 147C166 156 158 162 150 162C142 162 134 156 132 147C130 138 136 128 150 128Z`, WOLF_LIGHT);
 // the fleece's hood, slipped back and askew
 woolly(147, 96, 22, 7, 7, 1.45, Math.PI);
-// brows drawn together a little, heavy over the eyes
-add(`M130 113C134 111.5 138 110.5 143 110`, null, LINE, 2.2);
-add(`M170 113C166 111.5 162 110.5 157 110`, null, LINE, 2.2);
-// narrow amber eyes under heavy lids, glancing sideways and down, away from everyone
+// a faint blush of shame
+add(ellipse(126, 141, 5.5, 3), '#F2A7A066', null);
+add(ellipse(174, 141, 5.5, 3), '#F2A7A066', null);
+// worried brows, inner ends raised
+add(`M131 111C135 109 139 106 142 103`, null, LINE, 2.2);
+add(`M169 111C165 109 161 106 158 103`, null, LINE, 2.2);
+// round eyes glancing sideways and down, away from everyone
 for (const ex of [138, 162]) {
-  const cy = 121;
-  add(`M${ex - 6.5} ${cy}C${ex - 3} ${cy - 3} ${ex + 3} ${cy - 3.4} ${ex + 6.5} ${cy - 0.6}C${ex + 4} ${cy + 4} ${ex - 3} ${cy + 4.4} ${ex - 6.5} ${cy}Z`, WHITE, LINE, DETAIL);
-  add(ellipse(ex + 2.6, cy + 1.1, 2.6, 2.4), '#C8922E', null);
-  add(ellipse(ex + 3, cy + 1.3, 1.2, 1.2), '#000000', null);
-  add(`M${ex - 6.8} ${cy - 0.2}C${ex - 3} ${cy - 3.4} ${ex + 3} ${cy - 3.8} ${ex + 6.8} ${cy - 0.8}`, null, LINE, 2.2);
+  const cy = 123;
+  add(ellipse(ex, cy, 6.6, 7.4), WHITE, LINE, DETAIL);
+  add(ellipse(ex + 3, cy + 2.8, 3.1, 3.3), '#000000', null);
+  add(ellipse(ex + 2, cy + 1.6, 0.9, 0.9), WHITE, null);
 }
 // nose
 add(`M150 140C145 140 142 136 143.5 134C145 132 155 132 156.5 134C158 136 155 140 150 140Z`, '#1E1915');
 add(`M150 140L150 145`, null, LINE, DETAIL);
-// the mouth shut tight, one fang showing
-add(`M143 150C146 151.2 154 151.2 157 149.6`, null, LINE, 2);
-add(`M152.2 150.9L153.4 154.2L154.6 150.7Z`, WHITE, LINE, 1.1);
+// a lopsided, sheepish smile with one little fang showing
+add(`M142.5 149.5C145 152 148 152.5 150 151.5C153 150.5 155.5 151 157.5 148.5`, null, LINE, 2);
+add(`M151.6 151.4L153.2 155.6L154.8 151Z`, WHITE, LINE, 1.1);
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 3}" height="${H * 3}">` +
   shapes.map((s) => `<path d="${s.d}" fill="${s.fill ? s.fill : 'none'}"${s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.sw}" stroke-linecap="round" stroke-linejoin="round"` : ''}/>`).join('') +
