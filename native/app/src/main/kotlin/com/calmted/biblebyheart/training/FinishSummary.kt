@@ -5,8 +5,10 @@ import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.timeMs
 import com.calmted.biblebyheart.text.PassageText
@@ -15,9 +17,17 @@ import java.time.ZoneId
 /**
  * What the finish screen shows of one training session: how long its tests took, the days
  * trained in a row, and each passage trained in it, in the order first trained. A slip only marks
- * its passage worth repeating; how many there were is never part of it.
+ * its passage worth repeating; how many there were is never part of it. [milestone] is what the
+ * session reached today, null for none or when it could not be read; [haptics] when the person
+ * lets the app vibrate.
  */
-data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: List<FinishedPassage>) {
+data class FinishSummary(
+    val timeMs: Long,
+    val streak: Streak,
+    val passages: List<FinishedPassage>,
+    val milestone: Milestone? = null,
+    val haptics: Boolean = true,
+) {
     /** The passages that earned a level in the session and have it offered, not yet taken. */
     val offered: List<FinishedPassage>
         get() = passages.filter { it.newLevel == NewLevel.OFFERED }
@@ -46,14 +56,49 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
             zone: ZoneId,
         ): FinishSummary {
             val history = parts.history.all()
-            val streak = HomeSummary.of(
-                history, true, parts.device.oldAppCopiedAt(), parts.device.oldAppMovedAt(), now, zone,
-            ).streak
-            return of(
-                history, sessionId, parts.passages.all(), streak,
+            val copiedAt = parts.device.oldAppCopiedAt()
+            val movedAt = parts.device.oldAppMovedAt()
+            val streakAt = { tests: List<HistoryEntry>, at: Long -> HomeSummary.of(tests, true, copiedAt, movedAt, at, zone).streak }
+            val summary = of(
+                history, sessionId, parts.passages.all(), streakAt(history, now),
                 textOf = textOf(parts),
                 nameOf = nameOf(parts, interfaceLanguage),
             )
+            // Deleted passages count toward milestones too; when a stored passage cannot be read,
+            // the milestone is left out rather than the summary.
+            val passages = try {
+                parts.passages.allWithDeleted()
+            } catch (_: StoredDataException) {
+                null
+            }
+            return summary.copy(
+                milestone = passages?.let { milestoneOf(history, sessionId, it, streakAt, now, zone) },
+                haptics = parts.settings.read().haptics,
+            )
+        }
+
+        /**
+         * The milestone the session [sessionId] reached, as of [now] in [zone]: the first of
+         * today's, in [Milestone.allOf]'s order, that was not reached yet before the session's
+         * first test. Tests after its last one are left out, so a later session's milestone is
+         * not this one's. [streakAt] gives the days in a row of some tests as of a time. Null when
+         * the session reached none.
+         */
+        internal fun milestoneOf(
+            history: List<HistoryEntry>,
+            sessionId: String,
+            passages: List<Passage>,
+            streakAt: (List<HistoryEntry>, Long) -> Streak,
+            now: Long,
+            zone: ZoneId,
+        ): Milestone? {
+            val session = history.filter { it.sessionId == sessionId }
+            val start = session.minOfOrNull { it.createdAt } ?: return null
+            val end = session.maxOf { it.createdAt }
+            val earlier = history.filter { it.createdAt < start }
+            val until = history.filter { it.createdAt <= end }
+            val before = Milestone.allOf(earlier, passages, streakAt(earlier, start - 1), start - 1, zone)
+            return Milestone.allOf(until, passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
         }
 
         /** A passage's text: its own, or the translation's stored for its address. Disk work. */

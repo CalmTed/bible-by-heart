@@ -73,6 +73,15 @@ class Confetti(context: Context, private val theme: Theme, private val clock: Fr
         }
     }
 
+    /** Throws a burst from the middle of [view], which lies in the same window as this layer. */
+    fun burstFrom(view: View) {
+        val at = IntArray(2)
+        val origin = IntArray(2)
+        view.getLocationInWindow(at)
+        getLocationInWindow(origin)
+        burst(at[0] - origin[0] + view.width / 2f, at[1] - origin[1] + view.height / 2f)
+    }
+
     private fun step(seconds: Float) {
         val drag = exp(-Motion.CONFETTI_DRAG * seconds)
         val gravity = theme.dp(Motion.CONFETTI_GRAVITY)

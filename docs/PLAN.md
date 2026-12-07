@@ -23,8 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Milestone celebration on the finish screen, as in DESIGNS.md, when the training reached one
 - Турконяк text, the rest of the Bible: `node scripts/compareTurkonyak.mjs all`, review the differences (lost first letters in Deuteronomy 32–33 and psalm titles, merged words), apply them to bbh-api's file
+- Finish screen: burst the confetti by itself as it opens on a milestone, if Fedir wants it — waits for Fedir
 - Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval

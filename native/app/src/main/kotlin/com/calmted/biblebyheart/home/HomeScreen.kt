@@ -13,6 +13,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.Milestone
+import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.SettingsIcon
 import com.calmted.biblebyheart.ui.kit.Button
@@ -129,7 +130,7 @@ class HomeScreen(
             line.visibility = if (line.text.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
             return
         }
-        block.text = milestoneText(block, milestone)
+        block.text = MilestoneText.of(block.resources, milestone)
         block.visibility = View.VISIBLE
         line.visibility = View.GONE
     }
@@ -138,11 +139,7 @@ class HomeScreen(
     fun celebrate() {
         val block = celebration ?: return
         val confetti = confetti ?: return
-        val at = IntArray(2)
-        val origin = IntArray(2)
-        block.getLocationInWindow(at)
-        confetti.getLocationInWindow(origin)
-        confetti.burst(at[0] - origin[0] + block.width / 2f, at[1] - origin[1] + block.height / 2f)
+        confetti.burstFrom(block)
         if (summary?.haptics != false) HappyVibration.play(block.context)
     }
 
@@ -156,26 +153,6 @@ class HomeScreen(
             val text = weekSummary(line, week)
             line.text = text
             line.visibility = if (text == null) View.INVISIBLE else View.VISIBLE
-        }
-    }
-
-    /** What [milestone] is called on [view]'s screen. */
-    private fun milestoneText(view: View, milestone: Milestone): String {
-        val resources = view.resources
-        return when (milestone) {
-            is Milestone.StreakMonths -> if (milestone.months % MONTHS_IN_YEAR == 0) {
-                val years = milestone.months / MONTHS_IN_YEAR
-                resources.getQuantityString(R.plurals.home_milestone_years, years, years)
-            } else {
-                resources.getQuantityString(R.plurals.home_milestone_months, milestone.months, milestone.months)
-            }
-            is Milestone.VersesLearned -> resources.getQuantityString(R.plurals.home_milestone_verses, milestone.verses, milestone.verses)
-            is Milestone.LongestTraining -> resources.getString(
-                if (milestone.span == Milestone.Span.YEAR) R.string.home_milestone_longest_year else R.string.home_milestone_longest_month,
-            )
-            is Milestone.MostLevelUps -> resources.getString(
-                if (milestone.span == Milestone.Span.YEAR) R.string.home_milestone_level_ups_year else R.string.home_milestone_level_ups_month,
-            )
         }
     }
 
@@ -357,8 +334,6 @@ class HomeScreen(
 
     companion object {
         private const val LOG_TAG = "Home"
-
-        private const val MONTHS_IN_YEAR = 12
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48

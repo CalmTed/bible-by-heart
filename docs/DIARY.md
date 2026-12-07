@@ -489,3 +489,6 @@ Calendar day as in the old app: new DaySummary (score at the day's end, time, se
 
 ### 2026-12-07 20:26
 Split the milestone task (home now, finish screen next). New Milestone (streak in whole months/years, verse steps 10…50 000 at level 5, longest day and most passages up a level in the last month/year once history reaches that far; one, by priority), Confetti and HappyVibration (VIBRATE permission) in the kit; a SECONDARY button replaces home's line. 14 tests; lint, unit green; review: 4 left. Emulator: block, burst, 10–12% janky (push 18%) after restarting a stuck emulator. Not run: device tests, bench, Ukrainian.
+
+### 2026-12-07 20:45
+Finish screen celebrates a milestone the training reached: Milestone.allOf; the session's is the first of today's that was not reached before its first test, counting tests only up to its last. Shared MilestoneText and Confetti.burstFrom with home. Same block as home, burst on tap; asked Fedir whether it should burst by itself. 7 tests; lint, unit green; review: 1 fixed, 3 left. Emulator (clock a month ahead, then restored): block, burst, no block on a second session that day. Not run: device tests, bench, Ukrainian.
