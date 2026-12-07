@@ -136,6 +136,24 @@ class MilestoneTest {
         )
         assertEquals(Milestone.MostLevelUps(Span.MONTH), milestone(history, passages))
         assertNull(milestone(history, passages.take(2)))
+        assertNull(milestone(history, passages, now = at("2026-12-07T10:30")))
+    }
+
+    @Test
+    fun allMilestonesOfTheDayComeInTheirOrder() {
+        val today = at("2026-12-07T10:00")
+        val history = lastMonth + test(today, minutes = 60)
+        val learned = listOf(passage("p", mapOf(PassageLevel.FIVE to today)))
+        val month = streak(daysSince(LocalDate.of(2026, 11, 8)))
+        assertEquals(
+            listOf(
+                Milestone.StreakMonths(1),
+                Milestone.VersesLearned(10),
+                Milestone.LongestTraining(Span.MONTH),
+                Milestone.MostLevelUps(Span.MONTH),
+            ),
+            Milestone.allOf(history, learned, month, now, kyiv),
+        )
     }
 
     @Test

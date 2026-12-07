@@ -9,15 +9,19 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Space
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.ui.kit.ArtRoom
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
+import com.calmted.biblebyheart.ui.kit.Confetti
+import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
@@ -30,7 +34,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The end of a training session, [sessionId]: "Well done", how long it took and how many passages,
- * the days trained in a row in amber, then a row for each passage trained, with its level as five
+ * the days trained in a row in amber, and a block celebrating the milestone the session reached,
+ * if any, which bursts confetti with a happy vibration as often as it is tapped; then a row for each passage trained, with its level as five
  * small steps and its minutes. A passage that slipped says it is worth repeating soon, with the
  * words that slipped. No count of slips anywhere. Continue, in thumb reach, runs [continueOn]; above
  * it, only when some passage is worth repeating, Repeat … now runs [repeat] with those passages' ids.
@@ -72,6 +77,8 @@ class FinishScreen(
     private var builtTheme: Theme? = null
     private var line: Label? = null
     private var days: Label? = null
+    private var celebration: Button? = null
+    private var confetti: Confetti? = null
     private var trained: LinearLayout? = null
     private var levels: LinearLayout? = null
     private var repeatButton: Button? = null
@@ -107,6 +114,11 @@ class FinishScreen(
         days?.let {
             it.text = resources.getQuantityString(R.plurals.finish_days_in_a_row, summary.streak.days, summary.streak.days)
             it.visibility = if (summary.streak.days > 0) View.VISIBLE else View.GONE
+        }
+        celebration?.let { block ->
+            val milestone = summary.milestone
+            block.text = milestone?.let { MilestoneText.of(block.resources, it) }.orEmpty()
+            block.visibility = if (milestone == null) View.GONE else View.VISIBLE
         }
         showRepeat(summary)
         if (settleNext) {
@@ -153,6 +165,12 @@ class FinishScreen(
         }
         this.days = days
         body.addView(days, spaced(theme, Metrics.SPACE_XS))
+        val celebration = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            visibility = View.GONE
+            setOnClickListener { celebrate() }
+        }
+        this.celebration = celebration
+        body.addView(celebration, spaced(theme, Metrics.SPACE_L))
         val levels = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
@@ -190,11 +208,17 @@ class FinishScreen(
                 setOnClickListener { continueOn() }
             })
         }
-        val root = LinearLayout(context).apply {
+        val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(p.background)
             addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(footer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        val confetti = Confetti(context, theme, clock)
+        this.confetti = confetti
+        val root = FrameLayout(context).apply {
+            setBackgroundColor(p.background)
+            addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(confetti, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
         // The window reaches under the navigation bar: Continue stays above it.
         val bottom = theme.dp(Metrics.SPACE_XXXL)
@@ -218,12 +242,20 @@ class FinishScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, title, line, days, levels, trained, room, footer)
+        parts = listOf(top, title, line, days, celebration, levels, trained, room, footer)
         summary?.let(::show)
         return root
     }
 
     override fun parts(): List<View> = parts
+
+    /** Bursts confetti from the celebration block, with a happy vibration when the person lets the app vibrate. */
+    fun celebrate() {
+        val block = celebration ?: return
+        val confetti = confetti ?: return
+        confetti.burstFrom(block)
+        if (summary?.haptics != false) HappyVibration.play(block.context)
+    }
 
     private fun reload() {
         val asked = ++loads

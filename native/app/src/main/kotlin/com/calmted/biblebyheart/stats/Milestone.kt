@@ -37,15 +37,23 @@ sealed interface Milestone {
          * first in this order: the streak, the verses learned, the longest training, the most
          * level-ups, a year's record before a month's. Null when none is.
          */
-        fun of(history: List<HistoryEntry>, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): Milestone? {
+        fun of(history: List<HistoryEntry>, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): Milestone? =
+            allOf(history, passages, streak, now, zone).firstOrNull()
+
+        /**
+         * Every milestone reached today, as [of] reads them, in its order; at most one of each kind.
+         * The passages' levels count as far as they were reached by [now].
+         */
+        fun allOf(history: List<HistoryEntry>, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Milestone> {
             val today = dateOf(now, zone)
             val days = history.groupBy { it.day(zone) }
             val firstDay = days.keys.minOrNull()
-            return streakMonths(streak, today)
-                ?: versesLearned(passages, today.atStartOfDay(zone).toInstant().toEpochMilli(), now)
-                ?: record(today, firstDay, days.mapValues { (_, tests) -> tests.sumOf { it.timeMs() } })
-                    ?.let(::LongestTraining)
-                ?: record(today, firstDay, levelUpsByDay(passages, zone))?.let(::MostLevelUps)
+            return listOfNotNull(
+                streakMonths(streak, today),
+                versesLearned(passages, today.atStartOfDay(zone).toInstant().toEpochMilli(), now),
+                record(today, firstDay, days.mapValues { (_, tests) -> tests.sumOf { it.timeMs() } })?.let(::LongestTraining),
+                record(today, firstDay, levelUpsByDay(passages, now, zone))?.let(::MostLevelUps),
+            )
         }
 
         /**
@@ -77,12 +85,12 @@ sealed interface Milestone {
             .filter { passage -> !passage.deleted && passage.levelReachedAt[PassageLevel.FIVE]?.let { it < at } == true }
             .sumOf { it.address.verseCount(Numbering.of(it.translationId)) }
 
-        /** How many passages, deleted ones too, rose a level on each day. */
-        private fun levelUpsByDay(passages: List<Passage>, zone: ZoneId): Map<LocalDate, Long> {
+        /** How many passages, deleted ones too, rose a level on each day, up to [now]. */
+        private fun levelUpsByDay(passages: List<Passage>, now: Long, zone: ZoneId): Map<LocalDate, Long> {
             val passagesByDay = HashMap<LocalDate, MutableSet<String>>()
             for (passage in passages) {
                 for ((level, at) in passage.levelReachedAt) {
-                    if (level != PassageLevel.ONE) passagesByDay.getOrPut(dateOf(at, zone)) { HashSet() } += passage.id
+                    if (level != PassageLevel.ONE && at <= now) passagesByDay.getOrPut(dateOf(at, zone)) { HashSet() } += passage.id
                 }
             }
             return passagesByDay.mapValues { it.value.size.toLong() }
