@@ -7,6 +7,8 @@ import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Space
+import com.calmted.biblebyheart.ui.art.Artwork
+import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -22,7 +24,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
     }
-    private val room = ArtRoom(context, theme)
+    private var room: View = ArtRoom(context, theme)
     private val gap = Space(context)
 
     /** How many buttons are at the end of the column. */
@@ -54,6 +56,15 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
             override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
             override fun onViewDetachedFromWindow(view: View) {}
         })
+    }
+
+    /** Shows [artwork] in the picture's place, instead of the placeholder, at the same size. */
+    fun setPicture(artwork: Artwork) {
+        val picture = ArtworkView(context, artwork, theme.dp(ArtRoom.HEIGHT))
+        val index = column.indexOfChild(room)
+        column.removeViewAt(index)
+        column.addView(picture, index, room.layoutParams)
+        room = picture
     }
 
     /** Puts [view] above the picture, as a title row with the screen's top buttons; the picture then sits [Metrics.SPACE_L] below it. */
