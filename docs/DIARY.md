@@ -456,3 +456,6 @@ Milestone 0.3.20: version set in package.json (the one place); debug build, lint
 
 ### 2026-12-07 18:05
 Wording from Fedir's 0.3.20 notes, both languages: finish title «Чудова робота», «Повторено», «Повторити ці N ще раз» (English "… again"); level note «Зміна рівня генерує завдання заново.» alone; report «Зворотний зв'язок», intro without the no-account ending; For you hint removed (card positions follow); topic «Основи віри» / Foundations of faith. Lint, unit, 83 device tests green; review: nothing. Emulator checked. Friction: Fedir's phone on adb too, pinned the emulator.
+
+### 2026-12-07 18:20
+Motion: training dots now ease between dot and wide pill on the quick spring (every dot drawn as a pill so corners stay round mid-way); the passage card grows or shrinks to its new height on the move spring when long-pressed, the text cut to one line only after it shrinks. 1 new test, lint, unit tests green; review: nothing. Emulator: end states right; a temporary log showed ~14 frames each way (1514<->215 px). Screencap too slow to catch frames.

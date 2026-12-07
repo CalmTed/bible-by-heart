@@ -10,24 +10,31 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.roundToInt
 
 /**
  * One saved passage in the passage list: its address with the value the list is sorted by
  * beside it, and its text under it on one line, or whole when the person asked for it. A card
  * is shown again for another passage through [show], so the list reuses the cards that scroll
- * out of sight.
+ * out of sight. When the person opens or closes the whole text, the card grows or shrinks to its
+ * new height on a spring; the text stays whole while it shrinks and is cut to one line at the end.
  */
-class PassageCard(context: Context, theme: Theme, clock: FrameClock) : LinearLayout(context) {
+class PassageCard(context: Context, theme: Theme, private val clock: FrameClock) : LinearLayout(context) {
     private val press = PressScale(this, clock, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
     private val title = Label(context, theme, TextStyle.BODY_STRONG, theme.palette.accent)
     private val sortValue = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { maxLines = 1 }
     private val text = Label(context, theme, TextStyle.SCRIPTURE).apply { ellipsize = TextUtils.TruncateAt.END }
+
+    /** The height the card shows while it grows or shrinks; null when it takes its own height. */
+    private var shownHeight: AnimatedValue? = null
 
     /** The passage the card shows; null until [show] is called. */
     var passage: ListedPassage? = null
@@ -57,6 +64,7 @@ class PassageCard(context: Context, theme: Theme, clock: FrameClock) : LinearLay
 
     /** Shows [passage], with the value of it that the list is sorted by in [order]. */
     fun show(passage: ListedPassage, order: PassageOrder) {
+        val shown = this.passage
         this.passage = passage
         title.text = passage.title
         val value = sortValueOf(passage, order)
@@ -64,7 +72,39 @@ class PassageCard(context: Context, theme: Theme, clock: FrameClock) : LinearLay
         sortValue.visibility = if (value == null) GONE else VISIBLE
         text.text = passage.text
         text.visibility = if (passage.text.isEmpty()) GONE else VISIBLE
-        text.maxLines = if (passage.wholeText) Int.MAX_VALUE else 1
+        val same = shown?.id == passage.id
+        when {
+            same && shown?.wholeText != passage.wholeText && isAttachedToWindow && height > 0 -> resize(passage.wholeText)
+            same && shownHeight != null -> Unit
+            else -> settle(passage.wholeText)
+        }
+    }
+
+    /** Shows the whole text or one line of it at once. */
+    private fun settle(whole: Boolean) {
+        shownHeight?.stop()
+        shownHeight = null
+        text.maxLines = if (whole) Int.MAX_VALUE else 1
+    }
+
+    /** Grows or shrinks the card from its height now to the one it takes with the [whole] text or one line. */
+    private fun resize(whole: Boolean) {
+        val from = shownHeight?.value ?: height.toFloat()
+        val running = shownHeight
+        shownHeight = null
+        text.maxLines = if (whole) Int.MAX_VALUE else 1
+        measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val to = measuredHeight.toFloat()
+        text.maxLines = Int.MAX_VALUE
+        val value = running ?: AnimatedValue(clock, from, threshold = 0.5f) { requestLayout() }
+        shownHeight = value
+        value.animateTo(to, Motion.MOVE) { settle(whole) }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val shown = shownHeight ?: return
+        setMeasuredDimension(measuredWidth, shown.value.roundToInt())
     }
 
     /** What the card shows of [passage] for [order]; null for the address, which the card already shows. */

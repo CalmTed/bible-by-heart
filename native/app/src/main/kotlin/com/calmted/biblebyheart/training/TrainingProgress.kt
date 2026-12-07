@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.Theme
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * How far a session has come, in the middle of the row. Up to [MOST_DOTS] tests it is one dot per
@@ -19,19 +20,22 @@ import kotlin.math.pow
  * empty. While a done test is looked back at, it alone is wide, a filled pill, and the current
  * one shrinks to an outlined dot. A tap on a dot runs [onDot] with its
  * index. Past [MOST_DOTS] tests it is a thin bar that fills a little faster at the start and
- * slower later. It marks no wrong answers and shows no numbers.
+ * slower later. It marks no wrong answers and shows no numbers. A dot that becomes wide or narrow
+ * eases between its sizes on a spring, so the pill moves on from test to test instead of jumping.
  */
 class TrainingProgress(
     context: Context,
     private val theme: Theme,
-    clock: FrameClock,
+    private val clock: FrameClock,
     private val onDot: (Int) -> Unit,
 ) : View(context) {
-    private val doneDot = theme.gradient(DOT / 2f)
-    private val lookedDot = theme.gradient(CURRENT_HEIGHT / 2f)
-    private val currentDot = theme.gradientOutline(CURRENT_HEIGHT / 2f)
-    private val waitingDot = theme.gradientOutline(DOT / 2f)
-    private val emptyDot = theme.rounded(theme.palette.emptyMark, DOT / 2f)
+    // Every dot is drawn as a pill: its corners are as round as its size allows while it eases
+    // between the dot and the wide pill.
+    private val doneDot = theme.gradient(PILL)
+    private val lookedDot = theme.gradient(PILL)
+    private val currentDot = theme.gradientOutline(PILL)
+    private val waitingDot = theme.gradientOutline(PILL)
+    private val emptyDot = theme.rounded(theme.palette.emptyMark, PILL)
     private val barTrack = theme.rounded(theme.palette.emptyMark, BAR / 2f)
     private val barFill = theme.gradient(BAR / 2f)
 
@@ -41,6 +45,9 @@ class TrainingProgress(
 
     /** How much of the bar is filled, from 0 to 1. */
     private val fill = AnimatedValue(clock, 0f, threshold = 0.001f) { invalidate() }
+
+    /** How wide each dot is, from 0 (a dot) to 1 (the wide pill). */
+    private var wideness: List<AnimatedValue> = emptyList()
 
     /** Where the dots stand along the row for the last drawing, to find the one tapped. */
     private var dotLefts = IntArray(0)
@@ -55,7 +62,18 @@ class TrainingProgress(
         this.looking = looking
         contentDescription = resources.getString(R.string.training_progress, minOf((looking ?: done) + 1, total), total)
         val target = barFill(done, total)
-        if (first || !isAttachedToWindow) fill.snapTo(target) else fill.animateTo(target, Motion.MOVE)
+        val now = first || !isAttachedToWindow
+        if (now) fill.snapTo(target) else fill.animateTo(target, Motion.MOVE)
+        val dots = if (total > MOST_DOTS) 0 else total
+        if (wideness.size != dots) {
+            wideness.drop(dots).forEach { it.stop() }
+            wideness = List(dots) { wideness.getOrNull(it) ?: AnimatedValue(clock, 0f, threshold = 0.01f) { invalidate() } }
+        }
+        val wide = wideDot(done, looking)
+        wideness.forEachIndexed { i, value ->
+            val to = if (i == wide) 1f else 0f
+            if (now) value.snapTo(to) else if (value.target != to) value.animateTo(to, Motion.QUICK)
+        }
         invalidate()
     }
 
@@ -78,16 +96,16 @@ class TrainingProgress(
 
     private fun drawDots(canvas: Canvas) {
         val dot = theme.dp(DOT)
-        val wide = theme.dp(CURRENT_WIDTH)
         val gap = theme.dp(GAP)
-        val widths = IntArray(total) { if (it == wideDot(done, looking)) wide else dot }
+        val shares = FloatArray(total) { wideness.getOrNull(it)?.value?.coerceAtLeast(0f) ?: 0f }
+        val widths = IntArray(total) { between(dot, theme.dp(CURRENT_WIDTH), shares[it]) }
         var left = (width - (widths.sum() + (total - 1) * gap)) / 2
         val lefts = IntArray(total)
         val middle = height / 2
         for (i in 0 until total) {
             lefts[i] = left
             val w = widths[i]
-            val h = if (w == wide) theme.dp(CURRENT_HEIGHT) else dot
+            val h = between(dot, theme.dp(CURRENT_HEIGHT), shares[i])
             val drawable: Drawable = when {
                 i == looking -> lookedDot
                 i < done -> doneDot
@@ -134,6 +152,9 @@ class TrainingProgress(
         private const val CURRENT_WIDTH = 22
         private const val CURRENT_HEIGHT = 10
 
+        /** The corner of every dot, round enough for the tallest one to be a pill. */
+        private const val PILL = CURRENT_HEIGHT / 2f
+
         /** Between two dots, in dp. */
         private const val GAP = 6
 
@@ -152,6 +173,9 @@ class TrainingProgress(
             val share = done.coerceIn(0, total).toDouble() / total
             return (1.0 - (1.0 - share).pow(BAR_CURVE)).toFloat()
         }
+
+        /** A size [share] of the way from [from] to [to], in whole pixels. */
+        fun between(from: Int, to: Int, share: Float): Int = from + ((to - from) * share).roundToInt()
 
         /** The one wide dot: the done test [looking] back at, else the current one, the [done] count. */
         fun wideDot(done: Int, looking: Int?): Int = looking ?: done

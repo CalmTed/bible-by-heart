@@ -39,4 +39,12 @@ class TrainingProgressTest {
         assertEquals(3, TrainingProgress.wideDot(done = 3, looking = null))
         assertEquals(1, TrainingProgress.wideDot(done = 3, looking = 1))
     }
+
+    @Test
+    fun aDotEasesBetweenItsSizesInWholePixels() {
+        assertEquals(8, TrainingProgress.between(8, 22, 0f))
+        assertEquals(15, TrainingProgress.between(8, 22, 0.5f))
+        assertEquals(22, TrainingProgress.between(8, 22, 1f))
+        assertEquals(22, TrainingProgress.between(22, 8, 0f))
+    }
 }
