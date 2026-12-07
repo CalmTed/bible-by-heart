@@ -210,6 +210,22 @@
     <string name="finish_row_minutes">%1$d хв</string>
     <string name="finish_worth_repeating">Варто скоро повторити</string>
     <string name="finish_slipped_words">Поглянь ще раз: %1$s</string>
+    <string name="finish_new_level">Новий рівень</string>
+    <string name="finish_new_levels">Нові рівні</string>
+    <string name="finish_ready_for_level">%1$s — час для рівня %2$d</string>
+    <string name="finish_ready_for_levels">Час для наступного рівня</string>
+    <plurals name="finish_level_why">
+        <item quantity="one">%1$d проходження поспіль без помилок. Рівень %2$d вимагає більшого.</item>
+        <item quantity="few">%1$d проходження поспіль без помилок. Рівень %2$d вимагає більшого.</item>
+        <item quantity="many">%1$d проходжень поспіль без помилок. Рівень %2$d вимагає більшого.</item>
+        <item quantity="other">%1$d проходження поспіль без помилок. Рівень %2$d вимагає більшого.</item>
+    </plurals>
+    <string name="finish_train_at_level">Тренувати на рівні %1$d</string>
+    <string name="finish_train_at_levels">Тренувати на нових рівнях</string>
+    <string name="finish_not_yet">Ще ні</string>
+    <string name="finish_at_level_now">%1$s — тепер на рівні %2$d</string>
+    <string name="finish_at_levels_now">Тепер на нових рівнях</string>
+    <string name="finish_row_level">рівень %1$d</string>
     <string name="settings_title">Налаштування</string>
     <string name="settings_design_preview">Перегляд дизайну</string>
 

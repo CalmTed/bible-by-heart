@@ -20,6 +20,12 @@ object SessionLevels {
         )
     }
 
+    /** [passage] trained at the level it has earned and not yet taken; the same passage when none is offered. */
+    fun take(passage: Passage): Passage {
+        if (!passage.levelUpAvailable || passage.level >= passage.maxLevel) return passage
+        return passage.copy(level = passage.maxLevel, levelUpAvailable = false)
+    }
+
     /**
      * [passage] after a session, with [history] holding its tests: the next level earned at [now]
      * once its perfect run reaches [TestRules.PERFECT_RUN_TO_LEVEL_UP], and taken at once when

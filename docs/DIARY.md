@@ -407,3 +407,6 @@ Fedir merged three tasks into one. Paste/suggestion guard at 4–5 (calm line, t
 
 ### 2026-12-07 07:44
 Split the finish screen into three; did the summary: WELL DONE, minutes · passages, days in a row, a row per passage (level steps, minutes, tap opens it), "Worth repeating soon" with slipped words, Continue. Read from the session's history once its results are stored (Queue.whenStored); restores after process death. 8 new tests (917), lint green; review: 1 fixed, 2 left (row minutes rounded on their own). Emulator: one-passage session with a slip, row tap, process death. Not seen: slipped words, dark, Ukrainian. Fedir's phone was on adb: pinned to emulator.
+
+### 2026-12-07 07:55
+Finish screen level card, from the parked demo: a level earned in the session (reached after the passage's first test there, no other session between) is offered in a gradient-outlined card; Train at level N takes it and settles into a quiet "at level N now" card; Not yet hides it (kept on restore), the passage stays offered. Several: one card. Auto: only said. 7 new tests (924), lint green; review: 2 fixed, 1 left. Emulator: one, several, take, Not yet. Not seen: dark, Ukrainian, process-death restore.

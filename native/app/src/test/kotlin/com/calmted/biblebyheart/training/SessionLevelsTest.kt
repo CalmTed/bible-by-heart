@@ -15,6 +15,24 @@ class SessionLevelsTest {
         .copy(levelReachedAt = mapOf(PassageLevel.TWO to 5L))
 
     @Test
+    fun takingAnOfferedLevelTrainsAtItAndOffersItNoMore() {
+        val offered = atTwo.copy(level = PassageLevel.ONE, levelUpAvailable = true)
+        val taken = SessionLevels.take(offered)
+        assertEquals(PassageLevel.TWO, taken.level)
+        assertEquals(PassageLevel.TWO, taken.maxLevel)
+        assertFalse(taken.levelUpAvailable)
+        assertEquals(offered.levelReachedAt, taken.levelReachedAt)
+    }
+
+    @Test
+    fun takingWhenNoLevelIsOfferedChangesNothing() {
+        val below = atTwo.copy(level = PassageLevel.ONE)
+        assertEquals(below, SessionLevels.take(below))
+        val atTop = atTwo.copy(levelUpAvailable = true)
+        assertEquals(atTop, SessionLevels.take(atTop))
+    }
+
+    @Test
     fun aFullPerfectRunEarnsTheNextLevelAndTakesItWhenLevelsRiseByThemselves() {
         val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L20)
         val after = SessionLevels.afterSession(atTwo, history, autoLevelUp = true, now = 9L)

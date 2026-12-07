@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.WrongWord
@@ -10,6 +11,7 @@ import com.calmted.biblebyheart.training.GeneratorFixtures.entry
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -88,6 +90,58 @@ class FinishSummaryTest {
         val summary = summary(test("gone", at = 1_000_000), test("john", at = 2_000_000))
         assertEquals(listOf("john"), summary.passages.map { it.id })
         assertEquals(60_000L, summary.timeMs)
+    }
+
+    /** John, at level two and earned level three at [reachedAt], taken when [taken], else offered. */
+    private fun earned(reachedAt: Long, taken: Boolean) = john.copy(
+        level = if (taken) PassageLevel.THREE else PassageLevel.TWO,
+        maxLevel = PassageLevel.THREE,
+        levelUpAvailable = !taken,
+        levelReachedAt = mapOf(PassageLevel.TWO to 10L, PassageLevel.THREE to reachedAt),
+    )
+
+    private fun summaryOf(john: Passage, vararg history: HistoryEntry) = FinishSummary.of(
+        history.toList(), "now", listOf(john, psalm), streak, textOf = { it.text }, nameOf = { it.id },
+    )
+
+    @Test
+    fun aLevelEarnedInTheSessionIsOfferedOrSaidTakenAndOtherPassagesHaveNone() {
+        val tests = arrayOf(test("john", at = 1_000_000), test("psalm", at = 1_500_000), test("john", at = 2_000_000))
+        val offered = summaryOf(earned(reachedAt = 2_000_500, taken = false), *tests)
+        assertEquals(listOf("john"), offered.offered.map { it.id })
+        assertEquals(emptyList<FinishedPassage>(), offered.risen)
+        assertNull(offered.passages.first { it.id == "psalm" }.newLevel)
+        val taken = summaryOf(earned(reachedAt = 2_000_500, taken = true), *tests)
+        assertEquals(listOf("john"), taken.risen.map { it.id })
+        assertEquals(emptyList<FinishedPassage>(), taken.offered)
+    }
+
+    @Test
+    fun aLevelEarnedBeforeTheSessionIsNoNews() {
+        val summary = summaryOf(earned(reachedAt = 500_000, taken = false), test("john", at = 1_000_000))
+        assertNull(summary.passages.single { it.id == "john" }.newLevel)
+    }
+
+    @Test
+    fun aLevelEarnedInALaterSessionIsNotThisSessions() {
+        val summary = summaryOf(
+            earned(reachedAt = 9_000_000, taken = true),
+            test("john", at = 1_000_000),
+            test("john", at = 8_000_000, sessionId = "later"),
+        )
+        assertNull(summary.passages.single { it.id == "john" }.newLevel)
+    }
+
+    @Test
+    fun anEarnedLevelPassedByInThePassageIsNotOfferedAgain() {
+        val passedBy = earned(reachedAt = 2_000_000, taken = false).copy(levelUpAvailable = false)
+        assertNull(summaryOf(passedBy, test("john", at = 1_000_000)).passages.single { it.id == "john" }.newLevel)
+    }
+
+    @Test
+    fun theFirstLevelIsNeverNews() {
+        val fresh = john.copy(levelReachedAt = mapOf(PassageLevel.ONE to 2_000_000L))
+        assertNull(summaryOf(fresh, test("john", at = 1_000_000)).passages.single { it.id == "john" }.newLevel)
     }
 
     @Test

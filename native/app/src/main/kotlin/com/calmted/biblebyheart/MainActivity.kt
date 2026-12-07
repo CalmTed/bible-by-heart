@@ -103,6 +103,7 @@ class MainActivity : Activity() {
             { passageId, onPlanned -> planTraining(interfaceLanguage, passageId, onPlanned) },
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
+            ::takeLevels,
         )
         val restored = savedInstanceState?.getBundle(STACK)?.let { SavedStack.restore(it, screens) }
         setContentView(root)
@@ -240,6 +241,14 @@ class MainActivity : Activity() {
         trainingResults.whenStored {
             val now = System.currentTimeMillis()
             storage().run({ FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }, onLoaded)
+        }
+    }
+
+    /** Stores on a worker the levels taken on the finish screen, then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun takeLevels(passageIds: List<String>, onStored: () -> Unit) {
+        storage().run({ FinishSummary.takeLevels(it, passageIds) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Levels not taken", it) }
+            onStored()
         }
     }
 

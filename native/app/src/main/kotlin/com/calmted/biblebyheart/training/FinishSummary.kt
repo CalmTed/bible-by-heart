@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.training
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.passages.PassageList
@@ -17,6 +18,14 @@ import java.time.ZoneId
  * its passage worth repeating; how many there were is never part of it.
  */
 data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: List<FinishedPassage>) {
+    /** The passages that earned a level in the session and have it offered, not yet taken. */
+    val offered: List<FinishedPassage>
+        get() = passages.filter { it.newLevel == NewLevel.OFFERED }
+
+    /** The passages that earned a level in the session and are trained at it now. */
+    val risen: List<FinishedPassage>
+        get() = passages.filter { it.newLevel == NewLevel.TAKEN }
+
     companion object {
         /** The most slipped words shown for one passage. */
         const val SLIPPED_WORDS_SHOWN = 5
@@ -63,6 +72,7 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
         ): FinishSummary {
             val byId = passages.associateBy { it.id }
             val trained = history.filter { it.sessionId == sessionId }.sortedBy { it.createdAt }.groupBy { it.passageId }
+            val elsewhere = history.filter { it.sessionId != sessionId }.groupBy { it.passageId }
             val finished = trained.mapNotNull { (id, tests) ->
                 val passage = byId[id] ?: return@mapNotNull null
                 val words = PassageText.words(textOf(passage))
@@ -71,6 +81,7 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
                     address = nameOf(passage),
                     level = passage.level.number,
                     maxLevel = passage.maxLevel.number,
+                    newLevel = newLevel(passage, tests.first().createdAt, elsewhere[id].orEmpty()),
                     timeMs = tests.sumOf { it.timeMs() },
                     worthRepeating = tests.any { it.errorCount > 0 },
                     slippedWords = tests.flatMap { it.wrongWords }.map { it.index }.distinct().sorted()
@@ -80,6 +91,37 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
                 )
             }
             return FinishSummary(finished.sumOf { it.timeMs }, streak, finished)
+        }
+
+        /**
+         * Whether [passage] earned its highest level in the session whose first test of it ended
+         * at [firstTestAt], and whether it took it: earned there when it was reached after that
+         * test with none of [otherTests], its tests in other sessions, in between. Null when the
+         * session earned no level.
+         */
+        private fun newLevel(passage: Passage, firstTestAt: Long, otherTests: List<HistoryEntry>): NewLevel? {
+            if (passage.maxLevel == PassageLevel.entries.first()) return null
+            val reachedAt = passage.levelReachedAt[passage.maxLevel] ?: return null
+            if (reachedAt < firstTestAt || otherTests.any { it.createdAt in firstTestAt..reachedAt }) return null
+            return when {
+                passage.level == passage.maxLevel -> NewLevel.TAKEN
+                passage.levelUpAvailable -> NewLevel.OFFERED
+                else -> null
+            }
+        }
+
+        /**
+         * Trains each of the passages [ids] at the level it has earned and not yet taken; a passage
+         * that is gone is left gone. Disk work: run it through [Storage].
+         */
+        fun takeLevels(parts: Storage.Parts, ids: List<String>) {
+            parts.inTransaction {
+                for (id in ids) {
+                    val saved = parts.passages.get(id) ?: continue
+                    val taken = SessionLevels.take(saved)
+                    if (taken != saved) parts.passages.save(taken)
+                }
+            }
         }
 
         /** Whole minutes of [ms], to the nearest one, and at least one: a session always took some time. */
@@ -94,9 +136,13 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
     }
 }
 
+/** A level a passage earned in a session: offered to take, or taken, by itself or by the person. */
+enum class NewLevel { OFFERED, TAKEN }
+
 /**
  * One passage trained in a session: its [address] as shown, its [level] and the highest one
- * earned, [maxLevel], after the session, and how long its tests took. [worthRepeating] when any
+ * earned, [maxLevel], after the session, the level it earned in the session as [newLevel], null
+ * for none, and how long its tests took. [worthRepeating] when any
  * test of it slipped; [slippedWords] the passage's words that slipped, in the passage's order.
  */
 data class FinishedPassage(
@@ -104,6 +150,7 @@ data class FinishedPassage(
     val address: String,
     val level: Int,
     val maxLevel: Int,
+    val newLevel: NewLevel?,
     val timeMs: Long,
     val worthRepeating: Boolean,
     val slippedWords: List<String>,
