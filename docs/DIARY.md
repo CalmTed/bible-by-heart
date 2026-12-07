@@ -425,3 +425,6 @@ Hardening run on the emulator, no code changed. Psalm 23:1-6 (KJV) at levels 1�
 
 ### 2026-12-07 10:30
 Training keeps its place through rotation and process death: the session id, each test as planned with its perfect run, and where the run stands (answers, misses, words put back, typed text, cuts, hint, tries, time spent, first words) saved as JSON with the screen; tests rebuilt from their questions, not planned again. A passage gone falls back to a new session. 6 new tests, lint green; review: 1 fixed, 4 left. Emulator: rotation at levels 1–5, process death at 1, 3, 4. Found: landscape with the keyboard squeezes the test away.
+
+### 2026-12-07 11:02
+1 Cor 13:4-7 (Турконяк) at levels 4 and 5 on the emulator, typed by tapping Gboard's Ukrainian layout (; from the symbols layer): whole sessions, misses, ✕ and back, process death mid-test. All held. Fixed: a typing test asked again after a word miss kept "It is “word”" on a wrong address; now names the address. emulator.ps1 launches as the launcher does (no stacked copies). Lint, tests green; review: nothing. Found: Judges is "Сідді" in book titles.

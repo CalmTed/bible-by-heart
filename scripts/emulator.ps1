@@ -161,7 +161,9 @@ function Measure-ColdStart {
   $id = Get-ApplicationId
   $component = Get-LaunchComponent $id
   Invoke-DeviceShell "am force-stop $id" | Out-Null
-  $result = Invoke-DeviceShell "am start -W -n $component"
+  # Started as the launcher starts it, so a later launcher start brings this task back instead
+  # of stacking a second copy of the app on it.
+  $result = Invoke-DeviceShell "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $component"
   if ($result -match '^Error') { Fail ($result -join "`n") }
   $state = @($result | Where-Object { $_ -match '^LaunchState:' })
   if ($state.Count -gt 0 -and $state[0] -notmatch 'COLD') { Fail "not a cold start: $($state[0])" }

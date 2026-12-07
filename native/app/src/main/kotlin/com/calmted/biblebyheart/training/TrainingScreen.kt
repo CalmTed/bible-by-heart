@@ -880,6 +880,8 @@ class TrainingScreen(
                 line.text = if (run.picked is Answer.Pasted) context.getString(R.string.training_typed_only) else context.getString(R.string.training_it_is_text, right)
             } else {
                 promptText.text = typing.text
+                // The page is reused when a missed test is asked again: the line names the address, not the word missed before.
+                if (place != null) line.text = context.getString(R.string.training_it_is, test.rightOption)
             }
             if (!typingNow) {
                 settleFrom?.let { (textAt, height) -> settleInto(textAt, height) }
