@@ -387,7 +387,7 @@ class StorageTest {
         db.use {
             val reports = parts.reports
             val later = Report("r2", 2_000, "Друге", "home", "0.3.19", "16")
-            val first = Report("r1", 1_000, "The first\nline", "onboarding.picker", "0.3.19", "8.1.0")
+            val first = Report("r1", 1_000, "The first\nline", "onboarding.picker", "0.3.19", "8.1.0", email = "reply@example.com")
             reports.keep(later)
             reports.keep(first)
 

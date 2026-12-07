@@ -122,7 +122,7 @@ class AppScreens(
         onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
-    private val keepReport: (text: String, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
+    private val keepReport: (text: String, email: String?, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
@@ -464,9 +464,12 @@ class AppScreens(
         Action(R.string.settings_design_preview) { navigator.push(preview()) },
     )
 
-    /** The report form, opened from the screen of kind [from]; [sent] once the report is kept. */
-    fun report(from: String, sent: Boolean = false): Screen = ReportScreen(
-        REPORT, theme, clock, from, sent, keepReport,
+    /**
+     * The report form, opened from the screen of kind [from]; [sent] once the report is kept,
+     * [replyOn] with the email field for a reply shown.
+     */
+    fun report(from: String, sent: Boolean = false, replyOn: Boolean = false): Screen = ReportScreen(
+        REPORT, theme, clock, from, sent, replyOn, keepReport,
         close = { navigator.back() },
     )
 
@@ -488,13 +491,13 @@ class AppScreens(
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
-     * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from and whether it
-     * was sent, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands. The others are built again from their kind alone.
+     * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from, whether it
+     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
-        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state))
+        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state), ReportScreen.replyOn(state))
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
         PASSAGE_EDITOR -> passageEditor(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),

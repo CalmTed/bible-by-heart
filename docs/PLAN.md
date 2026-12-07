@@ -23,16 +23,18 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Finish screen: burst the confetti by itself as it opens on a milestone, if Fedir wants it — waits for Fedir
-- Reply email for reports: [api] reports keep an optional email and the admin page shows it; the report form offers it, off until the person turns it on
+- Finish screen: burst the confetti by itself as it opens on a milestone, if Fedir wants it — waits for Fedir P.S. Add finish cop if there is not much hapening on screen.
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
 - Propose a settings redesign to Fedir and wait for approval
+- Propose a statistics redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app
 - Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
+- update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can.
+- check all proposed passages text in Turkonyak translation again, update text to match the paper version. Use "C:\Users\fedir\Desktop\bible text". There is 600MB of photos, break down to several plan tasks if you see fit.
 - MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
 
 ## After the production release

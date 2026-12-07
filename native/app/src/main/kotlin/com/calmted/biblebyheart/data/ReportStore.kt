@@ -18,6 +18,7 @@ class ReportStore internal constructor(private val db: SQLiteDatabase) {
             put("screen", report.screen)
             put("app_version", report.appVersion)
             put("android_version", report.androidVersion)
+            put("email", report.email)
         }
         db.insertOrThrow("reports", null, values)
     }
@@ -33,6 +34,7 @@ class ReportStore internal constructor(private val db: SQLiteDatabase) {
                 screen = cursor.string("screen"),
                 appVersion = cursor.string("app_version"),
                 androidVersion = cursor.string("android_version"),
+                email = cursor.stringOrNull("email"),
             )
         }
 

@@ -348,15 +348,16 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Keeps a report of [text] written on [screen] on a worker, calls [onKept] on the main thread,
-     * and once it is kept sends the waiting reports, so a phone that is online sends it at once.
+     * Keeps a report of [text], with [email] for a reply when given, written on [screen] on a
+     * worker, calls [onKept] on the main thread, and once it is kept sends the waiting reports, so a
+     * phone that is online sends it at once.
      */
-    private fun keepReport(text: String, screen: String, onKept: (Result<Unit>) -> Unit) {
+    private fun keepReport(text: String, email: String?, screen: String, onKept: (Result<Unit>) -> Unit) {
         val appVersion = AppVersion.of(this)
         val now = System.currentTimeMillis()
         val storage = storage()
         // Written on the worker, so a report it refuses is a failure handed to onKept like a failed write.
-        storage.run({ it.reports.keep(Report.write(text, screen, appVersion, AppVersion.android(), now)) }) { kept ->
+        storage.run({ it.reports.keep(Report.write(text, email, screen, appVersion, AppVersion.android(), now)) }) { kept ->
             kept.onFailure { Log.w(LOG_TAG, "Report not kept", it) }
             onKept(kept)
             if (kept.isSuccess) sendReports(storage)

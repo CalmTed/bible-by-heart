@@ -495,3 +495,6 @@ Finish screen celebrates a milestone the training reached: Milestone.allOf; the 
 
 ### 2026-12-07 21:40
 Турконяк, the whole Bible against bible.com: 1017 verses differed; applied 753 (merged words, lost first letters in Deut 32–33 and elsewhere, book titles stuck to chapter ends, shuffled word order) plus 2 by hand; 8 verses joined with " - " split, so 9 verses exist again (Eccl 5:19 in the app's table). Kept: Esther, Isa 63–64, Jer 32/34, Dan 3, Joel 3 (numbering differs), 6 bible.com merges. bible.com files Esther/Daniel as ESG/DAG. Superseded the leftover patch. Tests green; review: nothing.
+
+### 2026-12-07 21:04
+Reply email for reports. API: optional email (own pattern, max 254), feedback table gains the column on start, admin page shows "Reply to". App: Report.email, same pattern, migration to version 6, form link "Add my email for a reply" shows the field; Send waits for a whole email. 13 new tests; API 237, lint, unit, 91 device tests green; review: 2 fixed (API pattern lost its escapes, test.db), 3 left. Fedir edited PLAN.md mid-run; redid the reorder. Not run: bench.

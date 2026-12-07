@@ -43,6 +43,15 @@ class ReportSenderTest {
     }
 
     @Test
+    fun theEmailForAReplyIsPostedOnlyWhenGiven() {
+        answer(200, """{"id":"${report.id}"}""")
+        sender.send(report.copy(email = "someone@example.com"))
+        val call = server.opened.single { it.url.path == "/" + ApiEndpoint.FEEDBACK_REPORT.path }
+        val sent = Json.decode(call.sent.toString(Charsets.UTF_8.name())) as JsonObject
+        assertEquals(JsonString("someone@example.com"), sent.members["email"])
+    }
+
+    @Test
     fun aReportTheApiCannotReadIsRefusedForGood() {
         answer(400, "text is required")
         assertEquals(ReportSender.Outcome.REFUSED, sender.send(report))

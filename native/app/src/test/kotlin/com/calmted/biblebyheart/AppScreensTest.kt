@@ -69,7 +69,7 @@ class AppScreensTest {
         loadPassage = { _, _ -> },
         saveChangedPassage = { _, _, _, _, _, _ -> },
         saveLevel = { _, _, _ -> },
-        keepReport = { text, screen, onKept -> reports += text to screen; keeping = onKept },
+        keepReport = { text, email, screen, onKept -> reports += text to screen; reportEmails += email; keeping = onKept },
         loadPassages = {},
         chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
@@ -107,6 +107,9 @@ class AppScreensTest {
 
     /** The reports handed over to be kept, as text and the screen they name. */
     private val reports = mutableListOf<Pair<String, String>>()
+
+    /** The email for a reply handed over with each report, in order; null where none went. */
+    private val reportEmails = mutableListOf<String?>()
 
     /** What the report being kept calls back with; held until [finishKeeping]. */
     private var keeping: ((Result<Unit>) -> Unit)? = null
@@ -803,6 +806,31 @@ class AppScreensTest {
         form.send("one")
         assertEquals(2, reports.size)
         assertTrue(form.sent)
+    }
+
+    @Test
+    fun theReplyEmailIsOffUntilTurnedOnAndGoesOnlyWhileOn() {
+        val form = screens.report(AppScreens.HOME) as ReportScreen
+        assertFalse(form.replyOn)
+        form.setReply(true)
+        assertTrue(form.replyOn)
+        form.send("Please write back", "  someone@example.com ")
+        finishKeeping(Result.success(Unit))
+        assertEquals(listOf<String?>("someone@example.com"), reportEmails)
+
+        val other = screens.report(AppScreens.HOME) as ReportScreen
+        other.send("No reply")
+        assertEquals(listOf("someone@example.com", null), reportEmails)
+    }
+
+    @Test
+    fun aReportWithAnEmailTheApiWouldRefuseIsNotSent() {
+        val form = screens.report(AppScreens.HOME) as ReportScreen
+        form.setReply(true)
+        for (email in listOf("", "someone@", "some one@example.com", "a@b.c")) form.send("Hello", email)
+        assertTrue(reports.isEmpty())
+        form.send("Hello", "a@b.co")
+        assertEquals(listOf<String?>("a@b.co"), reportEmails)
     }
 
     @Test
