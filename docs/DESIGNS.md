@@ -9,6 +9,10 @@ approved design, not the first proposal. The demos and their screenshots live in
 so this file is the record. A screen marked **build from these notes** has Fedir's changes and
 no new demo: it is built straight from here, and Fedir checks it on his phone.
 
+**Action buttons at the bottom:** changed by Fedir after trying 0.3.20. On every screen the
+action buttons sit at the bottom in thumb reach, also when the content is short and leaves room
+above them. That room gets a placeholder for an illustration (our own artwork later).
+
 ## Onboarding picker — build from these notes (`picker-views`)
 
 Approved:
@@ -32,6 +36,9 @@ Changed by Fedir:
 - **All:** in Bible order, with no book headings (each address already names its book) and no
   "in Bible order" label (it is obvious).
 - **Add your own** is a separate button, set apart; no "Not here?" line.
+- Changed by Fedir after trying 0.3.20: **no hint line over For you** ("Найчастіше вивчають —
+  угорі…" / "Most learned first…" goes entirely), and the topic **Sharing my faith is renamed
+  "Основи віри"** (English "Foundations of faith").
 
 ## Address picker — build from these notes (`address-picker`)
 
@@ -96,6 +103,10 @@ Changed by Fedir:
 - Changed by Fedir: **picking another level replaces this test once with a new one at that level,
   and its answer counts.** The note says the test will change ("завдання зміниться"), not that it
   is asked again or not counted.
+  Changed by Fedir after trying 0.3.20: the note in Ukrainian reads **"Зміна рівня генерує
+  завдання заново"** (English: "Changing the level makes the test anew").
+- Changed by Fedir after trying 0.3.20: **the dots move gradually**: going on to the next test,
+  the wide pill eases down to a normal dot (and the next one widens) instead of jumping.
 - The prompt at the top, the answers at the bottom in thumb reach. Level 11's options are set in
   the scripture serif.
 - A right answer fills with the gradient and a check, a short vibration, then the next test
@@ -166,6 +177,21 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 - A passage with any slip gets "Worth repeating soon" in the repeat red, and the words that
   slipped in the serif. No numbers.
 - Bottom: **Continue**, and above it, only when something needs repeating, **Repeat … now**.
+- Changed by Fedir after trying 0.3.20, Ukrainian wording: the title **"Чудова робота"** (was
+  "Молодець"), the trained rows' heading **"Повторено"** (was "Натреновано"), the repeat button
+  **"Повторити ці три ще раз"** (was "Повтори ці 3 зараз"). English stays "Well done" and
+  "Trained"; its repeat button follows as "Repeat these three again".
+
+## Passage list — changed by Fedir after trying 0.3.20
+
+- **The level filter is a range, from … to**, instead of tapping each level on and off.
+- **A long press that expands a passage is animated a little**, not instant.
+
+## Report form — changed by Fedir after trying 0.3.20
+
+- The title is **"Зворотний зв'язок"** (was "Напиши нам"); English "Feedback" (was "Write to us").
+- The intro loses its ending **"без акаунта, нічого більше"** (English: "no account, nothing
+  else"); it still says what goes with the text.
 
 ## Home illustration — decided
 

@@ -453,3 +453,6 @@ Training: a missed test now moves two tests later (to the end when fewer are lef
 
 ### 2026-12-07 14:37
 Milestone 0.3.20: version set in package.json (the one place); debug build, lint, unit tests and the release bundle green, the built app reads 0.3.20. What to test on the phone written to .claude/state/TEST-0.3.20.md (onboarding, passages, every level, finish screen, the old-data move, known open issues). No code changed, so no review. Found: package-lock.json still says 0.3.8 (left alone). The queue stops at Fedir's STOP line next.
+
+### 2026-12-07 18:05
+Wording from Fedir's 0.3.20 notes, both languages: finish title «Чудова робота», «Повторено», «Повторити ці N ще раз» (English "… again"); level note «Зміна рівня генерує завдання заново.» alone; report «Зворотний зв'язок», intro without the no-account ending; For you hint removed (card positions follow); topic «Основи віри» / Foundations of faith. Lint, unit, 83 device tests green; review: nothing. Emulator checked. Friction: Fedir's phone on adb too, pinned the emulator.
