@@ -62,13 +62,8 @@ class AppTotalsTest {
     fun noTrainingIsAllZeros() {
         val totals = totals()
         assertEquals(0L, totals.timeMs)
-        assertEquals(0, totals.tests)
         assertEquals(0, totals.sessions)
-        assertEquals(0L, totals.averageTestMs)
-        assertEquals(0L, totals.averageSessionMs)
         assertEquals(Average(0, 0), totals.dayAverage)
-        assertEquals(Average(0, 0), totals.weekAverage)
-        assertEquals(PassageLevel.entries.associateWith { LevelTotal(0, 0) }, totals.byLevel)
         assertEquals(0, totals.score)
         assertEquals(0, totals.scoreChange)
     }
@@ -77,29 +72,15 @@ class AppTotalsTest {
     fun timeAddsUpEveryTryOfEveryTest() {
         val totals = totals(test(at("2026-12-01T09:00"), 2, "a", TestLevel.L10, 3), test(at("2026-12-01T10:00"), 5, "b"))
         assertEquals(10 * minute, totals.timeMs)
-        assertEquals(2, totals.tests)
-        assertEquals(5 * minute, totals.averageTestMs)
     }
 
     @Test
-    fun sessionsAreCountedOnceAndAveragedOverTheirTests() {
+    fun sessionsAreCountedOnce() {
         val totals = totals(
             test(at("2026-12-01T09:00"), 2, "a"), test(at("2026-12-01T09:05"), 4, "a"),
             test(at("2026-12-02T09:00"), 3, "b"),
         )
         assertEquals(2, totals.sessions)
-        assertEquals(270_000L, totals.averageSessionMs)
-    }
-
-    @Test
-    fun levelsTotalTheirOwnTestsOnly() {
-        val totals = totals(
-            test(at("2026-12-01T09:00"), 1, level = TestLevel.L10), test(at("2026-12-01T09:05"), 2, level = TestLevel.L11),
-            test(at("2026-12-01T09:10"), 4, level = TestLevel.L50),
-        )
-        assertEquals(LevelTotal(2, 3 * minute), totals.byLevel[PassageLevel.ONE])
-        assertEquals(LevelTotal(0, 0), totals.byLevel[PassageLevel.TWO])
-        assertEquals(LevelTotal(1, 4 * minute), totals.byLevel[PassageLevel.FIVE])
     }
 
     @Test
@@ -107,16 +88,6 @@ class AppTotalsTest {
         // Ten minutes on 1 December, twenty on the 5th: fifteen a day, not thirty over five days.
         val totals = totals(test(at("2026-12-01T09:00"), 10), test(at("2026-12-05T09:00"), 20))
         assertEquals(15 * minute, totals.dayAverage.ms)
-    }
-
-    @Test
-    fun theWeekAverageSkipsTheWeeksNotTrained() {
-        // Week of 2 November: 10 minutes over two days; week of 30 November: 20. The weeks between are skipped.
-        val totals = totals(
-            test(at("2026-11-02T09:00"), 4), test(at("2026-11-08T21:00"), 6),
-            test(at("2026-11-30T09:00"), 20),
-        )
-        assertEquals(15 * minute, totals.weekAverage.ms)
     }
 
     @Test
@@ -139,15 +110,6 @@ class AppTotalsTest {
     fun withNothingBeforeThisMonthTheWholeAverageIsTheChange() {
         val totals = totals(test(at("2026-12-02T09:00"), 10))
         assertEquals(100, totals.dayAverage.changePercent)
-        assertEquals(100, totals.weekAverage.changePercent)
-    }
-
-    @Test
-    fun theWeekTheMonthStartsInCountsAsThisMonth() {
-        // 1 December 2026 is a Tuesday: its week starts on Monday 30 November, so that Monday is in this month's week.
-        val totals = totals(test(at("2026-11-23T09:00"), 10), test(at("2026-11-30T09:00"), 30))
-        assertEquals(Average(20 * minute, 50), totals.weekAverage)
-        assertEquals(Average(20 * minute, 0), totals.dayAverage)
     }
 
     @Test

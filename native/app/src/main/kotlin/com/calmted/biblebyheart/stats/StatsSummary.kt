@@ -1,9 +1,12 @@
 package com.calmted.biblebyheart.stats
 
 import com.calmted.biblebyheart.address.Numbering
+import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.WeeklyMetric
+import com.calmted.biblebyheart.oldapp.OldAppCopy
 import java.time.ZoneId
 
 /** How many passages, and their verses, a group of passages holds. */
@@ -15,28 +18,56 @@ data class PassageCount(val passages: Int, val verses: Int) {
 }
 
 /**
- * What the stats screen shows: the [totals] of all training, the passages kept ([all], archived
- * ones too), and for each level that has been trained at, the passages set to train at it now.
+ * The days trained, for the stats screen's days card: the days [inARow] as home counts them, the
+ * [best] run ever, how many days were [trained] in all, and the verses of the [recent] days, the
+ * oldest first and today last, for the heatmap.
+ */
+data class StatsDays(val inARow: Int, val best: Int, val trained: Int, val recent: List<DayTotal>)
+
+/**
+ * What the stats screen shows: the [totals] of all training, the [days] trained, and the passages
+ * kept (archived ones too) set to train at each level, every level listed.
  */
 data class StatsSummary(
     val totals: AppTotals,
-    val all: PassageCount,
-    val atLevel: Map<PassageLevel, PassageCount>,
+    val days: StatsDays,
+    val byLevel: Map<PassageLevel, PassageCount>,
 ) {
     companion object {
+        /** How many weeks of days the heatmap may show, the current one included. */
+        const val HEATMAP_WEEKS = 53
+
         /** Reads the summary as of [now] in [zone]. Disk work: run it through [Storage]. */
         fun load(parts: Storage.Parts, now: Long, zone: ZoneId): StatsSummary {
-            val passages = parts.passages.all()
-            return of(AppTotals.of(parts.history.all(), passages, now, zone), passages)
+            val history = parts.history.all()
+            val passages = parts.passages.allWithDeleted()
+            val copiedAt = parts.device.oldAppCopiedAt()
+            val movedAt = parts.device.oldAppMovedAt()
+            val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
+            return of(history, passages, kept, now, zone)
         }
 
-        /** The summary of [totals] and the kept [passages]. */
-        fun of(totals: AppTotals, passages: List<Passage>): StatsSummary = StatsSummary(
-            totals,
-            PassageCount.of(passages),
-            PassageLevel.entries
-                .filter { (totals.byLevel[it]?.tests ?: 0) > 0 }
-                .associateWith { level -> PassageCount.of(passages.filter { it.level == level }) },
-        )
+        /**
+         * The summary of [history] and [passages], deleted ones too, as of [now] in [zone]; [kept]
+         * is time that counts as trained as home counts it (see [TrainedDays.of]). A deleted
+         * passage's tests still count their verses on their day; the passage itself is in no level.
+         */
+        fun of(history: List<HistoryEntry>, passages: List<Passage>, kept: LongRange?, now: Long, zone: ZoneId): StatsSummary {
+            val today = dateOf(now, zone)
+            val trainedDays = TrainedDays.of(history, zone, kept)
+            val first = today.minusDays(HEATMAP_WEEKS * 7L - 1)
+            val recent = generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
+            val keptPassages = passages.filter { !it.deleted }
+            return StatsSummary(
+                AppTotals.of(history, passages, now, zone),
+                StatsDays(
+                    trainedDays.streak(today).days,
+                    trainedDays.best(),
+                    trainedDays.count,
+                    WeekTotals.days(history, passages, WeeklyMetric.VERSES, recent, zone),
+                ),
+                PassageLevel.entries.associateWith { level -> PassageCount.of(keptPassages.filter { it.level == level }) },
+            )
+        }
     }
 }

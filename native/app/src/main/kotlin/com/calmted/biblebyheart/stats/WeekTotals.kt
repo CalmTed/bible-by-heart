@@ -34,10 +34,20 @@ object WeekTotals {
         zone: ZoneId,
     ): List<DayTotal> {
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val week = (0L until 7L).map { monday.plusDays(it) }
+        return days(history, passages, metric, (0L until 7L).map { monday.plusDays(it) }, zone)
+    }
+
+    /** Each of [dates] with its total in [metric], counted as [of] counts a week's days. */
+    fun days(
+        history: List<HistoryEntry>,
+        passages: List<Passage>,
+        metric: WeeklyMetric,
+        dates: List<LocalDate>,
+        zone: ZoneId,
+    ): List<DayTotal> {
         val byDay = history.groupBy { it.day(zone) }
         val byId = passages.associateBy { it.id }
-        return week.map { date ->
+        return dates.map { date ->
             val tests = byDay[date].orEmpty()
             DayTotal(date, total(tests, byId, metric), tests.isNotEmpty())
         }
