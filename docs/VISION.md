@@ -200,8 +200,9 @@ both together.
   it (by the Western date), a sword the rest of the year, each drawn as our own artwork and
   approved by Fedir. Every picture is an outline until today is trained, then in color. No
   movement for now. From Good Friday to Easter Sunday the theme's amber turns red.
-- Login, stats and the address picker's look are kept; the address picker's flow is
-  rethought with Fedir before it is built.
+- Login and the address picker's look are kept; the address picker's flow is
+  rethought with Fedir before it is built. Stats and the day screen are redesigned as Fedir
+  approved.
 - The passage editor, the training screens and their wrapper, the finish screen and settings
   get a redesign proposed to Fedir before they are built.
 - What Fedir approved or changed in each proposed screen is recorded in `DESIGNS.md`; a screen

@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.stats
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Color
 import android.os.Build
 import android.util.Log
@@ -13,25 +14,36 @@ import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
-import com.calmted.biblebyheart.ui.art.ClockIcon
+import com.calmted.biblebyheart.ui.art.RowIcons
+import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.NoteDialog
+import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * The totals of all training, as the old app showed them: the score large in the middle with how
- * much it grew this month beside it, and a "?" that explains how it is counted; under it two
- * columns of numbers (passages, verses, the average time per day and per week trained with how
- * this month moved them, the average test and session, the time spent, the sessions); then, for
- * each level trained at, its passages and verses now and the time its tests took. No error counts.
+ * The totals of all training, top to bottom: the score large with how much it grew this month
+ * beside it and an "i" that explains how it is counted, and a line of the verses and passages at
+ * the top level; the days card (days in a row, the best run, days trained, a heatmap of the recent
+ * weeks and a button to the calendar, which the whole card opens too); a bar per level of where
+ * the passages stand; and the time trained. No error counts.
  *
- * The clock runs [calendar], the bug [report]. [load] hands over the summary, on the main thread,
- * each time the screen comes into sight.
+ * The first time the numbers are shown after the screen is built, they move in top to bottom: the
+ * score opens at last month's value, its growth rises in beside it and the number counts up; then
+ * the heatmap's cells pop in from the oldest week to today; then the level bars grow.
+ *
+ * [calendar] opens the calendar, [report] the report form. [load] hands over the summary, on the
+ * main thread, each time the screen comes into sight.
  */
 class StatsScreen(
     override val kind: String,
@@ -48,14 +60,35 @@ class StatsScreen(
     /** Counts the loads asked for, so only the newest one's answer is shown. */
     private var loads = 0
 
-    private var builtTheme: Theme? = null
-    private var score: Label? = null
-    private var scoreChange: Label? = null
-    private var scoreRow: View? = null
-    private var grid: LinearLayout? = null
-    private var levels: LinearLayout? = null
-    private var notLoaded: Label? = null
-    private var parts: List<View> = emptyList()
+    private var view: Built? = null
+
+    /** The views [show] fills, for the view built last. */
+    private class Built(
+        val theme: Theme,
+        val score: Label,
+        val scoreChange: Label,
+        val topLine: Label,
+        val notLoaded: Label,
+        val inARow: Label,
+        val best: Label,
+        val trained: Label,
+        val heatmap: Heatmap,
+        val levelBars: LevelBars,
+        val dayTime: ListRow,
+        val allTime: ListRow,
+        val sessions: ListRow,
+        val sections: List<View>,
+    ) {
+        /** Whether the numbers have moved in once; later loads only change them. */
+        var moved = false
+
+        /** The score's count and its growth's lift, while they move in. */
+        var count: AnimatedValue? = null
+        var lift: AnimatedValue? = null
+
+        /** The start of the motion, waiting for the screen to finish moving in. */
+        var start: Runnable? = null
+    }
 
     /** The explanation of the score, while it is open or closing. */
     private var explanation: NoteDialog? = null
@@ -68,55 +101,93 @@ class StatsScreen(
         explanation?.close()
     }
 
-    /** Shows [summary]: the score, the numbers of all training and those of each level trained at. */
+    private var parts: List<View> = emptyList()
+
+    override fun parts(): List<View> = parts
+
+    /** Shows [summary]: the score, the days, the levels and the time. */
     fun show(summary: StatsSummary) {
         this.summary = summary
-        val theme = builtTheme ?: return
-        val grid = grid ?: return
-        val levels = levels ?: return
-        val p = theme.palette
+        val built = view ?: return
+        val resources = built.score.resources
         val totals = summary.totals
-        score?.text = totals.score.toString()
-        scoreChange?.let {
-            it.text = signed(totals.scoreChange)
-            it.setTextColor(StatTiles.changeColor(theme, totals.scoreChange))
+        val top = summary.byLevel[PassageLevel.FIVE] ?: PassageCount(0, 0)
+        built.topLine.text = resources.getString(
+            R.string.stats_top_line,
+            resources.getQuantityString(R.plurals.stats_verses_by_heart, top.verses, top.verses),
+            resources.getQuantityString(R.plurals.stats_passages_at_top, top.passages, top.passages),
+        )
+        built.scoreChange.text = signed(totals.scoreChange)
+        built.scoreChange.setTextColor(StatTiles.changeColor(built.theme, totals.scoreChange))
+        built.scoreChange.visibility = if (totals.scoreChange == 0) View.GONE else View.VISIBLE
+        val locale = resources.configuration.locales[0]
+        built.inARow.text = String.format(locale, "%d", summary.days.inARow)
+        built.best.text = String.format(locale, "%d", summary.days.best)
+        built.trained.text = String.format(locale, "%d", summary.days.trained)
+        built.heatmap.show(summary.days.recent)
+        built.levelBars.show(summary.byLevel)
+        built.dayTime.setTrailing(value(built, duration(resources, totals.dayAverage.ms), totals.dayAverage.changePercent))
+        built.allTime.setTrailing(value(built, duration(resources, totals.timeMs), null))
+        built.sessions.setTrailing(value(built, String.format(locale, "%d", totals.sessions), null))
+        built.notLoaded.visibility = View.GONE
+        built.sections.forEach { it.visibility = View.VISIBLE }
+        if (built.moved) {
+            settle(built, totals)
+        } else {
+            built.moved = true
+            moveIn(built, totals)
         }
-        scoreRow?.visibility = View.VISIBLE
-        notLoaded?.visibility = View.GONE
-        val resources = grid.resources
-        val percent = { change: Int -> resources.getString(R.string.stats_percent, signed(change)) }
-        grid.removeAllViews()
-        StatTiles.lay(grid, theme, listOf(
-            StatTiles.Tile(summary.all.passages.toString(), R.string.stats_passages),
-            StatTiles.Tile(summary.all.verses.toString(), R.string.stats_verses),
-            StatTiles.Tile(clockTime(totals.dayAverage.ms), R.string.stats_day_time, totals.dayAverage.changePercent, percent),
-            StatTiles.Tile(clockTime(totals.weekAverage.ms), R.string.stats_week_time, totals.weekAverage.changePercent, percent),
-            StatTiles.Tile(clockTime(totals.averageTestMs), R.string.stats_test_time),
-            StatTiles.Tile(clockTime(totals.averageSessionMs), R.string.stats_session_time),
-            StatTiles.Tile(clockTime(totals.timeMs), R.string.stats_time_spent),
-            StatTiles.Tile(totals.sessions.toString(), R.string.stats_sessions),
-        ))
-        levels.removeAllViews()
-        summary.atLevel.forEach { (level, count) ->
-            val time = totals.byLevel[level] ?: return@forEach
-            levels.addView(Label(levels.context, theme, TextStyle.OVERLINE, p.textSecond).apply {
-                text = resources.getString(R.string.stats_level, level.number)
-                gravity = Gravity.CENTER
-            }, spaced(theme, Metrics.SPACE_XL))
-            val group = LinearLayout(levels.context).apply { orientation = LinearLayout.VERTICAL }
-            StatTiles.lay(group, theme, listOf(
-                StatTiles.Tile(count.passages.toString(), R.string.stats_passages),
-                StatTiles.Tile(count.verses.toString(), R.string.stats_verses),
-                StatTiles.Tile(clockTime(time.timeMs), R.string.stats_time_spent),
-                StatTiles.Tile(clockTime(if (time.tests == 0) 0 else time.timeMs / time.tests), R.string.stats_level_test_time),
-            ))
-            levels.addView(group, spaced(theme, Metrics.SPACE_S))
+    }
+
+    /** Ends the motion where it would settle: a later load only changes the numbers. */
+    private fun settle(built: Built, totals: AppTotals) {
+        built.start?.let(built.score::removeCallbacks)
+        built.start = null
+        built.lift?.stop()
+        built.count?.stop()
+        built.scoreChange.alpha = 1f
+        built.scoreChange.translationY = 0f
+        built.score.text = grouped(totals.score)
+        built.heatmap.settle()
+        built.levelBars.settle()
+    }
+
+    /** The score's growth rises in and the score counts up, then the heatmap pops in, then the bars grow. */
+    private fun moveIn(built: Built, totals: AppTotals) {
+        val from = totals.score - totals.scoreChange
+        built.score.text = grouped(from)
+        val later = {
+            built.heatmap.play { built.levelBars.grow() }
         }
+        if (totals.scoreChange == 0) {
+            val start = Runnable { later() }
+            built.start = start
+            built.score.postDelayed(start, Motion.AFTER_ENTER_MS)
+            return
+        }
+        val rise = built.theme.dp(Motion.RISE)
+        built.scoreChange.alpha = 0f
+        built.scoreChange.translationY = rise
+        val count = AnimatedValue(clock, from.toFloat(), COUNT_THRESHOLD) { built.score.text = grouped(it.roundToInt()) }
+        built.count = count
+        val lift = AnimatedValue(clock, 0f, LIFT_THRESHOLD) {
+            built.scoreChange.alpha = it.coerceIn(0f, 1f)
+            built.scoreChange.translationY = rise * (1f - it)
+        }
+        built.lift = lift
+        val start = Runnable {
+            built.start = null
+            lift.animateTo(1f, Motion.MOVE) {
+                count.animateTo(totals.score.toFloat(), Motion.GENTLE)
+                later()
+            }
+        }
+        built.start = start
+        built.score.postDelayed(start, Motion.AFTER_ENTER_MS)
     }
 
     override fun createView(context: Context): View {
         val theme = theme()
-        builtTheme = theme
         val p = theme.palette
         val edge = theme.dp(Metrics.SCREEN_EDGE)
 
@@ -125,17 +196,14 @@ class StatsScreen(
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.stats_title) }
-        val calendarButton = IconButton(context, theme, clock, ClockIcon.of(p.text), R.string.stats_open_calendar) { calendar() }
-        val top = ReportButton.titleRow(context, theme, clock, heading, report, listOf(calendarButton))
+        val top = ReportButton.titleRow(context, theme, clock, heading, report, emptyList())
         body.addView(top)
 
         val score = Label(context, theme, TextStyle.DISPLAY).apply { textSize = SCORE_SIZE }
-        this.score = score
         val scoreChange = Label(context, theme, TextStyle.HEADING, p.textSecond).apply {
             textSize = CHANGE_SIZE
             setPadding(theme.dp(Metrics.SPACE_XS), 0, 0, theme.dp(Metrics.SPACE_S))
         }
-        this.scoreChange = scoreChange
         val numbers = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
@@ -154,7 +222,7 @@ class StatsScreen(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             minimumHeight = theme.dp(IconButton.SIZE)
-            // The whole line opens the explanation, so the small "?" needs no touch target of its own.
+            // The whole line opens the explanation, so the small "i" needs no touch target of its own.
             contentDescription = context.getString(R.string.stats_score_hint_open)
             isClickable = true
             isFocusable = true
@@ -164,29 +232,68 @@ class StatsScreen(
             })
             addView(hint, LinearLayout.LayoutParams(hintSide, hintSide).apply { marginStart = theme.dp(Metrics.SPACE_S) })
         }
+        val topLine = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply { gravity = Gravity.CENTER }
         val scoreRow = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             visibility = View.INVISIBLE
             addView(numbers)
             addView(caption, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(topLine)
         }
-        this.scoreRow = scoreRow
         body.addView(scoreRow, spaced(theme, Metrics.SPACE_XXXL))
         val notLoaded = Label(context, theme, TextStyle.BODY, p.textSecond).apply {
             setText(R.string.stats_not_loaded)
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
-        this.notLoaded = notLoaded
         body.addView(notLoaded, spaced(theme, 0))
 
-        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        this.grid = grid
-        body.addView(grid, spaced(theme, Metrics.SPACE_XL))
-        val levels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        this.levels = levels
-        body.addView(levels, spaced(theme, 0))
+        val days = section(context)
+        days.addView(RowGroup.heading(context, theme, context.getString(R.string.stats_days)), spaced(theme, Metrics.SPACE_XXL))
+        val daysCard = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = theme.rounded(p.surface, Metrics.CORNER)
+            setPadding(edge, theme.dp(Metrics.SPACE_L), edge, theme.dp(Metrics.SPACE_L))
+            contentDescription = context.getString(R.string.stats_open_calendar)
+            setOnClickListener { calendar() }
+        }
+        val tiles = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val inARow = dayTile(context, theme, tiles, R.string.stats_in_a_row)
+        val best = dayTile(context, theme, tiles, R.string.stats_best_streak)
+        val trained = dayTile(context, theme, tiles, R.string.stats_days_trained)
+        daysCard.addView(tiles)
+        val heatmap = Heatmap(context, theme, clock)
+        daysCard.addView(heatmap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(HEATMAP)).apply {
+            topMargin = theme.dp(Metrics.SPACE_L)
+        })
+        daysCard.addView(Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            setText(R.string.stats_open_calendar)
+            setOnClickListener { calendar() }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(Metrics.BUTTON_HEIGHT)).apply {
+            topMargin = theme.dp(Metrics.SPACE_L)
+        })
+        days.addView(daysCard, spaced(theme, Metrics.SPACE_S))
+        body.addView(days)
+
+        val levels = section(context)
+        levels.addView(RowGroup.heading(context, theme, context.getString(R.string.stats_levels)), spaced(theme, Metrics.SPACE_XXL))
+        val levelBars = LevelBars(context, theme, clock)
+        val levelsCard = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = theme.rounded(p.surface, Metrics.CORNER)
+            setPadding(edge, theme.dp(Metrics.SPACE_L), edge, theme.dp(Metrics.SPACE_L))
+            addView(levelBars)
+        }
+        levels.addView(levelsCard, spaced(theme, Metrics.SPACE_S))
+        body.addView(levels)
+
+        val time = section(context)
+        val dayTime = RowGroup.row(context, theme, RowIcons.of(RowIcons.CLOCK, p.accent), context.getString(R.string.stats_day_time))
+        val allTime = RowGroup.row(context, theme, RowIcons.of(RowIcons.HOURGLASS, p.accent), context.getString(R.string.stats_all_time))
+        val sessions = RowGroup.row(context, theme, RowIcons.of(RowIcons.SESSIONS, p.accent), context.getString(R.string.stats_sessions))
+        RowGroup.addTo(time, theme, context.getString(R.string.stats_time), listOf(dayTime, allTime, sessions))
+        body.addView(time)
 
         val scroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
@@ -221,12 +328,15 @@ class StatsScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, scoreRow, grid, levels)
+        val built = Built(
+            theme, score, scoreChange, topLine, notLoaded, inARow, best, trained, heatmap, levelBars,
+            dayTime, allTime, sessions, listOf(scoreRow, days, levels, time),
+        )
+        view = built
+        parts = listOf(top, scoreRow, days, levels, time)
         summary?.let(::show)
         return root
     }
-
-    override fun parts(): List<View> = parts
 
     private fun reload() {
         val asked = ++loads
@@ -235,8 +345,55 @@ class StatsScreen(
             loaded.onSuccess(::show).onFailure {
                 Log.w(LOG_TAG, "Stats not loaded", it)
                 // Numbers shown before stay; with none yet, a calm line says they could not be read.
-                if (summary == null) notLoaded?.visibility = View.VISIBLE
+                if (summary == null) view?.notLoaded?.visibility = View.VISIBLE
             }
+        }
+    }
+
+    /** A part of the page, hidden until the numbers are read. */
+    private fun section(context: Context) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        visibility = View.INVISIBLE
+    }
+
+    /** A number of the days card, large in the accent over its [caption], in a third of [row]; returns the number. */
+    private fun dayTile(context: Context, theme: Theme, row: LinearLayout, caption: Int): Label {
+        val number = Label(context, theme, TextStyle.DISPLAY, theme.palette.accent).apply { gravity = Gravity.CENTER }
+        row.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(number)
+            addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+                setText(caption)
+                gravity = Gravity.CENTER
+            })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        return number
+    }
+
+    /** A row's value at its end, with [changePercent] beside it when it moved. */
+    private fun value(built: Built, text: String, changePercent: Int?): View {
+        val context = built.score.context
+        val theme = built.theme
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(Label(context, theme, TextStyle.BODY_STRONG).apply { this.text = text })
+            if (changePercent != null && changePercent != 0) {
+                addView(Label(context, theme, TextStyle.CAPTION_STRONG, StatTiles.changeColor(theme, changePercent)).apply {
+                    this.text = resources.getString(R.string.stats_percent, signed(changePercent))
+                    setPadding(theme.dp(Metrics.SPACE_XS), 0, 0, 0)
+                })
+            }
+        }
+    }
+
+    private fun duration(resources: Resources, ms: Long): String {
+        val (hours, minutes) = hoursAndMinutes(ms)
+        return if (hours == 0L) {
+            resources.getString(R.string.stats_minutes, minutes)
+        } else {
+            resources.getString(R.string.stats_hours_minutes, hours, minutes)
         }
     }
 
@@ -253,8 +410,17 @@ class StatsScreen(
         const val SCORE_SIZE = 50f
         const val CHANGE_SIZE = 20f
 
-        /** The side of the "?" beside the score's caption, in dp. */
+        /** The side of the "i" beside the score's caption, in dp. */
         const val HINT = 22
-        const val HINT_MARK = "?"
+        const val HINT_MARK = "i"
+
+        /** The heatmap's height, in dp: seven rows of days under the months' names. */
+        const val HEATMAP = 150
+
+        const val COUNT_THRESHOLD = 0.5f
+        const val LIFT_THRESHOLD = 0.002f
+
+        /** The score with its thousands apart by a space, "1 284". */
+        fun grouped(n: Int): String = String.format(Locale.ROOT, "%,d", n).replace(',', ' ')
     }
 }

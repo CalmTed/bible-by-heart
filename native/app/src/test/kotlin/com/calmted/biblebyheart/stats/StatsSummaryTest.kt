@@ -1,46 +1,94 @@
 package com.calmted.biblebyheart.stats
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.TestLevel
+import com.calmted.biblebyheart.data.TestQuestion
+import com.calmted.biblebyheart.data.TestTry
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StatsSummaryTest {
-    private fun passage(id: String, address: Address, level: PassageLevel = PassageLevel.ONE) = Passage(
-        id = id, updatedAt = 1L, createdAt = 1L, translationId = "kjv", address = address, text = "", level = level,
+    private val kyiv = ZoneId.of("Europe/Kyiv")
+
+    private fun at(text: String): Long = LocalDateTime.parse(text).atZone(kyiv).toInstant().toEpochMilli()
+
+    private val now = at("2026-12-08T12:00")
+
+    private fun passage(id: String, address: Address, level: PassageLevel = PassageLevel.ONE, deleted: Boolean = false) = Passage(
+        id = id, updatedAt = 1L, createdAt = 1L, translationId = "kjv", address = address, text = "", level = level, deleted = deleted,
     )
 
     private val john = passage("john", Address(42, 3, 16, 3, 18))
     private val psalm = passage("psalm", Address(18, 23, 1, 23, 6), PassageLevel.THREE)
     private val romans = passage("romans", Address(44, 8, 28), PassageLevel.THREE)
 
-    private fun totals(vararg trained: Pair<PassageLevel, LevelTotal>) = AppTotals(
-        timeMs = 0, tests = 0, sessions = 0, averageTestMs = 0, averageSessionMs = 0,
-        byLevel = PassageLevel.entries.associateWith { LevelTotal(0, 0) } + trained.toMap(),
-        dayAverage = Average(0, 0), weekAverage = Average(0, 0), score = 0, scoreChange = 0,
+    private var count = 0
+
+    private fun test(passageId: String, finishedAt: Long) = HistoryEntry(
+        id = "h${count++}", createdAt = finishedAt, sessionId = "s$finishedAt", passageId = passageId,
+        level = TestLevel.L10, tries = listOf(TestTry(finishedAt - 60_000, finishedAt)), question = TestQuestion(), errorCount = 2,
     )
 
-    @Test
-    fun allPassagesAreCountedWithTheirVerses() {
-        val summary = StatsSummary.of(totals(), listOf(john, psalm, romans))
-        assertEquals(PassageCount(3, 3 + 6 + 1), summary.all)
-    }
+    private fun summary(history: List<HistoryEntry> = emptyList(), passages: List<Passage> = listOf(john, psalm, romans), kept: LongRange? = null) =
+        StatsSummary.of(history, passages, kept, now, kyiv)
 
     @Test
-    fun onlyLevelsTrainedAtAreListedEachWithThePassagesSetToItNow() {
-        val summary = StatsSummary.of(
-            totals(PassageLevel.ONE to LevelTotal(4, 1000), PassageLevel.THREE to LevelTotal(2, 500), PassageLevel.FIVE to LevelTotal(1, 9)),
-            listOf(john, psalm, romans),
-        )
+    fun everyLevelIsListedWithThePassagesSetToItNow() {
         assertEquals(
             mapOf(
                 PassageLevel.ONE to PassageCount(1, 3),
+                PassageLevel.TWO to PassageCount(0, 0),
                 PassageLevel.THREE to PassageCount(2, 7),
+                PassageLevel.FOUR to PassageCount(0, 0),
                 PassageLevel.FIVE to PassageCount(0, 0),
             ),
-            summary.atLevel,
+            summary().byLevel,
         )
+    }
+
+    @Test
+    fun aDeletedPassageIsInNoLevelButItsTestsStillCountTheirVerses() {
+        val gone = passage("gone", Address(18, 23, 1, 23, 2), PassageLevel.FIVE, deleted = true)
+        val summary = summary(listOf(test("gone", at("2026-12-08T09:00"))), listOf(gone))
+        assertEquals(PassageCount(0, 0), summary.byLevel[PassageLevel.FIVE])
+        assertEquals(2, summary.days.recent.last().total)
+    }
+
+    @Test
+    fun theDaysCountTheRunTheBestRunAndEveryDayTrained() {
+        val history = listOf(
+            "2026-11-01T09:00", "2026-11-02T09:00", "2026-11-03T09:00",
+            "2026-12-07T09:00", "2026-12-08T09:00", "2026-12-08T10:00",
+        ).map { test("john", at(it)) }
+        val days = summary(history).days
+        assertEquals(2, days.inARow)
+        assertEquals(3, days.best)
+        assertEquals(5, days.trained)
+    }
+
+    @Test
+    fun theOldAppsKeptTimeCountsAsTrainedAsOnHome() {
+        val kept = at("2026-12-06T20:00")..at("2026-12-07T08:00")
+        val days = summary(listOf(test("john", at("2026-12-08T09:00"))), kept = kept).days
+        assertEquals(3, days.inARow)
+    }
+
+    @Test
+    fun theHeatmapDaysRunFromAYearBackToTodayWithTheirVerses() {
+        val history = listOf(test("john", at("2026-12-08T09:00")), test("psalm", at("2026-12-08T10:00")), test("romans", at("2026-12-01T10:00")))
+        val recent = summary(history).days.recent
+        assertEquals(StatsSummary.HEATMAP_WEEKS * 7, recent.size)
+        assertEquals(LocalDate.of(2026, 12, 8), recent.last().date)
+        assertEquals(LocalDate.of(2026, 12, 8).minusDays(StatsSummary.HEATMAP_WEEKS * 7L - 1), recent.first().date)
+        assertEquals(DayTotal(LocalDate.of(2026, 12, 8), 3 + 6, true), recent.last())
+        assertEquals(DayTotal(LocalDate.of(2026, 12, 1), 1, true), recent[recent.size - 8])
+        assertEquals(DayTotal(LocalDate.of(2026, 12, 7), 0, false), recent[recent.size - 2])
     }
 
     @Test

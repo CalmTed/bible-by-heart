@@ -6,6 +6,9 @@ import java.time.ZoneId
 
 /** The calendar days the person trained on, in their own time zone (see [day]). */
 class TrainedDays private constructor(private val days: Set<LocalDate>) {
+    /** How many days were trained in all. */
+    val count: Int get() = days.size
+
 
     /**
      * The run of days in a row that ends today or yesterday, so a streak stays alive until a whole

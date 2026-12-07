@@ -194,6 +194,30 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
   **"Повторити ці три ще раз"** (was "Повтори ці 3 зараз"). English stays "Well done" and
   "Trained"; its repeat button follows as "Repeat these three again".
 
+## Stats and day screen — approved (`stats-redesign`)
+
+Built as the demo shows (its code in `stats-redesign/src/StatsDemo.kt.txt`). No error counts
+anywhere.
+
+- **Stats page**, top to bottom: the score with "ⓘ"; one line under it ("34 verses by heart ·
+  8 passages at level 5"); **Days** card: days in a row, best streak, days trained, a heatmap of
+  about four months (a deeper amber for more verses), a big **Open the calendar** button in place
+  of the clock icon; **Where your passages are**: one bar per level (verses), "8 · 34 verses"
+  beside it, level 5 in the gradient, a tap on a level opens its passages (the per-level tiles
+  go); **Records**: best streak, passages mastered, longest training, most levels in a day, the
+  next milestone with a bar ("34 of 50"); **Recent level-ups**; **Worth repeating soon** with
+  "Repeat these two"; **Time** at the end: per day trained (with its change), all together,
+  sessions. Dropped: per week, average test, average session.
+- **Motion, top to bottom:** the score opens at last month's value, "+96" rises into place beside
+  it, then the number counts up on a gentle spring; then the heatmap's cells pop in, each growing
+  a little past its size and settling, **in order**: a sweep from the oldest week to today (not
+  random); then the level bars grow out one after another.
+- **Day screen** (from the calendar): a week strip on top (trained days filled, the shown day
+  ringed; tap or swipe to move), the date and "Day 12 in a row", one card with the day's score,
+  minutes and verses, the day's record if any, "Rose a level", then each session ("Morning ·
+  7:40–7:52") with its passages, level and minutes; a passage that slipped gets "Worth repeating
+  soon" and the slipped words, and one button at the bottom repeats it.
+
 ## Passage list — changed by Fedir after trying 0.3.20
 
 - **The level filter is a range, from … to**, instead of tapping each level on and off.

@@ -23,7 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Stats and day screens: build the redesign as `DESIGNS.md` records once Fedir answers (score counting up with its growth rising in, days card with heatmap and a big calendar button, level bars, records, level-ups, repeating, time; the day screen with a week strip and sessions) — waits for Fedir
+- Stats page redesign, second part: Records (with the next milestone and its bar), Recent level-ups, Worth repeating soon with "Repeat these…", and a tap on a level bar opening that level's passages
+- Day screen redesign as `DESIGNS.md` records: week strip (tap or swipe to move), date and "Day N in a row", the day's score, minutes and verses card, the day's record, "Rose a level", each session with its passages, levels and minutes, slipped words with "Worth repeating soon" and one repeat button
 - Settings: scripture text size (three "A" chips, applied wherever scripture text is shown) and translation for new passages (a list page; the editor starts new passages in it), as `DESIGNS.md` records
 - Settings: train modes page (list, add, edit, delete, which one a session starts with), ported from `TrainModesSettingsScreen.tsx`, reached from the Training group
 - Settings: developer mode behind the password in About, and the log page (list, export, clear) ported from `LogSettingsScreen.tsx`; developer mode also opens the design preview, which the settings page no longer leads to

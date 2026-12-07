@@ -543,3 +543,6 @@ Fedir, live: motion in order top to bottom on the stats demo: the score, then th
 
 ### 2026-12-08 00:10
 Stats waits for Fedir, so Settings went first, split into four. Built the settings page: switches, chart and theme chips, swipe tag, language, About. Language and theme had never been applied; now read before the first frame, and a change rebuilds the activity. A relaunch kept the window and an old first-frame hold froze it on the splash; holds now drop on destroy. Review: the old-app move reloads the look. Cold start median 280 ms. Unit, lint green.
+
+### 2026-12-08 00:30
+Fedir's answer applied (stats approved, heatmap in order); DESIGNS and VISION updated, the stats task split in three. Built the first part: score counting up with "+N" rising in, top-level line, days card with heatmap popping in and calendar button, level bars growing, Time. Dropped per-week/test/session averages. Settings groups now share RowGroup. Review: an interrupted motion left the bars empty; fixed. Cold start 294 ms.

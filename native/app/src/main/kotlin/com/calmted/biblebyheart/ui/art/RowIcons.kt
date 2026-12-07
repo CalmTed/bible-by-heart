@@ -35,6 +35,15 @@ object RowIcons {
     /** A page with a folded corner and two lines. */
     const val DOC = "M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H16"
 
+    /** A clock face at a few minutes past noon. */
+    val CLOCK = circle(12f, 12f, 9f) + "M12 7V12L15.5 14"
+
+    /** An hourglass. */
+    const val HOURGLASS = "M6 3H18M6 21H18M7 3C7 8 12 10 12 12C12 14 7 16 7 21M17 3C17 8 12 10 12 12C12 14 17 16 17 21"
+
+    /** A calendar page with its two rings. */
+    const val SESSIONS = "M4 5H20V19H4ZM4 9H20M8 3V7M16 3V7"
+
     private const val LINE = 1.9f
 
     /** A circle around ([cx], [cy]) of radius [r], in four curves. */

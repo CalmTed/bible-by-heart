@@ -28,6 +28,7 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.RowGroup
 import com.calmted.biblebyheart.ui.kit.Toggle
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -180,38 +181,12 @@ class SettingsScreen(
 
     /** A group: its heading and a card of [rows] with a hairline between them. */
     private fun group(column: LinearLayout, heading: Int, vararg rows: View) {
-        val context = column.context
-        val theme = theme()
-        column.addView(Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply {
-            setText(heading)
-            setPadding(theme.dp(Metrics.SPACE_XS), 0, 0, 0)
-        }, spaced(theme, Metrics.SPACE_XXL))
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = theme.rounded(theme.palette.surface, Metrics.CORNER)
-            clipToOutline = true
-        }
-        rows.forEachIndexed { i, row ->
-            if (i > 0) {
-                card.addView(View(context).apply { setBackgroundColor(theme.palette.background) }, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(1),
-                ).apply { marginStart = theme.dp(Metrics.SCREEN_EDGE + ICON + Metrics.SPACE_L) })
-            }
-            card.addView(row)
-        }
-        column.addView(card, spaced(theme, Metrics.SPACE_S))
+        RowGroup.addTo(column, theme(), column.context.getString(heading), rows.toList())
     }
 
     /** A row with [icon] at its start. */
-    private fun row(context: Context, icon: Artwork, title: Int): ListRow {
-        val theme = theme()
-        return ListRow(context, theme).apply {
-            this.title = context.getString(title)
-            addView(ArtworkView(context, icon, theme.dp(ICON)), 0, LinearLayout.LayoutParams(theme.dp(ICON), theme.dp(ICON)).apply {
-                marginEnd = theme.dp(Metrics.SPACE_L)
-            })
-        }
-    }
+    private fun row(context: Context, icon: Artwork, title: Int): ListRow =
+        RowGroup.row(context, theme(), icon, context.getString(title))
 
     /** A row that only says something. */
     private fun plain(context: Context, icon: String, title: Int, subtitle: String): View =
@@ -396,7 +371,6 @@ class SettingsScreen(
         /** Below the status bar, as on the other screens. */
         const val TOP = 48
         const val SCROLL = 1
-        const val ICON = 24
         const val CHEVRON = 20
         const val LOG_TAG = "Settings"
 
