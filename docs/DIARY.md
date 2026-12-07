@@ -528,3 +528,6 @@ Settings redesign proposal: a throwaway demo (SettingsDemo, hooked into MainActi
 
 ### 2026-12-07 23:05
 Fedir, live: settings one page (A) with icons, and rethink the set. Recorded in DESIGNS.md. Second-pass demo in screenshots/settings-2: amber line icons per row; new scripture text size chips, translation for new passages (own-translation list goes), one reminder time, last backup date, feedback row. Chips needed maxLines with minHeight and no baseline alignment; "Сесії" became "Заняття". Asked about the set; the build waits. App unchanged.
+
+### 2026-12-07 23:15
+Fedir, live: the second settings set approved with his Ukrainian wording (автоматичне підвищення рівня with no line under it, увімкнути сповіщення, автоматичне визначення зручного часу, головний екран, графік відображає, sign-in line «для збереження історії онлайн», statistics «для налаштування рекомендацій»). Recorded in DESIGNS.md with English counterparts I chose; the question is gone and the settings build task no longer waits. No code.

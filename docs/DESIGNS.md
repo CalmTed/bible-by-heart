@@ -240,12 +240,25 @@ Decided by Fedir:
 - The order, dropping the passages-only export and import (only the whole backup stays),
   developer mode and the log behind the password in About: as proposed, no objection.
 - Fedir left the **set of settings** open to rethink: drop what is not needed, add what would
-  serve better. The second pass proposes the set below; it waits for his yes.
+  serve better. He approved the second pass's set below, with his wording.
 
-Second pass, proposed: Training (train modes ›, level up without asking, vibration, scripture
+Second pass, approved: Training (train modes ›, level up without asking, vibration, scripture
 text size as three "A" chips), Reminders (remind me, not on a day already trained; When ›:
 the usual time or one set time, in place of the old list of times with days), Home (what the
 week's bars count), Passages (translation for new passages ›, in place of the old list of the
 person's own translations; the tag a swipe puts ›), Look (language ›, theme chips), Backup
 (save, with the date last saved; restore, also an old-app file), Account (sign in ›, share
 anonymous statistics, off), About (feedback ›, version, privacy, terms).
+
+Wording changed by Fedir (Ukrainian; English follows the same sense):
+- **«Автоматичне підвищення рівня»**, no line under it (English "Automatic level up").
+- **«Увімкнути сповіщення»** in place of «Нагадувати тренуватись» (English "Turn on
+  notifications").
+- **«Автоматичне визначення зручного часу»** for the usual-time choice (English "Find a good
+  time automatically"); off, one time set by hand.
+- The Home group is **«Головний екран»** (English "Home screen"); its row is **«Графік
+  відображає»** (English "The chart shows"), chips Вірші / Хвилини / Заняття.
+- Sign in: the line under it is **«Для збереження історії онлайн»** (English "To keep your
+  history online"); «Не обов'язково…» goes.
+- Anonymous statistics: the line ends **«…для налаштування рекомендацій»** (English "…to tune
+  the suggestions"), in place of «щоб краще радити».
