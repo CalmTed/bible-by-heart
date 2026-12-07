@@ -498,3 +498,6 @@ Finish screen celebrates a milestone the training reached: Milestone.allOf; the 
 
 ### 2026-12-07 21:04
 Reply email for reports. API: optional email (own pattern, max 254), feedback table gains the column on start, admin page shows "Reply to". App: Report.email, same pattern, migration to version 6, form link "Add my email for a reply" shows the field; Send waits for a whole email. 13 new tests; API 237, lint, unit, 91 device tests green; review: 2 fixed (API pattern lost its escapes, test.db), 3 left. Fedir edited PLAN.md mid-run; redid the reorder. Not run: bench.
+
+### 2026-12-07 21:38
+Trophy cup proposal: our own drawing (golden cup, two handles, wooden plinth with a golden plate, dark lines as the manger, soft shadow), shown in the finish screen's empty room in three looks: A on the warm card, B straight on the background (recommended), C outline until the session reaches a milestone. Shot light and dark on the emulator; code parked with the SVG in native/build/screenshots/finish-cup, app unchanged. Asked Fedir; the build task waits after the milestone. No code changed.

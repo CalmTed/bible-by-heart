@@ -23,8 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Finish screen: burst the confetti by itself as it opens on a milestone, if Fedir wants it — waits for Fedir P.S. Add finish cop if there is not much hapening on screen.
 - MILESTONE 0.3.30: home and stats, Fedir tries it on a phone
+- Finish screen: draw the trophy cup in the empty room as Fedir chose (drawing and demo parked in native/build/screenshots/finish-cup); confetti stays tap-only as on home — waits for Fedir
 - Propose a settings redesign to Fedir and wait for approval
 - Propose a statistics redesign to Fedir and wait for approval
 - Settings: tests, train modes, translations, statistics, about, log
@@ -34,7 +34,15 @@
 - Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
 - update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can.
-- check all proposed passages text in Turkonyak translation again, update text to match the paper version. Use "C:\Users\fedir\Desktop\bible text". There is 600MB of photos, break down to several plan tasks if you see fit.
+- Турконяк paper photos, tools: `scripts/turkonyakPhotos.mjs` crops each column of the photos in "C:\Users\fedir\Desktop\bible text" (sharp, grayscale, normalised) into `native/build/bible-photos/`, OCRs them with Tesseract (`C:\Program Files\Tesseract-OCR`, `--tessdata-dir C:\Users\fedir\tessdata -l ukr --psm 6`), writes `scripts/turkonyak-photos.json` (each photo's book and verse range), and lists OCR words that differ from bbh-api's ukr-turk.json per chapter
+- Турконяк paper photos 1–25 (by file name): every whole chapter visible on them, read against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes); fix words, letters, word order and punctuation to match the paper (ignore italics, dash and apostrophe shapes); prefer fixing whole chapters to single verses; rerun `bundleSuggestionTexts.mjs`; mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 26–50 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 51–75 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 76–100 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 101–125 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 126–150 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 151–175 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
+- Турконяк paper photos 176–203 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`; then list the suggested passages that no photo covers, for Fedir
 - MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
 
 ## After the production release
