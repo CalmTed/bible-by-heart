@@ -10,8 +10,11 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.ceil
 
-/** How much was trained on one [date], in the metric the totals were asked in. */
-data class DayTotal(val date: LocalDate, val total: Int)
+/**
+ * How much was trained on one [date], in the metric the totals were asked in; [trained] when any
+ * test counts for that day, even one that adds nothing to the total.
+ */
+data class DayTotal(val date: LocalDate, val total: Int, val trained: Boolean)
 
 /** What was trained on each day of a week. Error counts are never part of it. */
 object WeekTotals {
@@ -34,7 +37,10 @@ object WeekTotals {
         val week = (0L until 7L).map { monday.plusDays(it) }
         val byDay = history.groupBy { it.day(zone) }
         val byId = passages.associateBy { it.id }
-        return week.map { date -> DayTotal(date, total(byDay[date].orEmpty(), byId, metric)) }
+        return week.map { date ->
+            val tests = byDay[date].orEmpty()
+            DayTotal(date, total(tests, byId, metric), tests.isNotEmpty())
+        }
     }
 
     private fun total(tests: List<HistoryEntry>, passages: Map<String, Passage>, metric: WeeklyMetric): Int =

@@ -21,6 +21,12 @@ class PartStore<T : Any> internal constructor(
     /** Every record that is not deleted, in the order they were first saved. */
     fun all(): List<T> = query("SELECT * FROM $table WHERE deleted = 0 ORDER BY rowid")
 
+    /**
+     * Every record, tombstones too, in the order they were first saved: for counting what a
+     * deleted record still stands for, such as the verses of its passage's tests.
+     */
+    fun allWithDeleted(): List<T> = query("SELECT * FROM $table ORDER BY rowid")
+
     /** Whether there is no record that is not deleted; reads no record. */
     fun isEmpty(): Boolean =
         db.rawQuery("SELECT 1 FROM $table WHERE deleted = 0 LIMIT 1", null).use { !it.moveToFirst() }

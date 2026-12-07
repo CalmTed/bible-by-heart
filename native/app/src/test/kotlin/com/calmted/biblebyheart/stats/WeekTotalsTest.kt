@@ -89,6 +89,14 @@ class WeekTotalsTest {
     }
 
     @Test
+    fun aDayIsTrainedWhenAnyTestCountsForItEvenOneThatAddsNoVerses() {
+        val unknown = passage("unknown", Address(0, 1, 1, 1, 5))
+        val week = WeekTotals.of(listOf(test(unknown, at("2026-12-03T10:00"))), emptyList(), WeeklyMetric.VERSES, today, kyiv)
+        assertEquals(listOf(false, false, false, true, false, false, false), week.map { it.trained })
+        assertEquals(0, week[3].total)
+    }
+
+    @Test
     fun minutesAddUpEveryTryAndRoundUpOnceForTheDay() {
         val morning = at("2026-12-05T09:00")
         val week = totals(
