@@ -413,3 +413,9 @@ Finish screen level card, from the parked demo: a level earned in the session (r
 
 ### 2026-12-07 08:17
 Finish screen: "Repeat … now" above Continue when a passage slipped ("Repeat Amos 5:24 now", "Repeat these 2 now", as in the demo). It takes the summary's place with a session of just those passages: in rounds, at least 3 tests (1 → 3, 2 → 4, 3+ → one each); the one-passage session uses the same path. 3 new tests (927), lint green; review: 3 nits left. Emulator: both labels, repeat session, rotation keeps it. Not seen: dark, Ukrainian. am kill + launcher relaunch still lands on home (known).
+
+### 2026-12-07 08:40
+Split the hardening task into four (error-count test; levels 1–3; levels 4–5; leaving and process death). Did the test: no string with a value speaks of errors (en + uk; "без помилок" allowed), and only 11 logic files read a test's errors, none drawing views. It failed first on "missing" and a ui import, narrowed. 3 new tests (930), lint green; review: nothing. No emulator run (no UI change).
+
+### 2026-12-07 09:29
+Finished the cut-off error-count test session: the test and its diary entry were in place but never committed. Lint and all unit tests green again, then committed. The same commit carries the uncommitted doc edits found in the tree (CLAUDE.md RUNNING rule, PLAN regrouped into fuller tasks, two DESIGNS decisions: glide typing refused, a left test stores nothing). No code changed this session.

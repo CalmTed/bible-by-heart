@@ -148,6 +148,10 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 - Pasting or whole-word suggestions are refused: a calm line the first time, a slip the next.
   Gboard shows suggestions even when asked not to, so this guard is needed.
 - Step back: the same quiet amber line after 5 minutes on one test (10 at level 5).
+- Decided by Fedir: **glide (swipe) typing and autocorrect are refused like pasting**, since they
+  put in a whole word at once; retyping by gesture is not allowed.
+- Decided by Fedir: **a test left unfinished (✕ → Leave) stores nothing**; only finished tests and
+  step backs go into the history.
 
 ## Finish screen — approved (`finish`)
 
