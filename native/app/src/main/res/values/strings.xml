@@ -155,6 +155,7 @@
     <string name="training_finish_passage">Finish the passage</string>
     <string name="training_start_typing">Start typing</string>
     <string name="training_not_fit">This does not fit the passage yet.</string>
+    <string name="training_typed_only">Only what you type letter by letter counts here.</string>
     <string name="training_check_text">Check</string>
     <string name="training_goes_on">Almost. It goes on with “%1$s”; carry on from there.</string>
     <string name="training_continue">Continue</string>

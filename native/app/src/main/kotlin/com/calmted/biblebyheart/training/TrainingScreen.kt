@@ -6,6 +6,8 @@ import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.Typeface
 import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
 import android.text.Editable
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
@@ -27,6 +29,8 @@ import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.RecordId
+import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.training.AnswerOption.Mark
 import com.calmted.biblebyheart.ui.art.CloseIcon
@@ -55,9 +59,12 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
  * the right; after the last one [finished] runs. A wrong answer goes quiet beside the right one
- * with one calm line, and Continue asks the same test again; after the third miss a quiet line
- * under Continue offers the level below. Another level, picked there or in the levels' sheet,
- * replaces the test being asked with a new one at it. A test answered by an address opens
+ * with one calm line, and Continue asks the same test again; after the third miss, or a long while
+ * on a test at level 4 or 5, a quiet line steps the passage back to the level below and asks it
+ * there. Another level picked in the levels' sheet replaces the test being asked with a new one
+ * at it, the passage's own level kept. Each test answered right goes to [store] with the errors
+ * made on the way, and so do a step back and the session's end, finished or left, for the
+ * levels earned. A session of the passage [passageId] alone keeps it through a restart. A test answered by an address opens
  * the address picker in a sheet, its books named as [interfaceLanguage] says for own text.
  * A test answered by first words opens the keyboard under its field, and so does one answered by
  * typing the passage, with a row of the passage's words to take above the keyboard. A tap
@@ -70,9 +77,11 @@ class TrainingScreen(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val interfaceLanguage: BookNameLanguage,
+    private val passageId: String?,
     private val plan: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     val finished: () -> Unit,
     val leave: () -> Unit,
+    private val store: (TrainingResults) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     /** The session; null until its tests are planned. */
@@ -94,6 +103,19 @@ class TrainingScreen(
     /** The sheet open over the session, if any: the leave question or the levels. */
     private var sheet: Sheet? = null
     private val moveOn = Runnable { advance() }
+
+    /** When the test being asked was first asked, on the clock that runs while the phone sleeps too. */
+    private var askedAt = 0L
+
+    /** The tries at the test being asked so far, and when the one under way began, on the wall clock. */
+    private var tries: List<TestTry> = emptyList()
+    private var tryStartedAt = 0L
+
+    /** Whether the session's end is stored already. */
+    private var ended = false
+
+    /** Shows the level below once the test being asked has taken long enough to offer it. */
+    private val stepBackDue = Runnable { run?.let { page?.render(it) } }
 
     /** How far the next test has slid in, from the edge it came from (0) to its place (1). */
     private val slide = AnimatedValue(clock, 1f, threshold = 0.001f) { applySlide() }
@@ -182,6 +204,7 @@ class TrainingScreen(
             // The session moves on only in sight, so its end never replaces a screen opened over it.
             override fun onViewDetachedFromWindow(view: View) {
                 view.removeCallbacks(moveOn)
+                view.removeCallbacks(stepBackDue)
             }
         })
 
@@ -193,6 +216,10 @@ class TrainingScreen(
 
     override fun parts(): List<View> = parts
 
+    override fun save(out: Bundle) {
+        out.putString(PASSAGE_ID, passageId)
+    }
+
     private fun load() {
         if (planning) return
         planning = true
@@ -202,6 +229,8 @@ class TrainingScreen(
                 this.session = session
                 val run = TrainingRun(session.tests)
                 this.run = run
+                askedAt = SystemClock.elapsedRealtime()
+                startTry()
                 if (run.finished) showMessage(R.string.training_nothing) else show(run, slideFrom = 0)
             }.onFailure { error ->
                 Log.w(LOG_TAG, "Training not planned", error)
@@ -226,6 +255,7 @@ class TrainingScreen(
         val theme = builtTheme ?: return
         val test = run.tests.getOrNull(run.shown) ?: return
         progress?.show(run.current, run.tests.size, run.looking)
+        scheduleStepBack(run)
         val old = page
         if (old != null && old.index == run.shown && old.test === test) return old.render(run)
 
@@ -259,7 +289,19 @@ class TrainingScreen(
 
     private fun pick(answer: Answer) = run?.let { settle(it.pick(answer)) }
 
-    private fun type(text: String) = run?.let { settle(it.type(text)) }
+    private fun keyIn(text: String) = run?.let { settle(it.keyIn(text)) }
+
+    /** How long the test being asked has been asked, in milliseconds. */
+    private fun spent(): Long = SystemClock.elapsedRealtime() - askedAt
+
+    /** Renders the test again when its time offers the level below, if it has not yet. */
+    private fun scheduleStepBack(run: TrainingRun) {
+        val root = root ?: return
+        root.removeCallbacks(stepBackDue)
+        val after = run.test?.level?.let(TrainingRun::timeToStepBack) ?: return
+        val left = after - spent()
+        if (left > 0) root.postDelayed(stepBackDue, left)
+    }
 
     private fun check() = run?.let { settle(it.check()) }
 
@@ -268,6 +310,8 @@ class TrainingScreen(
         val run = run ?: return
         if (picked == run) return
         this.run = picked
+        if (run.picked == null && picked.picked != null) endTry()
+        if (picked.pickedRight) recordDone(picked)
         page?.render(picked)
         if (picked.pickedRight) {
             page?.performHapticFeedback(
@@ -291,7 +335,17 @@ class TrainingScreen(
         val next = run.next()
         if (next == run) return
         this.run = next
-        if (next.finished) finished() else show(next, slideFrom = if (next.current != run.current) 1 else 0)
+        if (next.current != run.current) {
+            askedAt = SystemClock.elapsedRealtime()
+            tries = emptyList()
+        }
+        startTry()
+        if (next.finished) {
+            end()
+            finished()
+        } else {
+            show(next, slideFrom = if (next.current != run.current) 1 else 0)
+        }
     }
 
     /** Looks back at the done test [index], or comes back to the one being asked when [index] is it. */
@@ -303,7 +357,62 @@ class TrainingScreen(
         show(next, slideFrom = if (next.shown < run.shown) -1 else 1)
     }
 
-    private fun askToLeave() = open { context, theme -> LeaveSheet(context, theme, clock, leave) }
+    private fun askToLeave() = open { context, theme ->
+        LeaveSheet(context, theme, clock) {
+            end()
+            leave()
+        }
+    }
+
+    private fun startTry() {
+        tryStartedAt = System.currentTimeMillis()
+    }
+
+    private fun endTry() {
+        tries = tries + TestTry(tryStartedAt, System.currentTimeMillis())
+    }
+
+    /** Stores the test [run] has just answered right, with the errors made on the way. */
+    private fun recordDone(run: TrainingRun) {
+        val session = session ?: return
+        val test = run.test ?: return
+        store(TrainingResults.Done(TestRecord.of(RecordId.random(), session.id, test, run.wrongs, tries)))
+    }
+
+    /** Stores the session's end once, with the passages of the tests done in it. */
+    private fun end() {
+        val run = run ?: return
+        if (ended) return
+        ended = true
+        val trained = run.tests.take(run.current).mapTo(HashSet()) { it.planned.passageId }
+        if (trained.isNotEmpty()) store(TrainingResults.Ended(trained))
+    }
+
+    /**
+     * Steps the passage of the test being asked back to [level]: the test goes into the history
+     * with the step, the passage is asked there from now on, its later tests in the session too,
+     * and a new test at it slides in.
+     */
+    private fun stepBackTo(level: PassageLevel) {
+        val run = run ?: return
+        val test = run.test ?: return
+        val session = session ?: return
+        val passage = SessionLevels.stepBack(test.standing.passage, level)
+        val replaced = run.replace(session.steppedBack(passage))
+        if (replaced == run) return
+        val next = replaced.copy(
+            tests = replaced.tests.mapIndexed { i, later ->
+                if (i > replaced.current && later.planned.passageId == passage.id) session.steppedBack(passage) else later
+            },
+        )
+        if (run.picked == null) endTry()
+        store(TrainingResults.SteppedBack(TestRecord.of(RecordId.random(), session.id, test, run.wrongs, tries, steppedBack = true), passage))
+        this.run = next
+        askedAt = SystemClock.elapsedRealtime()
+        tries = emptyList()
+        startTry()
+        show(next, slideFrom = 1)
+    }
 
     private fun showLevels(test: AskedTest) = open { context, theme ->
         val debugging = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -318,6 +427,9 @@ class TrainingScreen(
         val next = run.replace(session.again(test, level))
         if (next == run) return
         this.run = next
+        askedAt = SystemClock.elapsedRealtime()
+        tries = emptyList()
+        startTry()
         show(next, slideFrom = 1)
     }
 
@@ -434,7 +546,7 @@ class TrainingScreen(
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
                     override fun afterTextChanged(s: Editable?) {
-                        if (!settingText) type(s?.toString().orEmpty())
+                        if (!settingText) keyIn(s?.toString().orEmpty())
                     }
                 })
             }
@@ -454,6 +566,12 @@ class TrainingScreen(
         private val settle = AnimatedValue(clock, 1f, threshold = 0.001f) { applySettle() }
         private val notFit = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
             setText(R.string.training_not_fit)
+            visibility = View.GONE
+        }
+
+        /** The calm line after text was put in at once: only what is typed counts. */
+        private val typedOnly = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            setText(R.string.training_typed_only)
             visibility = View.GONE
         }
 
@@ -599,6 +717,7 @@ class TrainingScreen(
             addView(field, rest())
             surroundingAfter?.let { addView(it, below(Metrics.SPACE_S)) }
             addView(notFit, below(Metrics.SPACE_S))
+            addView(typedOnly, below(Metrics.SPACE_S))
             addView(hintLine, below(Metrics.SPACE_S))
         }
 
@@ -640,6 +759,7 @@ class TrainingScreen(
                     val wrongAt = when {
                         !wrong -> null
                         shown is Answer.Taken -> typing.at(shown.typed)
+                        shown is Answer.Pasted -> typing.at(shown.typed)
                         shown is Answer.Typed -> typing.wrongWord(shown.text).index
                         else -> null
                     }
@@ -648,11 +768,11 @@ class TrainingScreen(
             }
             line.visibility = if (wrong) View.VISIBLE else View.GONE
             next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
-            val lower = if (lookingBack) null else run.stepBack
+            val lower = if (lookingBack) null else run.stepBack(spent())
             stepBack.visibility = if (lower == null) View.GONE else View.VISIBLE
             if (lower != null) {
                 stepBack.text = context.getString(R.string.training_step_back, lower.number)
-                stepBack.setOnClickListener { askAt(lower) }
+                stepBack.setOnClickListener { stepBackTo(lower) }
             }
         }
 
@@ -717,13 +837,14 @@ class TrainingScreen(
                     append(right)
                     setSpan(RingSpan(pageTheme), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                line.text = context.getString(R.string.training_it_is_text, right)
+                line.text = if (run.picked is Answer.Pasted) context.getString(R.string.training_typed_only) else context.getString(R.string.training_it_is_text, right)
             } else {
                 promptText.text = typing.text
             }
             if (!typingNow) {
                 settleFrom?.let { (textAt, height) -> settleInto(textAt, height) }
                 notFit.visibility = View.GONE
+                typedOnly.visibility = View.GONE
                 hintLine.visibility = View.GONE
                 showRow(emptyList())
                 // The address is asked next: the keyboard makes room for its button.
@@ -743,6 +864,7 @@ class TrainingScreen(
             val fitting = if (typing.checked) text.length else typing.fitting(text)
             field.showUnfit(fitting)
             notFit.visibility = if (fitting < text.length) View.VISIBLE else View.GONE
+            typedOnly.visibility = if (run.warned) View.VISIBLE else View.GONE
             val hint = run.hint?.takeIf { it < text.length }
             field.showHint(hint)
             hintLine.visibility = if (hint == null) View.GONE else View.VISIBLE
@@ -954,6 +1076,10 @@ class TrainingScreen(
 
     companion object {
         private const val LOG_TAG = "Training"
+        private const val PASSAGE_ID = "passage_id"
+
+        /** The passage a saved session of one passage trains; null for a session of a train mode. */
+        fun passageId(state: Bundle): String? = state.getString(PASSAGE_ID)
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48

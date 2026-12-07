@@ -4,7 +4,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 
 /**
  * Where a training session stands: its [tests], the one being asked, the answer [picked] in it,
- * if any, how many times it was [missed], the done test the person is [looking] back at, if any,
+ * if any, the [wrongs] given to it, the done test the person is [looking] back at, if any,
  * the banked words [putBack] into the gaps of the one being asked, in the order they went in, and
  * the passage [typed] in it so far, null for where its typing starts.
  * A right answer moves on to the next test; a wrong one asks the same test again. A right word
@@ -17,19 +17,28 @@ import com.calmted.biblebyheart.data.PassageLevel
  * a check that misses while [cuts] are left cuts the text back, the [hint] letter at its end; the
  * miss after the last cut is a wrong answer, and Continue starts the typing again. A text once
  * [textChecked] stays through a wrong address.
+ *
+ * Only text typed a letter at a time is [keyedIn]: text put in at once, pasted or a whole word a
+ * keyboard suggests, is refused, the person [warned] the first time; the next time it is a wrong
+ * answer, and Continue starts the typing again. The warning stays for the rest of the test.
  */
 data class TrainingRun(
     val tests: List<AskedTest>,
     val current: Int = 0,
     val picked: Answer? = null,
-    val missed: Int = 0,
+    val wrongs: List<Answer> = emptyList(),
     val looking: Int? = null,
     val putBack: List<Int> = emptyList(),
     val typed: String? = null,
     val cuts: Int = 0,
     val hint: Int? = null,
     val textChecked: Boolean = false,
+    val warned: Boolean = false,
 ) {
+    /** How many times the test being asked was missed. */
+    val missed: Int
+        get() = wrongs.size
+
     /** Whether the test being asked has gaps to fill or text to type before its address is asked. */
     val filling: Boolean
         get() {
@@ -61,14 +70,19 @@ data class TrainingRun(
 
     /**
      * The level below the test being asked, offered once it is missed [MISSES_TO_STEP_BACK] times
-     * and shows its wrong answer; null otherwise and at the first level.
+     * and shows its wrong answer, or once [spent] milliseconds on it reach its [timeToStepBack]
+     * while it is not answered right; never above the level the passage has earned; null otherwise
+     * and at the first level.
      */
-    val stepBack: PassageLevel?
-        get() {
-            val level = test?.level ?: return null
-            if (!pickedWrong || looking != null || missed < MISSES_TO_STEP_BACK || level == PassageLevel.entries.first()) return null
-            return PassageLevel.entries[level.ordinal - 1]
-        }
+    fun stepBack(spent: Long): PassageLevel? {
+        val test = test ?: return null
+        val level = test.level
+        if (looking != null || pickedRight || level == PassageLevel.entries.first()) return null
+        val missedEnough = pickedWrong && missed >= MISSES_TO_STEP_BACK
+        val longEnough = timeToStepBack(level)?.let { spent >= it } == true
+        if (!missedEnough && !longEnough) return null
+        return minOf(PassageLevel.entries[level.ordinal - 1], test.standing.reached)
+    }
 
     /**
      * Gives [answer] to the test being asked, if it takes it now: a word for the next gap while
@@ -89,7 +103,7 @@ data class TrainingRun(
         }
         // The whole text answers only as it is typed, through [type].
         if (answer is Answer.Typed) return this
-        return copy(picked = answer, missed = if (test.isRight(answer)) missed else missed + 1)
+        return copy(picked = answer, wrongs = if (test.isRight(answer)) wrongs else wrongs + answer)
     }
 
     /**
@@ -106,6 +120,17 @@ data class TrainingRun(
         }
         val next = copy(typed = text)
         return if (typing.done(text) && test?.place == null) next.copy(picked = Answer.Typed(text)) else next
+    }
+
+    /**
+     * Puts [text] in the field as [type] does when at most one letter came in at once; else
+     * refuses it, warning the first time and answering wrong the next.
+     */
+    fun keyIn(text: String): TrainingRun {
+        if (test?.typing == null || picked != null || looking != null || !filling) return this
+        if (insertedAtOnce(typedText, text) <= 1) return type(text)
+        if (!warned) return copy(warned = true)
+        return Answer.Pasted(typedText).let { copy(picked = it, wrongs = wrongs + it, hint = null) }
     }
 
     /**
@@ -126,7 +151,7 @@ data class TrainingRun(
             // A cut that is the whole text has no letter left to give: only what was added after it goes.
             return copy(typed = cut, cuts = cuts + 1, hint = if (typing.done(cut)) null else cut.length - 1)
         }
-        return copy(picked = Answer.Typed(text), missed = missed + 1, hint = null)
+        return Answer.Typed(text).let { copy(picked = it, wrongs = wrongs + it, hint = null) }
     }
 
     /** Picks the option [index] in the test being asked. */
@@ -135,7 +160,7 @@ data class TrainingRun(
     /** After a right answer the next test, after a wrong one the same test again, else no change. */
     fun next(): TrainingRun = when {
         looking != null -> this
-        pickedRight -> copy(current = current + 1, picked = null, missed = 0, putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false)
+        pickedRight -> copy(current = current + 1, picked = null, wrongs = emptyList(), putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false, warned = false)
         // A wrong word starts the typing again; a wrong address keeps the text.
         pickedWrong -> if (picked is Answer.At) copy(picked = null) else copy(picked = null, typed = null, cuts = 0, hint = null)
         else -> this
@@ -147,7 +172,7 @@ data class TrainingRun(
      */
     fun replace(test: AskedTest): TrainingRun {
         if (finished || pickedRight || looking != null) return this
-        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, missed = 0, putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false)
+        return copy(tests = tests.toMutableList().also { it[current] = test }, picked = null, wrongs = emptyList(), putBack = emptyList(), typed = null, cuts = 0, hint = null, textChecked = false, warned = false)
     }
 
     /**
@@ -164,5 +189,21 @@ data class TrainingRun(
     companion object {
         /** How many misses of the same test offer to step back a level. */
         const val MISSES_TO_STEP_BACK = 3
+
+        private const val MINUTE_MS = 60_000L
+
+        /** How long one test at [level] is worked on before the level below is offered; null where time does not offer it. */
+        fun timeToStepBack(level: PassageLevel): Long? = when (level) {
+            PassageLevel.FOUR -> 5 * MINUTE_MS
+            PassageLevel.FIVE -> 10 * MINUTE_MS
+            else -> null
+        }
+
+        /** How many characters [after] holds that [before] did not, where the two differ. */
+        fun insertedAtOnce(before: String, after: String): Int {
+            val prefix = before.commonPrefixWith(after).length
+            val suffix = before.drop(prefix).commonSuffixWith(after.drop(prefix)).length
+            return after.length - prefix - suffix
+        }
     }
 }

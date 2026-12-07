@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.training
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.home.HomeTrainMode
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -87,5 +88,57 @@ class TrainModePassagesTest {
             listOf(HomeTrainMode("all", "all", 2), HomeTrainMode("psalms", "psalms", 1), HomeTrainMode("none", "none", 0)),
             listed,
         )
+    }
+
+    private val day = 24 * 60 * 60 * 1000L
+
+    private fun dated(id: String, created: Long = 1L, every: Int? = null, address: Address = Address(42, 3, 16), level: PassageLevel = PassageLevel.ONE) =
+        passage(id, maxLevel = level).copy(createdAt = created, repeatEveryDays = every, repeatReminderOn = every != null, address = address)
+
+    @Test
+    fun oldestTrainedTakesTheDuePassagesFirstThenTheOnesTrainedLongestAgo() {
+        val now = 10 * day + 5
+        val due = dated("due", every = 2)
+        val notDue = dated("notDue", every = 30)
+        val old = dated("old")
+        val fresh = dated("fresh")
+        val last = mapOf("due" to 7 * day, "notDue" to 1 * day, "old" to 2 * day, "fresh" to 9 * day)
+        val picked = TrainModePassages.pick(mode(sessionLength = 2), listOf(fresh, old, notDue, due), last, now, false, kotlin.random.Random(0))
+        assertEquals(setOf("due", "notDue"), picked.map { it.id }.toSet())
+        val three = TrainModePassages.pick(mode(sessionLength = 3), listOf(fresh, old, notDue, due), last, now, false, kotlin.random.Random(0))
+        assertEquals(setOf("due", "notDue", "old"), three.map { it.id }.toSet())
+    }
+
+    @Test
+    fun aPassageIsDueOnceItsDayHasBegunAndOnlyWithItsReminderOn() {
+        val every = dated("p", every = 3)
+        assertFalse(TrainModePassages.due(every, 0L, 3 * day))
+        assertTrue(TrainModePassages.due(every, 0L, 3 * day + 1))
+        assertTrue(TrainModePassages.due(every, null, 4 * day))
+        assertFalse(TrainModePassages.due(every.copy(repeatReminderOn = false), 0L, 10 * day))
+        assertFalse(TrainModePassages.due(dated("q"), 0L, 10 * day))
+    }
+
+    @Test
+    fun theOtherOrdersTakeTheFirstPassagesOfTheirOrder() {
+        val genesis = dated("genesis", created = 1L, address = Address(0, 1, 1), level = PassageLevel.ONE)
+        val john = dated("john", created = 3L, address = Address(42, 3, 16), level = PassageLevel.THREE)
+        val jude = dated("jude", created = 2L, address = Address(64, 1, 1), level = PassageLevel.TWO)
+        val all = listOf(john, jude, genesis)
+        fun first(order: PassageOrder) =
+            TrainModePassages.pick(mode(sessionLength = 1).copy(order = order), all, emptyMap(), 0L, false, kotlin.random.Random(0)).single().id
+        assertEquals("genesis", first(PassageOrder.ADDRESS))
+        assertEquals("john", first(PassageOrder.RECENTLY_CREATED))
+        assertEquals("john", first(PassageOrder.LEVEL))
+        assertEquals("john", first(PassageOrder.MAX_LEVEL))
+    }
+
+    @Test
+    fun pickTakesOnlyWhatTheModeTakesAndNothingWhenItIsOff() {
+        val kept = passage("kept", tags = listOf("a"))
+        val left = passage("left")
+        val picked = TrainModePassages.pick(mode(include = listOf("a")), listOf(kept, left), emptyMap(), 0L, false, kotlin.random.Random(0))
+        assertEquals(listOf("kept"), picked.map { it.id })
+        assertTrue(TrainModePassages.pick(mode(enabled = false), listOf(kept, left), emptyMap(), 0L, false, kotlin.random.Random(0)).isEmpty())
     }
 }

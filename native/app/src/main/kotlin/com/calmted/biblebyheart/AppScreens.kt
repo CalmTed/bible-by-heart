@@ -31,6 +31,7 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.TrainingPlan
+import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
@@ -75,7 +76,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight; a
  * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
  * once stored, and training opens after it. Training asks the tests [planTraining] hands over, on
- * the main thread.
+ * the main thread, of one passage when it is given one, and [storeTraining] stores what it records.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -106,7 +107,8 @@ class AppScreens(
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
-    private val planTraining: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
+    private val planTraining: (passageId: String?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
+    private val storeTraining: (TrainingResults) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -280,7 +282,7 @@ class AppScreens(
             passageId = passageId,
             level = level,
             load = { onLoaded -> passageId?.let { loadPassage(it, onLoaded) } },
-            train = { navigator.push(training()) },
+            train = { navigator.push(training(passageId)) },
             leave = { if (navigator.top === editor) navigator.pop() },
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
         )
@@ -316,13 +318,18 @@ class AppScreens(
     private fun pickable(translationId: String?): String =
         translationId?.takeIf { id -> id == OwnText.ID || translations.any { it.id == id } } ?: defaultTranslation()
 
-    /** A training session; once it is done its summary takes its place, and Leave goes back to where it was started. */
-    fun training(): Screen {
+    /**
+     * A training session, of the passage [passageId] alone when one is given; once it is done its
+     * summary takes its place, and Leave goes back to where it was started.
+     */
+    fun training(passageId: String? = null): Screen {
         lateinit var training: Screen
         training = TrainingScreen(
-            TRAINING, theme, clock, interfaceLanguage, planTraining,
+            TRAINING, theme, clock, interfaceLanguage, passageId,
+            plan = { onPlanned -> planTraining(passageId, onPlanned) },
             finished = { if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish()) },
             leave = { if (navigator.top === training) navigator.pop() },
+            store = storeTraining,
             report = reportFrom(TRAINING),
         )
         return training
@@ -380,6 +387,7 @@ class AppScreens(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
+        TRAINING -> training(TrainingScreen.passageId(state))
         else -> screen(kind)
     }
 

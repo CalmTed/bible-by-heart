@@ -159,6 +159,7 @@
     <string name="training_finish_passage">Допиши уривок</string>
     <string name="training_start_typing">Почни писати</string>
     <string name="training_not_fit">Це поки не збігається з уривком.</string>
+    <string name="training_typed_only">Тут зараховується лише те, що ти набираєш по літері.</string>
     <string name="training_check_text">Перевірити</string>
     <string name="training_goes_on">Майже. Далі йде «%1$s» — продовжуй звідти.</string>
     <string name="training_continue">Далі</string>

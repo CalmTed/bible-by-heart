@@ -6,7 +6,7 @@ import com.calmted.biblebyheart.text.PassageText
  * Level 4's and level 5's typing: the asked [text] typed out from [start], the opening words a
  * test gives instead of the address, or nothing. A part of a longer passage has the sentences
  * around it, [before] and [after], shown quiet as they are read; empty where the part starts or
- * ends the passage.
+ * ends the passage. The part's words start at the passage's word [firstWord].
  *
  * At level 4 a word is typed by hand or taken from the row of the passage's own words that start
  * with what is typed; a word taken where another stands is a wrong answer, letters that do not
@@ -23,6 +23,7 @@ data class Typing(
     val before: String = "",
     val after: String = "",
     val cuts: Int? = null,
+    val firstWord: Int = 0,
 ) {
     val words: List<String> = PassageText.words(text)
 
