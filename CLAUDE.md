@@ -72,8 +72,13 @@ goes on while he is away. He answers in the morning, all questions at once.
 4. Run `powershell -ExecutionPolicy Bypass -File scripts/commit-task.ps1`. It commits every
    repo with the top task line as the message, deletes that line from the plan, archives old
    diary entries, and never pushes. If it refuses, fix the cause; never work around it.
-5. Delete `.claude/state/RUNNING`.
-6. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
+5. Install the committed app on Fedir's phone:
+   `powershell -ExecutionPolicy Bypass -File scripts/install-phone.ps1`. It goes beside the
+   store build as "Bible by Heart (debug)". No phone connected (exit 2) is fine, say so; a
+   failed install goes under Problems. Never uninstall, clear or change anything else on the
+   phone, and point every other adb command at the emulator (`scripts/emulator.ps1` does).
+6. Delete `.claude/state/RUNNING`.
+7. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
    fails). Plain words, these headings, "none" where empty:
    - **Planned** — the task, and what result was expected.
    - **Done** — what was completed, and the commit.
@@ -85,7 +90,7 @@ goes on while he is away. He answers in the morning, all questions at once.
    - **Security** — anything security-related touched or noticed.
    - **For Fedir** — questions, and what to check on a phone.
    The diary entry is the short version of this report.
-7. End. Do not start a second task in this session, and do not try to start the next
+8. End. Do not start a second task in this session, and do not try to start the next
    session: a session cannot do that. The `bbh-next-task` schedule starts it.
 
 ## Hard rules

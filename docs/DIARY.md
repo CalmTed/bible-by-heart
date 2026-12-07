@@ -462,3 +462,6 @@ Motion: training dots now ease between dot and wide pill on the quick spring (ev
 
 ### 2026-12-07 18:30
 Level filter is one from–to range (new RangeSwitch: a gradient plate under the run, ends dragged, a tap stretches or pulls the nearer end). Fedir, live: one picker only, so the highest-level filter is gone. Stored hidden-level lists read as the range around the shown levels. 6 new tests; lint, unit, 84 device tests green; review: 4 fixed (a quick second tap caught mid-move). Emulator: tap, drag, drag past the other end, two quick taps. Intro line still says "tap again".
+
+### 2026-12-07 18:35
+Live, at Fedir's ask: debug builds now have the id com.CalmTed.bibleByHeart.debug and the name "Bible by Heart (debug)", so they install beside the Play build. emulator.ps1 pins adb to the emulator (a connected phone broke it) and knows both ids. New scripts/install-phone.ps1, now a session-end step in CLAUDE.md and the schedule. Lint, unit, 84 device tests green; review: nothing. Installed on the Pixel. Bench not rerun.

@@ -66,6 +66,11 @@ android {
     }
 
     buildTypes {
+        // Its own package id, so a debug build sits beside the store build on a phone and never
+        // touches the store build's data. Its name says "debug" (src/debug/res).
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
