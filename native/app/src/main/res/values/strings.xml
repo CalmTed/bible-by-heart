@@ -324,8 +324,12 @@
     <string name="suggestion_theme_heaven">Heaven and Christ\'s return</string>
     <string name="report_open">Report a problem or a wish</string>
     <string name="report_title">Feedback</string>
-    <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it.</string>
+    <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it, and your email if you add one.</string>
     <string name="report_hint">What happened, or what would help?</string>
+    <string name="report_reply_on">Add my email for a reply</string>
+    <string name="report_reply_off">No reply needed</string>
+    <string name="report_email_hint">Your email</string>
+    <string name="report_email_note">Used only to reply to this report.</string>
     <string name="report_send">Send</string>
     <string name="report_not_kept">The report could not be saved. Try again.</string>
     <string name="report_thanks_title">Thank you!</string>

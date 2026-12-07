@@ -119,6 +119,24 @@ class AppSchemaTest {
     }
 
     @Test
+    fun aWaitingReportKeepsThroughTheSixthVersionWithNoEmail() {
+        val file = newFile("app-v5-to-v6")
+        MigrationHarness.migrateOneStep(file, AppSchema.schema, from = 5) { db ->
+            insertEveryPart(db)
+            db.execSQL("INSERT INTO reports VALUES ('r1', 1000, 'Слово зникло', 'home', '0.3.20', '16')")
+        }.use { db ->
+            assertEquals(6, db.version)
+            assertEquals(listOf(listOf("haptics", "false")), rows(db, "SELECT key, value FROM settings"))
+            assertEquals(listOf(listOf("p1", "Бо так полюбив Бог світ")), rows(db, "SELECT id, text FROM passages"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            assertEquals(
+                listOf(listOf("r1", "1000", "Слово зникло", "home", "0.3.20", "16", null)),
+                rows(db, "SELECT id, created_at, text, screen, app_version, android_version, email FROM reports"),
+            )
+        }
+    }
+
+    @Test
     fun aPassageTextIsKeptOncePerTranslationAndAddress() {
         fresh("app-passage-texts").use { db ->
             insertPassageText(db, "NULL, NULL")

@@ -354,8 +354,12 @@
     <string name="suggestion_theme_heaven">Небо і повернення Христа</string>
     <string name="report_open">Повідомити про проблему чи побажання</string>
     <string name="report_title">Зворотний зв\'язок</string>
-    <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android.</string>
+    <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android, а ще твій email, якщо додаси його.</string>
     <string name="report_hint">Що сталося або що допомогло б?</string>
+    <string name="report_reply_on">Додати мій email для відповіді</string>
+    <string name="report_reply_off">Відповідь не потрібна</string>
+    <string name="report_email_hint">Твій email</string>
+    <string name="report_email_note">Лише щоб відповісти на цей звіт.</string>
     <string name="report_send">Надіслати</string>
     <string name="report_not_kept">Звіт не вдалося зберегти. Спробуй ще раз.</string>
     <string name="report_thanks_title">Дякуємо!</string>

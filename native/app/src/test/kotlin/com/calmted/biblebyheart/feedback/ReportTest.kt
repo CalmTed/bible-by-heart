@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.feedback
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -11,7 +12,8 @@ class ReportTest {
         screen: String = "home",
         appVersion: String = "0.3.19",
         androidVersion: String = "16",
-    ) = Report.write(text, screen, appVersion, androidVersion, now = 42)
+        email: String? = null,
+    ) = Report.write(text, email, screen, appVersion, androidVersion, now = 42)
 
     @Test
     fun aReportKeepsItsTrimmedTextAndWhereItWasWritten() {
@@ -21,6 +23,23 @@ class ReportTest {
         assertEquals("0.3.19", report.appVersion)
         assertEquals("16", report.androidVersion)
         assertEquals(42L, report.createdAt)
+    }
+
+    @Test
+    fun aReportCarriesNoEmailUnlessOneIsGiven() {
+        assertNull(write().email)
+        assertEquals("someone@example.com", write(email = " someone@example.com\n").email)
+    }
+
+    @Test
+    fun anEmailTheApiWouldRefuseIsNotAReport() {
+        for (email in listOf("", "someone", "someone@", "@example.com", "some one@example.com", "a@b.c", "a@b..com", "ім'я@приклад.укр")) {
+            assertThrows(email, IllegalArgumentException::class.java) { write(email = email) }
+        }
+        val longest = "a".repeat(64) + "@" + "b".repeat(Report.EMAIL_MAX - 69) + ".com"
+        assertEquals(Report.EMAIL_MAX, write(email = longest).email?.length)
+        assertThrows(IllegalArgumentException::class.java) { write(email = "a$longest") }
+        assertEquals("o'brien+bbh@mail.example.com", write(email = "o'brien+bbh@mail.example.com").email)
     }
 
     @Test

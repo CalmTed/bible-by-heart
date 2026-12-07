@@ -13,6 +13,7 @@ import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -21,10 +22,12 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The report form the bug opens: a line on what goes with a report, a field for what went wrong
- * or what the person wishes for, and Send. Send hands the text and the screen the form was opened
- * [from] to [keep], which keeps it on the phone and sends it when it can; once it is kept, the
- * form gives way to a thank-you whose button [close]s the screen. A report not kept says so and
- * the text stays, to send again. [sent] builds the screen as the thank-you, as it was left.
+ * or what the person wishes for, and Send. Under the field a link turns on a field for an email
+ * to reply to; it is off until the person taps it, and the email goes only while it is on. Send
+ * hands the text, the email and the screen the form was opened [from] to [keep], which keeps it
+ * on the phone and sends it when it can; once it is kept, the form gives way to a thank-you whose
+ * button [close]s the screen. A report not kept says so and the text stays, to send again. [sent]
+ * builds the screen as the thank-you, as it was left, and [replyOn] with the email field shown.
  */
 class ReportScreen(
     override val kind: String,
@@ -32,11 +35,16 @@ class ReportScreen(
     private val clock: FrameClock,
     val from: String,
     sent: Boolean,
-    private val keep: (text: String, from: String, onKept: (Result<Unit>) -> Unit) -> Unit,
+    replyOn: Boolean,
+    private val keep: (text: String, email: String?, from: String, onKept: (Result<Unit>) -> Unit) -> Unit,
     val close: () -> Unit,
 ) : Screen() {
     /** The report is kept: the thank-you is shown. */
     var sent: Boolean = sent
+        private set
+
+    /** The person asked for a reply: the email field is shown and its email goes with the report. */
+    var replyOn: Boolean = replyOn
         private set
 
     /** Send was pressed and the report is being kept, so it is kept once. */
@@ -45,16 +53,23 @@ class ReportScreen(
     private var parts: List<View> = emptyList()
     private var scroll: ActionColumn? = null
     private var input: Input? = null
+    private var replyLink: TextLink? = null
+    private var emailInput: Input? = null
+    private var emailNote: Label? = null
     private var sendButton: Button? = null
     private var notKept: Label? = null
 
-    /** Sends [text] as the report, unless it holds nothing or one is already on its way. */
-    fun send(text: String) {
-        if (keeping || sent || text.isBlank()) return
+    /**
+     * Sends [text] as the report, with [email] for a reply when the person gave one, unless the
+     * text holds nothing, the email is not one the API takes, or a report is already on its way.
+     */
+    fun send(text: String, email: String? = null) {
+        val replyTo = email?.trim()
+        if (keeping || sent || text.isBlank() || (replyTo != null && !Report.isEmail(replyTo))) return
         keeping = true
         notKept?.visibility = View.GONE
         updateSend()
-        keep(fitted(text), from) { kept ->
+        keep(fitted(text), replyTo, from) { kept ->
             keeping = false
             if (kept.isSuccess) {
                 sent = true
@@ -66,6 +81,15 @@ class ReportScreen(
         }
     }
 
+    /** Shows or hides the email field; while it is hidden no email goes with the report. */
+    fun setReply(on: Boolean) {
+        if (on == replyOn || sent) return
+        replyOn = on
+        showReply()
+        if (on) emailInput?.requestFocus() else input?.requestFocus()
+        updateSend()
+    }
+
     /** [text] trimmed and cut to what the API takes, never between the two halves of a character such as an emoji. */
     private fun fitted(text: String): String {
         val cut = text.trim().take(Report.TEXT_MAX)
@@ -75,6 +99,7 @@ class ReportScreen(
     override fun save(out: Bundle) {
         out.putString(FROM, from)
         out.putBoolean(SENT, sent)
+        out.putBoolean(REPLY, replyOn)
     }
 
     override fun createView(context: Context): View {
@@ -117,6 +142,32 @@ class ReportScreen(
         }
         this.input = input
         column.addContent(input, Metrics.SPACE_XL)
+        val replyLink = TextLink(context, theme, clock).apply {
+            // In line with the fields: its room for a finger stays above and below.
+            setPadding(0, paddingTop, paddingRight, paddingBottom)
+            setOnClickListener { setReply(!replyOn) }
+        }
+        this.replyLink = replyLink
+        column.addContent(replyLink, Metrics.SPACE_S)
+        val emailInput = Input(context, theme).apply {
+            id = EMAIL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
+            setHint(R.string.report_email_hint)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) = updateSend()
+            })
+        }
+        this.emailInput = emailInput
+        column.addContent(emailInput)
+        val emailNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            setText(R.string.report_email_note)
+        }
+        this.emailNote = emailNote
+        column.addContent(emailNote, Metrics.SPACE_S)
+        showReply()
         val notKept = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply {
             setText(R.string.report_not_kept)
             visibility = View.GONE
@@ -125,7 +176,7 @@ class ReportScreen(
         column.addContent(notKept, Metrics.SPACE_M)
         val sendButton = Button(context, theme, clock).apply {
             setText(R.string.report_send)
-            setOnClickListener { send(input.text.toString()) }
+            setOnClickListener { send(input.text.toString(), emailInput.text.toString().takeIf { replyOn }) }
         }
         this.sendButton = sendButton
         column.addAction(sendButton, ActionColumn.FIRST_ACTION_SPACE)
@@ -137,6 +188,9 @@ class ReportScreen(
         val context = column.context
         val theme = theme()
         input = null
+        replyLink = null
+        emailInput = null
+        emailNote = null
         sendButton = null
         notKept = null
         column.clear()
@@ -155,9 +209,17 @@ class ReportScreen(
         parts = column.parts()
     }
 
+    private fun showReply() {
+        replyLink?.setText(if (replyOn) R.string.report_reply_off else R.string.report_reply_on)
+        val shown = if (replyOn) View.VISIBLE else View.GONE
+        emailInput?.visibility = shown
+        emailNote?.visibility = shown
+    }
+
     private fun updateSend() {
         val text = input?.text ?: return
-        sendButton?.isEnabled = !keeping && text.isNotBlank()
+        val emailReady = !replyOn || Report.isEmail(emailInput?.text?.toString().orEmpty().trim())
+        sendButton?.isEnabled = !keeping && text.isNotBlank() && emailReady
     }
 
     companion object {
@@ -166,8 +228,10 @@ class ReportScreen(
 
         private const val FROM = "from"
         private const val SENT = "sent"
+        private const val REPLY = "reply"
         private const val SCROLL = 1
         private const val TEXT = 2
+        private const val EMAIL = 3
 
         /** The screen named in a report when the saved state does not name one. */
         private const val UNKNOWN_SCREEN = "unknown"
@@ -176,5 +240,7 @@ class ReportScreen(
         fun from(state: Bundle): String = state.getString(FROM) ?: UNKNOWN_SCREEN
 
         fun sent(state: Bundle): Boolean = state.getBoolean(SENT)
+
+        fun replyOn(state: Bundle): Boolean = state.getBoolean(REPLY)
     }
 }

@@ -28,14 +28,16 @@ class ReportSender(private val api: ApiClient) {
             is ApiResult.NoAnswer, is ApiResult.Incompatible -> Outcome.LATER
         }
 
+    /** The report's fields; the email only when the person gave one. */
     private fun body(report: Report) = JsonObject(
-        mapOf(
-            "id" to JsonString(report.id),
-            "text" to JsonString(report.text),
-            "screen" to JsonString(report.screen),
-            "appVersion" to JsonString(report.appVersion),
-            "androidVersion" to JsonString(report.androidVersion),
-        ),
+        buildMap {
+            put("id", JsonString(report.id))
+            put("text", JsonString(report.text))
+            put("screen", JsonString(report.screen))
+            put("appVersion", JsonString(report.appVersion))
+            put("androidVersion", JsonString(report.androidVersion))
+            report.email?.let { put("email", JsonString(it)) }
+        },
     )
 
     private companion object {

@@ -166,7 +166,14 @@ object AppSchema {
         """,
     )
 
-    val schema = Schema(listOf(parts, namedTranslationsAndDevice, passageTexts, esvPassagesWithoutText, waitingReports))
+    /** The email a person gave for a reply to a waiting report; none when they gave none. */
+    private val reportReplyEmail = Migration(
+        "ALTER TABLE reports ADD COLUMN email TEXT",
+    )
+
+    val schema = Schema(
+        listOf(parts, namedTranslationsAndDevice, passageTexts, esvPassagesWithoutText, waitingReports, reportReplyEmail),
+    )
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"
