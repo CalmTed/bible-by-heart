@@ -66,14 +66,14 @@ class PassageListTest {
         PassageList.sorted(listed.shuffled(java.util.Random(order.ordinal.toLong())), order).map { it.id }
 
     @Test
-    fun passagesAreListedFromTheEndOfTheBibleBackToItsStart() {
+    fun passagesAreListedFromTheStartOfTheBibleToItsEnd() {
         val listed = items(listOf(passage("g", genesis11), passage("j", john316), passage("p", psalm23)))
-        assertEquals(listOf("j", "p", "g"), listed.map { it.id })
+        assertEquals(listOf("g", "p", "j"), listed.map { it.id })
     }
 
     @Test
-    fun theAddressOrderRunsFromTheEndOfTheBibleBackToItsStart() {
-        assertEquals(listOf("r", "j", "p", "g"), sortedIds(PassageOrder.ADDRESS))
+    fun theAddressOrderRunsFromGenesisToRevelation() {
+        assertEquals(listOf("g", "p", "j", "r"), sortedIds(PassageOrder.ADDRESS))
     }
 
     @Test
@@ -96,7 +96,7 @@ class PassageListTest {
     fun passagesEqualInTheOrderKeepTheOrderOfTheirAddresses() {
         val listed = items(listOf(passage("g", genesis11), passage("r", romans828), passage("j", john316)))
         PassageOrder.entries.forEach { order ->
-            assertEquals(order.code, listOf("r", "j", "g"), sortedIds(order, listed))
+            assertEquals(order.code, listOf("g", "j", "r"), sortedIds(order, listed))
         }
     }
 
@@ -146,7 +146,7 @@ class PassageListTest {
     @Test
     fun theWholeTextChoiceIsCarriedOver() {
         val listed = items(listOf(passage("a", john316, collapsed = true), passage("b", genesis11)))
-        assertEquals(listOf(true, false), listed.map { it.wholeText })
+        assertEquals(listOf(false, true), listed.map { it.wholeText })
     }
 
     @Test
@@ -202,7 +202,7 @@ class PassageListTest {
     @Test
     fun archivedPassagesAreHiddenUntilShown() {
         val shown = PassageList.show(filterable, PassageFilter(), "")
-        assertEquals(listOf("five", "gospel", "esv", "bare"), shown.shown.map { it.id })
+        assertEquals(listOf("bare", "esv", "gospel", "five"), shown.shown.map { it.id })
         assertEquals(1, shown.hidden)
         assertEquals(listOf(HideReason.ARCHIVED), shown.reasons)
         assertEquals(5, PassageList.show(filterable, PassageFilter(hideArchived = false), "").shown.size)
@@ -219,11 +219,11 @@ class PassageListTest {
     @Test
     fun eachKindOfFilterHidesOnlyWhatItNames() {
         val open = PassageFilter(hideArchived = false)
-        assertEquals(listOf("five", "gospel", "esv", "archived"), shownIds(open.copy(hideUntagged = true)))
-        assertEquals(listOf("gospel", "bare", "archived"), shownIds(open.copy(hiddenTagIds = setOf("t2"))))
-        assertEquals(listOf("gospel", "esv", "bare", "archived"), shownIds(open.copy(hiddenLevels = setOf(PassageLevel.FIVE))))
-        assertEquals(listOf("five", "gospel", "bare", "archived"), shownIds(open.copy(hiddenMaxLevels = setOf(PassageLevel.THREE))))
-        assertEquals(listOf("five", "gospel", "bare", "archived"), shownIds(open.copy(hiddenTranslationIds = setOf(TranslationText.ESV))))
+        assertEquals(listOf("archived", "esv", "gospel", "five"), shownIds(open.copy(hideUntagged = true)))
+        assertEquals(listOf("archived", "bare", "gospel"), shownIds(open.copy(hiddenTagIds = setOf("t2"))))
+        assertEquals(listOf("archived", "bare", "esv", "gospel"), shownIds(open.copy(hiddenLevels = setOf(PassageLevel.FIVE))))
+        assertEquals(listOf("archived", "bare", "gospel", "five"), shownIds(open.copy(hiddenMaxLevels = setOf(PassageLevel.THREE))))
+        assertEquals(listOf("archived", "bare", "gospel", "five"), shownIds(open.copy(hiddenTranslationIds = setOf(TranslationText.ESV))))
     }
 
     @Test

@@ -21,7 +21,8 @@ object OnboardingStart {
      * The passages to save for [chosen] in [translationId] (null for own text), given those already [saved]. An ESV
      * passage keeps no text of its own; any other keeps the text the picker had, which is the
      * bundled one: the ESV is the only translation the picker offers passages in without it.
-     * Each carries the tags [tagIds].
+     * Each carries the tags [tagIds]. Their creation times lie a millisecond apart, the last chosen
+     * at [now], so the newest-first order lists them by when they were chosen.
      */
     fun passages(
         translationId: String?,
@@ -33,11 +34,12 @@ object OnboardingStart {
     ): List<Passage> {
         // Own text at a saved address is another wording, never the same passage.
         val taken = saved.filter { translationId != null && it.translationId == translationId }.mapTo(HashSet()) { it.address }
-        return chosen.filter { translationId == null || taken.add(it.address) }.map { passage ->
+        val added = chosen.filter { translationId == null || taken.add(it.address) }
+        return added.mapIndexed { index, passage ->
             Passage(
                 id = newId(),
                 updatedAt = now,
-                createdAt = now,
+                createdAt = now - (added.size - 1 - index),
                 translationId = translationId,
                 address = passage.address,
                 text = if (translationId == TranslationText.ESV) "" else passage.text.orEmpty(),

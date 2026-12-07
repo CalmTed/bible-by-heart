@@ -82,8 +82,8 @@ data class ShownPassages(val shown: List<ListedPassage>, val hidden: Int, val re
 /** What the passage list shows: the saved passages, their order, and which ones a search finds. */
 object PassageList {
     /**
-     * The saved passages as the list shows them, in the order of their addresses from the end of
-     * the Bible back to its start. A passage's book is named in its translation's language, or in
+     * The saved passages as the list shows them, in the order of their addresses from the start of
+     * the Bible to its end. A passage's book is named in its translation's language, or in
      * [interfaceLanguage] when it has no translation; a passage that keeps no text of its own
      * shows the text [keptText] has for its address. Tags that are not among [tags] are left out.
      * [trainedAt] tells when a passage was last trained, by its id.
@@ -99,7 +99,7 @@ object PassageList {
         val tagNames = tags.associate { it.id to it.name }
         val archiveTagIds = tags.filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
         val namedLanguages = namedTranslations.associate { it.id to it.bookNames }
-        return passages.sortedByDescending { it.address }.map { passage ->
+        return passages.sortedBy { it.address }.map { passage ->
             val translationId = passage.translationId
             val language = languageOf(translationId, namedLanguages, interfaceLanguage)
             ListedPassage(
@@ -133,12 +133,12 @@ object PassageList {
     ): BookNameLanguage = translationId?.let { ShippedTranslations.of(it)?.language ?: namedLanguages[it] } ?: interfaceLanguage
 
     /**
-     * [items] in [order]: by address from the end of the Bible back to its start; by level or
+     * [items] in [order]: by address from the start of the Bible to its end; by level or
      * highest level, highest first; newest first; or the longest untrained first, those never
      * trained before all others. Passages equal in [order] keep the order of their addresses.
      */
     fun sorted(items: List<ListedPassage>, order: PassageOrder): List<ListedPassage> {
-        val byAddress = items.sortedByDescending { it.address }
+        val byAddress = items.sortedBy { it.address }
         return when (order) {
             PassageOrder.ADDRESS -> byAddress
             PassageOrder.LEVEL -> byAddress.sortedByDescending { it.level.number }

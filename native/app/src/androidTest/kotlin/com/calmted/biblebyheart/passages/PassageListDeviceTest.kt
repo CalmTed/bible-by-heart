@@ -50,10 +50,10 @@ class PassageListDeviceTest {
 
             val listed = PassageList.load(parts, BookNameLanguage.ENGLISH).passages
 
-            assertEquals(listOf("john", "genesis"), listed.map { it.id })
-            assertEquals("For God so loved the world", listed[0].text)
-            assertEquals(listOf("Hope"), listed[0].tagNames)
-            assertEquals("In the beginning", listed[1].text)
+            assertEquals(listOf("genesis", "john"), listed.map { it.id })
+            assertEquals("For God so loved the world", listed[1].text)
+            assertEquals(listOf("Hope"), listed[1].tagNames)
+            assertEquals("In the beginning", listed[0].text)
         }
     }
 

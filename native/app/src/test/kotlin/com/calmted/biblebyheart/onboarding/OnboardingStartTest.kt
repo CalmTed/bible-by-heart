@@ -27,12 +27,24 @@ class OnboardingStartTest {
         )
         assertEquals(
             listOf(
-                Passage("id1", 77L, createdAt = 77L, translationId = ShippedTranslations.KJV, address = psalm23, text = "The LORD is my shepherd"),
+                Passage("id1", 77L, createdAt = 76L, translationId = ShippedTranslations.KJV, address = psalm23, text = "The LORD is my shepherd"),
                 Passage("id2", 77L, createdAt = 77L, translationId = ShippedTranslations.KJV, address = john316, text = "For God so loved"),
             ),
             made,
         )
         assertEquals(listOf(PassageLevel.ONE, PassageLevel.ONE), made.map { it.level })
+    }
+
+    @Test
+    fun passagesChosenTogetherAreCreatedInTheOrderChosenTheLastAtNow() {
+        val saved = passages(ShippedTranslations.KJV, listOf(ChosenPassage(john316, "For God so loved")))
+        val made = passages(
+            ShippedTranslations.KJV,
+            listOf(ChosenPassage(romans828, "And we know"), ChosenPassage(john316, "For God so loved"), ChosenPassage(psalm23, "The LORD")),
+            saved,
+        )
+        assertEquals(listOf(romans828, psalm23), made.map { it.address })
+        assertEquals(listOf(76L, 77L), made.map { it.createdAt })
     }
 
     @Test
