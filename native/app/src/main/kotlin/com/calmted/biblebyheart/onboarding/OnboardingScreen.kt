@@ -192,9 +192,6 @@ class OnboardingScreen(
             askInSight()
         }
 
-        columns[FOR_YOU].addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
-            setText(R.string.onboarding_for_you_hint)
-        }, spaced(theme, Metrics.SPACE_S))
         val more = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
             setText(R.string.onboarding_more)
             visibility = View.GONE
@@ -203,7 +200,7 @@ class OnboardingScreen(
         this.more = more
         columns[FOR_YOU].addView(more, spaced(theme, Metrics.SPACE_L))
         columns[FOR_YOU].addView(addOwnButton(context, theme), spaced(theme, Metrics.SPACE_XXL))
-        added.indices.forEach { i -> columns[FOR_YOU].addView(addedCard(i), 1 + i, spaced(theme, Metrics.SPACE_M)) }
+        added.indices.forEach { i -> columns[FOR_YOU].addView(addedCard(i), i, spaced(theme, Metrics.SPACE_M)) }
 
         val startButton = Button(context, theme, clock).apply {
             isEnabled = false
@@ -294,7 +291,7 @@ class OnboardingScreen(
         Log.e(LOG_TAG, "Suggestions could not be read", error)
         columns.getOrNull(FOR_YOU)?.addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
             setText(R.string.onboarding_suggestions_missing)
-        }, 1 + added.size, spaced(theme, Metrics.SPACE_M))
+        }, added.size, spaced(theme, Metrics.SPACE_M))
     }
 
     /**
@@ -309,8 +306,8 @@ class OnboardingScreen(
         waits.forEach { it.cancel() }
         waits.clear()
         val forYou = columns[FOR_YOU]
-        // The hint and the added cards stay first, the more and add-own buttons last.
-        val firstSuggested = 1 + added.size
+        // The added cards stay first, the more and add-own buttons last.
+        val firstSuggested = added.size
         while (forYou.childCount > firstSuggested + 2) forYou.removeViewAt(firstSuggested)
         columns[TOPICS].removeAllViews()
         columns[ALL].removeAllViews()
@@ -556,7 +553,7 @@ class OnboardingScreen(
         added = added + passage
         val forYou = columns.getOrNull(FOR_YOU) ?: return
         val card = addedCard(added.lastIndex)
-        forYou.addView(card, added.size, spaced(theme(), Metrics.SPACE_M))
+        forYou.addView(card, added.lastIndex, spaced(theme(), Metrics.SPACE_M))
         riseIn(card, 0)
         pages?.go(FOR_YOU)
         scrolls[FOR_YOU].smoothScrollTo(0, 0)

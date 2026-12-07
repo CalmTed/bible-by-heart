@@ -8,7 +8,6 @@
     <string name="onboarding_for_you">For you</string>
     <string name="onboarding_topics">Topics</string>
     <string name="onboarding_all">All</string>
-    <string name="onboarding_for_you_hint">Most learned first. Each choice brings related passages up.</string>
     <string name="onboarding_more">Show more</string>
     <string name="onboarding_topic_all">All %1$d ›</string>
     <string name="onboarding_choose">Choose %1$s</string>
@@ -178,7 +177,7 @@
         <item quantity="one">One more clean run opens level %2$d.</item>
         <item quantity="other">%1$d more clean runs open level %2$d.</item>
     </plurals>
-    <string name="training_level_note">Another level changes the test, and your answer to it counts.</string>
+    <string name="training_level_note">Changing the level makes the test anew.</string>
     <string name="training_step_back">Too hard for now? Step back to level %1$d</string>
     <string name="finish_title">Well done</string>
     <string name="finish_continue">Continue</string>
@@ -199,10 +198,10 @@
     <string name="finish_row_minutes">%1$d min</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>
     <string name="finish_slipped_words">Look again at: %1$s</string>
-    <string name="finish_repeat_one">Repeat %1$s now</string>
+    <string name="finish_repeat_one">Repeat %1$s again</string>
     <plurals name="finish_repeat_these">
-        <item quantity="one">Repeat this %1$d now</item>
-        <item quantity="other">Repeat these %1$d now</item>
+        <item quantity="one">Repeat this %1$d again</item>
+        <item quantity="other">Repeat these %1$d again</item>
     </plurals>
     <string name="finish_new_level">New level</string>
     <string name="finish_new_levels">New levels</string>
@@ -243,7 +242,7 @@
     <string name="preview_row_sync">Sync</string>
     <string name="preview_row_sync_detail">Needs an account</string>
 
-    <string name="suggestion_theme_sharing">Sharing my faith</string>
+    <string name="suggestion_theme_sharing">Foundations of faith</string>
     <string name="suggestion_theme_forgiveness">Forgiveness</string>
     <string name="suggestion_theme_identity">Who I am in Christ</string>
     <string name="suggestion_theme_fear">Fear and worry</string>
@@ -259,8 +258,8 @@
     <string name="suggestion_theme_feasts">Christmas and Easter</string>
     <string name="suggestion_theme_heaven">Heaven and Christ\'s return</string>
     <string name="report_open">Report a problem or a wish</string>
-    <string name="report_title">Write to us</string>
-    <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it: no account, nothing else.</string>
+    <string name="report_title">Feedback</string>
+    <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it.</string>
     <string name="report_hint">What happened, or what would help?</string>
     <string name="report_send">Send</string>
     <string name="report_not_kept">The report could not be saved. Try again.</string>

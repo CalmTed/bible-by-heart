@@ -8,7 +8,6 @@
     <string name="onboarding_for_you">Для тебе</string>
     <string name="onboarding_topics">Теми</string>
     <string name="onboarding_all">Усі</string>
-    <string name="onboarding_for_you_hint">Найчастіше вивчають — угорі. Кожен вибір піднімає пов\'язані уривки.</string>
     <string name="onboarding_more">Показати ще</string>
     <string name="onboarding_topic_all">Усі %1$d ›</string>
     <string name="onboarding_choose">Обрати %1$s</string>
@@ -184,9 +183,9 @@
         <item quantity="many">Ще %1$d проходжень без помилок — і відкриється рівень %2$d.</item>
         <item quantity="other">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
     </plurals>
-    <string name="training_level_note">Якщо зміниш рівень, завдання зміниться, і твоя відповідь на нього зарахується.</string>
+    <string name="training_level_note">Зміна рівня генерує завдання заново.</string>
     <string name="training_step_back">Заважко поки що? Повернися на рівень %1$d</string>
-    <string name="finish_title">Молодець</string>
+    <string name="finish_title">Чудова робота</string>
     <string name="finish_continue">Далі</string>
     <string name="finish_time_and_passages">%1$s · %2$s</string>
     <plurals name="finish_minutes">
@@ -207,16 +206,16 @@
         <item quantity="many">%1$d днів поспіль</item>
         <item quantity="other">%1$d дня поспіль</item>
     </plurals>
-    <string name="finish_trained">Натреновано</string>
+    <string name="finish_trained">Повторено</string>
     <string name="finish_row_minutes">%1$d хв</string>
     <string name="finish_worth_repeating">Варто скоро повторити</string>
     <string name="finish_slipped_words">Поглянь ще раз: %1$s</string>
-    <string name="finish_repeat_one">Повтори %1$s зараз</string>
+    <string name="finish_repeat_one">Повторити %1$s ще раз</string>
     <plurals name="finish_repeat_these">
-        <item quantity="one">Повтори ці %1$d зараз</item>
-        <item quantity="few">Повтори ці %1$d зараз</item>
-        <item quantity="many">Повтори ці %1$d зараз</item>
-        <item quantity="other">Повтори ці %1$d зараз</item>
+        <item quantity="one">Повторити ці %1$d ще раз</item>
+        <item quantity="few">Повторити ці %1$d ще раз</item>
+        <item quantity="many">Повторити ці %1$d ще раз</item>
+        <item quantity="other">Повторити ці %1$d ще раз</item>
     </plurals>
     <string name="finish_new_level">Новий рівень</string>
     <string name="finish_new_levels">Нові рівні</string>
@@ -259,7 +258,7 @@
     <string name="preview_row_sync">Синхронізація</string>
     <string name="preview_row_sync_detail">Потрібен обліковий запис</string>
 
-    <string name="suggestion_theme_sharing">Розповідати про віру</string>
+    <string name="suggestion_theme_sharing">Основи віри</string>
     <string name="suggestion_theme_forgiveness">Прощення</string>
     <string name="suggestion_theme_identity">Хто я у Христі</string>
     <string name="suggestion_theme_fear">Страх і тривога</string>
@@ -275,8 +274,8 @@
     <string name="suggestion_theme_feasts">Різдво і Великдень</string>
     <string name="suggestion_theme_heaven">Небо і повернення Христа</string>
     <string name="report_open">Повідомити про проблему чи побажання</string>
-    <string name="report_title">Напиши нам</string>
-    <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android: без акаунта, нічого більше.</string>
+    <string name="report_title">Зворотний зв\'язок</string>
+    <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android.</string>
     <string name="report_hint">Що сталося або що допомогло б?</string>
     <string name="report_send">Надіслати</string>
     <string name="report_not_kept">Звіт не вдалося зберегти. Спробуй ще раз.</string>
