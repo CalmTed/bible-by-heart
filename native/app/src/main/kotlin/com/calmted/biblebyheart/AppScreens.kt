@@ -32,6 +32,7 @@ import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.training.TrainingScreen
@@ -78,7 +79,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight; a
  * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
  * once stored, and training opens after it. Training asks the tests [planTraining] hands over, on
- * the main thread, of one passage when it is given one, and [storeTraining] stores what it records.
+ * the main thread, of one passage when it is given one, the saved session again when it is given
+ * one, and [storeTraining] stores what it records.
  * A finished session's summary is what [loadFinish] hands over for its session, on the main thread;
  * the levels taken there are stored by [takeLevels], which calls back on the main thread once stored.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
@@ -111,7 +113,7 @@ class AppScreens(
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
-    private val planTraining: (passageIds: List<String>, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
+    private val planTraining: (passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
@@ -325,14 +327,15 @@ class AppScreens(
         translationId?.takeIf { id -> id == OwnText.ID || translations.any { it.id == id } } ?: defaultTranslation()
 
     /**
-     * A training session, of the passages [passageIds] alone when any are given; once it is done
+     * A training session, of the passages [passageIds] alone when any are given, or the [saved] one
+     * again where it stood; once it is done
      * its summary takes its place, and Leave goes back to where it was started.
      */
-    fun training(passageIds: List<String> = emptyList()): Screen {
+    fun training(passageIds: List<String> = emptyList(), saved: SavedTraining? = null): Screen {
         lateinit var training: Screen
         training = TrainingScreen(
-            TRAINING, theme, clock, interfaceLanguage, passageIds,
-            plan = { onPlanned -> planTraining(passageIds, onPlanned) },
+            TRAINING, theme, clock, interfaceLanguage, passageIds, saved,
+            plan = { onPlanned -> planTraining(passageIds, saved, onPlanned) },
             finished = { sessionId -> if (navigator.top === training) navigator.replace(navigator.screens.dropLast(1) + finish(sessionId)) },
             leave = { if (navigator.top === training) navigator.pop() },
             store = storeTraining,
@@ -393,7 +396,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding its translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from and whether it
-     * was sent, the finish screen its session and whether Not yet was chosen. The others are built again from their kind alone.
+     * was sent, the finish screen its session and whether Not yet was chosen, training its passages and where its session stands. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -408,7 +411,7 @@ class AppScreens(
             OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
-        TRAINING -> training(TrainingScreen.passageIds(state))
+        TRAINING -> training(TrainingScreen.passageIds(state), TrainingScreen.saved(state))
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
         else -> screen(kind)
     }

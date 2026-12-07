@@ -44,6 +44,7 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.translations.PassageTextCache
@@ -100,7 +101,7 @@ class MainActivity : Activity() {
             ::changePassage,
             ::loadHome,
             ::chooseTrainMode,
-            { passageIds, onPlanned -> planTraining(interfaceLanguage, passageIds, onPlanned) },
+            { passageIds, saved, onPlanned -> planTraining(interfaceLanguage, passageIds, saved, onPlanned) },
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
             ::takeLevels,
@@ -228,9 +229,9 @@ class MainActivity : Activity() {
      * Plans a training session's tests on a worker, of the passages [passageIds] alone when any
      * are given, then calls [onPlanned] on the main thread.
      */
-    private fun planTraining(interfaceLanguage: BookNameLanguage, passageIds: List<String>, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
+    private fun planTraining(interfaceLanguage: BookNameLanguage, passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
         val now = System.currentTimeMillis()
-        storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageIds) }, onPlanned)
+        storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageIds, saved) }, onPlanned)
     }
 
     /**

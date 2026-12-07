@@ -80,7 +80,7 @@ internal object HistoryJson {
         WrongWord(member.required("index").asInt(), member.required("given").asString())
     }
 
-    private fun address(address: Address): JsonValue {
+    fun address(address: Address): JsonValue {
         val members = linkedMapOf<String, JsonValue>(
             "book" to JsonInteger(address.book.toLong()),
             "startChapter" to JsonInteger(address.startChapter.toLong()),
@@ -91,7 +91,7 @@ internal object HistoryJson {
         return JsonObject(members)
     }
 
-    private fun address(value: JsonValue): Address {
+    fun address(value: JsonValue): Address {
         val members = value.asObject()
         return try {
             Address(

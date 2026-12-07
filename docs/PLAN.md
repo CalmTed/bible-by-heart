@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Training keeps its place through rotation and process death: the session's id, its planned tests and where it stands (answers, words put back, typed text, cuts) saved with the screen and rebuilt on restore instead of planned again; checked on the emulator at every level
 - Learning hardening on the emulator: a Ukrainian passage at levels 4 and 5 (typed through the keyboard's Ukrainian layout), a whole session each, with a miss, leaving and process death; fix what breaks
 - Passage editor: "Train this passage" after picking another level without Save, as Fedir answers — waits for Fedir
 - Passage list: sorting works (Fedir found it does nothing on his phone), by address from Genesis to Revelation; Add offers two ways, from the suggestions and by hand, as changed by Fedir in DESIGNS.md; Passage editor: with the keyboard open, the new tag field stays in sight and the screen scrolls far enough to show it

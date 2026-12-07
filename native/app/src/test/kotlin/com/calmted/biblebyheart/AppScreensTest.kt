@@ -69,7 +69,7 @@ class AppScreensTest {
         changePassage = { _, _, _ -> },
         loadHome = {},
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
-        planTraining = { _, _ -> },
+        planTraining = { _, _, _ -> },
         storeTraining = {},
         loadFinish = { id, _ -> finishLoads += id },
         takeLevels = { ids, onStored -> takenLevels += ids; onStored() },
