@@ -42,7 +42,8 @@ import java.time.format.TextStyle as DayNameStyle
  * when there are no passages to train. With more than one train mode turned on, Train first
  * grows into a sheet of them (see [TrainModeSheet]) and runs [train] with the chosen mode's id;
  * otherwise it runs [train] with null, for the active mode. Passages runs [passages], Stats
- * [stats], the sliders [settings] and the bug [report].
+ * [stats], the sliders [settings] and the bug [report]. A long press on a trained day's bar runs [openDay]
+ * with that day.
  */
 class HomeScreen(
     override val kind: String,
@@ -53,6 +54,7 @@ class HomeScreen(
     val addPassages: () -> Unit,
     val passages: () -> Unit,
     val stats: () -> Unit,
+    val openDay: (LocalDate) -> Unit,
     val settings: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
@@ -146,7 +148,7 @@ class HomeScreen(
     /** Shows [week]'s bars and its summary line, which keeps its room while there is nothing to sum up. */
     private fun showWeek(week: HomeWeek) {
         weekBars?.let { bars ->
-            bars.show(week)
+            bars.show(week, summary?.haptics != false)
             bars.visibility = View.VISIBLE
         }
         weekLine?.let { line ->
@@ -250,7 +252,7 @@ class HomeScreen(
             marginStart = edge
             marginEnd = edge
         })
-        val bars = WeekBars(context, theme).apply { visibility = View.INVISIBLE }
+        val bars = WeekBars(context, theme) { day -> openDay(day.date) }.apply { visibility = View.INVISIBLE }
         this.weekBars = bars
         val line = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER

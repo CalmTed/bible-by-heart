@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
+import android.view.MotionEvent
 import android.view.View
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.stats.DayTotal
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
@@ -18,9 +20,19 @@ import java.util.Locale
  * biggest day, its number at the top inside it and the day's short name under it, today's in
  * bold. A day with nothing is a low empty bar. The bars stand on the bottom of the view and grow
  * at most [BAR_MAX] dp high, so on a tall screen the room left is above them.
+ *
+ * A long press on a trained day's column runs [openDay] with that day, with the long-press tick
+ * when haptics are on (see [show]); a day with nothing trained does not answer.
  */
-class WeekBars(context: Context, private val theme: Theme) : View(context) {
+class WeekBars(context: Context, private val theme: Theme, private val openDay: (DayTotal) -> Unit) : View(context) {
     private var week: HomeWeek? = null
+
+    /** Where the last touch went down, across the view; the long press opens that column's day. */
+    private var downX = Float.NaN
+
+    init {
+        setOnLongClickListener { openPressed() }
+    }
 
     private val locale: Locale = resources.configuration.locales[0]
 
@@ -34,8 +46,9 @@ class WeekBars(context: Context, private val theme: Theme) : View(context) {
 
     private class Bar(val shape: GradientDrawable, val number: String, val name: String, val today: Boolean, val empty: Boolean)
 
-    /** Shows [week]. */
-    fun show(week: HomeWeek) {
+    /** Shows [week]; a long press ticks only when [haptics]. */
+    fun show(week: HomeWeek, haptics: Boolean) {
+        isHapticFeedbackEnabled = haptics
         if (week == this.week) return
         this.week = week
         contentDescription = week.days.joinToString(", ") { day ->
@@ -45,6 +58,20 @@ class WeekBars(context: Context, private val theme: Theme) : View(context) {
         }
         layoutBars()
         invalidate()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) downX = event.x
+        return super.onTouchEvent(event)
+    }
+
+    /** Opens the trained day under the last touch; false, and no tick, when there is none. */
+    private fun openPressed(): Boolean {
+        val days = week?.days ?: return false
+        val i = column(downX, paddingLeft.toFloat(), (width - paddingLeft - paddingRight).toFloat(), days.size) ?: return false
+        val day = days[i].takeIf { it.trained } ?: return false
+        openDay(day)
+        return true
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -116,7 +143,7 @@ class WeekBars(context: Context, private val theme: Theme) : View(context) {
 
     companion object {
         /** The tallest a bar gets, in dp. */
-        private const val BAR_MAX = 160f
+        private const val BAR_MAX = 136f
 
         /** The widest a bar gets, in dp; on a narrow screen it is narrower. */
         private const val BAR_WIDTH = 32f
@@ -125,6 +152,15 @@ class WeekBars(context: Context, private val theme: Theme) : View(context) {
 
         /** Room around the number inside its bar, in dp. */
         private const val NUMBER_PAD = 4f
+
+        /**
+         * The column of [count] equal ones across [width] from [left] that [x] falls in; null
+         * outside them or when nothing is laid out.
+         */
+        fun column(x: Float, left: Float, width: Float, count: Int): Int? {
+            if (count <= 0 || width <= 0f || x.isNaN() || x < left || x >= left + width) return null
+            return ((x - left) / (width / count)).toInt().coerceAtMost(count - 1)
+        }
 
         /** A day's number as its bar shows it: thousands rounded to a "k", so it fits the bar. */
         fun number(total: Int): String = if (total < 1000) total.toString() else "${Math.round(total / 1000f)}k"
