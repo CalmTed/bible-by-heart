@@ -31,6 +31,7 @@ import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
+import com.calmted.biblebyheart.ui.kit.ArtRoom
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -257,10 +258,16 @@ class PassageEditorScreen(
         column.addView(archiveBlock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock, archiveBlock)
+        // A short passage leaves room above the button: it holds the illustration's placeholder.
+        val room = ArtRoom(context, theme)
+        column.addView(room, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            topMargin = theme.dp(Metrics.SPACE_XL)
+        })
+        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock, archiveBlock, room)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
+            isFillViewport = true
             addView(column)
         }
 

@@ -15,6 +15,7 @@ import android.widget.Space
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.kit.ArtRoom
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Label
@@ -161,9 +162,15 @@ class FinishScreen(
         val trained = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         this.trained = trained
         body.addView(trained, spaced(theme, Metrics.SPACE_XXL))
+        // A short summary leaves room above the buttons: it holds the illustration's placeholder.
+        val room = ArtRoom(context, theme)
+        body.addView(room, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            topMargin = theme.dp(Metrics.SPACE_XL)
+        })
 
         val scroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
+            isFillViewport = true
             addView(body)
         }
         val repeatButton = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
@@ -211,7 +218,7 @@ class FinishScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, title, line, days, levels, trained, footer)
+        parts = listOf(top, title, line, days, levels, trained, room, footer)
         summary?.let(::show)
         return root
     }

@@ -2,10 +2,9 @@ package com.calmted.biblebyheart.ui
 
 import android.content.Context
 import android.view.View
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -36,41 +35,28 @@ class PlaceholderScreen(
 
     override fun createView(context: Context): View {
         val theme = theme()
-        val p = theme.palette
-        val column = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            val edge = theme.dp(Metrics.SCREEN_EDGE)
-            setPadding(edge, theme.dp(48), edge, theme.dp(Metrics.SPACE_XXXL))
-        }
+        val column = ActionColumn(context, theme)
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(title) }
-        column.addView(report?.let { ReportButton.titleRow(context, theme, clock, heading, it) } ?: heading)
-        column.addView(
-            Label(context, theme, TextStyle.BODY, p.textSecond).apply {
+        column.addContent(report?.let { ReportButton.titleRow(context, theme, clock, heading, it) } ?: heading)
+        column.addContent(
+            Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
                 setText(R.string.placeholder_being_built)
             },
-            spaced(theme, Metrics.SPACE_XS),
+            Metrics.SPACE_XS,
         )
         actions.forEachIndexed { i, action ->
             val kind = if (i == 0) Button.Kind.PRIMARY else Button.Kind.SECONDARY
-            column.addView(
+            column.addAction(
                 Button(context, theme, clock, kind).apply {
                     setText(action.label)
                     setOnClickListener { action.run() }
                 },
-                spaced(theme, if (i == 0) Metrics.SPACE_XXL else Metrics.SPACE_M),
+                if (i == 0) ActionColumn.FIRST_ACTION_SPACE else Metrics.SPACE_M,
             )
         }
-        parts = (0 until column.childCount).map(column::getChildAt)
-        return ScrollView(context).apply {
-            setBackgroundColor(p.background)
-            isFillViewport = true
-            addView(column)
-        }
+        parts = column.parts()
+        return column
     }
 
     override fun parts(): List<View> = parts
-
-    private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-    ).apply { topMargin = theme.dp(topDp) }
 }

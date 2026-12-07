@@ -1,7 +1,6 @@
 package com.calmted.biblebyheart.feedback
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputFilter
@@ -9,10 +8,8 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
@@ -46,7 +43,7 @@ class ReportScreen(
     private var keeping = false
 
     private var parts: List<View> = emptyList()
-    private var scroll: ScrollView? = null
+    private var scroll: ActionColumn? = null
     private var input: Input? = null
     private var sendButton: Button? = null
     private var notKept: Label? = null
@@ -82,45 +79,26 @@ class ReportScreen(
 
     override fun createView(context: Context): View {
         val theme = theme()
-        val scroll = ScrollView(context).apply {
-            id = SCROLL
-            setBackgroundColor(theme.palette.background)
-            isFillViewport = true
-            clipToPadding = false
-        }
+        val scroll = ActionColumn(context, theme).apply { id = SCROLL }
         this.scroll = scroll
         if (sent) showThanks(scroll) else showForm(scroll)
-        // The window reaches under the navigation bar and the keyboard: the content scrolls clear of both.
-        scroll.setOnApplyWindowInsetsListener { view, insets ->
-            val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            if (bottom != view.paddingBottom) {
-                view.setPadding(0, 0, 0, bottom)
-                if (input?.hasFocus() == true) view.post { scroll.scrollTo(0, scroll.getChildAt(0)?.height ?: 0) }
-            }
-            insets
+        // With the keyboard up, Send is scrolled into sight above it.
+        scroll.onBottomChanged = {
+            if (input?.hasFocus() == true) scroll.post { scroll.scrollTo(0, scroll.getChildAt(0)?.height ?: 0) }
         }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
         return scroll
     }
 
     override fun parts(): List<View> = parts
 
-    private fun showForm(scroll: ScrollView) {
-        val context = scroll.context
+    private fun showForm(column: ActionColumn) {
+        val context = column.context
         val theme = theme()
-        val column = column(scroll)
-        column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.report_title) })
-        column.addView(
+        column.clear()
+        column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.report_title) })
+        column.addContent(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.report_intro) },
-            spaced(theme, Metrics.SPACE_S),
+            Metrics.SPACE_S,
         )
         val input = Input(context, theme).apply {
             // An id lets the platform keep the typed text when the screen is built again.
@@ -138,55 +116,43 @@ class ReportScreen(
             })
         }
         this.input = input
-        column.addView(input, spaced(theme, Metrics.SPACE_XL))
+        column.addContent(input, Metrics.SPACE_XL)
         val notKept = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply {
             setText(R.string.report_not_kept)
             visibility = View.GONE
         }
         this.notKept = notKept
-        column.addView(notKept, spaced(theme, Metrics.SPACE_M))
+        column.addContent(notKept, Metrics.SPACE_M)
         val sendButton = Button(context, theme, clock).apply {
             setText(R.string.report_send)
             setOnClickListener { send(input.text.toString()) }
         }
         this.sendButton = sendButton
-        column.addView(sendButton, spaced(theme, Metrics.SPACE_XL))
+        column.addAction(sendButton, ActionColumn.FIRST_ACTION_SPACE)
         updateSend()
-        parts = (0 until column.childCount).map(column::getChildAt)
+        parts = column.parts()
     }
 
-    private fun showThanks(scroll: ScrollView) {
-        val context = scroll.context
+    private fun showThanks(column: ActionColumn) {
+        val context = column.context
         val theme = theme()
         input = null
         sendButton = null
         notKept = null
-        val column = column(scroll)
-        column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.report_thanks_title) })
-        column.addView(
+        column.clear()
+        column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.report_thanks_title) })
+        column.addContent(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.report_thanks) },
-            spaced(theme, Metrics.SPACE_S),
+            Metrics.SPACE_S,
         )
-        column.addView(
+        column.addAction(
             Button(context, theme, clock).apply {
                 setText(R.string.report_back)
                 setOnClickListener { close() }
             },
-            spaced(theme, Metrics.SPACE_XXL),
+            ActionColumn.FIRST_ACTION_SPACE,
         )
-        parts = (0 until column.childCount).map(column::getChildAt)
-    }
-
-    /** An empty column in place of whatever [scroll] held. */
-    private fun column(scroll: ScrollView): LinearLayout {
-        val theme = theme()
-        val edge = theme.dp(Metrics.SCREEN_EDGE)
-        scroll.removeAllViews()
-        return LinearLayout(scroll.context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
-            scroll.addView(this)
-        }
+        parts = column.parts()
     }
 
     private fun updateSend() {
@@ -194,14 +160,7 @@ class ReportScreen(
         sendButton?.isEnabled = !keeping && text.isNotBlank()
     }
 
-    private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-    ).apply { topMargin = theme.dp(topDp) }
-
     companion object {
-        /** Below the status bar, as on the other screens. */
-        private const val TOP = 48
-
         /** The field's height in lines before the person types, room for a few sentences. */
         private const val INPUT_LINES = 5
 
