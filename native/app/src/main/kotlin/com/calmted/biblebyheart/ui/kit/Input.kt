@@ -13,7 +13,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * A text field inside the gradient outline, with an accent cursor and a quiet hint. One line
  * of plain text unless the owner sets another input type.
  */
-class Input(
+open class Input(
     context: Context,
     theme: Theme,
     style: TextStyle = TextStyle.BODY,

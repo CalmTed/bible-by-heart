@@ -257,3 +257,88 @@ class TrainingRunGapsTest {
         assertTrue(none.pick(Answer.At(john316)).pickedRight)
     }
 }
+
+class TrainingRunTypingTest {
+    private val john316 = Address(42, 3, 16)
+    private val john = GeneratorFixtures.passage("john", john316, text = "For God so loved the world, that he gave his Son.")
+    private val standing = LevelStanding(john, perfectRun = 0)
+
+    private fun run(showsAddress: Boolean) = TrainingRun(listOf(
+        AskedTest.typingOf(
+            PlannedTest("john", TestLevel.L40, TestQuestion(showsAddress = showsAddress)), john, john.text,
+            BookNameLanguage.ENGLISH, standing,
+        ),
+    ))
+
+    @Test
+    fun underTheAddressTheTestEndsByItselfOnTheLastRightWord() {
+        val typing = run(showsAddress = true)
+        assertEquals("", typing.typedText)
+        val almost = typing.type("For God so loved the world, that he gave his S")
+        assertNull(almost.picked)
+        assertTrue(almost.filling)
+        val done = almost.pick(Answer.Taken("For God so loved the world, that he gave his S", "Son."))
+        assertTrue(done.pickedRight)
+        assertEquals("For God so loved the world, that he gave his Son. ", done.typedText)
+        assertNull(done.next().typed)
+    }
+
+    @Test
+    fun typingTheWholeTextByHandAnswersTooButALoneTypedAnswerDoesNot() {
+        val typing = run(showsAddress = true)
+        assertEquals(typing, typing.pick(Answer.Typed("For God so loved the world that he gave his Son")))
+        assertTrue(typing.type("For God so loved the world that he gave his Son").pickedRight)
+    }
+
+    @Test
+    fun aRightWordTakenOnlyGoesIntoTheText() {
+        val typing = run(showsAddress = true)
+        assertEquals(typing, typing.pick(Answer.Taken("For G", "God")))
+        val taken = typing.type("For G").pick(Answer.Taken("For G", "God"))
+        assertNull(taken.picked)
+        assertEquals("For God ", taken.typedText)
+        assertEquals(taken, taken.pick(Answer.Taken("For G", "God")))
+    }
+
+    @Test
+    fun aWrongWordTakenIsMissedAndContinueStartsTheTypingAgain() {
+        val wrong = run(showsAddress = true).type("For God so loved t").pick(Answer.Taken("For God so loved t", "that"))
+        assertTrue(wrong.pickedWrong)
+        assertEquals(1, wrong.missed)
+        assertEquals(wrong, wrong.type("For God so loved the"))
+        val again = wrong.next()
+        assertNull(again.picked)
+        assertEquals("", again.typedText)
+    }
+
+    @Test
+    fun fromTheFirstWordsTheAddressIsAskedOnceTheTextIsWhole() {
+        val typing = run(showsAddress = false)
+        assertEquals("For God so loved ", typing.typedText)
+        val typed = typing.type("For God so loved the world, that he gave his Son.")
+        assertNull(typed.picked)
+        assertFalse(typed.filling)
+        assertEquals(typed, typed.type("For"))
+        assertTrue(typed.pick(Answer.At(john316)).pickedRight)
+    }
+
+    @Test
+    fun aWrongAddressKeepsTheTypedText() {
+        val text = "For God so loved the world, that he gave his Son."
+        val wrong = run(showsAddress = false).type(text).pick(Answer.At(Address(42, 3, 17)))
+        assertTrue(wrong.pickedWrong)
+        assertEquals(text, wrong.next().typedText)
+    }
+
+    @Test
+    fun anAddressIsNotTakenWhileTheTextIsTyped() {
+        val typing = run(showsAddress = false)
+        assertEquals(typing, typing.pick(Answer.At(john316)))
+    }
+
+    @Test
+    fun aReplacedTestStartsItsTypingAgain() {
+        val typing = run(showsAddress = true).type("For God")
+        assertNull(typing.replace(typing.tests.first()).typed)
+    }
+}

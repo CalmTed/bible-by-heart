@@ -392,3 +392,6 @@ Level sheet: a picked level replaces the test with a new one at it (TrainingPlan
 
 ### 2026-12-07 00:53
 Level 3: gaps as lines of the word's width, the next one thick amber; the bank as scripture chips, alphabetical; a right word flies into its gap (move spring); a wrong one rings the right word, crosses the chip, "It is “…”", Continue keeps words put back. Then "Pick the address ›" as at level 2. TrainingRun.putBack; HIGHEST_ASKED = 3. 12 new tests (834), lint green; review: 3 fixed, 2 left (GapText untested, TalkBack reads gaps as objects). Emulator: gaps, wrong, flight, address step. Not seen: dark, Ukrainian.
+
+### 2026-12-07 01:24
+Split levels 4–5 into four tasks; did level 4: Typing (row of the passage's own words, Enter takes the first, lone mark comes along, fit check forgiving what the end check forgives), TypingField with quiet letters over a dotted amber line, wrong word ringed in the card, address-given ends by itself, first-words kind asks the address after. HIGHEST_ASKED = 4. 23 new tests (857), lint green; review: 1 fixed (comma left out marked unfit), 3 left. Emulator: both kinds, row, Enter, unfit, wrong word. Not seen: dark, Ukrainian.

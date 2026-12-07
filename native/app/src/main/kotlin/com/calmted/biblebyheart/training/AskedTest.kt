@@ -14,7 +14,9 @@ import com.calmted.biblebyheart.translations.OwnText
  * A test answered in the address picker has its [place]; its one option is the right address.
  * A test answered by typing a passage's first words has its [firstWords]; its one option is the
  * start of the right passage. A test answered by putting missing words back has its [gaps], and
- * its [place] to name the address once they are all back.
+ * its [place] to name the address once they are all back. A test answered by typing the passage
+ * has its [typing]; its one option is the address, and its [place] when the address is asked
+ * after the text instead of given.
  */
 data class AskedTest(
     val planned: PlannedTest,
@@ -25,6 +27,7 @@ data class AskedTest(
     val place: Place? = null,
     val firstWords: FirstWords? = null,
     val gaps: Gaps? = null,
+    val typing: Typing? = null,
 ) {
     /**
      * Where the passage is written, for a test answered in the address picker: its [address], the
@@ -36,6 +39,10 @@ data class AskedTest(
     val rightOption: String
         get() = options[right]
 
+    /** The answer is one of the [options], picked as it is. */
+    val choosing: Boolean
+        get() = place == null && firstWords == null && typing == null
+
     /** The options are passages' text and the prompt an address, not the other way round. */
     val choosesText: Boolean
         get() = planned.level == TestLevel.L11
@@ -45,10 +52,11 @@ data class AskedTest(
      * with a [place], a passage its [firstWords] can find, a banked word of its [gaps].
      */
     fun takes(answer: Answer): Boolean = when (answer) {
-        is Answer.Option -> place == null && firstWords == null && answer.index in options.indices
+        is Answer.Option -> choosing && answer.index in options.indices
         is Answer.At -> place != null
         is Answer.Found -> firstWords?.textOf(answer.passageId) != null
         is Answer.Word -> gaps != null && answer.word in gaps.missing
+        is Answer.Taken, is Answer.Typed -> typing != null
     }
 
     fun isRight(answer: Answer): Boolean = when (answer) {
@@ -56,6 +64,8 @@ data class AskedTest(
         is Answer.At -> answer.address == place?.address
         is Answer.Found -> answer.passageId == planned.passageId
         is Answer.Word -> gaps?.fits(answer.gap, answer.word) == true
+        is Answer.Taken -> typing?.isRight(answer.typed, answer.word) == true
+        is Answer.Typed -> typing?.done(answer.text) == true
     }
 
     /** The level the test is asked at. */
@@ -101,6 +111,23 @@ data class AskedTest(
         fun gapsOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest =
             placeOf(planned, passage, text, language, standing)
                 .copy(prompt = text, gaps = Gaps(PassageText.words(text), planned.question.missingWords))
+
+        /**
+         * Level 4 for [passage], whose text is [text] and level [standing]: the planned part of the
+         * text to type, under its address shown in [language], or from its first words with the
+         * address picked once it is typed.
+         */
+        fun typingOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest {
+            val asked = PassageText.rangeText(text, planned.question.sentences)
+            // A part too short to start from its first words is asked under its address.
+            val showsAddress = planned.question.showsAddress != false || PassageText.words(asked).size <= PassageText.FIRST_FEW_WORDS
+            val placed = placeOf(planned, passage, text, language, standing)
+            return placed.copy(
+                prompt = passage.address.format(language),
+                place = if (showsAddress) null else placed.place,
+                typing = Typing(asked, start = if (showsAddress) "" else PassageText.firstWords(asked)),
+            )
+        }
 
         /**
          * Level 2's second kind for [passage], whose level is [standing]: its address with the book

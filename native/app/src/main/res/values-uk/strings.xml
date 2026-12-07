@@ -155,6 +155,10 @@
     <string name="training_it_is_text">Це «%1$s»</string>
     <string name="training_how_it_begins">Як починається уривок?</string>
     <string name="training_first_words">Напиши перші слова</string>
+    <string name="training_type_passage">Напиши уривок</string>
+    <string name="training_finish_passage">Допиши уривок</string>
+    <string name="training_start_typing">Почни писати</string>
+    <string name="training_not_fit">Це поки не збігається з уривком.</string>
     <string name="training_continue">Далі</string>
     <string name="training_back_to_test">Назад до тесту</string>
     <string name="training_pick_address">Обери адресу ›</string>
