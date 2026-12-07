@@ -404,3 +404,6 @@ Level 5: no row, a plain Check (Enter checks too); a missed check cuts back to t
 
 ### 2026-12-07 07:35
 Fedir merged three tasks into one. Paste/suggestion guard at 4–5 (calm line, then a slip), step back after 5/10 min. Sessions pick by train mode, tags, due date; each right test goes to history with its errors; step back lowers the passage; level-up at session end. Train this passage: 3 tests. 33 new tests (909), lint green; review: 2 fixed, 3 left (2 asked). Emulator: Gboard suggestion refused, slip, step back, history rows, streak, one-passage session. Not seen: timed line, level-up, Ukrainian. Fedir mid-session: schedule now 15 min; his feedback added to plan.
+
+### 2026-12-07 07:44
+Split the finish screen into three; did the summary: WELL DONE, minutes · passages, days in a row, a row per passage (level steps, minutes, tap opens it), "Worth repeating soon" with slipped words, Continue. Read from the session's history once its results are stored (Queue.whenStored); restores after process death. 8 new tests (917), lint green; review: 1 fixed, 2 left (row minutes rounded on their own). Emulator: one-passage session with a slip, row tap, process death. Not seen: slipped words, dark, Ukrainian. Fedir's phone was on adb: pinned to emulator.

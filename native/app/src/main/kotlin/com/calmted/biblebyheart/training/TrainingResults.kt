@@ -49,19 +49,31 @@ sealed interface TrainingResults {
      * test stored before it. [store] runs one off the main thread and calls back on it once done.
      */
     class Queue(private val store: (TrainingResults, onStored: () -> Unit) -> Unit) {
-        private val waiting = ArrayDeque<TrainingResults>()
-        private var storing = false
+        /** The work waiting its turn, each calling back once it is done. */
+        private val waiting = ArrayDeque<(onDone: () -> Unit) -> Unit>()
+        private var working = false
 
         /** Stores [result] once the results before it are stored. Called on the main thread. */
-        fun add(result: TrainingResults) {
-            waiting.addLast(result)
-            if (!storing) next()
+        fun add(result: TrainingResults) = enqueue { onDone -> store(result, onDone) }
+
+        /**
+         * Runs [then] once every result added before it is stored, such as a summary read after a
+         * session's end. Called on the main thread; [then] runs on it too.
+         */
+        fun whenStored(then: () -> Unit) = enqueue { onDone ->
+            then()
+            onDone()
+        }
+
+        private fun enqueue(work: (onDone: () -> Unit) -> Unit) {
+            waiting.addLast(work)
+            if (!working) next()
         }
 
         private fun next() {
-            val result = waiting.removeFirstOrNull()
-            storing = result != null
-            if (result != null) store(result) { next() }
+            val work = waiting.removeFirstOrNull()
+            working = work != null
+            if (work != null) work { next() }
         }
     }
 }
