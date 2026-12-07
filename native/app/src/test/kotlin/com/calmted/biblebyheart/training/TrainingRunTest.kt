@@ -5,6 +5,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
+import com.calmted.biblebyheart.data.TestTry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,14 +27,74 @@ class TrainingRunTest {
         assertNull(next.picked)
     }
 
+    private fun ids(run: TrainingRun) = run.tests.map { it.planned.passageId }
+
+    private val four = TrainingRun(listOf(asked("a"), asked("b"), asked("c"), asked("d")))
+
     @Test
-    fun aWrongPickAsksTheSameTestAgain() {
-        val picked = run.pick(0)
+    fun aWrongPickAsksTheNextTestAndTheMissedOneTwoTestsLater() {
+        val picked = four.pick(0)
         assertTrue(picked.pickedWrong)
         assertFalse(picked.pickedRight)
-        val again = picked.next()
-        assertEquals(0, again.current)
+        val next = picked.next()
+        assertEquals(0, next.current)
+        assertEquals("b", next.test?.planned?.passageId)
+        assertNull(next.picked)
+        assertEquals(0, next.missed)
+        assertEquals(listOf("b", "c", "a", "d"), ids(next))
+    }
+
+    @Test
+    fun aMissedTestWithOneTestLeftAfterItGoesToTheEnd() {
+        assertEquals(listOf("second", "first"), ids(run.pick(0).next()))
+    }
+
+    @Test
+    fun theLastTestLeftIsAskedAgainAtOnce() {
+        val again = second.pick(0).next()
+        assertEquals(1, again.current)
+        assertEquals("second", again.test?.planned?.passageId)
         assertNull(again.picked)
+        assertEquals(1, again.missed)
+        assertTrue(again.waiting.isEmpty())
+    }
+
+    @Test
+    fun aMissedTestComesBackWithItsMissesTriesAndTime() {
+        val tries = listOf(TestTry(10L, 20L))
+        val moved = four.pick(0).next(tries, spent = 3_000L)
+        val back = moved.pick(1).next().pick(1).next()
+        assertEquals("a", back.test?.planned?.passageId)
+        assertEquals(listOf(Answer.Option(0)), back.wrongs)
+        assertEquals(tries, back.waiting[back.current]?.tries)
+        assertEquals(3_000L, back.waiting[back.current]?.spent)
+        val againLater = back.pick(2).next(tries + TestTry(30L, 40L), spent = 5_000L)
+        assertEquals(listOf("b", "c", "d", "a"), ids(againLater))
+        assertEquals(listOf(Answer.Option(0), Answer.Option(2)), againLater.waiting[3]?.wrongs)
+        assertEquals(2, againLater.waiting[3]?.tries?.size)
+        val done = back.pick(1).next()
+        assertEquals("d", done.test?.planned?.passageId)
+        assertEquals(0, done.missed)
+        assertTrue(done.waiting.isEmpty())
+    }
+
+    @Test
+    fun aTestWaitingFurtherOnMovesUpWhenAnotherIsMovedPastIt() {
+        val five = TrainingRun(listOf(asked("a"), asked("b"), asked("c"), asked("d"), asked("e")))
+        val twice = five.pick(0).next().pick(0).next()
+        assertEquals(listOf("c", "a", "b", "d", "e"), ids(twice))
+        assertEquals(setOf(1, 2), twice.waiting.keys)
+        val a = twice.pick(1).next()
+        assertEquals("a", a.test?.planned?.passageId)
+        assertEquals(1, a.missed)
+    }
+
+    @Test
+    fun aReplacedTestNoLongerWaits() {
+        val back = four.pick(0).next().pick(1).next().pick(1).next()
+        val replaced = back.replace(asked("a"))
+        assertEquals(0, replaced.missed)
+        assertNull(replaced.waiting[replaced.current])
     }
 
     @Test
@@ -169,7 +230,7 @@ class TrainingRunTest {
 
     @Test
     fun aRightAnswerStartsTheNextTestWithNoMisses() {
-        val missed = run.pick(0).next().pick(1)
+        val missed = four.pick(0).next().pick(1).next().pick(1).next().pick(1)
         assertEquals(1, missed.missed)
         assertEquals(0, missed.next().missed)
     }
@@ -344,6 +405,20 @@ class TrainingRunTypingTest {
         val wrong = run(showsAddress = false).type(text).pick(Answer.At(Address(42, 3, 17)))
         assertTrue(wrong.pickedWrong)
         assertEquals(text, wrong.next().typedText)
+    }
+
+    @Test
+    fun aTestMissedByItsAddressComesBackWithItsTextTyped() {
+        val text = "For God so loved the world, that he gave his Son."
+        val typing = run(showsAddress = false)
+        val two = typing.copy(tests = typing.tests + typing.tests)
+        val wrong = two.type(text).pick(Answer.At(Address(42, 3, 17)))
+        val other = wrong.next()
+        assertEquals("For God so loved ", other.typedText)
+        val back = other.type(text).pick(Answer.At(john316)).next()
+        assertEquals(1, back.missed)
+        assertEquals(text, back.typedText)
+        assertFalse(back.filling)
     }
 
     @Test

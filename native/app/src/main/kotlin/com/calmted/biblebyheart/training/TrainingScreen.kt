@@ -65,7 +65,9 @@ import kotlin.math.sign
  * [plan] hands over the tests, on the main thread, the first time the screen is built. A right
  * answer fills with the gradient, the phone gives a short tick, and the next test slides in from
  * the right; after the last one [finished] runs with the session id. A wrong answer goes quiet
- * beside the right one, marked, and Continue asks the same test again; after the third miss, or a long while
+ * beside the right one, marked, and Continue moves it a little later in the session, its misses and
+ * tries going with it, and slides the next test in; the last test left is asked again at once.
+ * After the third miss, or a long while
  * on a test at level 4 or 5, a quiet line steps the passage back to the level below and asks it
  * there. Another level picked in the levels' sheet replaces the test being asked with a new one
  * at it, the passage's own level kept. Each test answered right goes to [store] with the errors
@@ -475,22 +477,25 @@ class TrainingScreen(
         root.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(root.windowToken, 0)
     }
 
-    /** Moves on after an answer: to the next test, the same one again, or the end. */
+    /** Moves on after an answer: to the next test, a missed one moved later, the same one again, or the end. */
     private fun advance() {
         val run = run ?: return
-        val next = run.next()
+        val next = run.next(tries, spent())
         if (next == run) return
         this.run = next
-        if (next.current != run.current) {
-            askedAt = SystemClock.elapsedRealtime()
-            tries = emptyList()
+        val another = next.current != run.current || next.test !== run.test
+        if (another) {
+            // A test coming back takes up the tries and time it had before it was moved later.
+            val back = next.waiting[next.current]
+            askedAt = SystemClock.elapsedRealtime() - (back?.spent ?: 0L)
+            tries = back?.tries.orEmpty()
         }
         startTry()
         if (next.finished) {
             end()
             session?.let { finished(it.id) }
         } else {
-            show(next, slideFrom = if (next.current != run.current) 1 else 0)
+            show(next, slideFrom = if (another) 1 else 0)
         }
     }
 
@@ -546,10 +551,11 @@ class TrainingScreen(
         val passage = SessionLevels.stepBack(test.standing.passage, level)
         val replaced = run.replace(session.steppedBack(passage))
         if (replaced == run) return
+        val stepped = replaced.tests.indices.filter { it > replaced.current && replaced.tests[it].planned.passageId == passage.id }.toSet()
         val next = replaced.copy(
-            tests = replaced.tests.mapIndexed { i, later ->
-                if (i > replaced.current && later.planned.passageId == passage.id) session.steppedBack(passage) else later
-            },
+            tests = replaced.tests.mapIndexed { i, later -> if (i in stepped) session.steppedBack(passage) else later },
+            // A later test stepped back is a new one: a missed one waiting there no longer comes back.
+            waiting = replaced.waiting - stepped,
         )
         if (run.picked == null) endTry()
         store(TrainingResults.SteppedBack(TestRecord.of(RecordId.random(), session.id, test, run.wrongs, tries, steppedBack = true), passage))
