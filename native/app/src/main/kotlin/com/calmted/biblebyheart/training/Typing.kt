@@ -4,14 +4,15 @@ import com.calmted.biblebyheart.text.PassageText
 
 /**
  * Level 4's typing: the asked [text] typed out from [start], the opening words a test gives
- * instead of the address, or nothing. A word is typed by hand or taken from the row of the
+ * instead of the address, or nothing. A part of a longer passage has the sentences around it,
+ * [before] and [after], shown quiet as they are read; empty where the part starts or ends the passage. A word is typed by hand or taken from the row of the
  * passage's own words that start with what is typed; a word taken where another stands is a
  * wrong answer, letters that do not fit are only shown as such.
  *
  * What is typed is split on single spaces, as a field holds it: "In the " is two words and an
  * empty third one being typed.
  */
-data class Typing(val text: String, val start: String = "") {
+data class Typing(val text: String, val start: String = "", val before: String = "", val after: String = "") {
     val words: List<String> = PassageText.words(text)
 
     /** The text as it is typed: its words with one space between them. */

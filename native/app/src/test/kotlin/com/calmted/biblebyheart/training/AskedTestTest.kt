@@ -202,6 +202,27 @@ class AskedTypingTest {
     }
 
     @Test
+    fun aPartOfALongerPassageHasTheSentencesAroundItQuietlyPointingAtIt() {
+        val typing = asked(showsAddress = true, sentences = 1..2).typing
+        assertEquals("For God so loved the world, that he gave his only begotten Son. …", typing?.before)
+        assertEquals("… But that the world through him might be saved.", typing?.after)
+    }
+
+    @Test
+    fun theWholePassageHasNothingAroundIt() {
+        val typing = asked(showsAddress = true).typing
+        assertEquals("", typing?.before)
+        assertEquals("", typing?.after)
+    }
+
+    @Test
+    fun aPartAtThePassagesStartHasOnlyTheSentencesAfterIt() {
+        val typing = asked(showsAddress = false, sentences = 0..1).typing
+        assertEquals("", typing?.before)
+        assertEquals("… For God sent not his Son into the world to condemn the world. But that the world through him might be saved.", typing?.after)
+    }
+
+    @Test
     fun aPartTooShortToStartFromItsFirstWordsIsAskedUnderTheAddress() {
         val short = passage("short", john316, text = "Jesus wept. And the Jews said, Behold how he loved him!")
         val asked = AskedTest.typingOf(

@@ -437,6 +437,19 @@ class TrainingScreen(
                 })
             }
         }
+        private val surroundingBefore = passageTyping?.before?.let { surrounding(it, before = true) }
+
+        /** The sentences after the part: under the field while it is typed, then right under the card. */
+        private val surroundingAfter = passageTyping?.after?.let { surrounding(it, before = false) }
+        private val cardAfter = passageTyping?.after?.let { surrounding(it, before = false) }
+
+        /** The card the typed text settles into once the field closes; null for a test not typed. */
+        private var typedCard: Card? = null
+
+        /** The field's height the card settles from, and how far its text stood from the card's. */
+        private var settleHeight = 0
+        private var settleShift = PointF()
+        private val settle = AnimatedValue(clock, 1f, threshold = 0.001f) { applySettle() }
         private val notFit = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
             setText(R.string.training_not_fit)
             visibility = View.GONE
@@ -557,15 +570,23 @@ class TrainingScreen(
         /**
          * The address large, when the test gives it, over the [field] the passage is typed into,
          * and the card the typed text shows in once the field is closed; the field and the card
-         * take the room left.
+         * take the room left, between the sentences around a part of a longer passage.
          */
         private fun typingRoom(field: TypingField): View = LinearLayout(context).apply {
             orientation = VERTICAL
             if (place == null) addView(Label(context, pageTheme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt })
-            promptScroll.addView(Card(context, pageTheme).apply { addView(promptText) })
+            surroundingBefore?.let { addView(it, below(Metrics.SPACE_M)) }
+            val card = Card(context, pageTheme).apply { addView(promptText) }
+            typedCard = card
+            promptScroll.addView(LinearLayout(context).apply {
+                orientation = VERTICAL
+                addView(card)
+                cardAfter?.let { addView(it, below(Metrics.SPACE_S)) }
+            })
             val rest = { LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = pageTheme.dp(Metrics.SPACE_M) } }
             addView(promptScroll, rest())
             addView(field, rest())
+            surroundingAfter?.let { addView(it, below(Metrics.SPACE_S)) }
             addView(notFit, below(Metrics.SPACE_S))
         }
 
@@ -651,7 +672,16 @@ class TrainingScreen(
         private fun renderTyping(typing: Typing, run: TrainingRun, wrongWord: Answer.Taken?, answered: Boolean) {
             val field = typingField ?: return
             val typingNow = !lookingBack && !answered && wrongWord == null && run.filling
+            // The field closing on this page: the text settles from where it was typed into the card.
+            val settleFrom = if (wasTyping && !typingNow && field.isShown) {
+                PointF(positionOf(field).x + field.totalPaddingLeft, positionOf(field).y + field.totalPaddingTop) to field.height
+            } else {
+                null
+            }
             field.visibility = if (typingNow) View.VISIBLE else View.GONE
+            surroundingAfter?.visibility = field.visibility
+            // A text cut at a wrong word does not go on into the sentences after the part.
+            cardAfter?.visibility = if (wrongWord == null) View.VISIBLE else View.GONE
             promptScroll.visibility = if (typingNow) View.GONE else View.VISIBLE
             if (place != null && !typingNow && wrongWord == null) caption.setText(R.string.training_where_written)
             if (wrongWord != null) {
@@ -668,6 +698,7 @@ class TrainingScreen(
                 promptText.text = typing.text
             }
             if (!typingNow) {
+                settleFrom?.let { (textAt, height) -> settleInto(textAt, height) }
                 notFit.visibility = View.GONE
                 showRow(emptyList())
                 // The address is asked next: the keyboard makes room for its button.
@@ -675,6 +706,7 @@ class TrainingScreen(
                 wasTyping = false
                 return
             }
+            settle.snapTo(1f)
             val text = run.typedText
             if (field.text?.toString() != text) {
                 settingText = true
@@ -689,6 +721,36 @@ class TrainingScreen(
             if (!wasTyping) openKeyboard(field)
             wasTyping = true
         }
+
+        /**
+         * Starts the card at the field's [height], its text where the field's stood at [textAt], and
+         * settles it on the move spring to its own size and place.
+         */
+        private fun settleInto(textAt: PointF, height: Int) {
+            settleHeight = height
+            settleShift = PointF()
+            settle.snapTo(0f)
+            // The card's text has its place once the card is laid out at the field's height.
+            promptText.post {
+                if (settle.value != 0f || settle.isAnimating) return@post
+                val cardText = positionOf(promptText)
+                settleShift = PointF(textAt.x - cardText.x - promptText.totalPaddingLeft, textAt.y - cardText.y - promptText.totalPaddingTop)
+                applySettle()
+                settle.animateTo(1f, Motion.MOVE)
+            }
+        }
+
+        private fun applySettle() {
+            val card = typedCard ?: return
+            val rest = 1f - settle.value
+            card.minimumHeight = (settleHeight * rest).toInt().coerceAtLeast(0)
+            card.translationX = settleShift.x * rest
+            card.translationY = settleShift.y * rest
+        }
+
+        /** The quiet sentences [text] around a part, none when the part starts or ends the passage. */
+        private fun surrounding(text: String, before: Boolean): SurroundingText? =
+            text.takeIf { it.isNotEmpty() }?.let { SurroundingText(context, pageTheme, it, before) }
 
         /** Offers [words] in the row above the keyboard, each a chip that takes it; none hides the row. */
         private fun showRow(words: List<String>) {
@@ -813,6 +875,7 @@ class TrainingScreen(
             flying = null
             landing = null
             flight.stop()
+            settle.snapTo(1f)
         }
 
         /** How a wrong [answer] is shown, crossed out under the right one. */
