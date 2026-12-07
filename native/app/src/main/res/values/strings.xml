@@ -100,6 +100,12 @@
     <string name="calendar_trained_on">%1$s, trained on: %2$s</string>
     <string name="calendar_nothing_trained">%1$s, no days trained</string>
     <string name="calendar_day_title">Day statistics</string>
+    <string name="calendar_day_before">Day trained before</string>
+    <string name="calendar_day_after">Day trained after</string>
+    <string name="calendar_day_nothing">Nothing was trained this day.</string>
+    <string name="calendar_day_not_loaded">This day could not be read this time.</string>
+    <string name="calendar_session">%1$s – %2$s</string>
+    <string name="calendar_level_up">Level %1$d → %2$d</string>
     <string name="dialog_close">Close</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>

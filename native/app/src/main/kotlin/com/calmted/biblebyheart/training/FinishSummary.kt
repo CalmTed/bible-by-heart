@@ -46,19 +46,25 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
             zone: ZoneId,
         ): FinishSummary {
             val history = parts.history.all()
-            val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
             val streak = HomeSummary.of(
                 history, true, parts.device.oldAppCopiedAt(), parts.device.oldAppMovedAt(), now, zone,
             ).streak
             return of(
                 history, sessionId, parts.passages.all(), streak,
-                textOf = { passage ->
-                    passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
-                },
-                nameOf = { passage ->
-                    passage.address.format(PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage))
-                },
+                textOf = textOf(parts),
+                nameOf = nameOf(parts, interfaceLanguage),
             )
+        }
+
+        /** A passage's text: its own, or the translation's stored for its address. Disk work. */
+        internal fun textOf(parts: Storage.Parts): (Passage) -> String = { passage ->
+            passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
+        }
+
+        /** A passage's address as shown, named as [interfaceLanguage] says for own text. Disk work. */
+        internal fun nameOf(parts: Storage.Parts, interfaceLanguage: BookNameLanguage): (Passage) -> String {
+            val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
+            return { passage -> passage.address.format(PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage)) }
         }
 
         /**
@@ -88,10 +94,7 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
                     newLevel = newLevel(passage, tests.first().createdAt, elsewhere[id].orEmpty()),
                     timeMs = tests.sumOf { it.timeMs() },
                     worthRepeating = tests.any { it.errorCount > 0 },
-                    slippedWords = tests.flatMap { it.wrongWords }.map { it.index }.distinct().sorted()
-                        .mapNotNull { words.getOrNull(it)?.let(::bare)?.takeIf(String::isNotEmpty) }
-                        .distinct()
-                        .take(SLIPPED_WORDS_SHOWN),
+                    slippedWords = slippedWords(tests, words),
                 )
             }
             return FinishSummary(finished.sumOf { it.timeMs }, streak, finished)
@@ -105,14 +108,33 @@ data class FinishSummary(val timeMs: Long, val streak: Streak, val passages: Lis
          */
         private fun newLevel(passage: Passage, firstTestAt: Long, otherTests: List<HistoryEntry>): NewLevel? {
             if (passage.maxLevel == PassageLevel.entries.first()) return null
-            val reachedAt = passage.levelReachedAt[passage.maxLevel] ?: return null
-            if (reachedAt < firstTestAt || otherTests.any { it.createdAt in firstTestAt..reachedAt }) return null
+            if (!reachedIn(passage, passage.maxLevel, firstTestAt, otherTests)) return null
             return when {
                 passage.level == passage.maxLevel -> NewLevel.TAKEN
                 passage.levelUpAvailable -> NewLevel.OFFERED
                 else -> null
             }
         }
+
+        /**
+         * Whether [passage] reached [level] in the session whose first test of it ended at
+         * [firstTestAt]: after that test, with none of [otherTests], its tests in other sessions,
+         * in between.
+         */
+        internal fun reachedIn(passage: Passage, level: PassageLevel, firstTestAt: Long, otherTests: List<HistoryEntry>): Boolean {
+            val reachedAt = passage.levelReachedAt[level] ?: return false
+            return reachedAt >= firstTestAt && otherTests.none { it.createdAt in firstTestAt..reachedAt }
+        }
+
+        /**
+         * The words of a passage, [words], that slipped in [tests], in the passage's order, each
+         * once and bare of the marks around it; at most [SLIPPED_WORDS_SHOWN].
+         */
+        internal fun slippedWords(tests: List<HistoryEntry>, words: List<String>): List<String> =
+            tests.flatMap { it.wrongWords }.map { it.index }.distinct().sorted()
+                .mapNotNull { words.getOrNull(it)?.let(::bare)?.takeIf(String::isNotEmpty) }
+                .distinct()
+                .take(SLIPPED_WORDS_SHOWN)
 
         /**
          * Trains each of the passages [ids] at the level it has earned and not yet taken; a passage

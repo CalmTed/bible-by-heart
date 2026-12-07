@@ -483,3 +483,6 @@ Applied Fedir's answer: milestone celebration on home and finish (DESIGNS, VISIO
 
 ### 2026-12-07 19:45
 Split the calendar task (month now, day next). Calendar month as in the old app: new TrainedTime (time per day, nearest month trained before/after), MonthDays (one drawn grid, Monday first, trained days in the gradient as strong as their time, tap and swipe), ChevronIcon; a trained day opens a "Day statistics" placeholder; the month is saved. 9 new tests; lint, unit green; review: 4 fixed, 2 left (screen reader cannot open a day, quiet arrows still sink). Emulator: arrows, swipe, day. Not run: device tests, bench, Ukrainian.
+
+### 2026-12-07 20:00
+Calendar day as in the old app: new DaySummary (score at the day's end, time, sessions, verses tested; tests by session with level-ups and slipped words, no counts) and DayScreen (arrows and swipe to the nearest day trained; the calendar follows its month). Shared StatTiles, FinishSummary helpers. Fixed a one-card row collapsing to 0 height. 13 new tests; lint, unit green; review: 1 fixed, 2 left (restored day doesn't move the calendar; a re-reached level marks only its latest day). Not run: device tests, bench, Ukrainian.
