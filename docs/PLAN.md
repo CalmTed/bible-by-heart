@@ -21,7 +21,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Finish screen: "Repeat … now" above Continue when something needs repeating, a short session of just those passages
 - Learning hardening: a whole session at every level on the emulator, long passages, Ukrainian, leaving and process death mid-session; fix what breaks; Test that no screen renders an error count
 - Passage list: sorting works (Fedir found it does nothing on his phone); by address it goes from Genesis to Revelation; Passage editor: with the keyboard open, the new tag field stays in sight and the screen scrolls far enough to show it
 - Training, as changed by Fedir in DESIGNS.md: a sideways swipe opens the previous test; while looking back only the shown dot is wide, the unfinished test's dot only outlined

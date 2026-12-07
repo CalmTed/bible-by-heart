@@ -481,6 +481,27 @@ class AppScreensTest {
     }
 
     @Test
+    fun repeatingTakesTheSummarysPlaceWithASessionOfThosePassagesThatEndsWhereTheFirstStarted() {
+        val navigator = start(screens.home())
+        navigator.home().trainOrAdd()
+        (navigator.top as TrainingScreen).finished("s1")
+        val finish = navigator.top as FinishScreen
+        finish.report()
+        // Only the summary on top repeats: one under the report form stays where it is.
+        finish.repeat(listOf("p1"))
+        assertEquals(listOf(AppScreens.HOME, AppScreens.FINISH, AppScreens.REPORT), navigator.kinds())
+        navigator.back()
+        finish.repeat(listOf("p1", "p2"))
+        assertEquals(listOf(AppScreens.HOME, AppScreens.TRAINING), navigator.kinds())
+        val repeating = navigator.top as TrainingScreen
+        assertEquals(listOf("p1", "p2"), repeating.passageIds)
+        repeating.finished("s2")
+        assertEquals("s2", (navigator.top as FinishScreen).sessionId)
+        (navigator.top as FinishScreen).continueOn()
+        assertEquals(listOf(AppScreens.HOME), navigator.kinds())
+    }
+
+    @Test
     fun leavingASessionGoesBackToWhereItWasStartedAndItsBugNamesTraining() {
         val navigator = start(screens.home())
         navigator.home().trainOrAdd()
@@ -502,6 +523,7 @@ class AppScreensTest {
         navigator.home().passages()
         (navigator.top as PassageListScreen).open("p1")
         (navigator.top as PassageEditorScreen).train()
+        assertEquals(listOf("p1"), (navigator.top as TrainingScreen).passageIds)
         (navigator.top as TrainingScreen).finished("s1")
         assertEquals(
             listOf(AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.PASSAGE_EDITOR, AppScreens.FINISH),

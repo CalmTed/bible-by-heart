@@ -410,3 +410,6 @@ Split the finish screen into three; did the summary: WELL DONE, minutes · passa
 
 ### 2026-12-07 07:55
 Finish screen level card, from the parked demo: a level earned in the session (reached after the passage's first test there, no other session between) is offered in a gradient-outlined card; Train at level N takes it and settles into a quiet "at level N now" card; Not yet hides it (kept on restore), the passage stays offered. Several: one card. Auto: only said. 7 new tests (924), lint green; review: 2 fixed, 1 left. Emulator: one, several, take, Not yet. Not seen: dark, Ukrainian, process-death restore.
+
+### 2026-12-07 08:17
+Finish screen: "Repeat … now" above Continue when a passage slipped ("Repeat Amos 5:24 now", "Repeat these 2 now", as in the demo). It takes the summary's place with a session of just those passages: in rounds, at least 3 tests (1 → 3, 2 → 4, 3+ → one each); the one-passage session uses the same path. 3 new tests (927), lint green; review: 3 nits left. Emulator: both labels, repeat session, rotation keeps it. Not seen: dark, Ukrainian. am kill + launcher relaunch still lands on home (known).

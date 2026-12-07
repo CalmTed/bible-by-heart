@@ -64,7 +64,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * there. Another level picked in the levels' sheet replaces the test being asked with a new one
  * at it, the passage's own level kept. Each test answered right goes to [store] with the errors
  * made on the way, and so do a step back and the session's end, finished or left, for the
- * levels earned. A session of the passage [passageId] alone keeps it through a restart. A test answered by an address opens
+ * levels earned. A session of the passages [passageIds] alone keeps them through a restart. A test answered by an address opens
  * the address picker in a sheet, its books named as [interfaceLanguage] says for own text.
  * A test answered by first words opens the keyboard under its field, and so does one answered by
  * typing the passage, with a row of the passage's words to take above the keyboard. A tap
@@ -77,7 +77,7 @@ class TrainingScreen(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val interfaceLanguage: BookNameLanguage,
-    private val passageId: String?,
+    val passageIds: List<String>,
     private val plan: (onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     val finished: (sessionId: String) -> Unit,
     val leave: () -> Unit,
@@ -217,7 +217,7 @@ class TrainingScreen(
     override fun parts(): List<View> = parts
 
     override fun save(out: Bundle) {
-        out.putString(PASSAGE_ID, passageId)
+        out.putStringArrayList(PASSAGE_IDS, ArrayList(passageIds))
     }
 
     private fun load() {
@@ -1076,10 +1076,10 @@ class TrainingScreen(
 
     companion object {
         private const val LOG_TAG = "Training"
-        private const val PASSAGE_ID = "passage_id"
+        private const val PASSAGE_IDS = "passage_ids"
 
-        /** The passage a saved session of one passage trains; null for a session of a train mode. */
-        fun passageId(state: Bundle): String? = state.getString(PASSAGE_ID)
+        /** The passages a saved session of chosen passages trains; empty for a session of a train mode. */
+        fun passageIds(state: Bundle): List<String> = state.getStringArrayList(PASSAGE_IDS).orEmpty()
 
         /** Room above the top row for the status bar, in dp. */
         private const val TOP = 48

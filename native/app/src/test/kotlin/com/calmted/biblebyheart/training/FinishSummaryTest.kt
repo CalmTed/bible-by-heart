@@ -71,6 +71,16 @@ class FinishSummaryTest {
     }
 
     @Test
+    fun onlyThePassagesThatSlippedAreToRepeatInTheOrderTrained() {
+        val summary = summary(
+            test("psalm", at = 1_000_000, errorCount = 1),
+            test("john", at = 2_000_000, errorCount = 1),
+        )
+        assertEquals(listOf("psalm", "john"), summary.toRepeat.map { it.id })
+        assertTrue(summary(test("psalm", at = 1_000_000), test("john", at = 2_000_000)).toRepeat.isEmpty())
+    }
+
+    @Test
     fun aSlipWithoutAWordStillMarksThePassageWorthRepeating() {
         val trained = summary(test("psalm", at = 1_000_000, errorCount = 1)).passages.single()
         assertTrue(trained.worthRepeating)

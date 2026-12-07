@@ -100,7 +100,7 @@ class MainActivity : Activity() {
             ::changePassage,
             ::loadHome,
             ::chooseTrainMode,
-            { passageId, onPlanned -> planTraining(interfaceLanguage, passageId, onPlanned) },
+            { passageIds, onPlanned -> planTraining(interfaceLanguage, passageIds, onPlanned) },
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
             ::takeLevels,
@@ -225,12 +225,12 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Plans a training session's tests on a worker, of the passage [passageId] alone when one
-     * is given, then calls [onPlanned] on the main thread.
+     * Plans a training session's tests on a worker, of the passages [passageIds] alone when any
+     * are given, then calls [onPlanned] on the main thread.
      */
-    private fun planTraining(interfaceLanguage: BookNameLanguage, passageId: String?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
+    private fun planTraining(interfaceLanguage: BookNameLanguage, passageIds: List<String>, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
         val now = System.currentTimeMillis()
-        storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageId) }, onPlanned)
+        storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageIds) }, onPlanned)
     }
 
     /**
