@@ -665,3 +665,6 @@ Password reset link: the email's Confirm button (en + uk) links to https bibleby
 
 ### 2026-12-08 12:10
 Stats dates: records and level-up dates show the year when it is not this year ("14 November 2025"), through dayLabel with a unit test. Unit tests and lint green. Review: no findings. Friction: the queue's top task was Accounts 4, which waits, so it moved below; the Stats line was split into done (dates), worth-repeating (open) and illustrations (waits for the animation answer). Not seen on the phone yet.
+
+### 2026-12-08 12:30
+Stats worth repeating: the 10 weakest passages, not all. Weakest = largest share of its words that slipped in the last session; latest first among equal shares. The repeat button trains those 10; label "Repeat the N weakest" (plural, en and uk forms as stats_repeat_weakest). Finish and day screens unchanged. Tests: 2 new in StatsRepeatTest (weakest first, ten cap), 7/7 green; full unit tests, lint and assembleDebug green. Review: no findings. Not done: not seen on the phone yet. Friction: JAVA_HOME unset in the shell, set to the portable JDK 21 for the run.

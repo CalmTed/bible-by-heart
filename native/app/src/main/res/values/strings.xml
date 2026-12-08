@@ -303,6 +303,10 @@
         <item quantity="one">Repeat this %1$d again</item>
         <item quantity="other">Repeat these %1$d again</item>
     </plurals>
+    <plurals name="stats_repeat_weakest">
+        <item quantity="one">Repeat the %1$d weakest</item>
+        <item quantity="other">Repeat the %1$d weakest</item>
+    </plurals>
     <string name="finish_new_level">New level</string>
     <string name="finish_new_levels">New levels</string>
     <string name="finish_ready_for_level">%1$s is ready for level %2$d</string>

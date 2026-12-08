@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Stats: "worth repeating" lists the 10 weakest passages (not all), and the repeat button trains those 10, "Повторити 10 найслабших" / "Repeat the 10 weakest", en + uk
 - Stats: update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can. — waits for Fedir
 - Accounts 4: the account part of settings: sign out, and delete account (remove user) with a confirmation that has two buttons: delete the account only (the phone's history, passages and settings stay), and delete the phone's data too; en + uk strings + (added bu human) copy original login screens(images, positions of inputs) — waits for Fedir
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow

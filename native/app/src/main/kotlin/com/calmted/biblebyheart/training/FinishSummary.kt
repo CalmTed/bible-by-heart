@@ -180,10 +180,14 @@ data class FinishSummary(
          * once and bare of the marks around it; at most [SLIPPED_WORDS_SHOWN].
          */
         internal fun slippedWords(tests: List<HistoryEntry>, words: List<String>): List<String> =
-            tests.flatMap { it.wrongWords }.map { it.index }.distinct().sorted()
+            slippedIndexes(tests)
                 .mapNotNull { words.getOrNull(it)?.let(::bare)?.takeIf(String::isNotEmpty) }
                 .distinct()
                 .take(SLIPPED_WORDS_SHOWN)
+
+        /** The positions, in the passage's order, of the words that slipped in [tests], each once. */
+        internal fun slippedIndexes(tests: List<HistoryEntry>): List<Int> =
+            tests.flatMap { it.wrongWords }.map { it.index }.distinct().sorted()
 
         /**
          * Trains each of the passages [ids] at the level it has earned and not yet taken; a passage

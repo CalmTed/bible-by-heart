@@ -36,7 +36,7 @@ data class StatsSummary(
     val days: StatsDays,
     val byLevel: Map<PassageLevel, PassageCount>,
     val records: StatsRecords,
-    /** The passages worth repeating soon, the latest first. */
+    /** The weakest passages worth repeating soon, at most [StatsRepeat.SHOWN]. */
     val repeat: List<RepeatPassage>,
     /** The day the summary is of, in the phone's time zone. */
     val today: LocalDate,
