@@ -24,8 +24,10 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Tags: the default tag is "Selected" / «Обрані»; "Add new tag" in the left swipe menu; a tag can be removed in the passage editor; a bigger add-passage button fixed at the bottom of the screen
 - Report screen: no "add email" and "no reply needed" switches, only an email input with the hint "email (optional)", and with an account a checkbox to add its email; the picture takes half the screen
+- Tags: «+ New tag» in the left swipe menu, named as in the passage editor, the new tag put on the passage — waits for Fedir
+- Tags: the default tag «Selected» / «Обрані» — waits for Fedir
+- Tags: the add-passage button bigger and fixed at the bottom of the screen, with a proposed size shown in a screenshot — waits for Fedir
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name
 - do home's summary line for a newcomer: no "longest training" after the first one (an celebration of first test instead), the longest compared with something, and the label a bold line with a cup icon, not a button
@@ -43,7 +45,7 @@
 - Google sign-in with the native SDK through `POST /api/user/oauth`; never required
 - [api] Untrack `data/test.db` and create it on demand in tests
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)
-- Join passages: two passages become one
+- Join passages: two passages become one — waits for Fedir
 - Ask Fedir what "set passages target - only address for most, total for other" means, then plan it
 - Tags management: rework the filter screen, a tag's settings (its connected train mode), add and remove passages from a tag with the +/- button as in the suggestions
 - MILESTONE 0.5.0: accounts
