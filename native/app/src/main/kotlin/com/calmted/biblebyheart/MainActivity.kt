@@ -258,6 +258,8 @@ class MainActivity : Activity() {
             stored.onSuccess {
                 look = Look.of(it)
                 storage().logEvent(Storage.SETTINGS_TAG, "settings changed")
+                // A reminder setting may have moved the next reminder, so the alarm is set again.
+                storage().run({ Reminders.arm(applicationContext, it, Instant.now()) }) {}
             }
             onStored(stored)
         }

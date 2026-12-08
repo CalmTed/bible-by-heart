@@ -615,3 +615,6 @@ Boot re-arm built: BootReceiver (BOOT_COMPLETED, RECEIVE_BOOT_COMPLETED) sets th
 
 ### 2026-12-08 08:10
 Reminders settings task split in PLAN.md into two. Part one: Settings gets reminderTime (default 8:00, stored as "HH:mm" under reminder-time). ReminderPlan takes the settings: with the usual time off the set time is used, and a trained day is still skipped. 3 new unit tests. Lint, unit tests and the device suite (emulator) green. Review: no findings. Not done: the Reminders group, the time picker and the notification permission (next task). Not seen on the phone; no phone was connected.
+
+### 2026-12-08 08:30
+Reminders group in settings, after Training: Turn on notifications (asks the notification permission when turned on), Find a good time automatically, and Reminder time (dimmed while automatic; opens the system time picker, 24-hour). Settings changes re-arm the alarm. Strings en and uk, bell icon. Lint, unit tests and device suite (101/101) green; checked on the emulator. Review: 4 findings, none fixed. Biggest: reminders default on, so a new install never asks for the permission (question added). Not done: default and refused-permission handling, the time picker's look. Not seen on the phone.

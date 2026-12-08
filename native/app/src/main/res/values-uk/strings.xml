@@ -383,6 +383,11 @@
     <string name="settings_train_mode_delete_title">Видалити цей режим?</string>
     <string name="settings_train_mode_delete_text">Це не можна скасувати.</string>
     <string name="settings_auto_level_up">Автоматичне підвищення рівня</string>
+    <string name="settings_reminders">Нагадування</string>
+    <string name="settings_remind_me">Увімкнути сповіщення</string>
+    <string name="settings_remind_me_line">Не в день, коли тренування вже було</string>
+    <string name="settings_smart_time">Автоматичне визначення зручного часу</string>
+    <string name="settings_reminder_time">Час нагадування</string>
     <string name="settings_vibration">Вібрація</string>
     <string name="settings_scripture_size">Розмір тексту</string>
     <string name="settings_scripture_size_small">Малий</string>
