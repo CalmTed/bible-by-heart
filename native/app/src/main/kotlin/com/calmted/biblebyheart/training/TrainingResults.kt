@@ -17,6 +17,19 @@ sealed interface TrainingResults {
     data class Ended(val passageIds: Set<String>) : TrainingResults
 
     companion object {
+        /** The log tag a [result] is kept under: its history entries under the history, a session's end under training. */
+        fun logTag(result: TrainingResults): String = when (result) {
+            is Done, is SteppedBack -> Storage.HISTORY_TAG
+            is Ended -> Storage.TRAINING_TAG
+        }
+
+        /** The device-log event kept once [result] is stored. */
+        fun logMessage(result: TrainingResults): String = when (result) {
+            is Done -> "test kept"
+            is SteppedBack -> "step back kept"
+            is Ended -> "session ended"
+        }
+
         /**
          * Stores [result] at [now]: a test into the history, a step back with the passage's new
          * levels, and at the end the levels each trained passage has earned. Disk work: run it

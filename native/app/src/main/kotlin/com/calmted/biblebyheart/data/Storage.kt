@@ -100,5 +100,14 @@ class Storage(
 
         /** The log tag of the passages feature, for [runFor] and [logEvent]. */
         const val PASSAGES_TAG = "passages"
+
+        /** The log tag of the training history: each test and step back kept in it. */
+        const val HISTORY_TAG = "history"
+
+        /** The log tag of training sessions: their ends, levels taken and the summaries read. */
+        const val TRAINING_TAG = "training"
+
+        /** The log tag of fetched passage texts. */
+        const val TRANSLATIONS_TAG = "translations"
     }
 }

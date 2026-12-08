@@ -392,6 +392,23 @@ class StorageTest {
     }
 
     @Test
+    fun aFailedHistoryTrainingOrTranslationWorkIsKeptUnderItsOwnTag() {
+        val inline = TaskExecutor(Executor { it.run() }) { it.run() }
+        val storage = Storage(newFile("storage-log-training-error"), inline, clock = { 9_700 })
+        for (tag in listOf(Storage.HISTORY_TAG, Storage.TRAINING_TAG, Storage.TRANSLATIONS_TAG)) {
+            storage.runFor(tag, { error("a passage's text") }) {}
+        }
+        var logged: List<LogEntry> = emptyList()
+        storage.run({ it.log.newest() }) { logged = it.getOrThrow() }
+        assertEquals(
+            listOf("history", "training", "translations"),
+            logged.map { it.tag }.sorted(),
+        )
+        assertEquals(setOf(LogKind.ERROR), logged.map { it.kind }.toSet())
+        assertEquals(setOf("IllegalStateException"), logged.map { it.message }.toSet())
+    }
+
+    @Test
     fun aLoggedEventAndAnErrorAreKeptWithTheirTagAndKind() {
         val inline = TaskExecutor(Executor { it.run() }) { it.run() }
         val storage = Storage(newFile("storage-log-feature"), inline, clock = { 4_000 })
