@@ -26,6 +26,21 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setCopyNoteSeenAt(at: Long) = setTime(COPY_NOTE_SEEN_AT, at)
 
+    /** The signed-in session as the account's vault sealed it; null when signed out. */
+    fun accountSession(): String? =
+        db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(ACCOUNT_SESSION)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+
+    /** Stores the sealed session, or removes it when [sealed] is null. */
+    fun setAccountSession(sealed: String?) {
+        if (sealed == null) {
+            db.delete("device", "key = ?", arrayOf(ACCOUNT_SESSION))
+        } else {
+            setText(ACCOUNT_SESSION, sealed)
+        }
+    }
+
     private fun time(key: String): Long? =
         db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(key)).use { cursor ->
             if (!cursor.moveToFirst()) return null
@@ -33,10 +48,12 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
             text.toLongOrNull() ?: throw StoredDataException("unreadable $key: $text")
         }
 
-    private fun setTime(key: String, at: Long) {
+    private fun setTime(key: String, at: Long) = setText(key, at.toString())
+
+    private fun setText(key: String, value: String) {
         val values = ContentValues().apply {
             put("key", key)
-            put("value", at.toString())
+            put("value", value)
         }
         db.insertWithOnConflict("device", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -46,5 +63,6 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val OLD_APP_MOVED_AT = "old-app-moved-at"
         const val OLD_APP_COPIED_AT = "old-app-copied-at"
         const val COPY_NOTE_SEEN_AT = "copy-note-seen-at"
+        const val ACCOUNT_SESSION = "account-session"
     }
 }
