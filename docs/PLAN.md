@@ -24,7 +24,13 @@
 ## Until Wednesday: learning works end to end, then stop
 
 - Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — waits for Fedir
-- Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link
+- Accounts 2: sign-in and register screens in the old app's look, reached from settings "Sign in ›"; email or user name and password; errors shown as guidance, never as counts
+- Accounts 3: password reset request and confirm screens, reached from sign-in
+- Accounts 4: the account part of settings: sign out, and delete account (remove user) with a confirmation; en + uk strings
+- Stats: records and level-up dates show the year when it is not the current year, as "14 November 2025", en + uk
+- Reminders: the notification permission is asked after the first finished session, once, with a line saying why; en + uk strings
+- Reminder time: our own time picker drawn in the honey theme in place of the system dialog, 24-hour, en + uk strings
+- Stats: "worth repeating" lists the 10 weakest passages (not all), and the repeat button trains those 10, "Повторити 10 найслабших" / "Repeat the 10 weakest", en + uk
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
 - update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can.
 - Турконяк paper photos, tools: `scripts/turkonyakPhotos.mjs` crops each column of the photos in "C:\Users\fedir\Desktop\bible text" (sharp, grayscale, normalised) into `native/build/bible-photos/`, OCRs them with Tesseract (`C:\Program Files\Tesseract-OCR`, `--tessdata-dir C:\Users\fedir\tessdata -l ukr --psm 6`), writes `scripts/turkonyak-photos.json` (each photo's book and verse range), and lists OCR words that differ from bbh-api's ukr-turk.json per chapter
