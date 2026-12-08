@@ -23,7 +23,10 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app
+- Backup export: the whole state as a backup file through the share sheet (own ContentProvider, framework only, no AndroidX FileProvider), with a device test that the file reads back
+- Backup restore: restore a backup file, including one from an older version, through the migrations; device test for both
+- Backup import: a backup file of the old app's export format is read into the new state, with a device test
+- Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — waits for Fedir
 - Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
 - update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can.

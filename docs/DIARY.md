@@ -624,3 +624,6 @@ Shared text recognition in Kotlin, package share: sanitizeSharedText, takeShared
 
 ### 2026-12-08 09:00
 Share intent built: a plain-text share opens the passage editor with the address and verse read by the Kotlin parse, offline. Manifest SEND filter, MainActivity singleTop with onNewIntent; sharedOwnText keeps the verse as own text except for ESV (unit-tested). Unit suite 1166 green, lint green. Emulator: "John 3:16 ESV" and "Лк 2:22" (Турконяк, verse kept as own text) both reached the editor. Not done: "Ін 3:16" was not recognized, not checked further. Review: 2 nits, not changed (ESV drops a verse with no reference; no length cap). Not seen on the phone yet.
+
+### 2026-12-08 08:52
+Backup split into five tasks; the first is done: a copy of the database is kept before a migration of an existing one (VACUUM INTO, renamed into place), and a failed copy stops the migration. 3 device tests added; device suite 104/104, lint and unit tests green. Review: 3 findings, not fixed: a full disk at upgrade blocks the app on every open (needs a decision); the copy doubles storage until the next migration; settings line lacked the waits-for-Fedir marker (fixed). Installed on the phone before the commit; the install script worked (0.3.30).

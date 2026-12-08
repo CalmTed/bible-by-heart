@@ -15,6 +15,7 @@ object MigrationHarness {
         val file = File(DeviceTestRunner.appContext.cacheDir, "test-$name.db")
         // Also removes the journal files sqlite keeps next to the database.
         SQLiteDatabase.deleteDatabase(file)
+        SQLiteDatabase.deleteDatabase(Database.snapshotFile(file))
         return file
     }
 
