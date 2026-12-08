@@ -576,3 +576,6 @@ Train modes split in three in PLAN.md; part one built: list of modes with passag
 
 ### 2026-12-08 04:55
 Train mode editor built: Edit on each row opens name (up to 20), turned on, session length (All or 5–19), translation (Any or a shipped one), Delete mode with confirmation (not for the built-in mode). Strings en and uk. Review found two races: saves on the 3-thread pool could land out of order or after a delete; reads, saves and deletes now go through SerialQueue. Long choice lists scroll. Tests and lint green; emulator checked. Not done: order, level, tags. Not fixed: a save per keystroke reloads the list.
+
+### 2026-12-08 05:10
+Train mode editor part two built: Order (the five list orders, shared now in PassageOrders.kt, used by the list too), Test at level (each passage's own, or Level 1–5), and two tag sections, "Passages with these tags" and "Leave out passages with these tags", chips that toggle; a tag is never in both. TrainModeEdit.Loaded carries the tags. Four new unit tests; lint and unit tests green. Review: one nit, stale tag ids in a mode have no chip to clear, not fixed. Not seen on emulator or phone: emulator not run this session.

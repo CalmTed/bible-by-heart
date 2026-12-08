@@ -2,7 +2,9 @@ package com.calmted.biblebyheart.settings
 
 import android.content.Context
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TrainMode
 
 /** What the train mode editor stores, and the rules its choices follow. */
@@ -16,6 +18,9 @@ object TrainModeEdit {
     /** The session lengths offered: null for every passage, else a number of tests. */
     val LENGTHS: List<Int?> = listOf<Int?>(null) + (MIN_LENGTH..MAX_LENGTH).toList()
 
+    /** The levels a mode can test at: null for each passage's own level, else one level for all. */
+    val LEVELS: List<PassageLevel?> = listOf<PassageLevel?>(null) + PassageLevel.entries
+
     /** A mode that ships with the app can be changed but not deleted. */
     fun canDelete(mode: TrainMode): Boolean = !mode.builtIn
 
@@ -23,12 +28,43 @@ object TrainModeEdit {
     fun lengthLabel(context: Context, length: Int?): String =
         length?.toString() ?: context.getString(R.string.settings_train_mode_length_all)
 
-    /** Reads the mode [id] as stored, null when there is none. Disk work: run it through [Storage]. */
-    fun load(parts: Storage.Parts, id: String): TrainMode? = parts.trainModes.get(id)
+    /** A tested level as the editor shows it. */
+    fun levelLabel(context: Context, level: PassageLevel?): String =
+        level?.let { context.getString(R.string.passage_list_level, it.number) }
+            ?: context.getString(R.string.settings_train_mode_level_own)
+
+    /**
+     * Includes the tag [tagId] in [mode], or leaves it out again when it is included already. A tag
+     * is never included and left out at once, so including it takes it off the left-out list.
+     */
+    fun toggleInclude(mode: TrainMode, tagId: String): TrainMode =
+        if (tagId in mode.includeTagIds) {
+            mode.copy(includeTagIds = mode.includeTagIds - tagId)
+        } else {
+            mode.copy(includeTagIds = mode.includeTagIds + tagId, excludeTagIds = mode.excludeTagIds - tagId)
+        }
+
+    /** Leaves the tag [tagId] out of [mode], or takes it back off the left-out list; a tag is never both included and left out. */
+    fun toggleExclude(mode: TrainMode, tagId: String): TrainMode =
+        if (tagId in mode.excludeTagIds) {
+            mode.copy(excludeTagIds = mode.excludeTagIds - tagId)
+        } else {
+            mode.copy(excludeTagIds = mode.excludeTagIds + tagId, includeTagIds = mode.includeTagIds - tagId)
+        }
+
+    /** The mode [id] as stored, with the tags a person can pick from; null when there is none. Disk work: run it through [Storage]. */
+    fun load(parts: Storage.Parts, id: String): Loaded? {
+        val mode = parts.trainModes.get(id) ?: return null
+        val tags = parts.tags.all().filter { !it.deleted && it.name != Tag.ARCHIVED_NAME }
+        return Loaded(mode, tags)
+    }
 
     /** Stores [mode] with its change. Disk work: run it through [Storage]. */
     fun save(parts: Storage.Parts, mode: TrainMode): TrainMode = parts.trainModes.save(mode)
 
     /** Deletes [mode] unless it ships with the app; returns whether it was deleted. Disk work: run it through [Storage]. */
     fun delete(parts: Storage.Parts, mode: TrainMode): Boolean = canDelete(mode) && parts.trainModes.delete(mode.id)
+
+    /** A stored mode and the tags the editor offers for it. */
+    data class Loaded(val mode: TrainMode, val tags: List<Tag>)
 }

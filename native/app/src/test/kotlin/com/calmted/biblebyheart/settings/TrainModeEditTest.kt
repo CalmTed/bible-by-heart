@@ -28,4 +28,35 @@ class TrainModeEditTest {
     fun theDefaultSessionLengthIsOneOfTheLengthsOffered() {
         assertTrue(TrainModeEdit.LENGTHS.contains(TrainMode.DEFAULT_SESSION_LENGTH))
     }
+
+    @Test
+    fun theLevelsStartWithEachPassagesOwnLevelAndCoverFiveLevels() {
+        assertNull(TrainModeEdit.LEVELS.first())
+        assertEquals(5, TrainModeEdit.LEVELS.drop(1).size)
+    }
+
+    @Test
+    fun includingATagAgainTakesItOffTheIncludedList() {
+        val mode = TrainMode(id = "m", updatedAt = 1L, name = "Mine")
+        val included = TrainModeEdit.toggleInclude(mode, "faith")
+        assertEquals(listOf("faith"), included.includeTagIds)
+        assertEquals(emptyList<String>(), TrainModeEdit.toggleInclude(included, "faith").includeTagIds)
+    }
+
+    @Test
+    fun aTagIncludedIsTakenOffTheLeftOutList() {
+        val mode = TrainMode(id = "m", updatedAt = 1L, name = "Mine", excludeTagIds = listOf("hope"))
+        val included = TrainModeEdit.toggleInclude(mode, "hope")
+        assertEquals(listOf("hope"), included.includeTagIds)
+        assertEquals(emptyList<String>(), included.excludeTagIds)
+    }
+
+    @Test
+    fun aTagLeftOutIsTakenOffTheIncludedList() {
+        val mode = TrainMode(id = "m", updatedAt = 1L, name = "Mine", includeTagIds = listOf("love"))
+        val left = TrainModeEdit.toggleExclude(mode, "love")
+        assertEquals(emptyList<String>(), left.includeTagIds)
+        assertEquals(listOf("love"), left.excludeTagIds)
+        assertEquals(emptyList<String>(), TrainModeEdit.toggleExclude(left, "love").excludeTagIds)
+    }
 }

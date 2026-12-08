@@ -452,7 +452,7 @@ class MainActivity : Activity() {
     private val trainModeEdits = SerialQueue()
 
     /** Reads the train mode [id] on a worker, then calls [onLoaded] on the main thread. */
-    private fun loadTrainMode(id: String, onLoaded: (Result<TrainMode?>) -> Unit) {
+    private fun loadTrainMode(id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) {
         trainModeEdits.add { onDone ->
             storage().run({ TrainModeEdit.load(it, id) }) { loaded ->
                 onLoaded(loaded)
