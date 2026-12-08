@@ -171,8 +171,32 @@ object AppSchema {
         "ALTER TABLE reports ADD COLUMN email TEXT",
     )
 
+    /**
+     * The device's log of events and errors, never synced. Its rows are only ever added and
+     * trimmed by [LogStore], which keeps the newest entries.
+     */
+    private val deviceLog = Migration(
+        """
+        CREATE TABLE app_log (
+            id TEXT PRIMARY KEY NOT NULL,
+            created_at INTEGER NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('EVENT', 'ERROR')),
+            tag TEXT NOT NULL,
+            message TEXT NOT NULL
+        )
+        """,
+    )
+
     val schema = Schema(
-        listOf(parts, namedTranslationsAndDevice, passageTexts, esvPassagesWithoutText, waitingReports, reportReplyEmail),
+        listOf(
+            parts,
+            namedTranslationsAndDevice,
+            passageTexts,
+            esvPassagesWithoutText,
+            waitingReports,
+            reportReplyEmail,
+            deviceLog,
+        ),
     )
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */

@@ -18,7 +18,18 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("device", "history", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("app_log", "device", "history", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
+        }
+    }
+
+    @Test
+    fun theLogComesInEmptyAtTheSeventhVersionAndKeepsTheOlderRecords() {
+        MigrationHarness.migrateOneStep(newFile("app-v6-to-v7"), AppSchema.schema, from = 6) { db ->
+            insertEveryPart(db)
+        }.use { db ->
+            assertEquals(7, db.version)
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM app_log"))
+            assertEquals(listOf(listOf("p1", "0")), rows(db, "SELECT id, deleted FROM passages"))
         }
     }
 
