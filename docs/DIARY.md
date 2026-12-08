@@ -719,3 +719,6 @@ Log, train modes, a train mode's editor and the translation default keep their s
 
 ### 2026-12-09 00:35
 Scroll position kept on stats, passage filter, calendar and its day, finish, report and passage editor, via the ScrollPosition helper; AppScreens passes the saved position on rebuild. Training has no page scroll, onboarding already has per-page scroll ids, the address picker does not scroll: QUESTION.md asks, that line waits. Lint and unit tests green. Review: no findings. Not run on the emulator or phone, checked by reading only; no unit test for the new wiring.
+
+### 2026-12-09 00:27
+Scroll position on onboarding and the suggestions: the page in sight keeps its scroll through a theme or language change; it is applied once its cards are built. Training keeps none: it re-centres the open gap when it is built from its saved state. The address picker does not scroll. Lint and unit tests green. Not run on the emulator or phone; checked by reading only; no unit test for the new wiring. Friction: none.
