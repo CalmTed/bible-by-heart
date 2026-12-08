@@ -692,3 +692,6 @@ Production release workflow: submitProductionToPlayMarket.yml now builds the nat
 
 ### 2026-12-08 14:00
 Turkonyak photo tool: scripts/turkonyakPhotos.mjs crops the two columns, OCRs them (Tesseract ukr), finds passages by trigram matching against ukr-turk.json and diffs the words. All 203 photos ran: 165 got passages, 38 none (poor OCR). Output: scripts/turkonyak-photos.json, native/build/turkonyak/photo-diffs.json, mostly OCR noise. Review: one nit, no change. Not done: no difference checked on the photos; the 38 unmatched need reading by eye. Friction: binarising did not help the OCR.
+
+### 2026-12-08 14:40
+Turkonyak photos 1-3 done. Split the 1-25 task into five 5-photo tasks. Photo 1 (Exodus 19:19-20:24) now has the paper wording in ukr-turk.json; 20:25 continues off the photo, left as it was. Photos 2-3 are Leviticus, nothing to change. Photos 4-5 not checked: the photo mapping in turkonyak-photos.json looks wrong (photo 4 shows Deuteronomy 30:13-31:16, photo 5 Joshua 1:1-12), question in QUESTION.md. Friction: the OCR diff list is mostly noise; each verse had to be read off the crop. Commit script not yet run.
