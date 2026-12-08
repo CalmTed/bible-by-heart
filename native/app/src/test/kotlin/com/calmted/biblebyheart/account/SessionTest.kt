@@ -15,6 +15,21 @@ class SessionTest {
     }
 
     @Test
+    fun aSessionKeepsTheNameAndEmailAndSaysNothingOfTheTokenInItsSummary() {
+        val session = Session("access-1", "refresh-1", userName = "Anna", email = "a@b.c")
+
+        assertEquals(session, Session.from(Json.decode(Json.encode(session.toJson()))))
+        assertEquals(AccountSummary("Anna", "a@b.c"), session.summary())
+    }
+
+    @Test
+    fun aSessionSealedBeforeTheNameWasKeptReadsWithAnEmptyName() {
+        val session = Session.from(Json.decode("""{"accessToken":"access-1","refreshToken":"refresh-1"}"""))
+
+        assertEquals(Session("access-1", "refresh-1"), session)
+    }
+
+    @Test
     fun aSessionWithAMissingTokenIsRefused() {
         assertThrows(IllegalArgumentException::class.java) {
             Session.from(Json.decode("""{"accessToken":"access-1"}"""))

@@ -293,5 +293,7 @@ Fedir approved the general look of the login and register pictures, not their co
 styles: a vector background (an accent stripe at the top left, soft surface bands at the top
 right and the bottom), an icon at the start of each field for its kind (envelope for email or
 user name, person for a user name on register, lock for passwords), and a link to the other
-form at the foot. Strings unchanged. Not built yet, waiting for Fedir's answer: the Google and
-Facebook buttons and the privacy-and-terms agreement toggle in the register picture.
+form at the foot. Strings unchanged. Fields are centered in the space above the buttons, lower
+than the middle, so they sit in thumb reach. Fedir's answer: the register form has the
+agreement switch, "I agree with the Privacy policy and the Terms of use" (links open the pages),
+and Create account stays off until it is on. Not built: the Google and Facebook buttons.

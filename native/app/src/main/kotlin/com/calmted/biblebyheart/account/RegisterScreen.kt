@@ -41,6 +41,7 @@ class RegisterScreen(
     private var mismatch: Label? = null
     private var notice: Label? = null
     private var button: Button? = null
+    private var agreement: AgreeRow? = null
 
     /** Create account was pressed and its answer has not come yet. */
     private var waiting = false
@@ -53,6 +54,7 @@ class RegisterScreen(
         }
         this.column = column
         column.setBackdrop(AccountBackdrop.of(theme.palette))
+        column.centerContent()
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.register_title) })
         val userName = Input(context, theme, leadingIcon = FieldIcons.person(theme.palette.textSecond)).apply {
             id = USER_NAME
@@ -101,6 +103,9 @@ class RegisterScreen(
         val notice = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply { visibility = View.GONE }
         this.notice = notice
         column.addContent(notice, Metrics.SPACE_M)
+        val agreement = AgreeRow(context, theme, clock) { updateCreate() }
+        this.agreement = agreement
+        column.addContent(agreement, Metrics.SPACE_L)
         val button = Button(context, theme, clock).apply {
             setText(R.string.register_button)
             setOnClickListener { submit() }
@@ -128,7 +133,8 @@ class RegisterScreen(
         val ready = AccountForm.isUserName(typedUserName()) &&
             Report.isEmail(typedEmail()) &&
             AccountForm.isNewPassword(secret) &&
-            secret == typedPasswordAgain()
+            secret == typedPasswordAgain() &&
+            agreement?.agreed == true
         button?.isEnabled = !waiting && ready
     }
 
@@ -137,7 +143,7 @@ class RegisterScreen(
         val mail = typedEmail()
         val secret = typedPassword()
         if (waiting || !AccountForm.isUserName(name) || !Report.isEmail(mail) ||
-            !AccountForm.isNewPassword(secret) || secret != typedPasswordAgain()
+            !AccountForm.isNewPassword(secret) || secret != typedPasswordAgain() || agreement?.agreed != true
         ) {
             return
         }
@@ -167,6 +173,7 @@ class RegisterScreen(
         mismatch = null
         notice = null
         button = null
+        agreement = null
         column.clear()
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.register_done_title) })
         column.addContent(

@@ -35,6 +35,21 @@ class FakeConnection(url: URL, private val answer: Answer) : HttpURLConnection(u
     val sent = ByteArrayOutputStream()
     var disconnected = false
 
+    /** The headers and the method the client set, as the server would receive them. */
+    val headers = mutableMapOf<String, String>()
+    var methodSent = ""
+        private set
+
+    override fun setRequestProperty(key: String, value: String) {
+        headers[key] = value
+        super.setRequestProperty(key, value)
+    }
+
+    override fun setRequestMethod(method: String) {
+        methodSent = method
+        super.setRequestMethod(method)
+    }
+
     override fun connect() = Unit
     override fun usingProxy() = false
     override fun disconnect() {

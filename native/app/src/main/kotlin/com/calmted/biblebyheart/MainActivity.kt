@@ -24,6 +24,7 @@ import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.account.AccountFlows
+import com.calmted.biblebyheart.account.SessionStore
 import com.calmted.biblebyheart.account.AccountForm
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.api.ApiClient
@@ -184,7 +185,7 @@ class MainActivity : Activity() {
             ::loadCalendar,
             { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
             { LocalDate.now() },
-            { onLoaded -> storage().runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it) }, onLoaded) },
+            { onLoaded -> storage().runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it).copy(account = SessionStore(it.device).load()?.summary()) }, onLoaded) },
             ::changeSettings,
             // The activity that built the screens may have been replaced while the change was stored.
             { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
@@ -197,6 +198,8 @@ class MainActivity : Activity() {
             ::createAccount,
             ::requestPasswordReset,
             ::confirmPasswordReset,
+            ::logOut,
+            ::deleteAccount,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -620,6 +623,14 @@ class MainActivity : Activity() {
     /** Asks for a reset link to [email]; [onResult] hears of it on the main thread. */
     private fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) =
         AccountFlows(api, executor, storage()).requestPasswordReset(email, onResult)
+
+    /** Signs out here and on the server; [onResult] hears of it on the main thread. */
+    private fun logOut(onResult: (AccountResult<Unit>) -> Unit) =
+        AccountFlows(api, executor, storage()).logOut(onResult)
+
+    /** Removes the account from the server, and the phone's data too when [wipePhone]; [onResult] hears of it on the main thread. */
+    private fun deleteAccount(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) =
+        AccountFlows(api, executor, storage()).deleteAccount(wipePhone, onResult)
 
     /** Sets a new password with the reset [code]; [onResult] hears of it on the main thread. */
     private fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =

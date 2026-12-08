@@ -14,6 +14,8 @@ import com.calmted.biblebyheart.api.RefreshTokenResponse
 import com.calmted.biblebyheart.api.RequestPasswordResetRequest
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonException
+import com.calmted.biblebyheart.json.JsonObject
+import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
 import com.calmted.biblebyheart.ui.AppLanguage
 
@@ -71,8 +73,32 @@ class AccountClient(
     fun confirmPasswordReset(code: String, password: String): AccountResult<Unit> =
         send(ApiEndpoint.CONFIRM_PASSWORD_RESET, ConfirmPasswordResetRequest(code, password).toJson()) { Unit }
 
-    private fun <T> send(endpoint: ApiEndpoint, body: JsonValue, read: (String) -> T): AccountResult<T> =
-        when (val answer = api.call(ApiClient.Method.POST, endpoint, body)) {
+    /** The name and email the server keeps for the account of [accessToken]. */
+    fun userInfo(accessToken: String): AccountResult<AccountSummary> =
+        send(ApiEndpoint.GET_USER_DATA, body = null, method = ApiClient.Method.GET, accessToken = accessToken) { body ->
+            val members = (Json.decode(body) as? JsonObject)?.members ?: throw ApiFormatException("not an object")
+            AccountSummary(userName = members.text("userName"), email = members.text("email"))
+        }
+
+    /** Ends the server session of [accessToken]. */
+    fun logOut(accessToken: String): AccountResult<Unit> =
+        send(ApiEndpoint.LOGOUT, JsonObject(emptyMap()), accessToken = accessToken) { Unit }
+
+    /** Removes the account of [accessToken] from the server; only that account can be removed. */
+    fun remove(accessToken: String): AccountResult<Unit> =
+        send(ApiEndpoint.REMOVE_USER, JsonObject(emptyMap()), method = ApiClient.Method.DELETE, accessToken = accessToken) { Unit }
+
+    private fun Map<String, JsonValue>.text(key: String): String =
+        (this[key] as? JsonString)?.value ?: throw ApiFormatException("$key is not a string")
+
+    private fun <T> send(
+        endpoint: ApiEndpoint,
+        body: JsonValue?,
+        method: ApiClient.Method = ApiClient.Method.POST,
+        accessToken: String? = null,
+        read: (String) -> T,
+    ): AccountResult<T> =
+        when (val answer = api.call(method, endpoint, body, accessToken = accessToken)) {
             is ApiResult.Ok -> try {
                 AccountResult.Done(read(answer.body))
             } catch (notJson: JsonException) {

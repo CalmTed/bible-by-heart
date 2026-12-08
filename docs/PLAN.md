@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- [api] Sign-out and remove identify the user from the access token and read the record on the server, not from a `userData` body; remove checks `userRights` from the database, never from the request
 - Accounts 4: settings top row: a user button showing "login" or the user name, opening the sign-in screen when signed out or a user settings screen when signed in, with the sync state shown at the top too; sign out; delete account (remove user) with a confirmation that has two buttons: delete the account only (the phone's history, passages and settings stay), and delete the phone's data too; en + uk strings
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
 - Турконяк paper photos, tools: `scripts/turkonyakPhotos.mjs` crops each column of the photos in "C:\Users\fedir\Desktop\bible text" (sharp, grayscale, normalised) into `native/build/bible-photos/`, OCRs them with Tesseract (`C:\Program Files\Tesseract-OCR`, `--tessdata-dir C:\Users\fedir\tessdata -l ukr --psm 6`), writes `scripts/turkonyak-photos.json` (each photo's book and verse range), and lists OCR words that differ from bbh-api's ukr-turk.json per chapter

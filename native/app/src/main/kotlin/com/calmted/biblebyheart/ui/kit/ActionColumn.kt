@@ -30,6 +30,12 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
     private var room: View = ArtRoom(context, theme)
     private val gap = Space(context)
 
+    /** A space above the content that takes the room the content leaves, so the content sits lower than the middle. */
+    private val lead = Space(context)
+
+    /** Whether the content is centered between the picture and the buttons; see [centerContent]. */
+    private var centered = false
+
     /** How many buttons are at the end of the column. */
     private var actions = 0
 
@@ -98,7 +104,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
     }
 
     /** The column's room, content and buttons, top to bottom, for the screen's parts. */
-    fun parts(): List<View> = (0 until column.childCount).map(column::getChildAt).filter { it !== gap }
+    fun parts(): List<View> = (0 until column.childCount).map(column::getChildAt).filter { it !== gap && it !== lead }
 
     /** Takes out the header, the content and the buttons, leaving the room. */
     fun clear() {
@@ -107,7 +113,18 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
         column.addView(room, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { bottomMargin = theme.dp(Metrics.SPACE_XL) })
+        column.addView(lead, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, if (centered) LEAD_WEIGHT else 0f))
         column.addView(gap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    /**
+     * Puts the content lower than the middle: the room above it is twice the room below it, so
+     * the fields sit where a thumb reaches them, and the buttons stay at the bottom.
+     */
+    fun centerContent() {
+        centered = true
+        (lead.layoutParams as LinearLayout.LayoutParams).weight = LEAD_WEIGHT
+        column.requestLayout()
     }
 
     private fun spaced(topDp: Int) = LinearLayout.LayoutParams(
@@ -120,5 +137,8 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
 
         /** Above the first action button. */
         const val FIRST_ACTION_SPACE = Metrics.SPACE_XL
+
+        /** The room above centered content, against the room below it at weight 1. */
+        private const val LEAD_WEIGHT = 2f
     }
 }

@@ -45,7 +45,8 @@ class ApiClient(
         endpoint: ApiEndpoint,
         body: JsonValue? = null,
         query: List<Pair<String, String>> = emptyList(),
-    ): ApiResult = checkVersion() ?: exchange(method, endpoint.path + queryString(query), body)
+        accessToken: String? = null,
+    ): ApiResult = checkVersion() ?: exchange(method, endpoint.path + queryString(query), body, accessToken)
 
     private fun queryString(query: List<Pair<String, String>>): String =
         if (query.isEmpty()) {
@@ -83,7 +84,7 @@ class ApiClient(
         null
     }
 
-    private fun exchange(method: Method, path: String, body: JsonValue?): ApiResult {
+    private fun exchange(method: Method, path: String, body: JsonValue?, accessToken: String? = null): ApiResult {
         val connection = try {
             open(URL(host + path))
         } catch (e: IOException) {
@@ -97,6 +98,7 @@ class ApiClient(
             // A redirect could lead away from the API's host; the API never sends one.
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
+            if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer $accessToken")
             if (body != null) {
                 val bytes = Json.encode(body).toByteArray(Charsets.UTF_8)
                 connection.doOutput = true
