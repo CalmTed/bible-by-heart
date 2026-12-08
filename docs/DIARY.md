@@ -612,3 +612,6 @@ Reminder alarm built: one inexact alarm (no exact-alarm permission) at ReminderP
 
 ### 2026-12-08 07:50
 Boot re-arm built: BootReceiver (BOOT_COMPLETED, RECEIVE_BOOT_COMPLETED) sets the reminder alarm again via Reminders.arm. Emulator check with dumpsys alarm: alarm present after launch, gone after adb reboot (before the fix), present again after reboot with no app launch (after the fix). Unit, lint and device suite (101/101) green. Review: no findings. Not done: settings page and permission, phone check. Friction: no automated alarm check exists, the device suite cannot read alarms; the receiver runs about 10 s after boot on the emulator.
+
+### 2026-12-08 08:10
+Reminders settings task split in PLAN.md into two. Part one: Settings gets reminderTime (default 8:00, stored as "HH:mm" under reminder-time). ReminderPlan takes the settings: with the usual time off the set time is used, and a trained day is still skipped. 3 new unit tests. Lint, unit tests and the device suite (emulator) green. Review: no findings. Not done: the Reminders group, the time picker and the notification permission (next task). Not seen on the phone; no phone was connected.

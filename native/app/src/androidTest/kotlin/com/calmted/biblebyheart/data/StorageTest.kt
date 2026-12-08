@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.data.MigrationHarness.rows
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -243,6 +244,7 @@ class StorageTest {
                 defaultTranslationId = "esv",
                 reminders = false,
                 smartReminderTime = false,
+                reminderTime = LocalTime.of(19, 30),
                 weeklyMetric = WeeklyMetric.MINUTES,
                 activeTrainModeId = "m2",
                 developerMode = true,
@@ -481,6 +483,7 @@ class StorageTest {
             Settings.Key.SWIPE_TAG_ID -> defaults.copy(swipeTagId = settings.swipeTagId)
             Settings.Key.REMINDERS -> defaults.copy(reminders = settings.reminders)
             Settings.Key.SMART_REMINDER_TIME -> defaults.copy(smartReminderTime = settings.smartReminderTime)
+            Settings.Key.REMINDER_TIME -> defaults.copy(reminderTime = settings.reminderTime)
             Settings.Key.WEEKLY_METRIC -> defaults.copy(weeklyMetric = settings.weeklyMetric)
             Settings.Key.ACTIVE_TRAIN_MODE_ID -> defaults.copy(activeTrainModeId = settings.activeTrainModeId)
             Settings.Key.DEVELOPER_MODE -> defaults.copy(developerMode = settings.developerMode)
