@@ -686,3 +686,6 @@ Login look: a vector backdrop (accent stripe top left, surface bands), an icon a
 
 ### 2026-12-08 13:30
 Fedir: fields centered lower; register has the agreement switch (links open the pages). Accounts 4 built: a user button under the title opens a user screen with log out and delete (account only, or with phone data); the sync spot is hidden. API remove and logout act on the access token's own account; 237 API tests green. App lint, unit and assembleDebug green; sign-in and register checked on the emulator. Not checked: signed-in screens and deletes against the server (no test account). Friction: a string escape broke the resource build; the phone-data wipe is untested on a phone.
+
+### 2026-12-08 13:20
+Production release workflow: submitProductionToPlayMarket.yml now builds the native app like staging (JDK 21, lint and unit tests, upload script tests, signed bundleRelease) and releases on the Play production track. The Expo/EAS jobs for Android and iOS are gone. YAML parses; playUpload tests 3/3 green. Review: none (workflow only). Not done: the workflow was not run; the production secrets are untested. Friction: none. Installed on the Pixel.
