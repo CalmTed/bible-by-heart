@@ -31,115 +31,184 @@
     "file": "PXL_20261207_185130013.jpg",
     "passages": [
       {
-        "book": "Exo",
-        "from": "6:10",
-        "to": "6:10"
+        "book": "Deu",
+        "from": "30:14",
+        "to": "31:15"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 5,
     "file": "PXL_20261207_185148335.jpg",
     "passages": [
       {
-        "book": "Deu",
-        "from": "4:24",
-        "to": "4:24"
+        "book": "Josh",
+        "from": "1:1",
+        "to": "1:18"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 6,
     "file": "PXL_20261207_185238553.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "1Sam",
+        "from": "15:21",
+        "to": "16:8"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 7,
     "file": "PXL_20261207_185341825.jpg",
     "passages": [
       {
-        "book": "Ps",
-        "from": "17:10",
-        "to": "17:34"
+        "book": "2Sam",
+        "from": "22:8",
+        "to": "22:48"
       }
     ],
     "differences": 76,
-    "done": false
+    "done": true
   },
   {
     "index": 8,
     "file": "PXL_20261207_185415808.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "1Kin",
+        "from": "2:43",
+        "to": "3:20"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 9,
     "file": "PXL_20261207_185508031.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "2Chr",
+        "from": "15:15",
+        "to": "17:1"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 10,
     "file": "PXL_20261207_185534560.jpg",
     "passages": [
       {
-        "book": "1Cor",
-        "from": "10:26",
-        "to": "10:26"
+        "book": "Neh",
+        "from": "8:8",
+        "to": "8:17"
+      },
+      {
+        "book": "Neh",
+        "from": "9:2",
+        "to": "9:2"
       }
     ],
     "differences": 6,
-    "done": false
+    "done": true
   },
   {
     "index": 11,
     "file": "PXL_20261207_185559106.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Job",
+        "from": "1:1",
+        "to": "1:9"
+      },
+      {
+        "book": "Job",
+        "from": "1:12",
+        "to": "1:12"
+      },
+      {
+        "book": "Job",
+        "from": "1:15",
+        "to": "1:15"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 12,
     "file": "PXL_20261207_185604373.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Job",
+        "from": "2:7",
+        "to": "3:1"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 13,
     "file": "PXL_20261207_185621111.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Job",
+        "from": "13:5",
+        "to": "13:19"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 14,
     "file": "PXL_20261207_185632232.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Job",
+        "from": "19:19",
+        "to": "20:2"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 15,
     "file": "PXL_20261207_185700010.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Job",
+        "from": "27:14",
+        "to": "29:2"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 16,
     "file": "PXL_20261207_185738766.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "1:1",
+        "to": "1:6"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 17,
@@ -147,17 +216,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "2:9",
-        "to": "2:9"
-      },
-      {
-        "book": "Ps",
-        "from": "5:3",
-        "to": "5:3"
+        "from": "2:8",
+        "to": "5:11"
       }
     ],
     "differences": 10,
-    "done": false
+    "done": true
   },
   {
     "index": 18,
@@ -166,11 +230,11 @@
       {
         "book": "Ps",
         "from": "8:5",
-        "to": "9:27"
+        "to": "9:30"
       }
     ],
     "differences": 99,
-    "done": false
+    "done": true
   },
   {
     "index": 19,
@@ -178,24 +242,25 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "10:1",
-        "to": "10:1"
-      },
-      {
-        "book": "Ps",
-        "from": "12:2",
-        "to": "12:4"
+        "from": "9:31",
+        "to": "13:2"
       }
     ],
     "differences": 21,
-    "done": false
+    "done": true
   },
   {
     "index": 20,
     "file": "PXL_20261207_185820430.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "13:3",
+        "to": "16:12"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 21,
@@ -203,17 +268,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "17:4",
-        "to": "17:4"
-      },
-      {
-        "book": "Ps",
-        "from": "17:22",
-        "to": "17:23"
+        "from": "16:13",
+        "to": "17:33"
       }
     ],
     "differences": 12,
-    "done": false
+    "done": true
   },
   {
     "index": 22,
@@ -221,17 +281,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "17:42",
-        "to": "17:42"
-      },
-      {
-        "book": "Ps",
-        "from": "19:3",
-        "to": "19:3"
+        "from": "17:34",
+        "to": "19:5"
       }
     ],
     "differences": 8,
-    "done": false
+    "done": true
   },
   {
     "index": 23,
@@ -239,17 +294,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "20:3",
-        "to": "20:6"
-      },
-      {
-        "book": "Ps",
-        "from": "21:7",
-        "to": "21:12"
+        "from": "19:6",
+        "to": "21:20"
       }
     ],
     "differences": 32,
-    "done": false
+    "done": true
   },
   {
     "index": 24,
@@ -257,17 +307,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "23:2",
-        "to": "23:3"
-      },
-      {
-        "book": "1Cor",
-        "from": "10:26",
-        "to": "10:26"
+        "from": "21:21",
+        "to": "24:4"
       }
     ],
     "differences": 10,
-    "done": false
+    "done": true
   },
   {
     "index": 25,
@@ -275,17 +320,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "24:16",
-        "to": "24:18"
-      },
-      {
-        "book": "Ps",
-        "from": "25:9",
-        "to": "25:9"
+        "from": "24:5",
+        "to": "26:6"
       }
     ],
     "differences": 15,
-    "done": false
+    "done": true
   },
   {
     "index": 26,
@@ -293,12 +333,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "26:10",
-        "to": "29:4"
+        "from": "26:7",
+        "to": "29:7"
       }
     ],
     "differences": 93,
-    "done": false
+    "done": true
   },
   {
     "index": 27,
@@ -306,12 +346,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "30:6",
-        "to": "30:22"
+        "from": "29:8",
+        "to": "31:2"
       }
     ],
     "differences": 50,
-    "done": false
+    "done": true
   },
   {
     "index": 28,
@@ -319,17 +359,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "33:12",
-        "to": "33:19"
-      },
-      {
-        "book": "Ps",
-        "from": "34:9",
-        "to": "34:9"
+        "from": "33:8",
+        "to": "34:19"
       }
     ],
     "differences": 27,
-    "done": false
+    "done": true
   },
   {
     "index": 29,
@@ -337,12 +372,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "36:5",
-        "to": "36:5"
+        "from": "34:20",
+        "to": "36:14"
       }
     ],
     "differences": 3,
-    "done": false
+    "done": true
   },
   {
     "index": 30,
@@ -350,12 +385,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "37:1",
-        "to": "37:10"
+        "from": "36:15",
+        "to": "37:16"
       }
     ],
     "differences": 26,
-    "done": false
+    "done": true
   },
   {
     "index": 31,
@@ -363,12 +398,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "38:13",
-        "to": "39:8"
+        "from": "37:17",
+        "to": "39:11"
       }
     ],
     "differences": 41,
-    "done": false
+    "done": true
   },
   {
     "index": 32,
@@ -376,12 +411,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "43:12",
-        "to": "43:22"
+        "from": "42:1",
+        "to": "44:2"
       }
     ],
     "differences": 31,
-    "done": false
+    "done": true
   },
   {
     "index": 33,
@@ -389,17 +424,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "44:11",
-        "to": "44:11"
-      },
-      {
-        "book": "Ps",
-        "from": "45:6",
-        "to": "46:3"
+        "from": "44:3",
+        "to": "46:9"
       }
     ],
     "differences": 29,
-    "done": false
+    "done": true
   },
   {
     "index": 34,
@@ -407,22 +437,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "47:2",
-        "to": "47:2"
-      },
-      {
-        "book": "Ps",
-        "from": "48:16",
-        "to": "48:17"
-      },
-      {
-        "book": "Ps",
-        "from": "84:1",
-        "to": "84:1"
+        "from": "46:10",
+        "to": "48:20"
       }
     ],
     "differences": 10,
-    "done": false
+    "done": true
   },
   {
     "index": 35,
@@ -430,17 +450,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "49:7",
-        "to": "49:13"
-      },
-      {
-        "book": "Ps",
-        "from": "50:4",
-        "to": "50:11"
+        "from": "48:21",
+        "to": "50:15"
       }
     ],
     "differences": 44,
-    "done": false
+    "done": true
   },
   {
     "index": 36,
@@ -448,24 +463,25 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "53:4",
-        "to": "53:8"
-      },
-      {
-        "book": "Ps",
-        "from": "77:1",
-        "to": "77:1"
+        "from": "50:16",
+        "to": "53:9"
       }
     ],
     "differences": 17,
-    "done": false
+    "done": true
   },
   {
     "index": 37,
     "file": "PXL_20261207_190028418.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "54:1",
+        "to": "55:13"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 38,
@@ -473,12 +489,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "58:2",
-        "to": "58:2"
+        "from": "55:14",
+        "to": "58:4"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 39,
@@ -486,22 +502,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "58:10",
-        "to": "58:11"
-      },
-      {
-        "book": "Ps",
-        "from": "59:13",
-        "to": "59:13"
-      },
-      {
-        "book": "Ps",
-        "from": "107:13",
-        "to": "107:13"
+        "from": "58:5",
+        "to": "60:8"
       }
     ],
     "differences": 10,
-    "done": false
+    "done": true
   },
   {
     "index": 40,
@@ -509,24 +515,25 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "61:2",
-        "to": "61:8"
-      },
-      {
-        "book": "Ps",
-        "from": "62:9",
-        "to": "62:9"
+        "from": "60:9",
+        "to": "63:11"
       }
     ],
     "differences": 25,
-    "done": false
+    "done": true
   },
   {
     "index": 41,
     "file": "PXL_20261207_190230813.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "80:12",
+        "to": "82:2"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 42,
@@ -534,22 +541,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "88:44",
-        "to": "88:50"
-      },
-      {
-        "book": "Ps",
-        "from": "89:17",
-        "to": "89:17"
-      },
-      {
-        "book": "Ps",
-        "from": "93:3",
-        "to": "93:3"
+        "from": "88:41",
+        "to": "90:5"
       }
     ],
     "differences": 27,
-    "done": false
+    "done": true
   },
   {
     "index": 43,
@@ -557,25 +554,25 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "93:14",
-        "to": "93:14"
+        "from": "91:11",
+        "to": "94:2"
       }
     ],
     "differences": 4,
-    "done": false
+    "done": true
   },
   {
     "index": 44,
     "file": "PXL_20261207_190419753.jpg",
     "passages": [
       {
-        "book": "1Chr",
-        "from": "16:12",
-        "to": "16:12"
+        "book": "Ps",
+        "from": "102:18",
+        "to": "104:13"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 45,
@@ -583,22 +580,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "91:9",
-        "to": "91:9"
-      },
-      {
-        "book": "Ps",
-        "from": "108:15",
-        "to": "108:15"
-      },
-      {
-        "book": "Luk",
-        "from": "20:43",
-        "to": "20:43"
+        "from": "108:4",
+        "to": "109:3"
       }
     ],
     "differences": 9,
-    "done": false
+    "done": true
   },
   {
     "index": 46,
@@ -606,17 +593,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "109:5",
-        "to": "110:9"
-      },
-      {
-        "book": "Ps",
-        "from": "112:8",
-        "to": "112:8"
+        "from": "109:4",
+        "to": "113:8"
       }
     ],
     "differences": 41,
-    "done": false
+    "done": true
   },
   {
     "index": 47,
@@ -624,34 +606,25 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "113:12",
-        "to": "115:10"
-      },
-      {
-        "book": "Ps",
-        "from": "120:2",
-        "to": "120:2"
-      },
-      {
-        "book": "Ps",
-        "from": "123:8",
-        "to": "123:8"
-      },
-      {
-        "book": "Ps",
-        "from": "134:15",
-        "to": "134:16"
+        "from": "113:9",
+        "to": "117:3"
       }
     ],
     "differences": 77,
-    "done": false
+    "done": true
   },
   {
     "index": 48,
     "file": "PXL_20261207_190504817.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "118:18",
+        "to": "118:56"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 49,
@@ -659,22 +632,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "118:63",
-        "to": "118:63"
-      },
-      {
-        "book": "Ps",
-        "from": "118:81",
-        "to": "118:92"
-      },
-      {
-        "book": "Ps",
-        "from": "118:114",
-        "to": "118:114"
+        "from": "118:57",
+        "to": "118:94"
       }
     ],
     "differences": 36,
-    "done": false
+    "done": true
   },
   {
     "index": 50,
@@ -682,17 +645,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "118:102",
-        "to": "118:110"
-      },
-      {
-        "book": "Ps",
-        "from": "118:126",
-        "to": "118:127"
+        "from": "118:95",
+        "to": "118:134"
       }
     ],
     "differences": 35,
-    "done": false
+    "done": true
   },
   {
     "index": 51,
@@ -700,12 +658,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "118:139",
-        "to": "118:173"
+        "from": "118:135",
+        "to": "118:174"
       }
     ],
     "differences": 95,
-    "done": false
+    "done": true
   },
   {
     "index": 52,
@@ -713,22 +671,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "113:23",
-        "to": "113:23"
-      },
-      {
-        "book": "Ps",
         "from": "123:6",
-        "to": "125:1"
-      },
-      {
-        "book": "Ps",
-        "from": "127:5",
-        "to": "127:5"
+        "to": "128:8"
       }
     ],
     "differences": 38,
-    "done": false
+    "done": true
   },
   {
     "index": 53,
@@ -736,17 +684,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "129:4",
-        "to": "129:4"
-      },
-      {
-        "book": "Ps",
-        "from": "131:18",
-        "to": "131:18"
+        "from": "129:1",
+        "to": "132:3"
       }
     ],
     "differences": 6,
-    "done": false
+    "done": true
   },
   {
     "index": 54,
@@ -754,12 +697,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "135:7",
-        "to": "135:7"
+        "from": "134:18",
+        "to": "136:9"
       }
     ],
     "differences": 6,
-    "done": false
+    "done": true
   },
   {
     "index": 55,
@@ -767,12 +710,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "138:7",
-        "to": "138:7"
+        "from": "137:1",
+        "to": "138:12"
       }
     ],
     "differences": 2,
-    "done": false
+    "done": true
   },
   {
     "index": 56,
@@ -780,12 +723,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "138:23",
-        "to": "140:2"
+        "from": "138:13",
+        "to": "140:7"
       }
     ],
     "differences": 58,
-    "done": false
+    "done": true
   },
   {
     "index": 57,
@@ -793,12 +736,12 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "138:23",
-        "to": "140:2"
+        "from": "138:13",
+        "to": "140:7"
       }
     ],
     "differences": 62,
-    "done": false
+    "done": true
   },
   {
     "index": 58,
@@ -806,59 +749,56 @@
     "passages": [
       {
         "book": "Ps",
-        "from": "58:2",
-        "to": "58:2"
-      },
-      {
-        "book": "Ps",
-        "from": "62:1",
-        "to": "62:1"
-      },
-      {
-        "book": "Ps",
-        "from": "85:3",
-        "to": "85:3"
-      },
-      {
-        "book": "Ps",
-        "from": "141:1",
-        "to": "143:7"
+        "from": "140:8",
+        "to": "143:10"
       }
     ],
     "differences": 109,
-    "done": false
+    "done": true
   },
   {
     "index": 59,
     "file": "PXL_20261207_190717832.jpg",
     "passages": [
       {
-        "book": "Prov",
-        "from": "1:1",
-        "to": "1:1"
+        "book": "Ps",
+        "from": "150:1",
+        "to": "150:6"
       },
       {
         "book": "Prov",
-        "from": "1:16",
-        "to": "1:16"
+        "from": "1:1",
+        "to": "1:25"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 60,
     "file": "PXL_20261207_190733073.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "1:26",
+        "to": "3:12"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 61,
     "file": "PXL_20261207_190737632.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "3:13",
+        "to": "4:19"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 62,
@@ -866,26 +806,38 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "4:25",
-        "to": "4:25"
+        "from": "4:20",
+        "to": "6:9"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 63,
     "file": "PXL_20261207_190746256.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "6:10",
+        "to": "7:16"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 64,
     "file": "PXL_20261207_190748762.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "7:17",
+        "to": "8:31"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 65,
@@ -893,19 +845,25 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "9:1",
-        "to": "9:1"
+        "from": "8:32",
+        "to": "10:17"
       }
     ],
     "differences": 3,
-    "done": false
+    "done": true
   },
   {
     "index": 66,
     "file": "PXL_20261207_190756826.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "10:18",
+        "to": "11:24"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 67,
@@ -913,26 +871,38 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "15:3",
-        "to": "15:3"
+        "from": "14:18",
+        "to": "15:19"
       }
     ],
     "differences": 4,
-    "done": false
+    "done": true
   },
   {
     "index": 68,
     "file": "PXL_20261207_190814907.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "15:20",
+        "to": "16:27"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 69,
     "file": "PXL_20261207_190819774.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "16:28",
+        "to": "17:27"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 70,
@@ -940,12 +910,12 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "18:15",
-        "to": "18:15"
+        "from": "17:28",
+        "to": "19:12"
       }
     ],
     "differences": 3,
-    "done": false
+    "done": true
   },
   {
     "index": 71,
@@ -953,12 +923,12 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "21:23",
-        "to": "21:23"
+        "from": "20:21",
+        "to": "21:26"
       }
     ],
     "differences": 6,
-    "done": false
+    "done": true
   },
   {
     "index": 72,
@@ -966,12 +936,12 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "22:1",
-        "to": "22:1"
+        "from": "21:27",
+        "to": "23:4"
       }
     ],
     "differences": 3,
-    "done": false
+    "done": true
   },
   {
     "index": 73,
@@ -979,17 +949,12 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "23:14",
-        "to": "23:14"
-      },
-      {
-        "book": "Prov",
-        "from": "24:3",
-        "to": "24:3"
+        "from": "23:5",
+        "to": "24:9"
       }
     ],
     "differences": 7,
-    "done": false
+    "done": true
   },
   {
     "index": 74,
@@ -997,12 +962,12 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "24:17",
-        "to": "24:17"
+        "from": "24:10",
+        "to": "25:13"
       }
     ],
     "differences": 6,
-    "done": false
+    "done": true
   },
   {
     "index": 75,
@@ -1010,17 +975,12 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "25:16",
-        "to": "25:27"
-      },
-      {
-        "book": "Prov",
-        "from": "26:14",
-        "to": "26:14"
+        "from": "25:14",
+        "to": "26:25"
       }
     ],
     "differences": 37,
-    "done": false
+    "done": true
   },
   {
     "index": 76,
@@ -1028,19 +988,25 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "27:1",
-        "to": "27:3"
+        "from": "26:26",
+        "to": "28:4"
       }
     ],
     "differences": 10,
-    "done": false
+    "done": true
   },
   {
     "index": 77,
     "file": "PXL_20261207_190849390.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "28:5",
+        "to": "29:11"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 78,
@@ -1048,19 +1014,25 @@
     "passages": [
       {
         "book": "Prov",
-        "from": "30:11",
-        "to": "30:11"
+        "from": "29:12",
+        "to": "30:16"
       }
     ],
     "differences": 4,
-    "done": false
+    "done": true
   },
   {
     "index": 79,
     "file": "PXL_20261207_190910370.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "1:16",
+        "to": "2:20"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 80,
@@ -1068,40 +1040,64 @@
     "passages": [
       {
         "book": "Eccl",
-        "from": "3:2",
-        "to": "3:8"
+        "from": "2:21",
+        "to": "4:3"
       }
     ],
     "differences": 24,
-    "done": false
+    "done": true
   },
   {
     "index": 81,
     "file": "PXL_20261207_190934749.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "4:4",
+        "to": "5:12"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 82,
     "file": "PXL_20261207_190951806.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "6:6",
+        "to": "8:8"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 83,
     "file": "PXL_20261207_191043656.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "26:1",
+        "to": "26:10"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 84,
     "file": "PXL_20261207_191113308.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "39:4",
+        "to": "40:24"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 85,
@@ -1109,19 +1105,25 @@
     "passages": [
       {
         "book": "Isa",
-        "from": "41:10",
-        "to": "41:10"
+        "from": "40:25",
+        "to": "41:20"
       }
     ],
     "differences": 9,
-    "done": false
+    "done": true
   },
   {
     "index": 86,
     "file": "PXL_20261207_191155213.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "52:12",
+        "to": "54:5"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 87,
@@ -1129,66 +1131,108 @@
     "passages": [
       {
         "book": "Isa",
-        "from": "54:7",
-        "to": "54:7"
-      },
-      {
-        "book": "Ezek",
-        "from": "7:9",
-        "to": "7:9"
+        "from": "54:6",
+        "to": "56:1"
       }
     ],
     "differences": 9,
-    "done": false
+    "done": true
   },
   {
     "index": 88,
     "file": "PXL_20261207_191210025.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "58:14",
+        "to": "59:21"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 89,
     "file": "PXL_20261207_191249813.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "1:11",
+        "to": "1:19"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 90,
     "file": "PXL_20261207_191336932.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "16:14",
+        "to": "17:12"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 91,
     "file": "PXL_20261207_191357995.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "36:8",
+        "to": "36:15"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 92,
     "file": "PXL_20261207_191415615.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "37:24",
+        "to": "38:9"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 93,
     "file": "PXL_20261207_191438763.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "29:7",
+        "to": "29:7"
+      },
+      {
+        "book": "Jer",
+        "from": "31:1",
+        "to": "31:10"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 94,
     "file": "PXL_20261207_191457766.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Lam",
+        "from": "3:11",
+        "to": "3:27"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 95,
@@ -1196,45 +1240,51 @@
     "passages": [
       {
         "book": "Lam",
-        "from": "3:15",
-        "to": "3:15"
+        "from": "3:9",
+        "to": "3:53"
       }
     ],
     "differences": 4,
-    "done": false
+    "done": true
   },
   {
     "index": 96,
     "file": "PXL_20261207_191628079.jpg",
     "passages": [
       {
-        "book": "Mat",
-        "from": "10:36",
-        "to": "10:36"
+        "book": "Mic",
+        "from": "6:6",
+        "to": "7:8"
       }
     ],
     "differences": 2,
-    "done": false
+    "done": true
   },
   {
     "index": 97,
     "file": "PXL_20261207_191644291.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Hab",
+        "from": "3:3",
+        "to": "3:19"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 98,
     "file": "PXL_20261207_191704851.jpg",
     "passages": [
       {
-        "book": "Ezek",
-        "from": "7:9",
-        "to": "7:9"
+        "book": "Zech",
+        "from": "8:14",
+        "to": "9:12"
       }
     ],
     "differences": 2,
-    "done": false
+    "done": true
   },
   {
     "index": 99,
@@ -1243,11 +1293,11 @@
       {
         "book": "Mat",
         "from": "1:1",
-        "to": "2:1"
+        "to": "2:3"
       }
     ],
     "differences": 55,
-    "done": false
+    "done": true
   },
   {
     "index": 100,
@@ -1255,12 +1305,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "2:5",
-        "to": "3:5"
+        "from": "2:4",
+        "to": "3:6"
       }
     ],
     "differences": 83,
-    "done": false
+    "done": true
   },
   {
     "index": 101,
@@ -1268,12 +1318,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "3:9",
-        "to": "4:16"
+        "from": "3:7",
+        "to": "4:20"
       }
     ],
     "differences": 67,
-    "done": false
+    "done": true
   },
   {
     "index": 102,
@@ -1281,12 +1331,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "5:24",
+        "from": "5:23",
         "to": "6:1"
       }
     ],
     "differences": 79,
-    "done": false
+    "done": true
   },
   {
     "index": 103,
@@ -1294,12 +1344,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "6:3",
+        "from": "6:2",
         "to": "6:29"
       }
     ],
     "differences": 74,
-    "done": false
+    "done": true
   },
   {
     "index": 104,
@@ -1307,17 +1357,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "7:28",
-        "to": "8:24"
-      },
-      {
-        "book": "Mat",
-        "from": "20:29",
-        "to": "20:29"
+        "from": "7:27",
+        "to": "8:26"
       }
     ],
     "differences": 69,
-    "done": false
+    "done": true
   },
   {
     "index": 105,
@@ -1325,12 +1370,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "9:38",
-        "to": "11:3"
+        "from": "9:37",
+        "to": "11:5"
       }
     ],
     "differences": 103,
-    "done": false
+    "done": true
   },
   {
     "index": 106,
@@ -1338,12 +1383,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "11:7",
-        "to": "12:5"
+        "from": "11:6",
+        "to": "12:6"
       }
     ],
     "differences": 73,
-    "done": false
+    "done": true
   },
   {
     "index": 107,
@@ -1351,17 +1396,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "11:15",
-        "to": "11:15"
-      },
-      {
-        "book": "Mat",
-        "from": "13:2",
-        "to": "13:29"
+        "from": "13:1",
+        "to": "13:31"
       }
     ],
     "differences": 50,
-    "done": false
+    "done": true
   },
   {
     "index": 108,
@@ -1370,11 +1410,11 @@
       {
         "book": "Mat",
         "from": "19:25",
-        "to": "20:33"
+        "to": "21:4"
       }
     ],
     "differences": 90,
-    "done": false
+    "done": true
   },
   {
     "index": 109,
@@ -1383,11 +1423,11 @@
       {
         "book": "Mat",
         "from": "21:34",
-        "to": "22:17"
+        "to": "22:18"
       }
     ],
     "differences": 60,
-    "done": false
+    "done": true
   },
   {
     "index": 110,
@@ -1400,7 +1440,7 @@
       }
     ],
     "differences": 47,
-    "done": false
+    "done": true
   },
   {
     "index": 111,
@@ -1409,11 +1449,11 @@
       {
         "book": "Mat",
         "from": "24:1",
-        "to": "24:36"
+        "to": "24:35"
       }
     ],
     "differences": 54,
-    "done": false
+    "done": true
   },
   {
     "index": 112,
@@ -1421,12 +1461,12 @@
     "passages": [
       {
         "book": "Mat",
-        "from": "24:37",
-        "to": "25:23"
+        "from": "24:36",
+        "to": "25:21"
       }
     ],
     "differences": 79,
-    "done": false
+    "done": true
   },
   {
     "index": 113,
@@ -1434,12 +1474,12 @@
     "passages": [
       {
         "book": "Mar",
-        "from": "8:30",
+        "from": "8:29",
         "to": "9:19"
       }
     ],
     "differences": 89,
-    "done": false
+    "done": true
   },
   {
     "index": 114,
@@ -1448,11 +1488,11 @@
       {
         "book": "Mar",
         "from": "9:50",
-        "to": "10:43"
+        "to": "10:44"
       }
     ],
     "differences": 100,
-    "done": false
+    "done": true
   },
   {
     "index": 115,
@@ -1460,17 +1500,12 @@
     "passages": [
       {
         "book": "Mar",
-        "from": "10:34",
-        "to": "11:3"
-      },
-      {
-        "book": "Mar",
-        "from": "11:22",
-        "to": "11:22"
+        "from": "10:45",
+        "to": "11:6"
       }
     ],
     "differences": 73,
-    "done": false
+    "done": true
   },
   {
     "index": 116,
@@ -1478,12 +1513,12 @@
     "passages": [
       {
         "book": "Mar",
-        "from": "11:8",
-        "to": "11:33"
+        "from": "11:7",
+        "to": "12:1"
       }
     ],
     "differences": 83,
-    "done": false
+    "done": true
   },
   {
     "index": 117,
@@ -1492,11 +1527,11 @@
       {
         "book": "Luk",
         "from": "4:1",
-        "to": "4:31"
+        "to": "4:32"
       }
     ],
     "differences": 87,
-    "done": false
+    "done": true
   },
   {
     "index": 118,
@@ -1504,12 +1539,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "4:34",
+        "from": "4:33",
         "to": "5:16"
       }
     ],
     "differences": 97,
-    "done": false
+    "done": true
   },
   {
     "index": 119,
@@ -1517,17 +1552,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "5:18",
+        "from": "5:17",
         "to": "6:5"
-      },
-      {
-        "book": "Luk",
-        "from": "18:1",
-        "to": "18:1"
       }
     ],
     "differences": 82,
-    "done": false
+    "done": true
   },
   {
     "index": 120,
@@ -1535,12 +1565,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "6:38",
-        "to": "7:14"
+        "from": "6:37",
+        "to": "7:15"
       }
     ],
     "differences": 52,
-    "done": false
+    "done": true
   },
   {
     "index": 121,
@@ -1553,7 +1583,7 @@
       }
     ],
     "differences": 71,
-    "done": false
+    "done": true
   },
   {
     "index": 122,
@@ -1561,12 +1591,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "12:43",
+        "from": "12:42",
         "to": "13:9"
       }
     ],
     "differences": 66,
-    "done": false
+    "done": true
   },
   {
     "index": 123,
@@ -1574,12 +1604,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "14:33",
-        "to": "15:25"
+        "from": "14:32",
+        "to": "15:26"
       }
     ],
     "differences": 79,
-    "done": false
+    "done": true
   },
   {
     "index": 124,
@@ -1587,12 +1617,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "16:11",
+        "from": "16:9",
         "to": "17:5"
       }
     ],
     "differences": 63,
-    "done": false
+    "done": true
   },
   {
     "index": 125,
@@ -1600,12 +1630,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "21:18",
-        "to": "22:7"
+        "from": "21:13",
+        "to": "22:9"
       }
     ],
     "differences": 61,
-    "done": false
+    "done": true
   },
   {
     "index": 126,
@@ -1613,12 +1643,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "22:11",
+        "from": "22:10",
         "to": "22:41"
       }
     ],
     "differences": 85,
-    "done": false
+    "done": true
   },
   {
     "index": 127,
@@ -1626,12 +1656,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "22:44",
-        "to": "22:71"
+        "from": "22:42",
+        "to": "23:3"
       }
     ],
     "differences": 52,
-    "done": false
+    "done": true
   },
   {
     "index": 128,
@@ -1639,12 +1669,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "23:5",
-        "to": "23:37"
+        "from": "23:4",
+        "to": "23:38"
       }
     ],
     "differences": 72,
-    "done": false
+    "done": true
   },
   {
     "index": 129,
@@ -1657,7 +1687,7 @@
       }
     ],
     "differences": 43,
-    "done": false
+    "done": true
   },
   {
     "index": 130,
@@ -1665,12 +1695,12 @@
     "passages": [
       {
         "book": "Luk",
-        "from": "24:21",
-        "to": "24:51"
+        "from": "24:17",
+        "to": "24:53"
       }
     ],
     "differences": 67,
-    "done": false
+    "done": true
   },
   {
     "index": 131,
@@ -1683,7 +1713,7 @@
       }
     ],
     "differences": 57,
-    "done": false
+    "done": true
   },
   {
     "index": 132,
@@ -1696,7 +1726,7 @@
       }
     ],
     "differences": 92,
-    "done": false
+    "done": true
   },
   {
     "index": 133,
@@ -1704,12 +1734,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "4:20",
+        "from": "4:19",
         "to": "4:50"
       }
     ],
     "differences": 87,
-    "done": false
+    "done": true
   },
   {
     "index": 134,
@@ -1717,12 +1747,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "6:38",
-        "to": "6:41"
+        "from": "6:32",
+        "to": "6:44"
       }
     ],
     "differences": 21,
-    "done": false
+    "done": true
   },
   {
     "index": 135,
@@ -1735,7 +1765,7 @@
       }
     ],
     "differences": 75,
-    "done": false
+    "done": true
   },
   {
     "index": 136,
@@ -1743,12 +1773,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "12:2",
-        "to": "12:25"
+        "from": "11:57",
+        "to": "12:27"
       }
     ],
     "differences": 56,
-    "done": false
+    "done": true
   },
   {
     "index": 137,
@@ -1756,17 +1786,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "11:14",
-        "to": "11:14"
-      },
-      {
-        "book": "John",
-        "from": "12:29",
-        "to": "13:9"
+        "from": "12:28",
+        "to": "13:10"
       }
     ],
     "differences": 76,
-    "done": false
+    "done": true
   },
   {
     "index": 138,
@@ -1774,12 +1799,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "12:46",
-        "to": "14:4"
+        "from": "13:11",
+        "to": "14:6"
       }
     ],
     "differences": 95,
-    "done": false
+    "done": true
   },
   {
     "index": 139,
@@ -1787,32 +1812,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "6:47",
-        "to": "6:47"
-      },
-      {
-        "book": "John",
-        "from": "8:51",
-        "to": "8:51"
-      },
-      {
-        "book": "John",
-        "from": "10:7",
-        "to": "10:7"
-      },
-      {
-        "book": "John",
-        "from": "14:1",
-        "to": "15:6"
-      },
-      {
-        "book": "John",
-        "from": "16:16",
-        "to": "16:16"
+        "from": "14:7",
+        "to": "15:7"
       }
     ],
     "differences": 76,
-    "done": false
+    "done": true
   },
   {
     "index": 140,
@@ -1820,12 +1825,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "15:12",
-        "to": "16:10"
+        "from": "15:8",
+        "to": "16:14"
       }
     ],
     "differences": 65,
-    "done": false
+    "done": true
   },
   {
     "index": 141,
@@ -1833,32 +1838,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "8:51",
-        "to": "8:51"
-      },
-      {
-        "book": "John",
-        "from": "10:7",
-        "to": "10:7"
-      },
-      {
-        "book": "John",
-        "from": "14:14",
-        "to": "14:14"
-      },
-      {
-        "book": "John",
-        "from": "15:11",
-        "to": "15:11"
-      },
-      {
-        "book": "John",
         "from": "16:15",
-        "to": "17:10"
+        "to": "17:11"
       }
     ],
     "differences": 65,
-    "done": false
+    "done": true
   },
   {
     "index": 142,
@@ -1866,17 +1851,12 @@
     "passages": [
       {
         "book": "John",
-        "from": "6:20",
-        "to": "6:20"
-      },
-      {
-        "book": "John",
-        "from": "17:13",
+        "from": "17:12",
         "to": "18:19"
       }
     ],
     "differences": 90,
-    "done": false
+    "done": true
   },
   {
     "index": 143,
@@ -1884,12 +1864,12 @@
     "passages": [
       {
         "book": "Acts",
-        "from": "20:8",
-        "to": "20:32"
+        "from": "20:6",
+        "to": "20:35"
       }
     ],
     "differences": 72,
-    "done": false
+    "done": true
   },
   {
     "index": 144,
@@ -1897,17 +1877,12 @@
     "passages": [
       {
         "book": "Acts",
-        "from": "19:5",
-        "to": "19:5"
-      },
-      {
-        "book": "Acts",
-        "from": "20:37",
-        "to": "21:24"
+        "from": "20:36",
+        "to": "21:25"
       }
     ],
     "differences": 51,
-    "done": false
+    "done": true
   },
   {
     "index": 145,
@@ -1915,7 +1890,7 @@
     "passages": [
       {
         "book": "Acts",
-        "from": "28:23",
+        "from": "28:20",
         "to": "28:31"
       },
       {
@@ -1925,7 +1900,7 @@
       }
     ],
     "differences": 22,
-    "done": false
+    "done": true
   },
   {
     "index": 146,
@@ -1933,12 +1908,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "1:14",
+        "from": "1:13",
         "to": "2:11"
       }
     ],
     "differences": 84,
-    "done": false
+    "done": true
   },
   {
     "index": 147,
@@ -1946,12 +1921,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "2:13",
-        "to": "3:16"
+        "from": "2:12",
+        "to": "3:17"
       }
     ],
     "differences": 72,
-    "done": false
+    "done": true
   },
   {
     "index": 148,
@@ -1959,12 +1934,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "3:19",
-        "to": "4:15"
+        "from": "3:18",
+        "to": "4:16"
       }
     ],
     "differences": 76,
-    "done": false
+    "done": true
   },
   {
     "index": 149,
@@ -1973,11 +1948,11 @@
       {
         "book": "Rom",
         "from": "6:2",
-        "to": "7:9"
+        "to": "7:8"
       }
     ],
     "differences": 92,
-    "done": false
+    "done": true
   },
   {
     "index": 150,
@@ -1985,12 +1960,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "7:10",
-        "to": "8:17"
+        "from": "7:9",
+        "to": "8:19"
       }
     ],
     "differences": 47,
-    "done": false
+    "done": true
   },
   {
     "index": 151,
@@ -2003,7 +1978,7 @@
       }
     ],
     "differences": 44,
-    "done": false
+    "done": true
   },
   {
     "index": 152,
@@ -2012,11 +1987,11 @@
       {
         "book": "Rom",
         "from": "9:16",
-        "to": "10:12"
+        "to": "10:15"
       }
     ],
     "differences": 79,
-    "done": false
+    "done": true
   },
   {
     "index": 153,
@@ -2024,12 +1999,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "10:18",
-        "to": "11:23"
+        "from": "10:16",
+        "to": "11:24"
       }
     ],
     "differences": 78,
-    "done": false
+    "done": true
   },
   {
     "index": 154,
@@ -2037,12 +2012,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "13:3",
-        "to": "14:15"
+        "from": "13:2",
+        "to": "14:16"
       }
     ],
     "differences": 61,
-    "done": false
+    "done": true
   },
   {
     "index": 155,
@@ -2050,12 +2025,12 @@
     "passages": [
       {
         "book": "Rom",
-        "from": "14:19",
-        "to": "15:22"
+        "from": "14:17",
+        "to": "15:23"
       }
     ],
     "differences": 73,
-    "done": false
+    "done": true
   },
   {
     "index": 156,
@@ -2064,16 +2039,11 @@
       {
         "book": "1Cor",
         "from": "6:12",
-        "to": "7:20"
-      },
-      {
-        "book": "1Cor",
-        "from": "10:23",
-        "to": "10:23"
+        "to": "7:21"
       }
     ],
     "differences": 63,
-    "done": false
+    "done": true
   },
   {
     "index": 157,
@@ -2082,11 +2052,11 @@
       {
         "book": "1Cor",
         "from": "8:11",
-        "to": "9:24"
+        "to": "9:25"
       }
     ],
     "differences": 77,
-    "done": false
+    "done": true
   },
   {
     "index": 158,
@@ -2094,17 +2064,12 @@
     "passages": [
       {
         "book": "1Cor",
-        "from": "10:1",
-        "to": "10:30"
-      },
-      {
-        "book": "1Cor",
-        "from": "12:1",
-        "to": "12:1"
+        "from": "9:26",
+        "to": "10:33"
       }
     ],
     "differences": 68,
-    "done": false
+    "done": true
   },
   {
     "index": 159,
@@ -2112,12 +2077,12 @@
     "passages": [
       {
         "book": "1Cor",
-        "from": "11:3",
-        "to": "11:34"
+        "from": "11:1",
+        "to": "12:2"
       }
     ],
     "differences": 77,
-    "done": false
+    "done": true
   },
   {
     "index": 160,
@@ -2125,12 +2090,12 @@
     "passages": [
       {
         "book": "1Cor",
-        "from": "15:23",
-        "to": "15:58"
+        "from": "15:22",
+        "to": "16:1"
       }
     ],
     "differences": 75,
-    "done": false
+    "done": true
   },
   {
     "index": 161,
@@ -2138,12 +2103,12 @@
     "passages": [
       {
         "book": "2Cor",
-        "from": "4:12",
-        "to": "4:12"
+        "from": "4:7",
+        "to": "5:2"
       }
     ],
     "differences": 5,
-    "done": false
+    "done": true
   },
   {
     "index": 162,
@@ -2152,11 +2117,11 @@
       {
         "book": "2Cor",
         "from": "4:6",
-        "to": "5:18"
+        "to": "5:20"
       }
     ],
     "differences": 53,
-    "done": false
+    "done": true
   },
   {
     "index": 163,
@@ -2169,7 +2134,7 @@
       }
     ],
     "differences": 93,
-    "done": false
+    "done": true
   },
   {
     "index": 164,
@@ -2177,12 +2142,12 @@
     "passages": [
       {
         "book": "2Cor",
-        "from": "9:3",
+        "from": "9:2",
         "to": "10:16"
       }
     ],
     "differences": 99,
-    "done": false
+    "done": true
   },
   {
     "index": 165,
@@ -2190,12 +2155,12 @@
     "passages": [
       {
         "book": "2Cor",
-        "from": "11:31",
+        "from": "11:30",
         "to": "13:3"
       }
     ],
     "differences": 65,
-    "done": false
+    "done": true
   },
   {
     "index": 166,
@@ -2203,7 +2168,7 @@
     "passages": [
       {
         "book": "2Cor",
-        "from": "13:5",
+        "from": "13:4",
         "to": "13:13"
       },
       {
@@ -2213,7 +2178,7 @@
       }
     ],
     "differences": 42,
-    "done": false
+    "done": true
   },
   {
     "index": 167,
@@ -2221,12 +2186,12 @@
     "passages": [
       {
         "book": "Gal",
-        "from": "5:7",
-        "to": "6:13"
+        "from": "5:6",
+        "to": "6:14"
       }
     ],
     "differences": 81,
-    "done": false
+    "done": true
   },
   {
     "index": 168,
@@ -2235,11 +2200,11 @@
       {
         "book": "Eph",
         "from": "2:1",
-        "to": "3:9"
+        "to": "2:10"
       }
     ],
     "differences": 82,
-    "done": false
+    "done": true
   },
   {
     "index": 169,
@@ -2247,12 +2212,12 @@
     "passages": [
       {
         "book": "Eph",
-        "from": "3:11",
-        "to": "4:21"
+        "from": "4:1",
+        "to": "4:22"
       }
     ],
     "differences": 54,
-    "done": false
+    "done": true
   },
   {
     "index": 170,
@@ -2260,12 +2225,22 @@
     "passages": [
       {
         "book": "Eph",
-        "from": "4:24",
-        "to": "5:26"
+        "from": "4:23",
+        "to": "4:24"
+      },
+      {
+        "book": "Eph",
+        "from": "4:32",
+        "to": "4:32"
+      },
+      {
+        "book": "Eph",
+        "from": "5:15",
+        "to": "5:21"
       }
     ],
     "differences": 75,
-    "done": false
+    "done": true
   },
   {
     "index": 171,
@@ -2273,17 +2248,12 @@
     "passages": [
       {
         "book": "Eph",
-        "from": "1:2",
-        "to": "1:2"
-      },
-      {
-        "book": "Eph",
-        "from": "5:28",
-        "to": "6:24"
+        "from": "6:10",
+        "to": "6:18"
       }
     ],
     "differences": 50,
-    "done": false
+    "done": true
   },
   {
     "index": 172,
@@ -2291,17 +2261,12 @@
     "passages": [
       {
         "book": "Phil",
-        "from": "1:1",
-        "to": "1:27"
-      },
-      {
-        "book": "Phil",
-        "from": "4:23",
-        "to": "4:23"
+        "from": "1:21",
+        "to": "1:21"
       }
     ],
     "differences": 68,
-    "done": false
+    "done": true
   },
   {
     "index": 173,
@@ -2309,12 +2274,17 @@
     "passages": [
       {
         "book": "Phil",
-        "from": "2:1",
-        "to": "3:4"
+        "from": "2:5",
+        "to": "2:11"
+      },
+      {
+        "book": "Phil",
+        "from": "2:14",
+        "to": "2:16"
       }
     ],
     "differences": 65,
-    "done": false
+    "done": true
   },
   {
     "index": 174,
@@ -2322,12 +2292,22 @@
     "passages": [
       {
         "book": "Phil",
-        "from": "3:7",
-        "to": "4:14"
+        "from": "3:13",
+        "to": "3:14"
+      },
+      {
+        "book": "Phil",
+        "from": "4:4",
+        "to": "4:9"
+      },
+      {
+        "book": "Phil",
+        "from": "4:13",
+        "to": "4:13"
       }
     ],
     "differences": 79,
-    "done": false
+    "done": true
   },
   {
     "index": 175,
@@ -2335,22 +2315,17 @@
     "passages": [
       {
         "book": "Phil",
-        "from": "1:2",
-        "to": "1:2"
-      },
-      {
-        "book": "Phil",
-        "from": "4:17",
-        "to": "4:23"
+        "from": "4:19",
+        "to": "4:19"
       },
       {
         "book": "Col",
-        "from": "1:1",
-        "to": "1:16"
+        "from": "1:15",
+        "to": "1:17"
       }
     ],
     "differences": 52,
-    "done": false
+    "done": true
   },
   {
     "index": 176,
@@ -2358,12 +2333,17 @@
     "passages": [
       {
         "book": "Col",
-        "from": "2:20",
-        "to": "4:3"
+        "from": "3:12",
+        "to": "3:17"
+      },
+      {
+        "book": "Col",
+        "from": "3:23",
+        "to": "3:23"
       }
     ],
     "differences": 65,
-    "done": false
+    "done": true
   },
   {
     "index": 177,
@@ -2371,12 +2351,12 @@
     "passages": [
       {
         "book": "1Ths",
-        "from": "3:10",
+        "from": "4:16",
         "to": "5:10"
       }
     ],
     "differences": 73,
-    "done": false
+    "done": true
   },
   {
     "index": 178,
@@ -2384,17 +2364,12 @@
     "passages": [
       {
         "book": "1Ths",
-        "from": "1:1",
-        "to": "1:1"
-      },
-      {
-        "book": "1Ths",
-        "from": "5:13",
-        "to": "5:28"
+        "from": "5:14",
+        "to": "5:23"
       }
     ],
     "differences": 21,
-    "done": false
+    "done": true
   },
   {
     "index": 179,
@@ -2402,12 +2377,12 @@
     "passages": [
       {
         "book": "1Tim",
-        "from": "4:3",
-        "to": "5:19"
+        "from": "4:16",
+        "to": "4:16"
       }
     ],
     "differences": 78,
-    "done": false
+    "done": true
   },
   {
     "index": 180,
@@ -2415,12 +2390,17 @@
     "passages": [
       {
         "book": "1Tim",
-        "from": "5:20",
-        "to": "6:21"
+        "from": "5:24",
+        "to": "5:25"
+      },
+      {
+        "book": "1Tim",
+        "from": "6:6",
+        "to": "6:12"
       }
     ],
     "differences": 72,
-    "done": false
+    "done": true
   },
   {
     "index": 181,
@@ -2428,12 +2408,12 @@
     "passages": [
       {
         "book": "2Tim",
-        "from": "1:1",
+        "from": "1:6",
         "to": "2:10"
       }
     ],
     "differences": 78,
-    "done": false
+    "done": true
   },
   {
     "index": 182,
@@ -2442,11 +2422,16 @@
       {
         "book": "2Tim",
         "from": "2:11",
-        "to": "3:14"
+        "to": "3:5"
+      },
+      {
+        "book": "2Tim",
+        "from": "3:16",
+        "to": "3:17"
       }
     ],
     "differences": 81,
-    "done": false
+    "done": true
   },
   {
     "index": 183,
@@ -2454,12 +2439,17 @@
     "passages": [
       {
         "book": "2Tim",
-        "from": "4:1",
-        "to": "4:22"
+        "from": "4:2",
+        "to": "4:2"
+      },
+      {
+        "book": "2Tim",
+        "from": "4:7",
+        "to": "4:7"
       }
     ],
     "differences": 36,
-    "done": false
+    "done": true
   },
   {
     "index": 184,
@@ -2467,12 +2457,12 @@
     "passages": [
       {
         "book": "Tit",
-        "from": "3:4",
-        "to": "3:15"
+        "from": "3:5",
+        "to": "3:5"
       }
     ],
     "differences": 32,
-    "done": false
+    "done": true
   },
   {
     "index": 185,
@@ -2480,12 +2470,12 @@
     "passages": [
       {
         "book": "Heb",
-        "from": "2:7",
-        "to": "3:6"
+        "from": "2:18",
+        "to": "2:18"
       }
     ],
     "differences": 43,
-    "done": false
+    "done": true
   },
   {
     "index": 186,
@@ -2493,12 +2483,12 @@
     "passages": [
       {
         "book": "Heb",
-        "from": "7:20",
-        "to": "9:1"
+        "from": "8:10",
+        "to": "8:12"
       }
     ],
     "differences": 79,
-    "done": false
+    "done": true
   },
   {
     "index": 187,
@@ -2506,12 +2496,17 @@
     "passages": [
       {
         "book": "Heb",
-        "from": "10:27",
-        "to": "11:16"
+        "from": "11:1",
+        "to": "11:3"
+      },
+      {
+        "book": "Heb",
+        "from": "11:6",
+        "to": "11:6"
       }
     ],
     "differences": 67,
-    "done": false
+    "done": true
   },
   {
     "index": 188,
@@ -2519,12 +2514,17 @@
     "passages": [
       {
         "book": "Heb",
-        "from": "12:11",
-        "to": "13:10"
+        "from": "13:5",
+        "to": "13:5"
+      },
+      {
+        "book": "Heb",
+        "from": "13:8",
+        "to": "13:8"
       }
     ],
     "differences": 71,
-    "done": false
+    "done": true
   },
   {
     "index": 189,
@@ -2532,19 +2532,35 @@
     "passages": [
       {
         "book": "Jam",
-        "from": "1:12",
-        "to": "2:15"
+        "from": "1:19",
+        "to": "1:19"
+      },
+      {
+        "book": "Jam",
+        "from": "1:22",
+        "to": "1:22"
+      },
+      {
+        "book": "Jam",
+        "from": "1:27",
+        "to": "1:27"
       }
     ],
     "differences": 59,
-    "done": false
+    "done": true
   },
   {
     "index": 190,
     "file": "PXL_20261207_193612535.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Jam",
+        "from": "3:17",
+        "to": "3:18"
+      }
+    ],
     "differences": 1,
-    "done": false
+    "done": true
   },
   {
     "index": 191,
@@ -2552,25 +2568,25 @@
     "passages": [
       {
         "book": "Jam",
-        "from": "4:5",
-        "to": "5:13"
+        "from": "4:7",
+        "to": "4:10"
       }
     ],
     "differences": 64,
-    "done": false
+    "done": true
   },
   {
     "index": 192,
     "file": "PXL_20261207_193643421.jpg",
     "passages": [
       {
-        "book": "1Pet",
-        "from": "1:1",
-        "to": "1:15"
+        "book": "Jam",
+        "from": "5:16",
+        "to": "5:16"
       }
     ],
     "differences": 51,
-    "done": false
+    "done": true
   },
   {
     "index": 193,
@@ -2578,12 +2594,17 @@
     "passages": [
       {
         "book": "1Pet",
-        "from": "1:20",
-        "to": "2:24"
+        "from": "2:1",
+        "to": "2:3"
+      },
+      {
+        "book": "1Pet",
+        "from": "2:18",
+        "to": "2:18"
       }
     ],
     "differences": 61,
-    "done": false
+    "done": true
   },
   {
     "index": 194,
@@ -2591,12 +2612,22 @@
     "passages": [
       {
         "book": "1Pet",
-        "from": "4:7",
-        "to": "5:14"
+        "from": "4:8",
+        "to": "4:8"
+      },
+      {
+        "book": "1Pet",
+        "from": "4:12",
+        "to": "4:14"
+      },
+      {
+        "book": "1Pet",
+        "from": "5:5",
+        "to": "5:11"
       }
     ],
     "differences": 73,
-    "done": false
+    "done": true
   },
   {
     "index": 195,
@@ -2604,12 +2635,12 @@
     "passages": [
       {
         "book": "2Pet",
-        "from": "1:1",
-        "to": "2:4"
+        "from": "1:2",
+        "to": "1:9"
       }
     ],
     "differences": 76,
-    "done": false
+    "done": true
   },
   {
     "index": 196,
@@ -2622,7 +2653,7 @@
       }
     ],
     "differences": 83,
-    "done": false
+    "done": true
   },
   {
     "index": 197,
@@ -2630,12 +2661,17 @@
     "passages": [
       {
         "book": "1Jn",
-        "from": "1:1",
-        "to": "2:4"
+        "from": "1:9",
+        "to": "1:9"
+      },
+      {
+        "book": "1Jn",
+        "from": "2:3",
+        "to": "2:3"
       }
     ],
     "differences": 44,
-    "done": false
+    "done": true
   },
   {
     "index": 198,
@@ -2643,12 +2679,12 @@
     "passages": [
       {
         "book": "1Jn",
-        "from": "2:6",
-        "to": "3:6"
+        "from": "2:15",
+        "to": "2:17"
       }
     ],
     "differences": 78,
-    "done": false
+    "done": true
   },
   {
     "index": 199,
@@ -2656,12 +2692,17 @@
     "passages": [
       {
         "book": "1Jn",
-        "from": "4:14",
-        "to": "5:20"
+        "from": "4:18",
+        "to": "4:19"
+      },
+      {
+        "book": "1Jn",
+        "from": "5:14",
+        "to": "5:14"
       }
     ],
     "differences": 96,
-    "done": false
+    "done": true
   },
   {
     "index": 200,
@@ -2669,22 +2710,12 @@
     "passages": [
       {
         "book": "Rev",
-        "from": "2:4",
-        "to": "2:4"
-      },
-      {
-        "book": "Rev",
-        "from": "2:17",
-        "to": "4:2"
-      },
-      {
-        "book": "Rev",
-        "from": "13:9",
-        "to": "13:9"
+        "from": "3:20",
+        "to": "3:20"
       }
     ],
     "differences": 103,
-    "done": false
+    "done": true
   },
   {
     "index": 201,
@@ -2692,12 +2723,17 @@
     "passages": [
       {
         "book": "Rev",
-        "from": "20:11",
-        "to": "21:17"
+        "from": "21:4",
+        "to": "21:4"
+      },
+      {
+        "book": "Rev",
+        "from": "21:22",
+        "to": "21:22"
       }
     ],
     "differences": 83,
-    "done": false
+    "done": true
   },
   {
     "index": 202,
@@ -2705,12 +2741,12 @@
     "passages": [
       {
         "book": "Rev",
-        "from": "21:9",
+        "from": "21:23",
         "to": "22:9"
       }
     ],
     "differences": 88,
-    "done": false
+    "done": true
   },
   {
     "index": 203,
@@ -2723,6 +2759,6 @@
       }
     ],
     "differences": 36,
-    "done": false
+    "done": true
   }
 ]
