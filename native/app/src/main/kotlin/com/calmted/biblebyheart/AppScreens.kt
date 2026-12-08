@@ -16,6 +16,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
 import com.calmted.biblebyheart.home.HomeSummary
@@ -35,6 +36,7 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
+import com.calmted.biblebyheart.settings.TrainModeEditorScreen
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.settings.TrainModesScreen
 import com.calmted.biblebyheart.settings.TranslationDefaultScreen
@@ -141,6 +143,9 @@ class AppScreens(
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
     private val loadTrainModes: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
     private val addTrainMode: (name: String, onStored: () -> Unit) -> Unit,
+    private val loadTrainMode: (id: String, onLoaded: (Result<TrainMode?>) -> Unit) -> Unit,
+    private val saveTrainMode: (TrainMode, onStored: () -> Unit) -> Unit,
+    private val deleteTrainMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val planTraining: (passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
@@ -490,8 +495,25 @@ class AppScreens(
         return screen
     }
 
-    /** The train modes: each one's passages, the one a session starts with, and adding one. */
-    fun trainModes(): Screen = TrainModesScreen(TRAIN_MODES, theme, loadTrainModes, chooseTrainMode, addTrainMode)
+    /**
+     * The train modes: each one's passages, the one a session starts with, adding one, and each
+     * one's editor, which calls the list back to show what it changed.
+     */
+    fun trainModes(): Screen {
+        lateinit var screen: TrainModesScreen
+        screen = TrainModesScreen(
+            TRAIN_MODES, theme, clock, loadTrainModes, chooseTrainMode, addTrainMode,
+            openEditor = { id -> navigator.push(trainModeEditor(id) { screen.reload() }) },
+        )
+        return screen
+    }
+
+    /** One train mode's editor; [changed] hears of each change once stored. */
+    fun trainModeEditor(id: String, changed: () -> Unit = {}): Screen = TrainModeEditorScreen(
+        TRAIN_MODE_EDITOR, theme, clock, id, translations, loadTrainMode, saveTrainMode, deleteTrainMode,
+        changed = changed,
+        leave = { navigator.back() },
+    )
 
     /** The translation new passages start in; [chosen] hears of a choice once stored. */
     fun translationDefault(chosen: (String?) -> Unit = {}): Screen = TranslationDefaultScreen(
@@ -525,7 +547,7 @@ class AppScreens(
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
-     * picker its translation and pick, the passage editor its passage, translation and address, the report form where it was opened from, whether it
+     * picker its translation and pick, the passage editor its passage, translation and address, the train mode editor its mode, the report form where it was opened from, whether it
      * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
@@ -545,6 +567,7 @@ class AppScreens(
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
         CALENDAR -> calendar(CalendarScreen.month(state, YearMonth.from(today())))
         CALENDAR_DAY -> calendarDay(DayScreen.day(state, today()))
+        TRAIN_MODE_EDITOR -> TrainModeEditorScreen.modeId(state)?.let { trainModeEditor(it) }
         else -> screen(kind)
     }
 
@@ -594,6 +617,7 @@ class AppScreens(
         const val SETTINGS = "settings"
         const val TRANSLATION_DEFAULT = "translation_default"
         const val TRAIN_MODES = "train_modes"
+        const val TRAIN_MODE_EDITOR = "train_mode_editor"
         const val PREVIEW = "preview"
         const val REPORT = "report"
         private const val LOG_TAG = "AppScreens"

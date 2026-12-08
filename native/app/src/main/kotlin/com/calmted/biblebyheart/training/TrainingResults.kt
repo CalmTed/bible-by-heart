@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.SerialQueue
 import com.calmted.biblebyheart.data.Storage
 
 /** What a training session stores as it goes: each finished test, a step back, and its end. */
@@ -49,31 +50,18 @@ sealed interface TrainingResults {
      * test stored before it. [store] runs one off the main thread and calls back on it once done.
      */
     class Queue(private val store: (TrainingResults, onStored: () -> Unit) -> Unit) {
-        /** The work waiting its turn, each calling back once it is done. */
-        private val waiting = ArrayDeque<(onDone: () -> Unit) -> Unit>()
-        private var working = false
+        private val serial = SerialQueue()
 
         /** Stores [result] once the results before it are stored. Called on the main thread. */
-        fun add(result: TrainingResults) = enqueue { onDone -> store(result, onDone) }
+        fun add(result: TrainingResults) = serial.add { onDone -> store(result, onDone) }
 
         /**
          * Runs [then] once every result added before it is stored, such as a summary read after a
          * session's end. Called on the main thread; [then] runs on it too.
          */
-        fun whenStored(then: () -> Unit) = enqueue { onDone ->
+        fun whenStored(then: () -> Unit) = serial.add { onDone ->
             then()
             onDone()
-        }
-
-        private fun enqueue(work: (onDone: () -> Unit) -> Unit) {
-            waiting.addLast(work)
-            if (!working) next()
-        }
-
-        private fun next() {
-            val work = waiting.removeFirstOrNull()
-            working = work != null
-            if (work != null) work { next() }
         }
     }
 }

@@ -573,3 +573,6 @@ Translation for new passages built: a row in Passages shows the name (or Automat
 
 ### 2026-12-08 04:24
 Train modes split in three in PLAN.md; part one built: list of modes with passage counts, a check on the one a session starts with, a tap chooses it, "Add a mode" up to five, first in the Training group. TrainModesPage, TrainModesScreen, 7 tests. Lint and unit green. Review: double tap could add two modes, fixed; a !! in a test dropped; a duplicate line type left. Emulator: adding and choosing seen; five limit and Ukrainian not. Next: editor, then the rest.
+
+### 2026-12-08 04:55
+Train mode editor built: Edit on each row opens name (up to 20), turned on, session length (All or 5–19), translation (Any or a shipped one), Delete mode with confirmation (not for the built-in mode). Strings en and uk. Review found two races: saves on the 3-thread pool could land out of order or after a delete; reads, saves and deletes now go through SerialQueue. Long choice lists scroll. Tests and lint green; emulator checked. Not done: order, level, tags. Not fixed: a save per keystroke reloads the list.
