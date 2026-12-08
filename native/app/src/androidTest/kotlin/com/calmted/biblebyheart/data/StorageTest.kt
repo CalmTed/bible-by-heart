@@ -377,6 +377,24 @@ class StorageTest {
     }
 
     @Test
+    fun aLoggedEventAndAnErrorAreKeptWithTheirTagAndKind() {
+        val inline = TaskExecutor(Executor { it.run() }) { it.run() }
+        val storage = Storage(newFile("storage-log-feature"), inline, clock = { 4_000 })
+        storage.logEvent("settings", "theme changed")
+        storage.logError("passages", IllegalArgumentException("a passage's text"))
+        var logged: List<LogEntry> = emptyList()
+        storage.run({ it.log.newest() }) { logged = it.getOrThrow() }
+        assertEquals(
+            listOf(
+                listOf(LogKind.ERROR, "passages", "IllegalArgumentException", 4_000L),
+                listOf(LogKind.EVENT, "settings", "theme changed", 4_000L),
+            ),
+            logged.map { listOf(it.kind, it.tag, it.message, it.createdAt) },
+        )
+        assertEquals(2, logged.map { it.id }.toSet().size)
+    }
+
+    @Test
     fun passageTextIsKeptByTranslationAndAddressAndReplacedWhenFetchedAgain() {
         val (db, parts) = open("store-passage-texts")
         db.use {
