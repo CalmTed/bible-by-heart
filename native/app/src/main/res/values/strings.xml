@@ -389,6 +389,9 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_sign_in">Sign in</string>
+    <string name="settings_sign_in_line">To keep your history online</string>
     <string name="settings_about">About</string>
     <string name="settings_feedback">Feedback</string>
     <string name="settings_feedback_line">A bug or a wish</string>
@@ -478,4 +481,26 @@
         <item>Your effort will pay off—keep going! 🚀</item>
         <item>A little focus now, lasting wisdom forever! 💡</item>
     </string-array>
+    <string name="sign_in_title">Sign in</string>
+    <string name="sign_in_intro">Sign in to keep your history online. Learning works without an account.</string>
+    <string name="sign_in_identifier_hint">Email or user name</string>
+    <string name="sign_in_password_hint">Password</string>
+    <string name="sign_in_button">Sign in</string>
+    <string name="sign_in_create">Create an account ›</string>
+    <string name="sign_in_wrong">Wrong email, user name or password. After several wrong tries, wait an hour before you try again.</string>
+    <string name="sign_in_done">You are signed in.</string>
+    <string name="register_title">Create an account</string>
+    <string name="register_user_name_hint">User name</string>
+    <string name="register_email_hint">Email</string>
+    <string name="register_password_hint">Password</string>
+    <string name="register_password_again_hint">Password again</string>
+    <string name="register_rules">The user name has at least 3 letters and digits and starts with a letter. The password has 8 to 40 characters, with an uppercase letter, a lowercase letter, a digit and one of @ . # $ ! % * ? &amp;</string>
+    <string name="register_mismatch">The two passwords are not the same.</string>
+    <string name="register_button">Create account</string>
+    <string name="register_refused">The account could not be created. Try another email or user name, or sign in if you already have an account.</string>
+    <string name="register_done_title">Your account is ready</string>
+    <string name="register_done">Sign in now to keep your history online.</string>
+    <string name="register_to_sign_in">Sign in</string>
+    <string name="account_check_input">Check what you typed and try again.</string>
+    <string name="account_no_answer">The server did not answer. You can keep learning without an account; try again later.</string>
 </resources>

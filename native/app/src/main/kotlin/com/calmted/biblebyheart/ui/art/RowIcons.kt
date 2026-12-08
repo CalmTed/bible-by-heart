@@ -68,6 +68,9 @@ object RowIcons {
     /** An arrow up out of a tray: a copy taken back onto the phone. */
     const val UPLOAD = "M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4.5H19"
 
+    /** A head and shoulders: the account. */
+    const val ACCOUNT = "M7 7C7 4.24 9.24 2 12 2C14.76 2 17 4.24 17 7C17 9.76 14.76 12 12 12C9.24 12 7 9.76 7 7ZM4 21C4 17.13 7.58 14 12 14C16.42 14 20 17.13 20 21"
+
     private const val LINE = 1.9f
 
     /** A circle around ([cx], [cy]) of radius [r], in four curves. */

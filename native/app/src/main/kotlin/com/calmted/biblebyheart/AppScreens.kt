@@ -6,6 +6,9 @@ import android.util.Log
 import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
+import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.RegisterScreen
+import com.calmted.biblebyheart.account.SignInScreen
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
@@ -116,6 +119,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The translation new passages start in is chosen on a page of its own, which stores it through the same two.
  * The developer group of settings opens what a person seldom reaches, to try it: home and a finished
  * session celebrating a sample milestone, the welcome, and the notes about the old app's data.
+ * The sign-in and register forms make their calls through [logIn] and [createAccount], which call back on the main thread.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -168,6 +172,8 @@ class AppScreens(
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
+    private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -514,6 +520,7 @@ class AppScreens(
             SETTINGS, theme, clock, loadSettings, changeSettings, relook,
             openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
+            openSignIn = { navigator.push(signIn()) },
             tries = tries(),
             openLog = { navigator.push(log()) },
             saveBackup = saveBackup,
@@ -547,6 +554,19 @@ class AppScreens(
     /** The translation new passages start in; [chosen] hears of a choice once stored. */
     fun translationDefault(chosen: (String?) -> Unit = {}): Screen = TranslationDefaultScreen(
         TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen,
+    )
+
+    /** The sign-in form; a sign-in that works goes back to settings, and Create account opens the register form. */
+    fun signIn(): Screen = SignInScreen(
+        SIGN_IN, theme, clock, logIn,
+        openRegister = { navigator.push(register()) },
+        done = { navigator.back() },
+    )
+
+    /** The form for a new account; its Sign in button goes back to the sign-in form it was opened from. */
+    fun register(): Screen = RegisterScreen(
+        REGISTER, theme, clock, createAccount,
+        signIn = { navigator.back() },
     )
 
     /**
@@ -646,6 +666,8 @@ class AppScreens(
         REPORT -> report(HOME)
         TRY_MOVE_MISSED -> tryMoveMissed()
         TRY_COPY_MOVED -> tryCopyMoved()
+        SIGN_IN -> signIn()
+        REGISTER -> register()
         else -> null
     }
 
@@ -674,6 +696,8 @@ class AppScreens(
         const val REPORT = "report"
         const val TRY_MOVE_MISSED = "try_move_missed"
         const val TRY_COPY_MOVED = "try_copy_moved"
+        const val SIGN_IN = "sign_in"
+        const val REGISTER = "register"
         private const val LOG_TAG = "AppScreens"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 

@@ -71,6 +71,7 @@ class SettingsScreen(
     private val relook: () -> Unit,
     private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
+    private val openSignIn: () -> Unit,
     private val tries: List<Action>,
     private val openLog: () -> Unit,
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
@@ -231,6 +232,13 @@ class SettingsScreen(
                 context, RowIcons.of(RowIcons.UPLOAD, theme().palette.accent), R.string.settings_restore,
                 subtitle = { context.getString(R.string.settings_restore_line) },
             ) { pickRestoreFile() },
+        )
+        group(
+            column, R.string.settings_account,
+            opens(
+                context, RowIcons.of(RowIcons.ACCOUNT, theme().palette.accent), R.string.settings_sign_in,
+                subtitle = { context.getString(R.string.settings_sign_in_line) },
+            ) { openSignIn() },
         )
         group(
             column, R.string.settings_about,

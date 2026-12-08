@@ -422,6 +422,9 @@
     <string name="settings_theme_system">Системна</string>
     <string name="settings_theme_light">Світла</string>
     <string name="settings_theme_dark">Темна</string>
+    <string name="settings_account">Акаунт</string>
+    <string name="settings_sign_in">Увійти</string>
+    <string name="settings_sign_in_line">Для збереження історії онлайн</string>
     <string name="settings_about">Про застосунок</string>
     <string name="settings_feedback">Зворотний зв\'язок</string>
     <string name="settings_feedback_line">Помилка чи побажання</string>
@@ -511,4 +514,26 @@
         <item>Твої зусилля окупляться—продовжуй! 🚀</item>
         <item>Трохи уваги зараз — вічна мудрість у майбутньому! 💡</item>
     </string-array>
+    <string name="sign_in_title">Вхід</string>
+    <string name="sign_in_intro">Увійди, щоб зберігати історію онлайн. Навчання працює й без акаунта.</string>
+    <string name="sign_in_identifier_hint">Email або ім\'я користувача</string>
+    <string name="sign_in_password_hint">Пароль</string>
+    <string name="sign_in_button">Увійти</string>
+    <string name="sign_in_create">Створити акаунт ›</string>
+    <string name="sign_in_wrong">Неправильні email, ім\'я користувача або пароль. Після кількох невдалих спроб зачекай годину.</string>
+    <string name="sign_in_done">Ти увійшов.</string>
+    <string name="register_title">Новий акаунт</string>
+    <string name="register_user_name_hint">Ім\'я користувача</string>
+    <string name="register_email_hint">Email</string>
+    <string name="register_password_hint">Пароль</string>
+    <string name="register_password_again_hint">Пароль ще раз</string>
+    <string name="register_rules">Ім\'я користувача: щонайменше 3 літери й цифри, починається з літери. Пароль: від 8 до 40 знаків, з великою літерою, малою літерою, цифрою і одним зі знаків @ . # $ ! % * ? &amp;</string>
+    <string name="register_mismatch">Паролі не збігаються.</string>
+    <string name="register_button">Створити акаунт</string>
+    <string name="register_refused">Акаунт не створено. Спробуй іншу пошту чи ім\'я користувача або увійди, якщо акаунт уже є.</string>
+    <string name="register_done_title">Акаунт готовий</string>
+    <string name="register_done">Увійди, щоб зберігати історію онлайн.</string>
+    <string name="register_to_sign_in">Увійти</string>
+    <string name="account_check_input">Перевір, що ти ввів, і спробуй ще раз.</string>
+    <string name="account_no_answer">Сервер не відповів. Навчання працює й без акаунта; спробуй пізніше.</string>
 </resources>
