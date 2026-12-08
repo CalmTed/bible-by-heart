@@ -677,3 +677,9 @@ Stats tap: Sword and Manger play their tap effect on a View-based player (TapArt
 
 ### 2026-12-08 12:25
 Stats tap measured on the emulator with the benchmark build, past onboarding. Manger tapped 3 times, 3 s windows: 91-98 frames drawn, 15-19% janky, median 25-26 ms, 99th 65-69 ms. Idle home draws no frames. Settings app, 3 rounds of swipes: 20-30% janky. Over the 16 ms budget on the emulator; no before-build baseline. Not done: phone check (Fedir), before/after. Friction: the benchmark build has its own data, so onboarding again; a stray tap opened a training screen.
+
+### 2026-12-08 12:45
+Login and register look and Accounts 4 were both asked for in the session, and neither was started in code. Fedir's answer for the look is in QUESTION.md's history and PLAN now carries it. Accounts 4 needs a decision on how sign-out and delete reach the server (the endpoints take the whole user record and trust its userRights, a security gap for delete); the signed-in look is not in DESIGNS. Draft folder C:\Users\fedir\bbh-accounts-4-draft was deleted on Fedir's request. Plan edits are uncommitted: the commit script would take the login line, so it was not run. Not seen on the phone.
+
+### 2026-12-08 12:50
+Login look: a vector backdrop (accent stripe top left, surface bands), an icon at the start of each field (envelope, person, lock) and the register-to-sign-in link under its button; strings unchanged. Icons and backdrop have unit tests; lint, unit and assembleDebug green. Review: none. Checked on the emulator: sign-in only, the stripe was moved up off the title. Not done: social buttons and the agreement toggle (QUESTION.md asks). Friction: QUESTION.md was gone when the session started, so a new one was written; a Kotlin override of a deprecated framework method needed a suppression.

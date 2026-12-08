@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.feedback.Report
+import com.calmted.biblebyheart.ui.art.FieldIcons
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
@@ -57,7 +58,8 @@ class SignInScreen(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.sign_in_intro) },
             Metrics.SPACE_S,
         )
-        val identifier = Input(context, theme).apply {
+        column.setBackdrop(AccountBackdrop.of(theme.palette))
+        val identifier = Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
             id = IDENTIFIER
             inputType = InputType.TYPE_CLASS_TEXT
             filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
@@ -66,7 +68,7 @@ class SignInScreen(
         }
         this.identifier = identifier
         column.addContent(identifier, Metrics.SPACE_XL)
-        val password = Input(context, theme).apply {
+        val password = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             // The platform sets a monospace face for passwords; the app keeps its one sans.
             theme.style(this, TextStyle.BODY)

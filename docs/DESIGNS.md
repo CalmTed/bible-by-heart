@@ -286,3 +286,12 @@ Wording changed by Fedir (Ukrainian; English follows the same sense):
   history online"); «Не обов'язково…» goes.
 - Anonymous statistics: the line ends **«…для налаштування рекомендацій»** (English "…to tune
   the suggestions"), in place of «щоб краще радити».
+
+## Login and register — look approved (`login-register`)
+
+Fedir approved the general look of the login and register pictures, not their colors or exact
+styles: a vector background (an accent stripe at the top left, soft surface bands at the top
+right and the bottom), an icon at the start of each field for its kind (envelope for email or
+user name, person for a user name on register, lock for passwords), and a link to the other
+form at the foot. Strings unchanged. Not built yet, waiting for Fedir's answer: the Google and
+Facebook buttons and the privacy-and-terms agreement toggle in the register picture.
