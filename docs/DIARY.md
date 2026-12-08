@@ -585,3 +585,6 @@ Developer mode split in three in PLAN.md; part one built: "Developer mode" row a
 
 ### 2026-12-08 05:30
 Log task split in PLAN.md in two; part one built: app_log table (migration 7, kind EVENT or ERROR), LogStore keeps the newest 500 on each append, Storage.Parts.log, 3 device tests and a v7 migration test. Device suite 95/95 green on the emulator after two pre-existing fixes in StorageTest: the when lacked the scripture size and default translation keys, and the all-settings test used defaults for those two. Lint and assembleDebug green. Review: no findings. Not done: the logging calls and the log page. Not seen on the phone yet.
+
+### 2026-12-08 05:50
+Log task split in PLAN.md in two; part one built: a failed Storage.run work keeps an ERROR in app_log with tag "storage" and the exception's class name only (never its message, which can hold passage text). Storage.run's result is unchanged. One device test added; unit, lint and device suite (96/96) green on the emulator. Review: one nit (expected caught failures logged), checked and dropped, since those catches sit inside the work. Not done: feature logging calls, the log page. Not seen on the phone yet.

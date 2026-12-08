@@ -23,7 +23,7 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Log written on the phone: the app's logging calls (errors and events of each feature) write to that store through the Storage stores, with tests that a logged error is kept
+- Log written on the phone: the errors and events of each feature (settings, passages, history, translations, training, the old-app move) write to the log through the Storage stores, with tests that a logged error is kept
 - Settings: the log page (list, export through the share sheet, clear) in the Developer group, ported from `LogSettingsScreen.tsx`
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)

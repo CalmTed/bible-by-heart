@@ -16,6 +16,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 
 /** The stores of every part, on the phone's own sqlite. */
@@ -356,6 +357,23 @@ class StorageTest {
         assertNotEquals(mainThread, workThread)
         assertEquals(mainThread, resultThread)
         assertEquals(listOf(Tag("t1", 7_000, name = "Hope")), result?.getOrThrow())
+    }
+
+    @Test
+    fun aFailedWorkIsKeptInTheLogAsAnErrorNamedByItsClassOnly() {
+        // Runs every task at once on this thread, so the log is written before the next call reads it.
+        val inline = TaskExecutor(Executor { it.run() }) { it.run() }
+        val storage = Storage(newFile("storage-log-error"), inline, clock = { 9_000 })
+        var failure: Throwable? = null
+        storage.run({ error("a passage's text") }) { failure = it.exceptionOrNull() }
+        var logged: List<LogEntry> = emptyList()
+        storage.run({ it.log.newest() }) { logged = it.getOrThrow() }
+        assertEquals("a passage's text", failure?.message)
+        val entry = logged.single()
+        assertEquals(LogKind.ERROR, entry.kind)
+        assertEquals("storage", entry.tag)
+        assertEquals("IllegalStateException", entry.message)
+        assertEquals(9_000L, entry.createdAt)
     }
 
     @Test
