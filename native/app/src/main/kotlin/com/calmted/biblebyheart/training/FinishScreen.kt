@@ -63,11 +63,16 @@ class FinishScreen(
     val repeat: (passageIds: List<String>) -> Unit,
     val open: (passageId: String) -> Unit,
     val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
+    /** Allow or Later was chosen for the request to allow notifications; the answer is stored by the caller. */
+    val notifications: (allow: Boolean) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     /** Not yet was chosen for the levels offered: they are no longer offered on this screen. */
     var declined: Boolean = declined
         private set
+
+    /** Allow or Later was chosen on this screen: the request is no longer shown here. */
+    private var notificationsAnswered = false
 
     /** What the screen shows; null until it is first loaded. */
     var summary: FinishSummary? = null
@@ -289,10 +294,43 @@ class FinishScreen(
     private fun showLevels(theme: Theme, summary: FinishSummary) {
         val levels = levels ?: return
         levels.removeAllViews()
+        if (summary.askNotifications && !notificationsAnswered) {
+            levels.addView(notificationsCard(levels.context, theme), spaced(theme, Metrics.SPACE_XXL))
+        }
         val offered = if (declined) emptyList() else summary.offered
         if (offered.isNotEmpty()) levels.addView(offerCard(levels.context, theme, offered), spaced(theme, Metrics.SPACE_XXL))
         if (summary.risen.isNotEmpty()) levels.addView(risenCard(levels.context, theme, summary.risen), spaced(theme, Metrics.SPACE_XXL))
         levels.visibility = if (levels.childCount == 0) View.GONE else View.VISIBLE
+    }
+
+    /** The request to allow notifications, with the reason for it: reminders need them to show. */
+    private fun notificationsCard(context: Context, theme: Theme): View {
+        val card = Card(context, theme)
+        card.addView(Label(context, theme, TextStyle.HEADING).apply { setText(R.string.finish_notifications_title) })
+        card.addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
+            setText(R.string.finish_notifications_line)
+        }, spaced(theme, Metrics.SPACE_XS))
+        val allow = Button(context, theme, clock).apply {
+            setText(R.string.finish_notifications_allow)
+            setOnClickListener { answerNotifications(true, theme) }
+        }
+        val later = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            setText(R.string.finish_notifications_later)
+            setOnClickListener { answerNotifications(false, theme) }
+        }
+        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        buttons.addView(later, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, NOT_YET_SHARE))
+        buttons.addView(allow, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, TAKE_SHARE).apply {
+            marginStart = theme.dp(Metrics.SPACE_S)
+        })
+        card.addView(buttons, spaced(theme, Metrics.SPACE_L))
+        return card
+    }
+
+    private fun answerNotifications(allow: Boolean, theme: Theme) {
+        notificationsAnswered = true
+        notifications(allow)
+        summary?.let { shown -> settleLevels { showLevels(theme, shown) } }
     }
 
     /**

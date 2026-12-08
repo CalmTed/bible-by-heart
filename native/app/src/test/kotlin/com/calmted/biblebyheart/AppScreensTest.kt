@@ -86,6 +86,7 @@ class AppScreensTest {
         storeTraining = {},
         loadFinish = { id, _ -> finishLoads += id },
         takeLevels = { ids, onStored -> takenLevels += ids; onStored() },
+        notifications = { },
         loadStats = { },
         loadCalendar = { },
         loadDay = { day, _ -> dayLoads += day },

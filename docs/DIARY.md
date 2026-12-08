@@ -656,3 +656,6 @@ Accounts 2: sign-in and register screens, reached from a new Account group in se
 
 ### 2026-12-08 10:58
 Accounts 3: password reset. "Forgot your password?" on sign-in opens a request screen (email, Send the link, then "I have the link") and a confirm screen (code or whole link from the email, new password under the register rules, Change password). en + uk. Unit tests and the full suite (1186) green, lint green. Emulator: request screen checked for look and enabled state, no live call. Review: 1 nit, fixed. Not done: confirm screen not seen on the emulator. Open: should the email link open the app (QUESTION.md); Accounts 4 now waits on the delete-account question. Not seen on the phone yet.
+
+### 2026-12-08 11:09
+Reminders, both tasks. Permission: after a finished session, a card with the reason and Allow / Later; the system dialog comes only after Allow; the answer is kept once in the device table. The settings toggle no longer asks. Time: our own 24-hour picker (hour chips, minutes in fives) replaces the system dialog. en + uk. Build, lint and 1186 unit tests green; installed on the Pixel. Not done: emulator look check, a test for the new flag, picker look not yet approved. Found: a permanently denied permission gives no feedback.

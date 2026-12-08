@@ -162,6 +162,7 @@ class AppScreens(
     private val storeTraining: (TrainingResults) -> Unit,
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
+    private val notifications: (allow: Boolean) -> Unit,
     private val loadStats: (onLoaded: (Result<StatsSummary>) -> Unit) -> Unit,
     private val loadCalendar: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
     private val loadDay: (day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) -> Unit,
@@ -485,6 +486,7 @@ class AppScreens(
             repeat = { ids -> if (navigator.top === finish) navigator.replace(navigator.screens.dropLast(1) + training(ids)) },
             open = { id -> navigator.push(passageEditor(passageId = id)) },
             takeLevels = takeLevels,
+            notifications = notifications,
             report = reportFrom(FINISH),
         )
         return finish
