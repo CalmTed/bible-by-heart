@@ -662,3 +662,6 @@ Reminders, both tasks. Permission: after a finished session, a card with the rea
 
 ### 2026-12-08 11:40
 Password reset link: the email's Confirm button (en + uk) links to https biblebyheart.app, staging too; the app opens on the New password form with the code filled in (App Link in the manifest, reset link parsed and unit-tested). Accounts 4 is too big and waits: QUESTION.md asks how sign-out and delete reach the server (both need the whole user record), the signed-in settings look, the images to copy, and the Stats tap animation. Unit and lint green, API user tests 20/20, tsc green; review: none. Not on the emulator. Installed on the Pixel. Found: the email href lacked https; fixed.
+
+### 2026-12-08 12:10
+Stats dates: records and level-up dates show the year when it is not this year ("14 November 2025"), through dayLabel with a unit test. Unit tests and lint green. Review: no findings. Friction: the queue's top task was Accounts 4, which waits, so it moved below; the Stats line was split into done (dates), worth-repeating (open) and illustrations (waits for the animation answer). Not seen on the phone yet.

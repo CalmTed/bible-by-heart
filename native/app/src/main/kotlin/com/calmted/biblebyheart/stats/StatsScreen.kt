@@ -29,7 +29,6 @@ import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -385,7 +384,7 @@ class StatsScreen(
             record(
                 context, theme, RowIcons.FLAME, R.string.stats_record_best_streak,
                 resources.getQuantityString(R.plurals.stats_days_count, days, days),
-                streak?.let { date(it.last, locale) },
+                streak?.let { dayLabel(it.last, summary.today, locale) },
             ),
             record(
                 context, theme, RowIcons.CROWN, R.string.stats_record_mastered,
@@ -395,12 +394,12 @@ class StatsScreen(
             record(
                 context, theme, RowIcons.CLOCK, R.string.stats_record_longest,
                 longest?.let { duration(resources, it.value) } ?: none,
-                longest?.let { date(it.day, locale) },
+                longest?.let { dayLabel(it.day, summary.today, locale) },
             ),
             record(
                 context, theme, RowIcons.LEVEL, R.string.stats_record_most_levels,
                 most?.let { String.format(locale, "%d", it.value) } ?: none,
-                most?.let { date(it.day, locale) },
+                most?.let { dayLabel(it.day, summary.today, locale) },
             ),
         )
         records.nextVerses?.let { target ->
@@ -491,7 +490,7 @@ class StatsScreen(
             subtitle = when (up.day) {
                 today -> resources.getString(R.string.stats_day_today)
                 today.minusDays(1) -> resources.getString(R.string.stats_day_yesterday)
-                else -> date(up.day, locale)
+                else -> dayLabel(up.day, today, locale)
             }
             addView(
                 LevelDots(context, theme, up.level.number),
@@ -502,9 +501,6 @@ class StatsScreen(
                 text = resources.getString(R.string.stats_level, up.level.number)
             })
         }
-
-    /** A day as "14 November", in the words of [locale]. */
-    private fun date(day: LocalDate, locale: Locale): String = day.format(DateTimeFormatter.ofPattern("d MMMM", locale))
 
     /** A part of the page, hidden until the numbers are read. */
     private fun section(context: Context) = LinearLayout(context).apply {
