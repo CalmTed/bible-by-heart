@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.Settings
@@ -37,6 +38,7 @@ import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import kotlin.random.Random
 
 /**
  * The settings, on one page of groups, each a card of rows with an icon at the start: on/off
@@ -58,6 +60,7 @@ class SettingsScreen(
     private val relook: () -> Unit,
     private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
+    private val openPreview: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
@@ -191,8 +194,45 @@ class SettingsScreen(
             plain(context, RowIcons.INFO, R.string.app_name, context.getString(R.string.settings_version, AppVersion.of(context))),
             opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, PRIVACY) },
             opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, TERMS) },
+            toggle(
+                context, RowIcons.CODE, R.string.settings_developer_mode,
+                isOn = { it.developerMode },
+                onTurnOn = { askDeveloperPassword() },
+            ) { s, on -> s.copy(developerMode = on) },
         )
+        developerGroup(column, loaded.settings.developerMode)
         parts = (0 until column.childCount).map(column::getChildAt)
+    }
+
+    /** The developer rows, shown only while developer mode is on. */
+    private fun developerGroup(column: LinearLayout, on: Boolean) {
+        val context = column.context
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (on) View.VISIBLE else View.GONE
+        }
+        RowGroup.addTo(
+            box, theme(), context.getString(R.string.settings_developer),
+            listOf(opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_design_preview) { openPreview() }),
+        )
+        column.addView(box)
+        shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }
+    }
+
+    /**
+     * Asks the number puzzle before developer mode turns on. A right answer turns it on; a wrong one
+     * says so and leaves it off.
+     */
+    private fun askDeveloperPassword() {
+        val host = root ?: return
+        val number = DeveloperPassword.newNumber(Random.Default)
+        DeveloperPasswordDialog(host.context, theme(), clock, number) { right ->
+            if (right) {
+                change(Change({ it.copy(developerMode = true) }, relooks = false))
+            } else {
+                Toast.makeText(host.context, R.string.settings_developer_wrong, Toast.LENGTH_SHORT).show()
+            }
+        }.showIn(host)
     }
 
     /** A group: its heading and a card of [rows] with a hairline between them. */
@@ -214,6 +254,7 @@ class SettingsScreen(
         icon: String,
         title: Int,
         isOn: (Settings) -> Boolean,
+        onTurnOn: (() -> Unit)? = null,
         set: (Settings, Boolean) -> Settings,
     ): View {
         val on = page?.settings?.let(isOn) ?: false
@@ -223,7 +264,12 @@ class SettingsScreen(
             setOnClickListener {
                 val settings = page?.settings ?: return@setOnClickListener
                 val next = !isOn(settings)
-                change(Change({ set(it, next) }, relooks = false))
+                val turnOn = onTurnOn
+                if (next && turnOn != null) {
+                    turnOn()
+                } else {
+                    change(Change({ set(it, next) }, relooks = false))
+                }
             }
             // The row is the touch target, so it tells screen readers it is a switch and whether it is on.
             accessibilityDelegate = object : View.AccessibilityDelegate() {
