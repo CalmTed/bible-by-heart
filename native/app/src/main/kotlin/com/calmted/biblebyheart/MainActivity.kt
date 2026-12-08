@@ -47,6 +47,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.reminders.Reminders
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
@@ -70,6 +71,7 @@ import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.lang.ref.WeakReference
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -102,6 +104,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         live = WeakReference(this)
+        armReminders()
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
         setContentView(root)
@@ -413,8 +416,16 @@ class MainActivity : Activity() {
      */
     private fun loadFinish(interfaceLanguage: BookNameLanguage, sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) {
         trainingResults.whenStored {
+            armReminders()
             val now = System.currentTimeMillis()
             storage().runFor(Storage.TRAINING_TAG, { FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }, onLoaded)
+        }
+    }
+
+    /** Sets the next reminder alarm on a worker; a failed write is only logged. */
+    private fun armReminders() {
+        storage().run({ Reminders.arm(applicationContext, it, Instant.now()) }) { armed ->
+            armed.onFailure { Log.w(LOG_TAG, "Reminder not set", it) }
         }
     }
 
@@ -729,7 +740,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val STACK = "navigator"
-        const val DATABASE = "bible-by-heart.db"
         const val LOG_TAG = "MainActivity"
 
         /** bbh-api, which serves passage text read-only to every build and takes the reports. */
@@ -750,7 +760,6 @@ class MainActivity : Activity() {
                 result.onFailure { Log.w(LOG_TAG, "Waiting reports not sent", it) }
             }
         }
-        private var storage: Storage? = null
 
         /** The person's language and theme, once this process has read or stored them. */
         private var look: Look? = null
@@ -762,5 +771,5 @@ class MainActivity : Activity() {
     }
 
     private fun storage(): Storage =
-        storage ?: Storage(getDatabasePath(DATABASE), executor).also { storage = it }
+        Storage.forApp(this)
 }
