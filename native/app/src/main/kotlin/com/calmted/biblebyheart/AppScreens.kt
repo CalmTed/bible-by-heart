@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
@@ -284,13 +285,15 @@ class AppScreens(
         report = reportFrom(HOME),
     )
 
-    fun passageList(): Screen = PassageListScreen(
+    /** The passages, the ones of [levels] alone when given, the stored filter's other settings kept. */
+    fun passageList(levels: LevelRange? = null): Screen = PassageListScreen(
         PASSAGE_LIST, theme, clock, loadPassages, chooseOrder, showWholeText, changePassage,
         open = { id -> navigator.push(passageEditor(passageId = id)) },
         filters = { navigator.push(passageFilters()) },
         suggested = { navigator.push(suggested()) },
         byHand = { navigator.push(addressPicker()) },
         report = reportFrom(PASSAGE_LIST),
+        levels = levels,
     )
 
     /**
@@ -445,6 +448,8 @@ class AppScreens(
     fun stats(): Screen = StatsScreen(
         STATS, theme, clock, loadStats,
         calendar = { navigator.push(calendar()) },
+        openLevel = { level -> navigator.push(passageList(LevelRange(level, level))) },
+        repeat = { ids -> navigator.push(training(ids)) },
         report = reportFrom(STATS),
     )
 

@@ -38,13 +38,15 @@ import kotlin.math.roundToInt
  * beside it and an "i" that explains how it is counted, and a line of the verses and passages at
  * the top level; the days card (days in a row, the best run, days trained, a heatmap of the recent
  * weeks and a button to the calendar, which the whole card opens too); a bar per level of where
- * the passages stand; the records and the latest level-ups; and the time trained. No error counts.
+ * the passages stand; the records and the latest level-ups; the passages worth repeating soon; and
+ * the time trained. No error counts.
  *
  * The first time the numbers are shown after the screen is built, they move in top to bottom: the
  * score opens at last month's value, its growth rises in beside it and the number counts up; then
  * the heatmap's cells pop in from the oldest week to today; then the level bars grow.
  *
- * [calendar] opens the calendar, [report] the report form. [load] hands over the summary, on the
+ * [calendar] opens the calendar, [openLevel] the passages at a tapped level, [repeat] trains the
+ * passages worth repeating soon, by id, and [report] opens the report form. [load] hands over the summary, on the
  * main thread, each time the screen comes into sight.
  */
 class StatsScreen(
@@ -53,6 +55,8 @@ class StatsScreen(
     private val clock: FrameClock,
     private val load: (onLoaded: (Result<StatsSummary>) -> Unit) -> Unit,
     val calendar: () -> Unit,
+    val openLevel: (PassageLevel) -> Unit,
+    val repeat: (passageIds: List<String>) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     /** What the screen shows; null until it is first loaded. */
@@ -78,6 +82,7 @@ class StatsScreen(
         val levelBars: LevelBars,
         val records: LinearLayout,
         val levelUps: LinearLayout,
+        val repeatSection: LinearLayout,
         val dayTime: ListRow,
         val allTime: ListRow,
         val sessions: ListRow,
@@ -131,11 +136,13 @@ class StatsScreen(
         built.heatmap.show(summary.days.recent)
         built.levelBars.show(summary.byLevel)
         showRecords(built, summary)
+        showRepeat(built, summary)
         built.dayTime.setTrailing(value(built, duration(resources, totals.dayAverage.ms), totals.dayAverage.changePercent))
         built.allTime.setTrailing(value(built, duration(resources, totals.timeMs), null))
         built.sessions.setTrailing(value(built, String.format(locale, "%d", totals.sessions), null))
         built.notLoaded.visibility = View.GONE
         built.sections.forEach { it.visibility = View.VISIBLE }
+        built.repeatSection.visibility = if (summary.repeat.isEmpty()) View.GONE else View.VISIBLE
         if (built.moved) {
             settle(built, totals)
         } else {
@@ -283,7 +290,7 @@ class StatsScreen(
 
         val levels = section(context)
         levels.addView(RowGroup.heading(context, theme, context.getString(R.string.stats_levels)), spaced(theme, Metrics.SPACE_XXL))
-        val levelBars = LevelBars(context, theme, clock)
+        val levelBars = LevelBars(context, theme, clock).apply { onLevelTap = openLevel }
         val levelsCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = theme.rounded(p.surface, Metrics.CORNER)
@@ -297,6 +304,8 @@ class StatsScreen(
         body.addView(records)
         val levelUps = section(context)
         body.addView(levelUps)
+        val repeatSection = section(context)
+        body.addView(repeatSection)
 
         val time = section(context)
         val dayTime = RowGroup.row(context, theme, RowIcons.of(RowIcons.CLOCK, p.accent), context.getString(R.string.stats_day_time))
@@ -340,10 +349,10 @@ class StatsScreen(
 
         val built = Built(
             theme, score, scoreChange, topLine, notLoaded, inARow, best, trained, heatmap, levelBars, records, levelUps,
-            dayTime, allTime, sessions, listOf(scoreRow, days, levels, records, levelUps, time),
+            repeatSection, dayTime, allTime, sessions, listOf(scoreRow, days, levels, records, levelUps, time),
         )
         view = built
-        parts = listOf(top, scoreRow, days, levels, records, levelUps, time)
+        parts = listOf(top, scoreRow, days, levels, records, levelUps, repeatSection, time)
         summary?.let(::show)
         return root
     }
@@ -407,6 +416,45 @@ class StatsScreen(
                 records.recentLevelUps.map { levelUp(context, theme, it, summary.today, resources, locale) },
             )
         }
+    }
+
+    /**
+     * Fills the worth-repeating section of [summary]: each passage with the words that slipped, and
+     * one button naming them that repeats them all. Rebuilt on each load; hidden when none.
+     */
+    private fun showRepeat(built: Built, summary: StatsSummary) {
+        val section = built.repeatSection
+        section.removeAllViews()
+        val toRepeat = summary.repeat
+        if (toRepeat.isEmpty()) return
+        val context = section.context
+        val theme = built.theme
+        val resources = section.resources
+        val rows = toRepeat.map { passage ->
+            ListRow(context, theme).apply {
+                title = passage.address
+                if (passage.slippedWords.isNotEmpty()) {
+                    subtitle = resources.getString(R.string.finish_slipped_words, passage.slippedWords.joinToString(", "))
+                }
+            }
+        }
+        RowGroup.addTo(section, theme, resources.getString(R.string.finish_worth_repeating), rows)
+        val ids = toRepeat.map { it.id }
+        val count = toRepeat.size
+        val label = if (count == 1) {
+            resources.getString(R.string.finish_repeat_one, toRepeat[0].address)
+        } else {
+            resources.getQuantityString(R.plurals.finish_repeat_these, count, count)
+        }
+        section.addView(
+            Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+                text = label
+                setOnClickListener { repeat(ids) }
+            },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(Metrics.BUTTON_HEIGHT)).apply {
+                topMargin = theme.dp(Metrics.SPACE_L)
+            },
+        )
     }
 
     /** A record: its [title], its [value] at the end and the [subtitle] under the title, the day it was set. */

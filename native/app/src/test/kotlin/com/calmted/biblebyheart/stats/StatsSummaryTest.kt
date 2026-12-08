@@ -36,7 +36,7 @@ class StatsSummaryTest {
     )
 
     private fun summary(history: List<HistoryEntry> = emptyList(), passages: List<Passage> = listOf(john, psalm, romans), kept: LongRange? = null) =
-        StatsSummary.of(history, passages, kept, now, kyiv) { it.id }
+        StatsSummary.of(history, passages, kept, now, kyiv, { "" }) { it.id }
 
     @Test
     fun everyLevelIsListedWithThePassagesSetToItNow() {

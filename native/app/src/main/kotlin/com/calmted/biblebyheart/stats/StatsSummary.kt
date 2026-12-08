@@ -36,6 +36,8 @@ data class StatsSummary(
     val days: StatsDays,
     val byLevel: Map<PassageLevel, PassageCount>,
     val records: StatsRecords,
+    /** The passages worth repeating soon, the latest first. */
+    val repeat: List<RepeatPassage>,
     /** The day the summary is of, in the phone's time zone. */
     val today: LocalDate,
 ) {
@@ -53,14 +55,14 @@ data class StatsSummary(
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
             val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
-            return of(history, passages, kept, now, zone, FinishSummary.nameOf(parts, interfaceLanguage))
+            return of(history, passages, kept, now, zone, FinishSummary.textOf(parts), FinishSummary.nameOf(parts, interfaceLanguage))
         }
 
         /**
          * The summary of [history] and [passages], deleted ones too, as of [now] in [zone]; [kept]
          * is time that counts as trained as home counts it (see [TrainedDays.of]). A deleted
          * passage's tests still count their verses on their day; the passage itself is in no level.
-         * [nameOf] gives a passage's address as shown.
+         * [textOf] gives a passage's text for the words that slipped, [nameOf] its address as shown.
          */
         fun of(
             history: List<HistoryEntry>,
@@ -68,6 +70,7 @@ data class StatsSummary(
             kept: LongRange?,
             now: Long,
             zone: ZoneId,
+            textOf: (Passage) -> String,
             nameOf: (Passage) -> String,
         ): StatsSummary {
             val today = dateOf(now, zone)
@@ -87,6 +90,7 @@ data class StatsSummary(
                 ),
                 byLevel,
                 StatsRecords.of(history, passages, bestStreak, byLevel.getValue(PassageLevel.FIVE).verses, now, zone, nameOf),
+                StatsRepeat.of(history, passages, textOf, nameOf),
                 today,
             )
         }

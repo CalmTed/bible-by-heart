@@ -98,6 +98,7 @@ class ErrorCountsNeverShownTest {
             "oldapp/OldStateUpgrade.kt",
             "stats/DaySummary.kt",
             "stats/PassageTotals.kt",
+            "stats/StatsRepeat.kt",
             "training/ErrorWords.kt",
             "training/FinishSummary.kt",
             "training/Level10Generator.kt",
