@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart.oldapp
 
+import com.calmted.biblebyheart.data.LogEntry
+import com.calmted.biblebyheart.data.LogKind
 import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.json.JsonInteger
@@ -45,34 +47,59 @@ object OldAppMove {
         data class Missed(val reason: String) : Outcome
     }
 
-    fun run(parts: Storage.Parts, oldFile: File, now: Long, newId: () -> String = RecordId::random): Outcome {
+    fun run(parts: Storage.Parts, oldFile: File, now: Long, newId: () -> String = RecordId::random): Outcome =
         try {
-            if (parts.device.oldAppMovedAt() != null) return Outcome.AlreadyDone
-            return when (val old = OldAppStorage.read(oldFile)) {
-                OldState.Absent -> {
-                    parts.device.setOldAppMovedAt(now)
-                    Outcome.NothingToMove
-                }
-                is OldState.Unreadable -> Outcome.Missed(old.reason)
-                is OldState.Found -> {
-                    val data = OldStateConverter.convert(old.state, now, newId)
-                    val copiedAt = if (old.row == OldAppStorage.BACKUP_ROW) copiedAt(old.state, data) else null
-                    parts.inTransaction {
-                        // Checked again inside the transaction: a move that ran meanwhile on
-                        // another thread has stored everything already.
-                        if (parts.device.oldAppMovedAt() != null) return@inTransaction Outcome.AlreadyDone
-                        store(parts, data)
-                        parts.device.setOldAppMovedAt(now)
-                        if (copiedAt != null) parts.device.setOldAppCopiedAt(copiedAt)
-                        Outcome.Moved(old.row, old.skipped, copiedAt)
-                    }
-                }
-            }
+            moveFile(parts, oldFile, now, newId)
         } catch (e: Exception) {
-            return missed(e)
+            keep(parts, now, LogKind.ERROR, e::class.java.simpleName)
+            missed(e)
         } catch (e: OutOfMemoryError) {
             // A state too large for this phone is reported, not left to crash every start.
-            return missed(e)
+            keep(parts, now, LogKind.ERROR, e::class.java.simpleName)
+            missed(e)
+        }
+
+    private fun moveFile(parts: Storage.Parts, oldFile: File, now: Long, newId: () -> String): Outcome {
+        if (parts.device.oldAppMovedAt() != null) return Outcome.AlreadyDone
+        return when (val old = OldAppStorage.read(oldFile)) {
+            OldState.Absent -> {
+                parts.device.setOldAppMovedAt(now)
+                Outcome.NothingToMove
+            }
+            is OldState.Unreadable -> {
+                keep(parts, now, LogKind.ERROR, UNREADABLE)
+                Outcome.Missed(old.reason)
+            }
+            is OldState.Found -> {
+                val data = OldStateConverter.convert(old.state, now, newId)
+                val copiedAt = if (old.row == OldAppStorage.BACKUP_ROW) copiedAt(old.state, data) else null
+                val outcome = parts.inTransaction {
+                    // Checked again inside the transaction: a move that ran meanwhile on
+                    // another thread has stored everything already.
+                    if (parts.device.oldAppMovedAt() != null) return@inTransaction Outcome.AlreadyDone
+                    store(parts, data)
+                    parts.device.setOldAppMovedAt(now)
+                    if (copiedAt != null) parts.device.setOldAppCopiedAt(copiedAt)
+                    Outcome.Moved(old.row, old.skipped, copiedAt)
+                }
+                if (outcome is Outcome.Moved) {
+                    keep(parts, now, LogKind.EVENT, if (outcome.fromCopy) MOVED_FROM_COPY else MOVED)
+                }
+                outcome
+            }
+        }
+    }
+
+    /**
+     * Keeps a line of the move in the device log, under the old app's tag. Written after the
+     * move's transaction, so a move that is undone leaves only its error. A failure to keep it
+     * is dropped: the move's outcome does not depend on the log.
+     */
+    private fun keep(parts: Storage.Parts, now: Long, kind: LogKind, message: String) {
+        runCatching {
+            parts.log.append(
+                LogEntry(id = RecordId.random(), createdAt = now, kind = kind, tag = Storage.OLD_APP_TAG, message = message),
+            )
         }
     }
 
@@ -132,4 +159,7 @@ object OldAppMove {
     )
 
     private const val NAMED = 10
+    private const val UNREADABLE = "unreadable old state"
+    private const val MOVED = "old app data moved"
+    private const val MOVED_FROM_COPY = "old app daily copy moved"
 }

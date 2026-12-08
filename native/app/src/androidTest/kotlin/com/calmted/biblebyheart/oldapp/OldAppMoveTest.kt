@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.StartRoute
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.Database
+import com.calmted.biblebyheart.data.LogKind
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.MigrationHarness.rows
 import com.calmted.biblebyheart.data.Storage
@@ -291,6 +292,22 @@ class OldAppMoveTest {
             assertNull(s.parts.device.oldAppMovedAt())
         }
     }
+
+    @Test
+    fun aMoveAndAMissedMoveAreKeptInTheDeviceLogUnderTheOldAppTag() {
+        val moved = store("log-moved")
+        moved.db.use {
+            move(moved, oldFileWith("log-moved"))
+            assertEquals(listOf(LogKind.EVENT to "old app data moved"), logged(moved))
+        }
+        val missed = store("log-missed")
+        missed.db.use {
+            move(missed, oldFile("log-missed", mapOf("data" to "not json")))
+            assertEquals(listOf(LogKind.ERROR to "unreadable old state"), logged(missed))
+        }
+    }
+
+    private fun logged(s: Store) = s.parts.log.newest().map { it.kind to it.message }
 
     private val sampleState = """
 {
