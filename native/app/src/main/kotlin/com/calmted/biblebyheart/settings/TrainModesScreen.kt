@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.settings
 
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -13,6 +14,7 @@ import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -37,8 +39,11 @@ class TrainModesScreen(
     private val chooseActive: (id: String, onStored: () -> Unit) -> Unit,
     private val addMode: (name: String, onStored: () -> Unit) -> Unit,
     private val openEditor: (id: String) -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
     private var parts: List<View> = emptyList()
+
+    private val scrollPosition = ScrollPosition(restoredScrollY)
 
     /** Holds the group of modes; it is built again on each change. */
     private var body: LinearLayout? = null
@@ -61,6 +66,7 @@ class TrainModesScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        scrollPosition.attach(scroll)
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_train_modes) })
@@ -100,7 +106,11 @@ class TrainModesScreen(
         val rows = shown.modes.map { modeRow(context, theme, it) }.toMutableList()
         if (shown.canAdd) rows += addRow(context, theme)
         RowGroup.addTo(group, theme, context.getString(R.string.settings_train_modes_heading), rows)
+        scrollPosition.restoreAfterRows()
     }
+
+    /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
+    override fun save(out: Bundle) = scrollPosition.save(out)
 
     /** A row for [line]: its name or a placeholder, how many passages it takes, a check when a session starts with it, and Edit at the end. */
     private fun modeRow(context: Context, theme: Theme, line: TrainModesPage.Line): ListRow {

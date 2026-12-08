@@ -71,6 +71,7 @@ import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.ui.Action
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.SavedStack
@@ -552,25 +553,27 @@ class AppScreens(
      * The train modes: each one's passages, the one a session starts with, adding one, and each
      * one's editor, which calls the list back to show what it changed.
      */
-    fun trainModes(): Screen {
+    fun trainModes(restoredScrollY: Int = 0): Screen {
         lateinit var screen: TrainModesScreen
         screen = TrainModesScreen(
             TRAIN_MODES, theme, clock, loadTrainModes, chooseTrainMode, addTrainMode,
             openEditor = { id -> navigator.push(trainModeEditor(id) { screen.reload() }) },
+            restoredScrollY = restoredScrollY,
         )
         return screen
     }
 
     /** One train mode's editor; [changed] hears of each change once stored. */
-    fun trainModeEditor(id: String, changed: () -> Unit = {}): Screen = TrainModeEditorScreen(
+    fun trainModeEditor(id: String, restoredScrollY: Int = 0, changed: () -> Unit = {}): Screen = TrainModeEditorScreen(
         TRAIN_MODE_EDITOR, theme, clock, id, translations, loadTrainMode, saveTrainMode, deleteTrainMode,
         changed = changed,
         leave = { navigator.back() },
+        restoredScrollY = restoredScrollY,
     )
 
     /** The translation new passages start in; [chosen] hears of a choice once stored. */
-    fun translationDefault(chosen: (String?) -> Unit = {}): Screen = TranslationDefaultScreen(
-        TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen,
+    fun translationDefault(restoredScrollY: Int = 0, chosen: (String?) -> Unit = {}): Screen = TranslationDefaultScreen(
+        TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen, restoredScrollY,
     )
 
     /**
@@ -619,7 +622,7 @@ class AppScreens(
     private fun reportFrom(from: String): () -> Unit = { navigator.push(report(from)) }
 
     /** The device log, from the developer group of settings; [clearEntries] empties it. */
-    fun log(): Screen = LogScreen(LOG, theme, clock, loadLog, clearLog)
+    fun log(restoredScrollY: Int = 0): Screen = LogScreen(LOG, theme, clock, loadLog, clearLog, restoredScrollY)
 
     /**
      * The developer group's ways to open what a person seldom reaches: the celebrations, a
@@ -655,7 +658,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the train mode editor its mode, the report form where it was opened from, whether it
-     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings their scroll position. The others are built again from their kind alone.
+     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings, the log, the train modes, a train mode's editor and the translation default their scroll position. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -674,8 +677,11 @@ class AppScreens(
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
         CALENDAR -> calendar(CalendarScreen.month(state, YearMonth.from(today())))
         CALENDAR_DAY -> calendarDay(DayScreen.day(state, today()))
-        TRAIN_MODE_EDITOR -> TrainModeEditorScreen.modeId(state)?.let { trainModeEditor(it) }
-        SETTINGS -> settings(SettingsScreen.scrollY(state))
+        TRAIN_MODE_EDITOR -> TrainModeEditorScreen.modeId(state)?.let { trainModeEditor(it, restoredScrollY = ScrollPosition.savedY(state)) }
+        SETTINGS -> settings(ScrollPosition.savedY(state))
+        TRANSLATION_DEFAULT -> translationDefault(restoredScrollY = ScrollPosition.savedY(state))
+        TRAIN_MODES -> trainModes(ScrollPosition.savedY(state))
+        LOG -> log(ScrollPosition.savedY(state))
         else -> screen(kind)
     }
 

@@ -713,3 +713,6 @@ Fedir's feedback file turned into eight plan tasks at the top plus three for aft
 
 ### 2026-12-09 00:05
 Settings: scroll kept through the rebuild after a language or theme change; one sign-in row, at the top; «Журнал» is «Лог»; text size scales all text, label now «Text size». Not done: other screens' scroll (new plan line). Review: 2 nits fixed; a Large-text layout check is not done, nothing run on the emulator; no unit test for the scroll. Lint, 1209 unit tests and the debug build are green. Friction: the scroll fix was checked by reading only.
+
+### 2026-12-09 00:20
+Log, train modes, a train mode's editor and the translation default keep their scroll position when theme or language changes; settings uses the same helper now (ScrollPosition). Not done: stats, passage filter, calendar and day, training, finish, onboarding, address picker, report, passage editor (new plan line). Unit test for the saved-position rule added; lint, 1212 unit tests and the debug build green. Review: no findings. Friction: the scroll was checked by reading only, nothing run on the emulator or phone yet.

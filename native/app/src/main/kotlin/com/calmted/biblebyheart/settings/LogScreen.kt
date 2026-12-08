@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.settings
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
@@ -15,6 +16,7 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -36,8 +38,11 @@ class LogScreen(
     private val clock: FrameClock,
     private val loadEntries: (onLoaded: (Result<List<LogEntry>>) -> Unit) -> Unit,
     private val clearEntries: (onCleared: () -> Unit) -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
     private var parts: List<View> = emptyList()
+
+    private val scrollPosition = ScrollPosition(restoredScrollY)
 
     /** Holds the entries group; it is built again on each load. */
     private var entriesBox: LinearLayout? = null
@@ -57,6 +62,7 @@ class LogScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        scrollPosition.attach(scroll)
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_log) })
@@ -110,7 +116,11 @@ class LogScreen(
             shown.map { entryLine(context, theme, it) }
         }
         RowGroup.addTo(box, theme, context.getString(R.string.settings_log_entries), rows)
+        scrollPosition.restoreAfterRows()
     }
+
+    /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
+    override fun save(out: Bundle) = scrollPosition.save(out)
 
     /** One entry as a line of text; an error in the attention color. */
     private fun entryLine(context: Context, theme: Theme, entry: LogEntry): View {
