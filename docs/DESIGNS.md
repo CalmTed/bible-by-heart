@@ -11,7 +11,10 @@ no new demo: it is built straight from here, and Fedir checks it on his phone.
 
 **Action buttons at the bottom:** changed by Fedir after trying 0.3.20. On every screen the
 action buttons sit at the bottom in thumb reach, also when the content is short and leaves room
-above them. That room gets a placeholder for an illustration (our own artwork later).
+above them. That room gets a placeholder for an illustration (our own artwork later). Repeated
+by Fedir many times: everything the person touches (inputs too, not only buttons) sits low, near
+the thumb; when a screen has little text, the text stands in the middle of the screen, not at the
+top. This holds for the API's web pages (the password reset) as well.
 
 **Big pictures sit above the content:** decided by Fedir. A screen's big picture (the finish
 screen's cup, any later illustration) goes at the top, above the title and the content, as the

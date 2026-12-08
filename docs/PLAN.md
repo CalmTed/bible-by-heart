@@ -24,6 +24,13 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
+- Settings: the scroll position stays when theme or language changes (and on other screens that rebuild the same way); the sign-in block once, at the top, no second sign-in button below; «Лог» in place of «Журнал»; the text scale scales the whole interface, not only scripture
+- Tags: the default tag is "Selected" / «Обрані»; "Add new tag" in the left swipe menu; a tag can be removed in the passage editor; a bigger add-passage button at the bottom of the passage list
+- Report screen: no "add email" and "no reply needed" switches, only an email input with the hint "email (optional)", and with an account a checkbox to add its email; the picture takes half the screen
+- Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
+- Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name
+- Propose home's summary line for a newcomer: no "longest training" after the first one (an invitation instead), the longest compared with something, and the label a bold line with a cup icon, not a button
+- Propose the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons
 - Турконяк info line in settings (en + uk): the text is the revised print edition where checked against it, the bible.com edition elsewhere
 - Турконяк: check the suggested passages listed in `native/build/turkonyak/ASK.md` on new photos of those pages and fix them to the paper — waits for Fedir
 - MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
@@ -37,6 +44,9 @@
 - Google sign-in with the native SDK through `POST /api/user/oauth`; never required
 - [api] Untrack `data/test.db` and create it on demand in tests
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)
+- Join passages: two passages become one
+- Ask Fedir what "set passages target - only address for most, total for other" means, then plan it
+- Tags management: rework the filter screen, a tag's settings (its connected train mode), add and remove passages from a tag with the +/- button as in the suggestions
 - MILESTONE 0.5.0: accounts
 - Sync design written into VISION.md: parts, checksums, incremental history, request and response shapes
 - Sync server side: [shared] sync types and checksum rules, new tag, Kotlin mirror updated; [api] part get and put, history append and verify, with failure-case tests

@@ -707,3 +707,6 @@ Turkonyak photos 7-10 (scheduled run): read the four photos. 7 = 2 Sam 22:8-49, 
 
 ### 2026-12-08 23:13
 All 203 Turkonyak photos done in one long session: photos 4-167 every visible verse, 168-203 only suggested verses (Fedir's rule). ukr-turk.json follows the paper; 84 suggested passages are on no photo, asked in QUESTION.md. Rebundled texts broke 80 ukr-turk remembered parts; rewrote them from the new wording. One API test expected the old Psalm 94 title. Review fixed 5 turkonyakPage.mjs findings. API 237 and native lint/unit green. Friction: OCR unusable, everything read by eye; the usage limit cut the session once.
+
+### 2026-12-08 23:59
+Fedir's feedback file turned into eight plan tasks at the top plus three for after release. Done the first: password reset. The emailed form posted to `/confirmPasswordReset` (404); it now posts to the API path, and every outcome is a honey page (en + uk), text in the middle, input and button low. The link lives one hour, matching every text (was 12 h). Tests now send the form as a browser does. Not checked: dark mode (preview renders light only). Friction: CRLF/LF mix in bbh-api edits.
