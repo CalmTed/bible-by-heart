@@ -93,6 +93,8 @@ class AppScreensTest {
         loadSettings = {},
         changeSettings = { _, _ -> },
         relook = {},
+        loadLog = { onLoaded -> onLoaded(Result.success(emptyList())) },
+        clearLog = {},
     )
 
     /** The days the day screen asked for, in order. */
@@ -735,7 +737,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
-            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.REPORT,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.PREVIEW, AppScreens.LOG, AppScreens.REPORT,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))

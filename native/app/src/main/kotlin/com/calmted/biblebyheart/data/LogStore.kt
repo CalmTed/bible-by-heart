@@ -35,6 +35,11 @@ class LogStore internal constructor(private val db: SQLiteDatabase) {
             buildList { while (cursor.moveToNext()) add(read(cursor)) }
         }
 
+    /** Drops every entry. */
+    fun clear() {
+        db.delete("app_log", null, null)
+    }
+
     private fun read(row: Cursor): LogEntry = LogEntry(
         id = row.string("id"),
         createdAt = row.long("created_at"),

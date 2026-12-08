@@ -27,6 +27,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.SerialQueue
+import com.calmted.biblebyheart.data.LogEntry
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -166,6 +167,8 @@ class MainActivity : Activity() {
             ::changeSettings,
             // The activity that built the screens may have been replaced while the change was stored.
             { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
+            ::loadLog,
+            ::clearLog,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -442,6 +445,19 @@ class MainActivity : Activity() {
         storage().runFor(Storage.TRAINING_TAG, { HomeSummary.chooseTrainMode(it, id) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Active train mode not stored", it) }
             onStored()
+        }
+    }
+
+    /** Reads the device log on a worker, newest first, then calls [onLoaded] on the main thread. */
+    private fun loadLog(onLoaded: (Result<List<LogEntry>>) -> Unit) {
+        storage().runFor(Storage.SETTINGS_TAG, { it.log.newest() }, onLoaded)
+    }
+
+    /** Clears the device log on a worker, then calls [onCleared] on the main thread; a failed clear is only logged. */
+    private fun clearLog(onCleared: () -> Unit) {
+        storage().runFor(Storage.SETTINGS_TAG, { it.log.clear() }) { cleared ->
+            cleared.onFailure { Log.w(LOG_TAG, "Log not cleared", it) }
+            onCleared()
         }
     }
 

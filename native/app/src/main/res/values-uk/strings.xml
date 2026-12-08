@@ -422,6 +422,13 @@
     <string name="settings_developer_password_hint">Введи відповідь</string>
     <string name="settings_developer_check">Перевірити</string>
     <string name="settings_developer_wrong">ні...</string>
+    <string name="settings_log">Журнал</string>
+    <string name="settings_log_actions">Поділитися і очистити</string>
+    <string name="settings_log_export">Експортувати журнал</string>
+    <string name="settings_log_clear">Очистити журнал</string>
+    <string name="settings_log_entries">Записи</string>
+    <string name="settings_log_empty">Журнал порожній.</string>
+    <string name="settings_log_share_subject">Журнал Bible by Heart</string>
 
     <string name="preview_today">П\'ятниця</string>
     <string name="preview_title">Можна вчити</string>

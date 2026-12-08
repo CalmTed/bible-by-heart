@@ -61,6 +61,7 @@ class SettingsScreen(
     private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
     private val openPreview: () -> Unit,
+    private val openLog: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
@@ -213,7 +214,10 @@ class SettingsScreen(
         }
         RowGroup.addTo(
             box, theme(), context.getString(R.string.settings_developer),
-            listOf(opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_design_preview) { openPreview() }),
+            listOf(
+                opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_log) { openLog() },
+                opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_design_preview) { openPreview() },
+            ),
         )
         column.addView(box)
         shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }

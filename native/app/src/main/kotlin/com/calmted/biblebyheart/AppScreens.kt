@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
+import com.calmted.biblebyheart.data.LogEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
@@ -34,6 +35,7 @@ import com.calmted.biblebyheart.passages.PassageFilterScreen
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.settings.LogScreen
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
 import com.calmted.biblebyheart.settings.TrainModeEdit
@@ -158,6 +160,8 @@ class AppScreens(
     private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,
     private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
     private val relook: () -> Unit,
+    private val loadLog: (onLoaded: (Result<List<LogEntry>>) -> Unit) -> Unit,
+    private val clearLog: (onCleared: () -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -492,6 +496,7 @@ class AppScreens(
             openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             openPreview = { navigator.push(preview()) },
+            openLog = { navigator.push(log()) },
             report = reportFrom(SETTINGS),
         )
         return screen
@@ -533,6 +538,9 @@ class AppScreens(
 
     /** Opens the report form from the screen of kind [from]. */
     private fun reportFrom(from: String): () -> Unit = { navigator.push(report(from)) }
+
+    /** The device log, from the developer group of settings; [clearEntries] empties it. */
+    fun log(): Screen = LogScreen(LOG, theme, clock, loadLog, clearLog)
 
     /** The demo of the approved look; its appearance row opens another one on top. */
     fun preview(): Screen = object : Screen() {
@@ -595,6 +603,7 @@ class AppScreens(
         TRANSLATION_DEFAULT -> translationDefault()
         TRAIN_MODES -> trainModes()
         PREVIEW -> preview()
+        LOG -> log()
         REPORT -> report(HOME)
         else -> null
     }
@@ -621,6 +630,7 @@ class AppScreens(
         const val TRAIN_MODES = "train_modes"
         const val TRAIN_MODE_EDITOR = "train_mode_editor"
         const val PREVIEW = "preview"
+        const val LOG = "log"
         const val REPORT = "report"
         private const val LOG_TAG = "AppScreens"
     }

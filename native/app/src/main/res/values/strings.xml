@@ -389,6 +389,13 @@
     <string name="settings_developer_password_hint">Write the answer</string>
     <string name="settings_developer_check">Check</string>
     <string name="settings_developer_wrong">nope...</string>
+    <string name="settings_log">Log</string>
+    <string name="settings_log_actions">Share and clear</string>
+    <string name="settings_log_export">Export log</string>
+    <string name="settings_log_clear">Clear log</string>
+    <string name="settings_log_entries">Entries</string>
+    <string name="settings_log_empty">The log is empty.</string>
+    <string name="settings_log_share_subject">Bible by Heart log</string>
 
     <string name="preview_today">Friday</string>
     <string name="preview_title">Ready to learn</string>

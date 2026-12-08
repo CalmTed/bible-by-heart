@@ -600,3 +600,6 @@ Log written on the phone for history, translations and training: training result
 
 ### 2026-12-08 06:55
 Old-app move writes to the log through Storage's parts. A moved state keeps an event "old app data moved" (or the daily copy's line) under tag oldapp, after the move's transaction; a missed move keeps an error: "unreadable old state", or the thrown exception's class name. One device test added; unit tests, lint and device suite (100/100) green on the emulator. Review (diff only): no findings. Not done: the log page. Not seen on the phone yet; the install runs next.
+
+### 2026-12-08 06:58
+Log page built in Developer (log row above design preview): the entries newest first, errors in the attention color, Export through the share sheet as text with a version line, Clear. LogStore.clear, LogText (line and export, tested), en and uk strings. Unit, lint, assemble and device suite (101/101) green. Review: no findings. Not seen: the Developer group never shows, because the About "Developer mode" row is missing on the emulator in this build and in the previous HEAD build, so the page could not be opened. Fedir: check that row on the phone.
