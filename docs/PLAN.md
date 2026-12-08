@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Accounts 2: sign-in and register screens in the old app's look, reached from settings "Sign in ›"; email or user name and password; errors shown as guidance, never as counts
 - Accounts 3: password reset request and confirm screens, reached from sign-in
 - Accounts 4: the account part of settings: sign out, and delete account (remove user) with a confirmation; en + uk strings
 - Reminders: the notification permission is asked after the first finished session, once, with a line saying why; en + uk strings, Reminder time: our own time picker drawn in the honey theme in place of the system dialog, 24-hour, en + uk strings - tasks are joined by Fedir, do in one session

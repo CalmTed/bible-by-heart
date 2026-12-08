@@ -72,11 +72,11 @@ goes on while he is away. He answers in the morning, all questions at once.
 4. Run `powershell -ExecutionPolicy Bypass -File scripts/commit-task.ps1`. It commits every
    repo with the top task line as the message, deletes that line from the plan, archives old
    diary entries, and never pushes. If it refuses, fix the cause; never work around it.
-5. Install the committed app on Fedir's phone:
-   `powershell -ExecutionPolicy Bypass -File scripts/install-phone.ps1`. It goes beside the
-   store build as "Bible by Heart (debug)". No phone connected (exit 2) is fine, say so; a
-   failed install goes under Problems. Never uninstall, clear or change anything else on the
-   phone, and point every other adb command at the emulator (`scripts/emulator.ps1` does).
+5. Install the committed app on Fedir's phone by hand with wireless adb, every session: build
+   `native/app/build/outputs/apk/debug`, then `adb -s <phone serial> install -r <apk>` with the
+   phone's serial from `adb devices -l` (the Pixel 9 Pro, not `emulator-5554`). Do not use
+   `scripts/install-phone.ps1` for this. No phone connected is fine, say so; a failed install
+   goes under Problems. Never uninstall, clear or change anything else on the phone.
 6. Delete `.claude/state/RUNNING`.
 7. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
    fails). Plain words, these headings, "none" where empty:

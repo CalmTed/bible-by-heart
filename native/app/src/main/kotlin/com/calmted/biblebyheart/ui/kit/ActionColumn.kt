@@ -58,6 +58,11 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
         })
     }
 
+    /** Takes the picture's room away, for a form that has no picture. */
+    fun hidePicture() {
+        room.visibility = View.GONE
+    }
+
     /** Shows [artwork] in the picture's place, instead of the placeholder, at the same size. */
     fun setPicture(artwork: Artwork) {
         val picture = ArtworkView(context, artwork, theme.dp(ArtRoom.HEIGHT))

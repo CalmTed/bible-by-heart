@@ -21,6 +21,8 @@ import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.calmted.biblebyheart.account.AccountFlows
+import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.backup.BackupExport
 import com.calmted.biblebyheart.backup.BackupRestore
@@ -187,6 +189,8 @@ class MainActivity : Activity() {
             { onReady -> BackupExport.start(storage(), this, onReady) },
             { onPicked -> pickBackup(onPicked) },
             { uri, onRestored -> BackupRestore.start(storage(), this, uri, System.currentTimeMillis(), onRestored) },
+            ::logIn,
+            ::createAccount,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -577,6 +581,14 @@ class MainActivity : Activity() {
             onStored()
         }
     }
+
+    /** Signs in with [email] (or a user name) and [password]; [onResult] hears of it on the main thread. */
+    private fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
+        AccountFlows(api, executor, storage()).logIn(email, password, onResult)
+
+    /** Makes an account, which is not signed in until [logIn]; [onResult] hears of it on the main thread. */
+    private fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
+        AccountFlows(api, executor, storage()).createAccount(userName, email, password, onResult)
 
     /**
      * Keeps a report of [text], with [email] for a reply when given, written on [screen] on a

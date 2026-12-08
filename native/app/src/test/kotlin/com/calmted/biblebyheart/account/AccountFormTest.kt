@@ -1,0 +1,42 @@
+package com.calmted.biblebyheart.account
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AccountFormTest {
+    @Test
+    fun userNameStartsWithALetterAndHasThreeOrMoreLettersAndDigits() {
+        assertEquals(true, AccountForm.isUserName("Anna"))
+        assertEquals(true, AccountForm.isUserName("ann3"))
+        assertEquals(false, AccountForm.isUserName("an"))
+        assertEquals(false, AccountForm.isUserName("3ann"))
+        assertEquals(false, AccountForm.isUserName("ann a"))
+        assertEquals(false, AccountForm.isUserName("ann_"))
+    }
+
+    @Test
+    fun signInTakesAnEmailOrAUserName() {
+        assertEquals(true, AccountForm.isIdentifier("someone@example.com"))
+        assertEquals(true, AccountForm.isIdentifier("someone"))
+        assertEquals(false, AccountForm.isIdentifier("some one@example"))
+        assertEquals(false, AccountForm.isIdentifier("ab"))
+        assertEquals(false, AccountForm.isIdentifier(""))
+    }
+
+    @Test
+    fun newPasswordNeedsEveryKindOfCharacter() {
+        assertEquals(true, AccountForm.isNewPassword("Secret1!"))
+        assertEquals(false, AccountForm.isNewPassword("Secret1"))
+        assertEquals(false, AccountForm.isNewPassword("secret1!"))
+        assertEquals(false, AccountForm.isNewPassword("SECRET1!"))
+        assertEquals(false, AccountForm.isNewPassword("Secrets!"))
+        assertEquals(false, AccountForm.isNewPassword("Secret1;"))
+    }
+
+    @Test
+    fun newPasswordHasEightToFortyCharacters() {
+        assertEquals(false, AccountForm.isNewPassword("Sec1!"))
+        assertEquals(true, AccountForm.isNewPassword("Sec1!" + "a".repeat(35)))
+        assertEquals(false, AccountForm.isNewPassword("Sec1!" + "a".repeat(36)))
+    }
+}

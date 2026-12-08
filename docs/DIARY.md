@@ -650,3 +650,6 @@ ESV own text, all three lines as Fedir asked. Passages get an own_text flag (mig
 
 ### 2026-12-08 11:10
 Backup group in settings: Save backup (copy, share sheet) and Restore a backup (picker, confirm, then database or old-app file; app rebuilt). en + uk. Build, lint, unit tests green; backup device test green on emulator. Review: 2 findings, cache copy now deleted; picker result lost if app is killed while picker is open (not fixed). Not done: restore not tried on phone or with a real old file; date last saved not shown.
+
+### 2026-12-08 10:45
+Accounts 2: sign-in and register screens, reached from a new Account group in settings (Sign in ›). Sign-in takes an email or user name and a password; register checks the old app's rules. Errors are guidance per status, never counts. The session is kept before Done. en + uk strings. Rules unit-tested; build, lint, unit tests green. Emulator: both forms checked for look and enabled state, no live call. Not done: a real sign-in or registration, sign-out (Accounts 4). Review: no findings.
