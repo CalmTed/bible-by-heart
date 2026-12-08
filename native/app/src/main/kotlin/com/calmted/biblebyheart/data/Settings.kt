@@ -19,6 +19,8 @@ data class Settings(
     val autoLevelUp: Boolean = true,
     /** The tag a swipe on a passage in the list puts on it; null for none. */
     val swipeTagId: String? = null,
+    /** The translation a new passage starts in; null follows the phone's language. */
+    val defaultTranslationId: String? = null,
     val reminders: Boolean = true,
     /** Reminders come at the time of day the person usually trains. */
     val smartReminderTime: Boolean = true,
@@ -39,6 +41,7 @@ data class Settings(
         SCRIPTURE_SIZE("scripture-size"),
         AUTO_LEVEL_UP("auto-level-up"),
         SWIPE_TAG_ID("swipe-tag-id"),
+        DEFAULT_TRANSLATION_ID("default-translation-id"),
         REMINDERS("reminders"),
         SMART_REMINDER_TIME("smart-reminder-time"),
         WEEKLY_METRIC("weekly-metric"),

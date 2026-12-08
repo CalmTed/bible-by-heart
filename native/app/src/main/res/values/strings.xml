@@ -333,6 +333,10 @@
     <string name="settings_chart_minutes">Minutes</string>
     <string name="settings_chart_sessions">Sessions</string>
     <string name="settings_passages">Passages</string>
+    <string name="settings_translation_default">Translation for new passages</string>
+    <string name="settings_translation_heading">New passages start in</string>
+    <string name="settings_translation_automatic">Automatic</string>
+    <string name="settings_translation_automatic_line">By the phone\'s language</string>
     <string name="settings_swipe_tag">A swipe on a passage tags it</string>
     <string name="settings_swipe_tag_none">None</string>
     <string name="settings_look">Look</string>

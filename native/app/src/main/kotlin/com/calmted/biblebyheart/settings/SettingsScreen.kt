@@ -19,6 +19,7 @@ import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkView
@@ -55,6 +56,7 @@ class SettingsScreen(
     private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,
     private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
     private val relook: () -> Unit,
+    private val openTranslation: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
@@ -158,6 +160,10 @@ class SettingsScreen(
         )
         group(
             column, R.string.settings_passages,
+            opens(context, RowIcons.of(RowIcons.BOOK, theme().palette.accent), R.string.settings_translation_default, value = { page ->
+                page.settings.defaultTranslationId?.let { ShippedTranslations.of(it)?.name }
+                    ?: context.getString(R.string.settings_translation_automatic)
+            }) { openTranslation() },
             opens(context, RowIcons.of(RowIcons.TAG, theme().palette.accent), R.string.settings_swipe_tag, value = { page ->
                 page.swipeTag?.name ?: context.getString(R.string.settings_swipe_tag_none)
             }) { chooseSwipeTag() },
@@ -315,6 +321,14 @@ class SettingsScreen(
         page?.let(fill)
         shows += fill
         return row
+    }
+
+    /** Shows the translation new passages start in as [id] (null for automatic), chosen on the page it opens. */
+    fun translationChosen(id: String?) {
+        val shown = page ?: return
+        val next = shown.copy(settings = shown.settings.copy(defaultTranslationId = id))
+        page = next
+        shows.forEach { it(next) }
     }
 
     /** The tags a swipe can put, and none. */

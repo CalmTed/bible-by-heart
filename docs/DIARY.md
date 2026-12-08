@@ -567,3 +567,6 @@ Settings task split in three in PLAN.md; part one built: scripture text size sto
 
 ### 2026-12-08 04:05
 Scripture size applied: scripture styles (passage card, training prompts and answers, typing field, finish screen, passage editor, suggestion card) scale by the stored size against medium, so their order holds; medium is unchanged. A size change rebuilds the app like language and theme. ScriptureSizeTest (4) added; lint and unit tests green. Review: no findings. Not seen on emulator or phone: adb not run this session. Friction: the first version put the scale in Theme, whose companion touches Android Typeface and broke JVM tests; the scale now lives on TextStyle.sizeSp(size).
+
+### 2026-12-08 04:06
+Translation for new passages built: a row in Passages shows the name (or Automatic) and opens a page with Automatic and the shipped translations, the chosen one checked; a tap stores it. The editor and onboarding start in it (ShippedTranslations.chosen, else by phone language). Key default-translation-id, en and uk strings, one unit test added. Lint and unit tests green; /code-review found one nit (icon doc comment), fixed. Not done: my own text is not in the list (decision); not seen on emulator or phone. Friction: gradle needs JAVA_HOME (jdk-21 in LOCALAPPDATA), not on PATH.

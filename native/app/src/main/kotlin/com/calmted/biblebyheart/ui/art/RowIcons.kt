@@ -23,6 +23,9 @@ object RowIcons {
     /** Four bars of a chart. */
     const val BARS = "M5 20V13M10 20V6M15 20V10M20 20V15"
 
+    /** An open book with its spine. */
+    const val BOOK = "M4 5C6 4 9 4 12 6C15 4 18 4 20 5V19C18 18 15 18 12 20C9 18 6 18 4 19ZM12 6V20"
+
     /** A price tag with its hole. */
     const val TAG = "M3 4V11L13 21L21 13L11 3H4ZM7.5 7.5H7.6"
 

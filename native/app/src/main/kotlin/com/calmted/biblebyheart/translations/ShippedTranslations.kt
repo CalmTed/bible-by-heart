@@ -39,6 +39,13 @@ object ShippedTranslations {
     }
 
     /**
+     * The translation a new passage starts in: [stored] when it is one offered, else the one
+     * [defaultFor] gives for the phone.
+     */
+    fun chosen(stored: String?, phoneLanguage: String?, online: Boolean): String =
+        stored?.takeIf { of(it) != null } ?: defaultFor(phoneLanguage, online)
+
+    /**
      * All of them, those in [first] ahead of the rest, the Russian ones always at the bottom.
      * Within each group they keep the order of [ALL].
      */
