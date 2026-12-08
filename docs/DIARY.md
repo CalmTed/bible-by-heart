@@ -695,3 +695,9 @@ Turkonyak photo tool: scripts/turkonyakPhotos.mjs crops the two columns, OCRs th
 
 ### 2026-12-08 14:40
 Turkonyak photos 1-3 done. Split the 1-25 task into five 5-photo tasks. Photo 1 (Exodus 19:19-20:24) now has the paper wording in ukr-turk.json; 20:25 continues off the photo, left as it was. Photos 2-3 are Leviticus, nothing to change. Photos 4-5 not checked: the photo mapping in turkonyak-photos.json looks wrong (photo 4 shows Deuteronomy 30:13-31:16, photo 5 Joshua 1:1-12), question in QUESTION.md. Friction: the OCR diff list is mostly noise; each verse had to be read off the crop. Commit script not yet run.
+
+### 2026-12-08 14:25
+Photos 6-10 task split: photo 6 is 1 Samuel 15:21-16:21 (paper wording differs from ukr-turk.json in whole verses; 16:9 under a thumb; chapters 15 and 16 not whole on it), photos 7-10 below. No verse edited yet, nothing marked done. Plan edit uncommitted, commit script not run (it would delete the photo 6 line as done). Friction: the photo's mapping in turkonyak-photos.json is wrong again; the chapter-level rule cannot be met from one photo.
+
+### 2026-12-08 14:35
+Photo 6: 1 Samuel 15:21-16:8 now read as the paper, 20 verses in ukr-turk.json, checked on the photo. 15:33-35 and 16:9-21 are cut or hidden there, left as they were. The remembered part for 16:7 changed from «Бог дивиться на серце» to «Господь дивиться на серце» to stay whole words of the paper text; the parts test caught it. Bundle rerun; API tests 237 green, native lint and unit tests green. Not done: photo 6 not marked done (15:1-20 and 16:22-23 are on other photos). Photos 4-5 question has no Answer: line, so it still waits. Not checked on the phone yet.
