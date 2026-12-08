@@ -25,6 +25,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -121,7 +122,7 @@ class MainActivity : Activity() {
 
     /** Builds the screens in [look] and puts [stack] on [root], or the start's own route when there is none. */
     private fun open(root: NavigatorView, clock: FrameClock, look: Look, stack: Bundle?) {
-        val theme = Theme.of(this, look.appearance)
+        val theme = Theme.of(this, look.appearance, look.scriptureSize)
         val interfaceLanguage = BookNameLanguage.of(resources.configuration.locales[0].language) ?: BookNameLanguage.ENGLISH
         val screens = AppScreens(
             { theme }, clock, ::findRoute, ::copyNoteSeen,
@@ -244,10 +245,14 @@ class MainActivity : Activity() {
         }
     }
 
-    /** The person's interface language, null for the phone's, and theme. */
-    private data class Look(val language: AppLanguage? = null, val appearance: Theme.Appearance = Theme.Appearance.SYSTEM) {
+    /** The person's interface language, null for the phone's, theme and scripture size. */
+    private data class Look(
+        val language: AppLanguage? = null,
+        val appearance: Theme.Appearance = Theme.Appearance.SYSTEM,
+        val scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
+    ) {
         companion object {
-            fun of(settings: Settings) = Look(settings.language, settings.appearance)
+            fun of(settings: Settings) = Look(settings.language, settings.appearance, settings.scriptureSize)
         }
     }
 

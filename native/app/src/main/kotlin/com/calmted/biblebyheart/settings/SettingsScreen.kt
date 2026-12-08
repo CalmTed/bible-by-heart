@@ -143,7 +143,7 @@ class SettingsScreen(
             chips(
                 context, RowIcons.TEXT_SIZE, R.string.settings_scripture_size,
                 SIZES.map { "A" }, { SIZES.indexOfFirst { s -> s.first == it.scriptureSize } },
-                relooks = false,
+                relooks = true,
                 spoken = SIZES.map { context.getString(it.second) },
                 sizes = SIZES.map { it.first.sp },
             ) { s, i -> s.copy(scriptureSize = SIZES[i].first) },
