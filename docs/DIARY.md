@@ -641,3 +641,6 @@ Accounts 1: TokenVault seals the session with an AES-GCM Keystore key; SessionSt
 
 ### 2026-12-08 09:35
 Fedir's ESV answer applied: hand-typed ESV verses are flagged and count toward the same 500-verse limit as fetched text; VISION's text sources row updated. No code yet: the ESV work is split into four lines in PLAN (flag, limit, share, and this doc line). Docs only, no tests run. Open: sync of a flagged own ESV verse is not decided; the new line says sync still carries no fetched text. Phone install runs at the end.
+
+### 2026-12-08 09:56
+Tidy-up asked by Fedir. Removed: DesignPreview with its strings and ids, PlaceholderScreen (never built; its Action moved to ui/Action.kt), ClockIcon (unused), the grey picture placeholder in the passage editor. Added a Try group to developer settings: home and finish celebrations cycling five sample milestones, welcome, both old-data notes (inert, own kinds), reminder notification. Unit, lint, device 120/120 green; each try checked on the emulator. Review: 4 nits, 3 fixed. Welcome and old-data notes still show grey placeholders, by DESIGNS.

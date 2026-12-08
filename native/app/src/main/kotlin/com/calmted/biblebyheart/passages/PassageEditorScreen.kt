@@ -31,7 +31,6 @@ import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
-import com.calmted.biblebyheart.ui.kit.ArtRoom
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -229,17 +228,13 @@ class PassageEditorScreen(
             if (typeNow) showKeyboard()
         }
 
-        val room = ArtRoom(context, theme)
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, 0)
             addView(titleRow)
-            addView(room, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = theme.dp(Metrics.SPACE_L) })
             addView(chip, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            ).apply { topMargin = theme.dp(Metrics.SPACE_L) })
             addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
@@ -262,7 +257,7 @@ class PassageEditorScreen(
         column.addView(archiveBlock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        parts = listOf(titleRow, room, chip, card, fieldBlock, tagsBlock, levelBlock, archiveBlock)
+        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock, archiveBlock)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false

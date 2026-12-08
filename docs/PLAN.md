@@ -23,19 +23,15 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- ESV own text: a passage flag for a verse typed by hand (migration and test); an ESV passage keeps its own text only when flagged, sync still carries no fetched ESV text
-- ESV limit: EsvAllowance and PassageTextCache count flagged own text together with fetched ESV text, with unit tests for both kinds
-- Shared ESV verse: sharedOwnText keeps the verse as flagged own text under the limit, the editor opens with it; checked on the emulator with "John 3:16 ESV"
-- Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — waits for Fedir
+
+- ESV own text: a passage flag for a verse typed by hand (migration and test); an ESV passage keeps its own text only when flagged, sync still carries no fetched ESV text, ESV limit: EsvAllowance and PassageTextCache count flagged own text together with fetched ESV text, with unit tests for both kinds, Shared ESV verse: sharedOwnText keeps the verse as flagged own text under the limit, the editor opens with it; checked on the emulator with "John 3:16 ESV" - united by Fedir do on one go
+- Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — approved by Fedir
 - Accounts 2: sign-in and register screens in the old app's look, reached from settings "Sign in ›"; email or user name and password; errors shown as guidance, never as counts
 - Accounts 3: password reset request and confirm screens, reached from sign-in
 - Accounts 4: the account part of settings: sign out, and delete account (remove user) with a confirmation; en + uk strings
-- Stats: records and level-up dates show the year when it is not the current year, as "14 November 2025", en + uk
-- Reminders: the notification permission is asked after the first finished session, once, with a line saying why; en + uk strings
-- Reminder time: our own time picker drawn in the honey theme in place of the system dialog, 24-hour, en + uk strings
-- Stats: "worth repeating" lists the 10 weakest passages (not all), and the repeat button trains those 10, "Повторити 10 найслабших" / "Repeat the 10 weakest", en + uk
+- Reminders: the notification permission is asked after the first finished session, once, with a line saying why; en + uk strings, Reminder time: our own time picker drawn in the honey theme in place of the system dialog, 24-hour, en + uk strings  - united by Fedir do on one go
+- Stats: "worth repeating" lists the 10 weakest passages (not all), and the repeat button trains those 10, "Повторити 10 найслабших" / "Repeat the 10 weakest", en + uk, Stats: records and level-up dates show the year when it is not the current year, as "14 November 2025", en + uk, update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can.  - united by Fedir do on one go
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
-- update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can.
 - Турконяк paper photos, tools: `scripts/turkonyakPhotos.mjs` crops each column of the photos in "C:\Users\fedir\Desktop\bible text" (sharp, grayscale, normalised) into `native/build/bible-photos/`, OCRs them with Tesseract (`C:\Program Files\Tesseract-OCR`, `--tessdata-dir C:\Users\fedir\tessdata -l ukr --psm 6`), writes `scripts/turkonyak-photos.json` (each photo's book and verse range), and lists OCR words that differ from bbh-api's ukr-turk.json per chapter
 - Турконяк paper photos 1–25 (by file name): every whole chapter visible on them, read against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes); fix words, letters, word order and punctuation to match the paper (ignore italics, dash and apostrophe shapes); prefer fixing whole chapters to single verses; rerun `bundleSuggestionTexts.mjs`; mark the photos done in `turkonyak-photos.json`
 - Турконяк paper photos 26–50 (by file name): every whole chapter on them against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes), words and punctuation only, whole chapters over single verses; rebundle suggestion texts, mark the photos done in `turkonyak-photos.json`
