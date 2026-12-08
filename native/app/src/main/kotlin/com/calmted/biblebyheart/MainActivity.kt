@@ -128,7 +128,7 @@ class MainActivity : Activity() {
             { theme }, clock, ::findRoute, ::copyNoteSeen,
             ShippedTranslations.inOrder(interfaceLanguage),
             interfaceLanguage,
-            { ShippedTranslations.defaultFor(phoneLanguage, isOnline()) },
+            { ShippedTranslations.chosen(look?.defaultTranslationId, phoneLanguage, isOnline()) },
             ::loadSuggestions,
             textRequests(),
             ::savePassages,
@@ -250,9 +250,12 @@ class MainActivity : Activity() {
         val language: AppLanguage? = null,
         val appearance: Theme.Appearance = Theme.Appearance.SYSTEM,
         val scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
+        val defaultTranslationId: String? = null,
     ) {
         companion object {
-            fun of(settings: Settings) = Look(settings.language, settings.appearance, settings.scriptureSize)
+            fun of(settings: Settings) = Look(
+                settings.language, settings.appearance, settings.scriptureSize, settings.defaultTranslationId,
+            )
         }
     }
 

@@ -29,6 +29,19 @@ class ShippedTranslationsTest {
     }
 
     @Test
+    fun aStoredChoiceOfferedWinsOverThePhonesDefault() {
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(ShippedTranslations.KJV, "uk", online = true))
+        assertEquals(ShippedTranslations.SYNODAL, ShippedTranslations.chosen(ShippedTranslations.SYNODAL, null, online = false))
+    }
+
+    @Test
+    fun noChoiceOrAnUnknownOneFallsBackToThePhonesDefault() {
+        assertEquals(ShippedTranslations.TURKONIAK, ShippedTranslations.chosen(null, "uk", online = true))
+        assertEquals(TranslationText.ESV, ShippedTranslations.chosen("gone", "de", online = true))
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(OwnText.ID, "de", online = false))
+    }
+
+    @Test
     fun everyDefaultIsOffered() {
         for (language in listOf("uk", "ru", "en")) {
             for (online in listOf(true, false)) {

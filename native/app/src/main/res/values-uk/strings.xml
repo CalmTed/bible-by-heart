@@ -369,6 +369,10 @@
     <string name="settings_chart_minutes">Хвилини</string>
     <string name="settings_chart_sessions">Заняття</string>
     <string name="settings_passages">Уривки</string>
+    <string name="settings_translation_default">Переклад для нових уривків</string>
+    <string name="settings_translation_heading">Нові уривки починаються з</string>
+    <string name="settings_translation_automatic">Автоматично</string>
+    <string name="settings_translation_automatic_line">За мовою телефону</string>
     <string name="settings_swipe_tag">Свайп по уривку ставить тег</string>
     <string name="settings_swipe_tag_none">Без тегу</string>
     <string name="settings_look">Вигляд</string>

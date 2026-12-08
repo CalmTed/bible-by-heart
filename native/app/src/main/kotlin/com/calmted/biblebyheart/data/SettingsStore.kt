@@ -71,6 +71,7 @@ class SettingsStore internal constructor(
         Settings.Key.SCRIPTURE_SIZE -> JsonString(settings.scriptureSize.code)
         Settings.Key.AUTO_LEVEL_UP -> JsonBoolean(settings.autoLevelUp)
         Settings.Key.SWIPE_TAG_ID -> settings.swipeTagId.toJson()
+        Settings.Key.DEFAULT_TRANSLATION_ID -> settings.defaultTranslationId.toJson()
         Settings.Key.REMINDERS -> JsonBoolean(settings.reminders)
         Settings.Key.SMART_REMINDER_TIME -> JsonBoolean(settings.smartReminderTime)
         Settings.Key.WEEKLY_METRIC -> JsonString(settings.weeklyMetric.code)
@@ -93,6 +94,7 @@ class SettingsStore internal constructor(
         )
         Settings.Key.AUTO_LEVEL_UP -> settings.copy(autoLevelUp = value.asBoolean())
         Settings.Key.SWIPE_TAG_ID -> settings.copy(swipeTagId = value.asStringOrNull())
+        Settings.Key.DEFAULT_TRANSLATION_ID -> settings.copy(defaultTranslationId = value.asStringOrNull())
         Settings.Key.REMINDERS -> settings.copy(reminders = value.asBoolean())
         Settings.Key.SMART_REMINDER_TIME -> settings.copy(smartReminderTime = value.asBoolean())
         Settings.Key.WEEKLY_METRIC -> settings.copy(

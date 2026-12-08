@@ -35,6 +35,7 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
+import com.calmted.biblebyheart.settings.TranslationDefaultScreen
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
@@ -104,6 +105,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * and a day of it what [loadDay] hands over for that day.
  * Settings show what [loadSettings] hands over, on the main thread; [changeSettings] stores a change
  * and calls back on the main thread, and [relook] builds the app again in a changed language or theme.
+ * The translation new passages start in is chosen on a page of its own, which stores it through the same two.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -473,9 +475,19 @@ class AppScreens(
         report = reportFrom(CALENDAR_DAY),
     )
 
-    fun settings(): Screen = SettingsScreen(
-        SETTINGS, theme, clock, loadSettings, changeSettings, relook,
-        report = reportFrom(SETTINGS),
+    fun settings(): Screen {
+        lateinit var screen: SettingsScreen
+        screen = SettingsScreen(
+            SETTINGS, theme, clock, loadSettings, changeSettings, relook,
+            openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
+            report = reportFrom(SETTINGS),
+        )
+        return screen
+    }
+
+    /** The translation new passages start in; [chosen] hears of a choice once stored. */
+    fun translationDefault(chosen: (String?) -> Unit = {}): Screen = TranslationDefaultScreen(
+        TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen,
     )
 
     /**
@@ -547,6 +559,7 @@ class AppScreens(
         CALENDAR -> calendar()
         CALENDAR_DAY -> calendarDay()
         SETTINGS -> settings()
+        TRANSLATION_DEFAULT -> translationDefault()
         PREVIEW -> preview()
         REPORT -> report(HOME)
         else -> null
@@ -570,6 +583,7 @@ class AppScreens(
         const val CALENDAR = "calendar"
         const val CALENDAR_DAY = "calendar_day"
         const val SETTINGS = "settings"
+        const val TRANSLATION_DEFAULT = "translation_default"
         const val PREVIEW = "preview"
         const val REPORT = "report"
         private const val LOG_TAG = "AppScreens"
