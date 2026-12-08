@@ -337,6 +337,12 @@
     <string name="settings_train_mode_length_all">All passages</string>
     <string name="settings_train_mode_translation">Translation</string>
     <string name="settings_train_mode_translation_any">Any translation</string>
+    <string name="settings_train_mode_order">Order</string>
+    <string name="settings_train_mode_level">Test at level</string>
+    <string name="settings_train_mode_level_own">Each passage\'s own level</string>
+    <string name="settings_train_mode_include_tags">Passages with these tags</string>
+    <string name="settings_train_mode_exclude_tags">Leave out passages with these tags</string>
+    <string name="settings_train_mode_no_tags">Put tags on passages to choose them here.</string>
     <string name="settings_train_mode_delete">Delete mode</string>
     <string name="settings_train_mode_delete_title">Delete this mode?</string>
     <string name="settings_train_mode_delete_text">This cannot be undone.</string>

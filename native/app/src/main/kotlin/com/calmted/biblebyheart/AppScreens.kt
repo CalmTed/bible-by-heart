@@ -36,6 +36,7 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
+import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModeEditorScreen
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.settings.TrainModesScreen
@@ -143,7 +144,7 @@ class AppScreens(
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
     private val loadTrainModes: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
     private val addTrainMode: (name: String, onStored: () -> Unit) -> Unit,
-    private val loadTrainMode: (id: String, onLoaded: (Result<TrainMode?>) -> Unit) -> Unit,
+    private val loadTrainMode: (id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) -> Unit,
     private val saveTrainMode: (TrainMode, onStored: () -> Unit) -> Unit,
     private val deleteTrainMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val planTraining: (passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,

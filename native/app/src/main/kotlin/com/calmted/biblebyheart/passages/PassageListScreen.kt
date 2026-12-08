@@ -223,10 +223,10 @@ class PassageListScreen(
      */
     private fun openSort(root: FrameLayout) {
         if (all == null || sortDialog?.isAttachedToWindow == true) return
-        val options = ORDERS.map { root.context.getString(it.second) }
-        val chosen = ORDERS.indexOfFirst { it.first == order }
+        val options = PassageOrders.CHOICES.map { root.context.getString(it.second) }
+        val chosen = PassageOrders.CHOICES.indexOfFirst { it.first == order }
         sortDialog = ChoiceDialog(root.context, theme(), clock, R.string.passage_list_sort, options, chosen) { index ->
-            sortBy(ORDERS[index].first)
+            sortBy(PassageOrders.CHOICES[index].first)
         }.also { it.showIn(root) }
     }
 
@@ -438,14 +438,5 @@ class PassageListScreen(
         /** A choice with no option marked. */
         const val NONE_CHOSEN = -1
         const val LOG_TAG = "PassageList"
-
-        /** The orders the list offers, in the order the choice lists them, with their names. */
-        val ORDERS = listOf(
-            PassageOrder.ADDRESS to R.string.passage_list_sort_address,
-            PassageOrder.LEVEL to R.string.passage_list_sort_level,
-            PassageOrder.MAX_LEVEL to R.string.passage_list_sort_max_level,
-            PassageOrder.RECENTLY_CREATED to R.string.passage_list_sort_newest,
-            PassageOrder.OLDEST_TRAINED to R.string.passage_list_sort_untrained,
-        )
     }
 }

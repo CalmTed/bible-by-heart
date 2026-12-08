@@ -11,9 +11,13 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TrainMode
+import com.calmted.biblebyheart.passages.PassageOrders
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Input
@@ -28,10 +32,10 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * One train mode's editor: its name, whether it is on, how many tests a session takes and the
- * translation it takes passages from. Each change is stored at once and calls [changed] on the
- * main thread; a deleted mode calls [leave] too. The mode is read by [loadMode]; a mode that is
- * not there leaves at once.
+ * One train mode's editor: its name, whether it is on, how many tests a session takes, the
+ * translation, order and level of its passages, and the tags it includes and leaves out. Each change
+ * is stored at once and calls [changed] on the main thread; a deleted mode calls [leave] too. The mode
+ * is read by [loadMode]; a mode that is not there leaves at once.
  *
  * Deleting asks first and is not offered for a mode that ships with the app.
  */
@@ -41,7 +45,7 @@ class TrainModeEditorScreen(
     private val clock: FrameClock,
     private val modeId: String,
     private val translations: List<ShippedTranslation>,
-    private val loadMode: (id: String, onLoaded: (Result<TrainMode?>) -> Unit) -> Unit,
+    private val loadMode: (id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) -> Unit,
     private val saveMode: (TrainMode, onStored: () -> Unit) -> Unit,
     private val deleteMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val changed: () -> Unit,
@@ -49,6 +53,7 @@ class TrainModeEditorScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
     private var root: FrameLayout? = null
+    private var column: LinearLayout? = null
 
     /** The mode as last read or changed; null until it is read. */
     private var mode: TrainMode? = null
@@ -57,7 +62,15 @@ class TrainModeEditorScreen(
     private var enabledToggle: Toggle? = null
     private var lengthRow: ListRow? = null
     private var translationRow: ListRow? = null
+    private var orderRow: ListRow? = null
+    private var levelRow: ListRow? = null
     private var deleteButton: Button? = null
+
+    /** The sections of tag chips, added once the tags are read. */
+    private var tagsHolder: LinearLayout? = null
+
+    /** Each tag chip with whether the mode shows it chosen, to paint it again after a change. */
+    private val tagChips = mutableListOf<Pair<Chip, (TrainMode) -> Boolean>>()
 
     override fun save(out: Bundle) {
         out.putString(MODE_ID, modeId)
@@ -76,6 +89,7 @@ class TrainModeEditorScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        this.column = column
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_train_mode_edit_title) })
@@ -116,7 +130,20 @@ class TrainModeEditorScreen(
             setOnClickListener { askTranslation(root) }
         }
         translationRow = translation
-        RowGroup.addTo(column, theme, context.getString(R.string.settings_train_mode_passages_heading), listOf(length, translation))
+        val order = ListRow(context, theme).apply {
+            title = context.getString(R.string.settings_train_mode_order)
+            setOnClickListener { askOrder(root) }
+        }
+        orderRow = order
+        val level = ListRow(context, theme).apply {
+            title = context.getString(R.string.settings_train_mode_level)
+            setOnClickListener { askLevel(root) }
+        }
+        levelRow = level
+        RowGroup.addTo(column, theme, context.getString(R.string.settings_train_mode_passages_heading), listOf(length, translation, order, level))
+
+        tagsHolder = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(tagsHolder)
 
         val delete = Button(context, theme, clock, Button.Kind.DANGER).apply {
             setText(R.string.settings_train_mode_delete)
@@ -140,8 +167,9 @@ class TrainModeEditorScreen(
                     if (found == null) {
                         leave()
                     } else {
-                        mode = found
-                        show(found)
+                        mode = found.mode
+                        showTags(found.tags)
+                        show(found.mode)
                     }
                 },
                 onFailure = { Log.e(LOG_TAG, "Train mode not loaded", it) },
@@ -159,8 +187,67 @@ class TrainModeEditorScreen(
         enabledToggle?.isOn = shown.enabled
         lengthRow?.subtitle = TrainModeEdit.lengthLabel(context, shown.sessionLength)
         translationRow?.subtitle = translationName(context, shown.translationId)
+        orderRow?.subtitle = context.getString(PassageOrders.CHOICES.first { it.first == shown.order }.second)
+        levelRow?.subtitle = TrainModeEdit.levelLabel(context, shown.testAsLevel)
+        tagChips.forEach { (chip, chosen) -> chip.isSelected = chosen(shown) }
         deleteButton?.isEnabled = TrainModeEdit.canDelete(shown)
     }
+
+    /**
+     * Adds the chips of the tags a mode includes and of those it leaves out, or a line saying there are
+     * none. A tag chip is chosen in the section it belongs to; [mode] is set before this is called.
+     */
+    private fun showTags(tags: List<Tag>) {
+        val holder = tagsHolder ?: return
+        val column = column ?: return
+        val context = holder.context
+        val theme = theme()
+        if (tags.isEmpty()) {
+            holder.addView(
+                Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.settings_train_mode_no_tags) },
+                spaced(theme, Metrics.SPACE_XXL),
+            )
+        } else {
+            tagSection(holder, tags, R.string.settings_train_mode_include_tags, { m, id -> id in m.includeTagIds }, TrainModeEdit::toggleInclude)
+            tagSection(holder, tags, R.string.settings_train_mode_exclude_tags, { m, id -> id in m.excludeTagIds }, TrainModeEdit::toggleExclude)
+        }
+        parts = (0 until column.childCount).map(column::getChildAt)
+    }
+
+    /**
+     * One heading with a chip for each of [tags]: [chosen] says whether the mode puts a tag in this
+     * section, and a tap runs [switch] on the mode for that tag.
+     */
+    private fun tagSection(
+        holder: LinearLayout,
+        tags: List<Tag>,
+        heading: Int,
+        chosen: (TrainMode, String) -> Boolean,
+        switch: (TrainMode, String) -> TrainMode,
+    ) {
+        val context = holder.context
+        val theme = theme()
+        holder.addView(
+            Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply { setText(heading) },
+            spaced(theme, Metrics.SPACE_XXL),
+        )
+        val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S))
+        tags.forEach { tag ->
+            val shows: (TrainMode) -> Boolean = { chosen(it, tag.id) }
+            val chip = Chip(context, theme, clock).apply {
+                text = tag.name
+                isSelected = mode?.let(shows) ?: false
+                setOnClickListener { change { switch(it, tag.id) } }
+            }
+            tagChips += chip to shows
+            flow.addView(chip)
+        }
+        holder.addView(flow, spaced(theme, Metrics.SPACE_M))
+    }
+
+    private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { topMargin = theme.dp(topDp) }
 
     /** The name of the translation [id]; "Any translation" for null. */
     private fun translationName(context: Context, id: String?): String =
@@ -200,6 +287,27 @@ class TrainModeEditorScreen(
         }
         ChoiceDialog(context, theme(), clock, R.string.settings_train_mode_translation, options, chosen) { choice ->
             change { it.copy(translationId = if (choice == 0) null else translations[choice - 1].id) }
+        }.showIn(root)
+    }
+
+    /** Opens the orders a list offers; the chosen one is stored at once. */
+    private fun askOrder(root: FrameLayout) {
+        val current = mode ?: return
+        val context = root.context
+        val options = PassageOrders.CHOICES.map { context.getString(it.second) }
+        val chosen = PassageOrders.CHOICES.indexOfFirst { it.first == current.order }
+        ChoiceDialog(context, theme(), clock, R.string.settings_train_mode_order, options, chosen) { index ->
+            change { it.copy(order = PassageOrders.CHOICES[index].first) }
+        }.showIn(root)
+    }
+
+    /** Opens the levels a mode can test at, each passage's own first; the chosen one is stored at once. */
+    private fun askLevel(root: FrameLayout) {
+        val current = mode ?: return
+        val context = root.context
+        val options = TrainModeEdit.LEVELS.map { TrainModeEdit.levelLabel(context, it) }
+        ChoiceDialog(context, theme(), clock, R.string.settings_train_mode_level, options, TrainModeEdit.LEVELS.indexOf(current.testAsLevel)) { index ->
+            change { it.copy(testAsLevel = TrainModeEdit.LEVELS[index]) }
         }.showIn(root)
     }
 
