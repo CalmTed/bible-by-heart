@@ -552,3 +552,6 @@ Stats second part: Records card (best streak with its last day, passages mastere
 
 ### 2026-12-08 02:37
 Stats third part: "Worth repeating soon" lists passages whose last session slipped (newest first, slipped words under each) with "Repeat these N again", which trains them; a tap on a level bar opens the passage list at that level alone, stored filter kept. StatsRepeatTest 5 new; unit and lint green. Not seen on the emulator: needs seeded history. Review: 3 nits (TalkBack tap on a level, level range lost after process death, no cap on the repeat list, asked in QUESTION.md). Test whitelist gained stats/StatsRepeat.kt (guidance, no drawing).
+
+### 2026-12-08 02:58
+Day screen split into three tasks in PLAN.md; part one built: a Monday-to-Sunday week strip replaces the arrows (trained days filled, shown day ringed, a tap turns to any day, a swipe still to the nearest trained day), and "Day N in a row" sits under the date (uk «Днів поспіль»). DaySummary gains inARow and trainedWeek; two tests added. Unit tests and lint green; /code-review clean. Not seen on the emulator (adb and emulator not on PATH in this session) or the phone. Friction: the ring moves only once the day loads. Stats questions in QUESTION.md still open.

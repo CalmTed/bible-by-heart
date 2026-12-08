@@ -23,7 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Day screen redesign as `DESIGNS.md` records: week strip (tap or swipe to move), date and "Day N in a row", the day's score, minutes and verses card, the day's record, "Rose a level", each session with its passages, levels and minutes, slipped words with "Worth repeating soon" and one repeat button
+- Day screen: one card with the day's score, minutes and verses, the day's record and "Rose a level", in place of the tiles, as `DESIGNS.md` records
+- Day screen: each session as "Morning · 7:40–7:52" with its passages, level and minutes; slipped passages with "Worth repeating soon" and the slipped words; one repeat button at the bottom, as `DESIGNS.md` records
 - Settings: scripture text size (three "A" chips, applied wherever scripture text is shown) and translation for new passages (a list page; the editor starts new passages in it), as `DESIGNS.md` records
 - Settings: train modes page (list, add, edit, delete, which one a session starts with), ported from `TrainModesSettingsScreen.tsx`, reached from the Training group
 - Settings: developer mode behind the password in About, and the log page (list, export, clear) ported from `LogSettingsScreen.tsx`; developer mode also opens the design preview, which the settings page no longer leads to

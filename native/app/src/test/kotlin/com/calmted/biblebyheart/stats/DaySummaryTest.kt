@@ -159,4 +159,25 @@ class DaySummaryTest {
         assertEquals(0L, summary.timeMs)
         assertFalse(summary.dayBefore == null)
     }
+
+    @Test
+    fun theRunInARowEndsOnTheDayAndIsZeroOnADayNotTrained() {
+        val history = listOf(
+            test("2026-12-01T09:00"), test("2026-12-02T09:00"), test("2026-12-03T09:00"), test("2026-12-05T09:00"),
+        )
+        val passages = listOf(passage("john"))
+        assertEquals(3, summary(history, passages, LocalDate.of(2026, 12, 3)).inARow)
+        assertEquals(1, summary(history, passages, LocalDate.of(2026, 12, 5)).inARow)
+        assertEquals(0, summary(history, passages, LocalDate.of(2026, 12, 4)).inARow)
+    }
+
+    @Test
+    fun theWeekHoldsTrainedDaysFromMondayToSundayOnly() {
+        val history = listOf(
+            test("2026-11-29T09:00"), test("2026-11-30T09:00"), test("2026-12-03T09:00"),
+            test("2026-12-06T09:00"), test("2026-12-07T09:00"),
+        )
+        val week = summary(history, listOf(passage("john")), LocalDate.of(2026, 12, 3)).trainedWeek
+        assertEquals(setOf(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 6)), week)
+    }
 }
