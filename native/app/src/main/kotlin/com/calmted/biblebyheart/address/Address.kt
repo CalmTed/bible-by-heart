@@ -139,7 +139,7 @@ data class Address(
          * `\s` matches, so a reference shared with a no-break space still reads.
          */
         private const val NUMBERS =
-            "([\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]?" +
+            "([$JS_SPACE_CHARS]?" +
                 "(?:\\d{1,3}:\\d{1,3}-\\d{1,3}:\\d{1,3}|\\d{1,3}:\\d{1,3}-\\d{1,3}|\\d{1,3}:\\d{1,3}))"
 
         /** Built on the first parse: several hundred patterns that a start without one never needs. */

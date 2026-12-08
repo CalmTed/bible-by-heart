@@ -618,3 +618,6 @@ Reminders settings task split in PLAN.md into two. Part one: Settings gets remin
 
 ### 2026-12-08 08:30
 Reminders group in settings, after Training: Turn on notifications (asks the notification permission when turned on), Find a good time automatically, and Reminder time (dimmed while automatic; opens the system time picker, 24-hour). Settings changes re-arm the alarm. Strings en and uk, bell icon. Lint, unit tests and device suite (101/101) green; checked on the emulator. Review: 4 findings, none fixed. Biggest: reminders default on, so a new install never asks for the permission (question added). Not done: default and refused-permission handling, the time picker's look. Not seen on the phone.
+
+### 2026-12-08 08:45
+Shared text recognition in Kotlin, package share: sanitizeSharedText, takeSharedTranslation (stamp, aliases, foreign codes) and parseSharedPassage, ported from the TS suites (55 tests). The JS whitespace class moved to address/JsSpace.kt for both. Lint and unit suite (1162) green. Review: 2 nits, both fixed. Not done: the share intent and the add-passage flow (split into its own line in PLAN.md). Not seen on the phone; the install runs next.

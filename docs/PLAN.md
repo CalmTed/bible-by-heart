@@ -23,7 +23,7 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
+- Receive shared text: share intent opens the add-passage flow with the recognized address and text, offline, using the Kotlin `share/` parse
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app
 - Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
