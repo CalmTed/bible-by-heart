@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.AppVersion
@@ -139,6 +140,13 @@ class SettingsScreen(
             column, R.string.settings_training,
             toggle(context, RowIcons.LEVEL, R.string.settings_auto_level_up, { it.autoLevelUp }) { s, on -> s.copy(autoLevelUp = on) },
             toggle(context, RowIcons.VIBRATION, R.string.settings_vibration, { it.haptics }) { s, on -> s.copy(haptics = on) },
+            chips(
+                context, RowIcons.TEXT_SIZE, R.string.settings_scripture_size,
+                SIZES.map { "A" }, { SIZES.indexOfFirst { s -> s.first == it.scriptureSize } },
+                relooks = false,
+                spoken = SIZES.map { context.getString(it.second) },
+                sizes = SIZES.map { it.first.sp },
+            ) { s, i -> s.copy(scriptureSize = SIZES[i].first) },
         )
         group(
             column, R.string.settings_home,
@@ -223,7 +231,11 @@ class SettingsScreen(
         return row
     }
 
-    /** A row with the chips [names] under it, the one [chosen] gives filled; a tap on a chip stores what [set] makes of it. */
+    /**
+     * A row with the chips [names] under it, the one [chosen] gives filled; a tap on a chip stores what
+     * [set] makes of it. [spoken] names the chips for a screen reader when they show something else,
+     * and [sizes] gives each chip's text size in sp.
+     */
     private fun chips(
         context: Context,
         icon: String,
@@ -231,6 +243,8 @@ class SettingsScreen(
         names: List<String>,
         chosen: (Settings) -> Int,
         relooks: Boolean,
+        spoken: List<String> = names,
+        sizes: List<Float>? = null,
         set: (Settings, Int) -> Settings,
     ): View {
         val theme = theme()
@@ -248,6 +262,8 @@ class SettingsScreen(
         val chips = names.mapIndexed { i, name ->
             Chip(context, theme, clock, theme.palette.background).apply {
                 text = name
+                contentDescription = spoken[i]
+                sizes?.let { textSize = it[i] }
                 maxLines = 1
                 setOnClickListener {
                     val settings = page?.settings ?: return@setOnClickListener
@@ -381,6 +397,13 @@ class SettingsScreen(
             WeeklyMetric.VERSES to R.string.settings_chart_verses,
             WeeklyMetric.MINUTES to R.string.settings_chart_minutes,
             WeeklyMetric.SESSIONS to R.string.settings_chart_sessions,
+        )
+
+        /** The three "A" chips, each with its size name for a screen reader. */
+        val SIZES = listOf(
+            ScriptureSize.SMALL to R.string.settings_scripture_size_small,
+            ScriptureSize.MEDIUM to R.string.settings_scripture_size_medium,
+            ScriptureSize.LARGE to R.string.settings_scripture_size_large,
         )
 
         val APPEARANCES = listOf(

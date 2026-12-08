@@ -50,6 +50,9 @@ object RowIcons {
     /** A calendar page with its two rings. */
     const val SESSIONS = "M4 5H20V19H4ZM4 9H20M8 3V7M16 3V7"
 
+    /** Two letters A, a small and a large one: the size of the scripture text. */
+    const val TEXT_SIZE = "M2 19L7 6L12 19M4.2 14.5H9.8M15.5 19L19 10L22.5 19M16.6 16H21.4"
+
     private const val LINE = 1.9f
 
     /** A circle around ([cx], [cy]) of radius [r], in four curves. */

@@ -359,6 +359,10 @@
     <string name="settings_training">Тренування</string>
     <string name="settings_auto_level_up">Автоматичне підвищення рівня</string>
     <string name="settings_vibration">Вібрація</string>
+    <string name="settings_scripture_size">Розмір тексту</string>
+    <string name="settings_scripture_size_small">Малий</string>
+    <string name="settings_scripture_size_medium">Середній</string>
+    <string name="settings_scripture_size_large">Великий</string>
     <string name="settings_home">Головний екран</string>
     <string name="settings_chart_shows">Графік відображає</string>
     <string name="settings_chart_verses">Вірші</string>

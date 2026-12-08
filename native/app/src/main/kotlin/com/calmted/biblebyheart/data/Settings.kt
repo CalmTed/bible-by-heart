@@ -13,6 +13,8 @@ data class Settings(
     val language: AppLanguage? = null,
     val appearance: Theme.Appearance = Theme.Appearance.SYSTEM,
     val haptics: Boolean = true,
+    /** The size scripture text is shown at, wherever it is shown. */
+    val scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
     /** A passage moves up a level as soon as it is earned, without asking. */
     val autoLevelUp: Boolean = true,
     /** The tag a swipe on a passage in the list puts on it; null for none. */
@@ -34,6 +36,7 @@ data class Settings(
         LANGUAGE("language"),
         APPEARANCE("appearance"),
         HAPTICS("haptics"),
+        SCRIPTURE_SIZE("scripture-size"),
         AUTO_LEVEL_UP("auto-level-up"),
         SWIPE_TAG_ID("swipe-tag-id"),
         REMINDERS("reminders"),
@@ -47,6 +50,17 @@ data class Settings(
         companion object {
             fun of(code: String): Key? = entries.firstOrNull { it.code == code }
         }
+    }
+}
+
+/** The size scripture text is shown at. [code] is what is stored; [sp] is the text size. */
+enum class ScriptureSize(val code: String, val sp: Float) {
+    SMALL("small", 16f),
+    MEDIUM("medium", 19f),
+    LARGE("large", 23f);
+
+    companion object {
+        fun of(code: String): ScriptureSize? = entries.firstOrNull { it.code == code }
     }
 }
 

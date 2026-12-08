@@ -68,6 +68,7 @@ class SettingsStore internal constructor(
         Settings.Key.LANGUAGE -> settings.language?.code.toJson()
         Settings.Key.APPEARANCE -> JsonString(settings.appearance.code)
         Settings.Key.HAPTICS -> JsonBoolean(settings.haptics)
+        Settings.Key.SCRIPTURE_SIZE -> JsonString(settings.scriptureSize.code)
         Settings.Key.AUTO_LEVEL_UP -> JsonBoolean(settings.autoLevelUp)
         Settings.Key.SWIPE_TAG_ID -> settings.swipeTagId.toJson()
         Settings.Key.REMINDERS -> JsonBoolean(settings.reminders)
@@ -87,6 +88,9 @@ class SettingsStore internal constructor(
             appearance = stored(Theme.Appearance.of(value.asString()), "appearance $value"),
         )
         Settings.Key.HAPTICS -> settings.copy(haptics = value.asBoolean())
+        Settings.Key.SCRIPTURE_SIZE -> settings.copy(
+            scriptureSize = stored(ScriptureSize.of(value.asString()), "scripture size $value"),
+        )
         Settings.Key.AUTO_LEVEL_UP -> settings.copy(autoLevelUp = value.asBoolean())
         Settings.Key.SWIPE_TAG_ID -> settings.copy(swipeTagId = value.asStringOrNull())
         Settings.Key.REMINDERS -> settings.copy(reminders = value.asBoolean())
