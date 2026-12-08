@@ -24,6 +24,7 @@ import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.account.AccountFlows
+import com.calmted.biblebyheart.account.AccountForm
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.backup.BackupExport
@@ -734,22 +735,29 @@ class MainActivity : Activity() {
             if (navigator.canGoBack) follow(true)
         }
         appScreens = screens
-        openShared()
+        openIncoming()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         // Before the navigator exists, start opens the share once it does.
-        if (::navigator.isInitialized) openShared()
+        if (::navigator.isInitialized) openIncoming()
     }
 
     /**
-     * Opens the passage editor with the address and verse another app shared, once: the intent is
-     * replaced by an empty one, so a recreate does not open it again. A share without text is ignored.
+     * Opens what another app sent once: a password reset link opens the new password form with its
+     * code; shared text opens the passage editor with the address and verse. The intent is replaced
+     * by an empty one, so a recreate does not open it again. Anything else is ignored.
      */
-    private fun openShared() {
+    private fun openIncoming() {
         val screens = appScreens ?: return
+        resetCodeOf(intent)?.let { code ->
+            setIntent(Intent())
+            navigator.push(screens.passwordReset())
+            navigator.push(screens.passwordResetConfirm(code))
+            return
+        }
         val text = sharedTextOf(intent) ?: return
         setIntent(Intent())
         val known = ShippedTranslations.ALL.map { KnownTranslation(it.id, it.name, it.language) }
@@ -759,6 +767,12 @@ class MainActivity : Activity() {
     private fun sharedTextOf(intent: Intent): String? {
         if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/plain") != true) return null
         return intent.getStringExtra(Intent.EXTRA_TEXT)
+    }
+
+    private fun resetCodeOf(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        return AccountForm.resetLinkCode(uri.path, uri.getQueryParameter("code"))
     }
 
     override fun onDestroy() {

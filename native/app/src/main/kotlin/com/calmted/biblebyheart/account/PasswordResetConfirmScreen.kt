@@ -27,6 +27,7 @@ class PasswordResetConfirmScreen(
     private val clock: FrameClock,
     private val confirmReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val signIn: () -> Unit,
+    private val prefilled: String = "",
 ) : Screen() {
     private var parts: List<View> = emptyList()
     private var column: ActionColumn? = null
@@ -59,6 +60,7 @@ class PasswordResetConfirmScreen(
             onTextEdited { updateChange() }
         }
         this.code = code
+        code.setText(prefilled)
         column.addContent(code, Metrics.SPACE_XL)
         val password = Input(context, theme).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD

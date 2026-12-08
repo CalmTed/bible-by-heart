@@ -659,3 +659,6 @@ Accounts 3: password reset. "Forgot your password?" on sign-in opens a request s
 
 ### 2026-12-08 11:09
 Reminders, both tasks. Permission: after a finished session, a card with the reason and Allow / Later; the system dialog comes only after Allow; the answer is kept once in the device table. The settings toggle no longer asks. Time: our own 24-hour picker (hour chips, minutes in fives) replaces the system dialog. en + uk. Build, lint and 1186 unit tests green; installed on the Pixel. Not done: emulator look check, a test for the new flag, picker look not yet approved. Found: a permanently denied permission gives no feedback.
+
+### 2026-12-08 11:40
+Password reset link: the email's Confirm button (en + uk) links to https biblebyheart.app, staging too; the app opens on the New password form with the code filled in (App Link in the manifest, reset link parsed and unit-tested). Accounts 4 is too big and waits: QUESTION.md asks how sign-out and delete reach the server (both need the whole user record), the signed-in settings look, the images to copy, and the Stats tap animation. Unit and lint green, API user tests 20/20, tsc green; review: none. Not on the emulator. Installed on the Pixel. Found: the email href lacked https; fixed.

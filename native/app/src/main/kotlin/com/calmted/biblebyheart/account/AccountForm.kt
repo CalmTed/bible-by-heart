@@ -13,6 +13,14 @@ object AccountForm {
     private const val PASSWORD_MAX = 40
     private const val PASSWORD_SYMBOLS = "@.#\$!%*?&"
     private const val CODE_PARAMETER = "code="
+    private const val RESET_LINK_PATH = "/api/user/requestPaswordResetForm"
+
+    /**
+     * The code of a reset link the app was opened with: the link's path and its `code` parameter.
+     * Null for any other path, or when there is no code.
+     */
+    fun resetLinkCode(path: String?, code: String?): String? =
+        code?.trim()?.takeIf { path == RESET_LINK_PATH && it.isNotEmpty() }
 
     /** A user name: a letter first, then letters and digits, three characters or more. */
     fun isUserName(text: String): Boolean = USER_NAME.matches(text)
