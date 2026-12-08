@@ -24,12 +24,12 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Scroll position stays when theme or language changes on the stats, passage filter, calendar and its day, training, finish, onboarding, address picker, report and passage editor screens, with the same ScrollPosition helper
+- Scroll position stays when theme or language changes on the training, onboarding and address picker screens, with the same ScrollPosition helper — waits for Fedir
 - Tags: the default tag is "Selected" / «Обрані»; "Add new tag" in the left swipe menu; a tag can be removed in the passage editor; a bigger add-passage button fixed at the bottom of the screen
 - Report screen: no "add email" and "no reply needed" switches, only an email input with the hint "email (optional)", and with an account a checkbox to add its email; the picture takes half the screen
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name
-- Propose home's summary line for a newcomer: no "longest training" after the first one (an invitation instead), the longest compared with something, and the label a bold line with a cup icon, not a button
+- do home's summary line for a newcomer: no "longest training" after the first one (an celebration of first test instead), the longest compared with something, and the label a bold line with a cup icon, not a button
 - finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons
 - Турконяк info line in settings (en + uk): the text is the revised print edition where checked against it, the bible.com edition elsewhere
 - Турконяк: check the suggested passages listed in `native/build/turkonyak/ASK.md` on new photos of those pages and fix them to the paper — waits for Fedir

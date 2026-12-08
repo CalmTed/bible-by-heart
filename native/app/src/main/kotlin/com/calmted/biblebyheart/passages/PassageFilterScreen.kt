@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.passages
 
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowInsets
@@ -16,6 +17,7 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.RangeSwitch
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -40,7 +42,10 @@ class PassageFilterScreen(
     val changed: (filter: PassageFilter) -> Unit,
     private val shown: () -> PassageFilter?,
     val report: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     private var parts: List<View> = emptyList()
 
     /** The shown filter; null until it is loaded. */
@@ -68,6 +73,7 @@ class PassageFilterScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        scrollPosition.attach(scroll)
         scroll.addView(column)
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.passage_filters_title) }
         column.addView(ReportButton.titleRow(context, theme, clock, title, report, emptyList()))
@@ -98,6 +104,7 @@ class PassageFilterScreen(
                 onSuccess = { saved ->
                     filter = shown() ?: saved.filter
                     showChoices(column, saved.choices)
+                    scrollPosition.restoreAfterRows()
                 },
                 onFailure = { error ->
                     Log.e(LOG_TAG, "Filter not loaded", error)
@@ -112,6 +119,9 @@ class PassageFilterScreen(
         }
         return scroll
     }
+
+    /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
+    override fun save(out: Bundle) = scrollPosition.save(out)
 
     /** Adds a section of chips for each kind of thing the filter can hide. */
     private fun showChoices(column: LinearLayout, choices: FilterChoices) {

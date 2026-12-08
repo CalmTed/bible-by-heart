@@ -38,6 +38,7 @@ import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -101,7 +102,10 @@ class PassageEditorScreen(
     private val saveLevel: (level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit = { _, onSaved -> onSaved(Result.success(Unit)) },
     private val leave: () -> Unit = {},
     private val delete: (onDeleted: () -> Unit) -> Unit = {},
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     /** The passage's translation, one of [ShippedTranslations.ALL] or [OwnText.ID]. */
     var translationId: String = translationId
         private set
@@ -264,6 +268,7 @@ class PassageEditorScreen(
             isFillViewport = true
             addView(column)
         }
+        scrollPosition.attach(scroll)
 
         val addButton = Button(context, theme, clock).apply {
             setOnClickListener { if (passageId == null) add() else trainPicked() }
@@ -322,6 +327,7 @@ class PassageEditorScreen(
             renderTags()
             refreshArchive()
         }
+        scrollPosition.restoreAfterRows()
         if (passageId != null) load(::opened)
         return root
     }
@@ -965,6 +971,7 @@ class PassageEditorScreen(
         out.putBoolean(EDITING, edited.editing)
         saveTags(out, tags)
         out.putInt(LEVEL, level?.number ?: NONE)
+        scrollPosition.save(out)
     }
 
     private data class Pick(val translationId: String, val address: Address)
