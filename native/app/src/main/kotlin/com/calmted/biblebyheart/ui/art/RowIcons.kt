@@ -71,8 +71,6 @@ object RowIcons {
     /** A head and shoulders: the account. */
     const val TRASH = "M5 7H19M9 7V4.5H15V7M7 7L8 20H16L17 7M10 11V16M14 11V16"
 
-    const val ACCOUNT = "M7 7C7 4.24 9.24 2 12 2C14.76 2 17 4.24 17 7C17 9.76 14.76 12 12 12C9.24 12 7 9.76 7 7ZM4 21C4 17.13 7.58 14 12 14C16.42 14 20 17.13 20 21"
-
     private const val LINE = 1.9f
 
     /** A circle around ([cx], [cy]) of radius [r], in four curves. */

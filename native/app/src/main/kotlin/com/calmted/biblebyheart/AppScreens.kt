@@ -529,7 +529,7 @@ class AppScreens(
         USER, theme, clock, account, logOut, deleteAccount, relook,
     )
 
-    fun settings(): Screen {
+    fun settings(restoredScrollY: Int = 0): Screen {
         lateinit var screen: SettingsScreen
         screen = SettingsScreen(
             SETTINGS, theme, clock, loadSettings, changeSettings, relook,
@@ -543,6 +543,7 @@ class AppScreens(
             pickBackup = pickBackup,
             restoreBackup = restoreBackup,
             report = reportFrom(SETTINGS),
+            restoredScrollY = restoredScrollY,
         )
         return screen
     }
@@ -654,7 +655,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the train mode editor its mode, the report form where it was opened from, whether it
-     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands. The others are built again from their kind alone.
+     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings their scroll position. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -674,6 +675,7 @@ class AppScreens(
         CALENDAR -> calendar(CalendarScreen.month(state, YearMonth.from(today())))
         CALENDAR_DAY -> calendarDay(DayScreen.day(state, today()))
         TRAIN_MODE_EDITOR -> TrainModeEditorScreen.modeId(state)?.let { trainModeEditor(it) }
+        SETTINGS -> settings(SettingsScreen.scrollY(state))
         else -> screen(kind)
     }
 

@@ -436,8 +436,6 @@
     <string name="settings_theme_light">Світла</string>
     <string name="settings_theme_dark">Темна</string>
     <string name="settings_account">Акаунт</string>
-    <string name="settings_sign_in">Увійти</string>
-    <string name="settings_sign_in_line">Для збереження історії онлайн</string>
     <string name="settings_about">Про застосунок</string>
     <string name="settings_feedback">Зворотний зв\'язок</string>
     <string name="settings_feedback_line">Помилка чи побажання</string>
@@ -459,13 +457,13 @@
     <string name="settings_developer_password_hint">Введи відповідь</string>
     <string name="settings_developer_check">Перевірити</string>
     <string name="settings_developer_wrong">ні...</string>
-    <string name="settings_log">Журнал</string>
+    <string name="settings_log">Лог</string>
     <string name="settings_log_actions">Поділитися і очистити</string>
-    <string name="settings_log_export">Експортувати журнал</string>
-    <string name="settings_log_clear">Очистити журнал</string>
+    <string name="settings_log_export">Експортувати лог</string>
+    <string name="settings_log_clear">Очистити лог</string>
     <string name="settings_log_entries">Записи</string>
-    <string name="settings_log_empty">Журнал порожній.</string>
-    <string name="settings_log_share_subject">Журнал Bible by Heart</string>
+    <string name="settings_log_empty">Лог порожній.</string>
+    <string name="settings_log_share_subject">Лог Bible by Heart</string>
 
     <string name="suggestion_theme_sharing">Основи віри</string>
     <string name="suggestion_theme_forgiveness">Прощення</string>

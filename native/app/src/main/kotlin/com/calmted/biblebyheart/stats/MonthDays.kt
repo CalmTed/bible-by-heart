@@ -35,7 +35,7 @@ class MonthDays(
 
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = theme.typeface(TextStyle.BODY.font)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TextStyle.BODY.sizeSp, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, theme.textSp(TextStyle.BODY), resources.displayMetrics)
         textAlign = Paint.Align.CENTER
     }
 

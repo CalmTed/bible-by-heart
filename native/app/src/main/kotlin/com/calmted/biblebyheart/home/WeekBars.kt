@@ -134,7 +134,7 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
     private fun textPaint(style: TextStyle, color: Int = theme.palette.text, bold: Boolean = false) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = theme.typeface(if (bold) TextStyle.Font.SANS_BOLD else style.font)
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.sizeSp, resources.displayMetrics)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, theme.textSp(style), resources.displayMetrics)
             textAlign = Paint.Align.CENTER
             this.color = color
         }

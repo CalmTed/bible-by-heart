@@ -6,9 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
@@ -79,8 +81,12 @@ class SettingsScreen(
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     val report: () -> Unit,
+    private val restoredScrollY: Int = 0,
 ) : Screen() {
     private var parts: List<View> = emptyList()
+
+    /** The page's scroll view; null until the view is built. */
+    private var scrollView: ScrollView? = null
 
     /** The page as shown; null until it is loaded. */
     var page: SettingsPage? = null
@@ -116,6 +122,7 @@ class SettingsScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        scrollView = scroll
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_title) }
@@ -236,15 +243,6 @@ class SettingsScreen(
                 subtitle = { context.getString(R.string.settings_restore_line) },
             ) { pickRestoreFile() },
         )
-        if (loaded.account == null) {
-            group(
-                column, R.string.settings_account,
-                opens(
-                    context, RowIcons.of(RowIcons.ACCOUNT, theme().palette.accent), R.string.settings_sign_in,
-                    subtitle = { context.getString(R.string.settings_sign_in_line) },
-                ) { openSignIn() },
-            )
-        }
         group(
             column, R.string.settings_about,
             opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
@@ -261,6 +259,27 @@ class SettingsScreen(
         )
         developerGroup(column, loaded.settings.developerMode)
         parts = (0 until column.childCount).map(column::getChildAt)
+        scrollView?.let(::restoreScroll)
+    }
+
+    /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
+    override fun save(out: Bundle) {
+        out.putInt(SCROLL_Y, scrollView?.scrollY ?: restoredScrollY)
+    }
+
+    /**
+     * Scrolls the page back to the position it was left at. Its rows arrive after the view is built,
+     * so the scroll waits for the first layout that has them.
+     */
+    private fun restoreScroll(scroll: ScrollView) {
+        val y = restoredScrollY
+        if (y == 0) return
+        scroll.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                scroll.scrollTo(0, y)
+            }
+        })
     }
 
     /**
@@ -588,36 +607,39 @@ class SettingsScreen(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = theme.dp(topDp) }
 
-    private companion object {
+    companion object {
         /** Below the status bar, as on the other screens. */
-        const val TOP = 48
-        const val SCROLL = 1
-        const val CHEVRON = 20
-        const val LOG_TAG = "Settings"
-        const val DISABLED_ALPHA = 0.4f
+        private const val TOP = 48
+        private const val SCROLL = 1
+        private const val CHEVRON = 20
+        private const val LOG_TAG = "Settings"
+        private const val DISABLED_ALPHA = 0.4f
+        private const val SCROLL_Y = "scroll-y"
 
+        /** The scroll position a saved state of this screen holds. */
+        fun scrollY(state: Bundle): Int = state.getInt(SCROLL_Y)
 
-        val METRICS = listOf(
+        private val METRICS = listOf(
             WeeklyMetric.VERSES to R.string.settings_chart_verses,
             WeeklyMetric.MINUTES to R.string.settings_chart_minutes,
             WeeklyMetric.SESSIONS to R.string.settings_chart_sessions,
         )
 
         /** The three "A" chips, each with its size name for a screen reader. */
-        val SIZES = listOf(
+        private val SIZES = listOf(
             ScriptureSize.SMALL to R.string.settings_scripture_size_small,
             ScriptureSize.MEDIUM to R.string.settings_scripture_size_medium,
             ScriptureSize.LARGE to R.string.settings_scripture_size_large,
         )
 
-        val APPEARANCES = listOf(
+        private val APPEARANCES = listOf(
             Theme.Appearance.SYSTEM to R.string.settings_theme_system,
             Theme.Appearance.LIGHT to R.string.settings_theme_light,
             Theme.Appearance.DARK to R.string.settings_theme_dark,
         )
 
         /** Each language in its own name, so a person who cannot read the other one still finds theirs. */
-        val LANGUAGES = listOf(
+        private val LANGUAGES = listOf(
             AppLanguage.ENGLISH to R.string.settings_language_english,
             AppLanguage.UKRAINIAN to R.string.settings_language_ukrainian,
         )
