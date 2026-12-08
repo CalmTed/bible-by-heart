@@ -1,14 +1,17 @@
 package com.calmted.biblebyheart.data
 
+import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.data.MigrationHarness.migrateOneStep
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.MigrationHarness.openAt
 import com.calmted.biblebyheart.data.MigrationHarness.rows
 import com.calmted.biblebyheart.data.MigrationHarness.tables
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 
 class DatabaseTest {
     private val schema = Schema(
@@ -88,6 +91,48 @@ class DatabaseTest {
             assertEquals(listOf(listOf("p1")), rows(db, "SELECT id FROM passages"))
         }
         Database.open(file, schema).use { db -> assertEquals(3, db.version) }
+    }
+
+    @Test
+    fun upgradeKeepsACopyOfTheOlderVersionBeforeMigrating() {
+        val file = newFile("snapshot")
+        openAt(file, schema, 1).use { it.execSQL("INSERT INTO passages VALUES ('p1', 'John 3:16')") }
+        Database.open(file, schema).use { db -> assertEquals(3, db.version) }
+
+        SQLiteDatabase.openDatabase(Database.snapshotFile(file).path, null, SQLiteDatabase.OPEN_READONLY).use { copy ->
+            assertEquals(1, copy.version)
+            assertEquals(listOf(listOf("p1", "John 3:16")), rows(copy, "SELECT id, address FROM passages"))
+        }
+    }
+
+    @Test
+    fun freshInstallAndPlainReopenKeepNoCopy() {
+        val file = newFile("no-copy")
+        Database.open(file, schema).use { it.execSQL("INSERT INTO tags VALUES ('t1', 'Peace')") }
+        Database.open(file, schema).close()
+        assertFalse(Database.snapshotFile(file).exists())
+    }
+
+    @Test
+    fun aCopyThatCannotBeKeptStopsTheMigration() {
+        val file = newFile("blocked-copy")
+        openAt(file, schema, 1).use { it.execSQL("INSERT INTO passages VALUES ('p1', 'John 1:1')") }
+        // A folder where the copy goes: the copy cannot replace it, so no migration may run.
+        val blocked = Database.snapshotFile(file).apply {
+            mkdirs()
+            File(this, "held").writeText("kept")
+        }
+        try {
+            val error = runCatching { Database.open(file, schema) }.exceptionOrNull()
+            assertTrue("the failure is thrown, got $error", error is IOException)
+        } finally {
+            blocked.deleteRecursively()
+        }
+        openAt(file, schema, 1).use { db ->
+            assertEquals(1, db.version)
+            assertEquals(listOf("passages"), tables(db))
+            assertEquals(listOf(listOf("p1")), rows(db, "SELECT id FROM passages"))
+        }
     }
 
     @Test
