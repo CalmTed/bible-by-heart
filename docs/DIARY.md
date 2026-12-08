@@ -621,3 +621,6 @@ Reminders group in settings, after Training: Turn on notifications (asks the not
 
 ### 2026-12-08 08:45
 Shared text recognition in Kotlin, package share: sanitizeSharedText, takeSharedTranslation (stamp, aliases, foreign codes) and parseSharedPassage, ported from the TS suites (55 tests). The JS whitespace class moved to address/JsSpace.kt for both. Lint and unit suite (1162) green. Review: 2 nits, both fixed. Not done: the share intent and the add-passage flow (split into its own line in PLAN.md). Not seen on the phone; the install runs next.
+
+### 2026-12-08 09:00
+Share intent built: a plain-text share opens the passage editor with the address and verse read by the Kotlin parse, offline. Manifest SEND filter, MainActivity singleTop with onNewIntent; sharedOwnText keeps the verse as own text except for ESV (unit-tested). Unit suite 1166 green, lint green. Emulator: "John 3:16 ESV" and "Лк 2:22" (Турконяк, verse kept as own text) both reached the editor. Not done: "Ін 3:16" was not recognized, not checked further. Review: 2 nits, not changed (ESV drops a verse with no reference; no length cap). Not seen on the phone yet.
