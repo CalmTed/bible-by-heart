@@ -14,6 +14,7 @@ import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -39,7 +40,10 @@ class ReportScreen(
     replyOn: Boolean,
     private val keep: (text: String, email: String?, from: String, onKept: (Result<Unit>) -> Unit) -> Unit,
     val close: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     /** The report is kept: the thank-you is shown. */
     var sent: Boolean = sent
         private set
@@ -101,6 +105,7 @@ class ReportScreen(
         out.putString(FROM, from)
         out.putBoolean(SENT, sent)
         out.putBoolean(REPLY, replyOn)
+        scrollPosition.save(out)
     }
 
     override fun createView(context: Context): View {
@@ -110,7 +115,9 @@ class ReportScreen(
             setPicture(ReportWolf.artwork)
         }
         this.scroll = scroll
+        scrollPosition.attach(scroll)
         if (sent) showThanks(scroll) else showForm(scroll)
+        scrollPosition.restoreAfterRows()
         // With the keyboard up, Send is scrolled into sight above it.
         scroll.onBottomChanged = {
             if (input?.hasFocus() == true) scroll.post { scroll.scrollTo(0, scroll.getChildAt(0)?.height ?: 0) }

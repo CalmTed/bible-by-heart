@@ -350,11 +350,12 @@ class AppScreens(
         added: List<AddedPassage> = emptyList(),
     ): Screen = picker(SUGGESTED, translationId, shownIds, chosenIds, page, openedTopics, added)
 
-    fun passageFilters(): Screen = PassageFilterScreen(
+    fun passageFilters(restoredScrollY: Int = 0): Screen = PassageFilterScreen(
         PASSAGE_FILTERS, theme, clock, loadPassages, chooseFilter,
         changed = { filter -> navigator.screens.filterIsInstance<PassageListScreen>().forEach { it.filterBy(filter) } },
         shown = { navigator.screens.filterIsInstance<PassageListScreen>().lastOrNull()?.knownFilter },
         report = reportFrom(PASSAGE_FILTERS),
+        restoredScrollY = restoredScrollY,
     )
 
     /**
@@ -373,6 +374,7 @@ class AppScreens(
         tags: TagChoice = TagChoice(),
         passageId: String? = null,
         level: PassageLevel? = null,
+        restoredScrollY: Int = 0,
     ): Screen {
         lateinit var editor: Screen
         editor = PassageEditorScreen(
@@ -414,6 +416,7 @@ class AppScreens(
             saveLevel = { picked, onSaved -> passageId?.let { saveLevel(it, picked, onSaved) } },
             leave = { if (navigator.top === editor) navigator.pop() },
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
+            restoredScrollY = restoredScrollY,
         )
         return editor
     }
@@ -480,7 +483,7 @@ class AppScreens(
      * short session of the passages worth repeating. [declined] once Not yet was chosen for the
      * levels it offered. With [milestone], it is celebrated as if the session had reached it, to try the celebration.
      */
-    fun finish(sessionId: String, declined: Boolean = false, milestone: Milestone? = null): Screen {
+    fun finish(sessionId: String, declined: Boolean = false, milestone: Milestone? = null, restoredScrollY: Int = 0): Screen {
         lateinit var finish: Screen
         finish = FinishScreen(
             FINISH, theme, clock, sessionId, declined,
@@ -493,36 +496,40 @@ class AppScreens(
             takeLevels = takeLevels,
             notifications = notifications,
             report = reportFrom(FINISH),
+            restoredScrollY = restoredScrollY,
         )
         return finish
     }
 
-    fun stats(): Screen = StatsScreen(
+    fun stats(restoredScrollY: Int = 0): Screen = StatsScreen(
         STATS, theme, clock, loadStats,
         calendar = { navigator.push(calendar()) },
         openLevel = { level -> navigator.push(passageList(LevelRange(level, level))) },
         repeat = { ids -> navigator.push(training(ids)) },
         report = reportFrom(STATS),
+        restoredScrollY = restoredScrollY,
     )
 
     /** The calendar of days trained, on [month]; a trained day opens its statistics, and the calendar follows the days turned there. */
-    fun calendar(month: YearMonth = YearMonth.from(today())): Screen {
+    fun calendar(month: YearMonth = YearMonth.from(today()), restoredScrollY: Int = 0): Screen {
         lateinit var calendar: CalendarScreen
         calendar = CalendarScreen(
             CALENDAR, theme, clock, month, loadCalendar,
             openDay = { day ->
-                if (navigator.top === calendar) navigator.push(calendarDay(day) { calendar.turnTo(YearMonth.from(it)) })
+                if (navigator.top === calendar) navigator.push(calendarDay(day, onDay = { calendar.turnTo(YearMonth.from(it)) }))
             },
             report = reportFrom(CALENDAR),
+            restoredScrollY = restoredScrollY,
         )
         return calendar
     }
 
     /** The statistics of [day]; [onDay] hears of each day turned to. */
-    fun calendarDay(day: LocalDate = today(), onDay: (LocalDate) -> Unit = {}): Screen = DayScreen(
+    fun calendarDay(day: LocalDate = today(), onDay: (LocalDate) -> Unit = {}, restoredScrollY: Int = 0): Screen = DayScreen(
         CALENDAR_DAY, theme, clock, day, loadDay, onDay,
         repeat = { ids -> navigator.push(training(ids)) },
         report = reportFrom(CALENDAR_DAY),
+        restoredScrollY = restoredScrollY,
     )
 
     /** The signed-in account, with sign-out and delete. */
@@ -613,9 +620,10 @@ class AppScreens(
      * The report form, opened from the screen of kind [from]; [sent] once the report is kept,
      * [replyOn] with the email field for a reply shown.
      */
-    fun report(from: String, sent: Boolean = false, replyOn: Boolean = false): Screen = ReportScreen(
+    fun report(from: String, sent: Boolean = false, replyOn: Boolean = false, restoredScrollY: Int = 0): Screen = ReportScreen(
         REPORT, theme, clock, from, sent, replyOn, keepReport,
         close = { navigator.back() },
+        restoredScrollY = restoredScrollY,
     )
 
     /** Opens the report form from the screen of kind [from]. */
@@ -658,25 +666,28 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the train mode editor its mode, the report form where it was opened from, whether it
-     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings, the log, the train modes, a train mode's editor and the translation default their scroll position. The others are built again from their kind alone.
+     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings, the log, the train modes, a train mode's editor, the translation default, the stats, the passage filter, the calendar and its day screen, the finish screen, the report form and the passage editor their scroll position. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
-        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state), ReportScreen.replyOn(state))
+        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state), ReportScreen.replyOn(state), ScrollPosition.savedY(state))
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
         PASSAGE_EDITOR -> passageEditor(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
             PassageEditorScreen.tags(state), PassageEditorScreen.passageId(state), PassageEditorScreen.level(state),
+            ScrollPosition.savedY(state),
         )
         ONBOARDING, SUGGESTED -> picker(
             kind, OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
         )
         TRAINING -> training(TrainingScreen.passageIds(state), TrainingScreen.saved(state))
-        FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state))
-        CALENDAR -> calendar(CalendarScreen.month(state, YearMonth.from(today())))
-        CALENDAR_DAY -> calendarDay(DayScreen.day(state, today()))
+        FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state), restoredScrollY = ScrollPosition.savedY(state))
+        STATS -> stats(ScrollPosition.savedY(state))
+        PASSAGE_FILTERS -> passageFilters(ScrollPosition.savedY(state))
+        CALENDAR -> calendar(CalendarScreen.month(state, YearMonth.from(today())), ScrollPosition.savedY(state))
+        CALENDAR_DAY -> calendarDay(DayScreen.day(state, today()), restoredScrollY = ScrollPosition.savedY(state))
         TRAIN_MODE_EDITOR -> TrainModeEditorScreen.modeId(state)?.let { trainModeEditor(it, restoredScrollY = ScrollPosition.savedY(state)) }
         SETTINGS -> settings(ScrollPosition.savedY(state))
         TRANSLATION_DEFAULT -> translationDefault(restoredScrollY = ScrollPosition.savedY(state))

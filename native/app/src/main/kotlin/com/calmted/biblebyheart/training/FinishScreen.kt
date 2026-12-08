@@ -26,6 +26,7 @@ import com.calmted.biblebyheart.ui.kit.Confetti
 import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -66,7 +67,10 @@ class FinishScreen(
     /** Allow or Later was chosen for the request to allow notifications; the answer is stored by the caller. */
     val notifications: (allow: Boolean) -> Unit,
     val report: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     /** Not yet was chosen for the levels offered: they are no longer offered on this screen. */
     var declined: Boolean = declined
         private set
@@ -100,11 +104,13 @@ class FinishScreen(
     override fun save(out: Bundle) {
         out.putString(SESSION_ID, sessionId)
         out.putBoolean(DECLINED, declined)
+        scrollPosition.save(out)
     }
 
     /** Shows [summary]: the line about the session, the days in a row and the passages. */
     fun show(summary: FinishSummary) {
         this.summary = summary
+        scrollPosition.restoreAfterRows()
         val theme = builtTheme ?: return
         val trained = trained ?: return
         val resources = trained.resources
@@ -197,6 +203,7 @@ class FinishScreen(
             isFillViewport = true
             addView(body)
         }
+        scrollPosition.attach(scroll)
         val repeatButton = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
             visibility = View.GONE
             setOnClickListener { summary?.let { shown -> repeat(shown.toRepeat.map { it.id }) } }

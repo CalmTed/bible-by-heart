@@ -18,6 +18,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -51,7 +52,10 @@ class DayScreen(
     private val onDay: (LocalDate) -> Unit,
     private val repeat: (passageIds: List<String>) -> Unit,
     val report: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     /** The day shown. */
     var day: LocalDate = day
         private set
@@ -75,6 +79,7 @@ class DayScreen(
 
     override fun save(out: Bundle) {
         out.putString(DAY, day.toString())
+        scrollPosition.save(out)
     }
 
     /** Goes to the nearest day trained before (or, [forward], after) the one shown. */
@@ -96,6 +101,7 @@ class DayScreen(
     fun show(summary: DaySummary) {
         if (summary.day != day) return
         this.summary = summary
+        scrollPosition.restoreAfterRows()
         val theme = builtTheme ?: return
         val overview = overview ?: return
         val sessions = sessions ?: return
@@ -257,6 +263,7 @@ class DayScreen(
             isVerticalScrollBarEnabled = false
             addView(body)
         }
+        scrollPosition.attach(scroll)
         val swipes = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
                 val start = e1 ?: return false

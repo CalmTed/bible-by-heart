@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Resources
 import android.graphics.Color
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -21,6 +22,7 @@ import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.NoteDialog
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -57,7 +59,10 @@ class StatsScreen(
     val openLevel: (PassageLevel) -> Unit,
     val repeat: (passageIds: List<String>) -> Unit,
     val report: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     /** What the screen shows; null until it is first loaded. */
     var summary: StatsSummary? = null
         private set
@@ -113,9 +118,13 @@ class StatsScreen(
 
     override fun parts(): List<View> = parts
 
+    /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
+    override fun save(out: Bundle) = scrollPosition.save(out)
+
     /** Shows [summary]: the score, the days, the levels and the time. */
     fun show(summary: StatsSummary) {
         this.summary = summary
+        scrollPosition.restoreAfterRows()
         val built = view ?: return
         val resources = built.score.resources
         val totals = summary.totals
@@ -317,6 +326,7 @@ class StatsScreen(
             isVerticalScrollBarEnabled = false
             addView(body)
         }
+        scrollPosition.attach(scroll)
         val root = FrameLayout(context).apply {
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

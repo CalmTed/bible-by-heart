@@ -15,6 +15,7 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.ChevronIcon
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -39,7 +40,10 @@ class CalendarScreen(
     private val load: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
     val openDay: (LocalDate) -> Unit,
     val report: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
+    private val scrollPosition = ScrollPosition(restoredScrollY)
+
     /** The month shown. */
     var month: YearMonth = month
         private set
@@ -59,6 +63,7 @@ class CalendarScreen(
 
     override fun save(out: Bundle) {
         out.putString(MONTH, month.toString())
+        scrollPosition.save(out)
     }
 
     /** Shows [month]. */
@@ -88,6 +93,7 @@ class CalendarScreen(
         name.text = title
         val time = time ?: return
         days?.show(month, title, time)
+        scrollPosition.restoreAfterRows()
         back?.let { quiet(it, time.monthBefore(month) == null) }
         forward?.let { quiet(it, time.monthAfter(month) == null) }
     }
@@ -133,6 +139,7 @@ class CalendarScreen(
             isVerticalScrollBarEnabled = false
             addView(body)
         }
+        scrollPosition.attach(scroll)
         val root = FrameLayout(context).apply {
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
