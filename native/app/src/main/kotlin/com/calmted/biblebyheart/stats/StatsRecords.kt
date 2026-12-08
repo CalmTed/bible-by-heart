@@ -56,7 +56,7 @@ data class StatsRecords(
         }
 
         /** The day with the largest amount above zero; on a tie the later day. */
-        private fun mostOf(byDay: Map<LocalDate, Long>): DayRecord? = byDay
+        internal fun mostOf(byDay: Map<LocalDate, Long>): DayRecord? = byDay
             .filterValues { it > 0 }
             .maxWithOrNull(compareBy<Map.Entry<LocalDate, Long>>({ it.value }, { it.key }))
             ?.let { DayRecord(it.key, it.value) }

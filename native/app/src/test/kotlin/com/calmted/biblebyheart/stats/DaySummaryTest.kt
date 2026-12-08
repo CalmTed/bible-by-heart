@@ -55,7 +55,7 @@ class DaySummaryTest {
     }
 
     private fun summary(history: List<HistoryEntry>, passages: List<Passage>, day: LocalDate = this.day) =
-        DaySummary.of(history, passages, day, kyiv, textOf = { it.text }, nameOf = { it.id })
+        DaySummary.of(history, passages, day, kyiv, now = at("2026-12-31T00:00"), textOf = { it.text }, nameOf = { it.id })
 
     @Test
     fun theDaysNumbersCountItsOwnTestsOnly() {
@@ -179,5 +179,30 @@ class DaySummaryTest {
         )
         val week = summary(history, listOf(passage("john")), LocalDate.of(2026, 12, 3)).trainedWeek
         assertEquals(setOf(LocalDate.of(2026, 11, 30), LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 6)), week)
+    }
+
+    @Test
+    fun theRecordsOfTrainingTimeAndOfLevelsAreShownOnTheDayTheyWereSetOn() {
+        val john = passage("john", reached = mapOf(PassageLevel.TWO to at("2026-12-03T09:11")))
+        val history = listOf(
+            test("2026-12-02T09:00", minutes = 5, session = "a"),
+            test("2026-12-03T09:00", minutes = 20, session = "b"),
+        )
+        assertEquals(
+            listOf(DayRecordKind.LONGEST_TRAINING, DayRecordKind.MOST_LEVEL_UPS),
+            summary(history, listOf(john)).records,
+        )
+        assertEquals(emptyList<DayRecordKind>(), summary(history, listOf(john), LocalDate.of(2026, 12, 2)).records)
+    }
+
+    @Test
+    fun aDayWhereAPassageRoseIsMarkedRose() {
+        val john = passage("john", reached = mapOf(PassageLevel.TWO to at("2026-12-03T09:11")))
+        val risen = listOf(
+            test("2026-12-03T09:00", level = TestLevel.L10),
+            test("2026-12-03T09:10", level = TestLevel.L11),
+        )
+        assertTrue(summary(risen, listOf(john)).rose)
+        assertFalse(summary(listOf(test("2026-12-03T09:00")), listOf(passage("john"))).rose)
     }
 }

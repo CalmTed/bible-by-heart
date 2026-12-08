@@ -10,7 +10,7 @@ class DayScreenTest {
     private val november20 = LocalDate.of(2026, 11, 20)
 
     private fun summary(day: LocalDate, before: LocalDate?, after: LocalDate?) =
-        DaySummary(day, 0, 0, 0, emptyList(), before, after, 0, emptySet())
+        DaySummary(day, 0, 0, 0, emptyList(), before, after, 0, emptySet(), emptyList())
 
     @Test
     fun theDayStepsOnlyToADayTrainedAndTellsWhere() {

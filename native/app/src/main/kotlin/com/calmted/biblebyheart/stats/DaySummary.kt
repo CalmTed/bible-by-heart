@@ -16,8 +16,9 @@ import java.time.ZoneId
  * tests took, its sessions and the verses tested (a verse tested twice counts twice), and its
  * tests by session. [dayBefore] and [dayAfter] are the nearest days trained around it. [inARow]
  * is the run of days trained in a row that ends on [day] (0 when it was not trained), and
- * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. A test counts for
- * its [day]; a slip only marks its test, how many there were is never part of it.
+ * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. [records] are the
+ * records that were set on [day] as of now. A test counts for its [day]; a slip only marks its
+ * test, how many there were is never part of it.
  */
 data class DaySummary(
     val day: LocalDate,
@@ -29,30 +30,41 @@ data class DaySummary(
     val dayAfter: LocalDate?,
     val inARow: Int,
     val trainedWeek: Set<LocalDate>,
+    val records: List<DayRecordKind>,
 ) {
+    /** Whether a passage rose a level in one of the day's sessions. */
+    val rose: Boolean get() = sessions.any { session -> session.tests.any { it.newLevel != null } }
+
     companion object {
         /**
-         * The summary of [day] in [zone], addresses named as [interfaceLanguage] says for own
-         * text. Disk work: run it through [Storage].
+         * The summary of [day] in [zone] as of [now], addresses named as [interfaceLanguage] says
+         * for own text. Disk work: run it through [Storage].
          */
-        fun load(parts: Storage.Parts, day: LocalDate, interfaceLanguage: BookNameLanguage, zone: ZoneId): DaySummary =
+        fun load(
+            parts: Storage.Parts,
+            day: LocalDate,
+            interfaceLanguage: BookNameLanguage,
+            zone: ZoneId,
+            now: Long,
+        ): DaySummary =
             of(
-                parts.history.all(), parts.passages.allWithDeleted(), day, zone,
+                parts.history.all(), parts.passages.allWithDeleted(), day, zone, now,
                 textOf = FinishSummary.textOf(parts),
                 nameOf = FinishSummary.nameOf(parts, interfaceLanguage),
             )
 
         /**
          * The summary of [day] in [zone] from [history] and [passages], deleted ones too: their
-         * tests still happened. [textOf] gives a passage's text for the words that slipped,
-         * [nameOf] its address as shown. A test whose passage is not there at all still counts
-         * for the time and the sessions, but has no card.
+         * tests still happened, and the records are as of [now]. [textOf] gives a passage's text
+         * for the words that slipped, [nameOf] its address as shown. A test whose passage is not
+         * there at all still counts for the time and the sessions, but has no card.
          */
         fun of(
             history: List<HistoryEntry>,
             passages: List<Passage>,
             day: LocalDate,
             zone: ZoneId,
+            now: Long,
             textOf: (Passage) -> String,
             nameOf: (Passage) -> String,
         ): DaySummary {
@@ -84,6 +96,7 @@ data class DaySummary(
             }
             val monday = day.minusDays(day.dayOfWeek.value - 1L)
             val endOfDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val timeByDay = history.groupBy { it.day(zone) }.mapValues { (_, dayTests) -> dayTests.sumOf { it.timeMs() } }
             return DaySummary(
                 day = day,
                 score = AppTotals.score(passages, endOfDay),
@@ -94,6 +107,12 @@ data class DaySummary(
                 dayAfter = trained.dayAfter(day),
                 inARow = inARow(day, trained),
                 trainedWeek = (0L..6L).map { monday.plusDays(it) }.filter(trained::trained).toSet(),
+                records = buildList {
+                    if (StatsRecords.mostOf(timeByDay)?.day == day) add(DayRecordKind.LONGEST_TRAINING)
+                    if (StatsRecords.mostOf(Milestone.levelUpsByDay(passages, now, zone))?.day == day) {
+                        add(DayRecordKind.MOST_LEVEL_UPS)
+                    }
+                },
             )
         }
 
@@ -138,6 +157,9 @@ data class DaySummary(
         private fun HistoryEntry.finishedAt(): Long = tries.lastOrNull()?.finishedAt ?: createdAt
     }
 }
+
+/** A record a day holds: the most training time in all, or the most passages risen a level on one day. */
+enum class DayRecordKind { LONGEST_TRAINING, MOST_LEVEL_UPS }
 
 /** One training session on a day: from its first try's start to its last try's finish, and its tests in the order taken. */
 data class DaySession(val startedAt: Long, val finishedAt: Long, val tests: List<DayTest>)
