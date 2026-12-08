@@ -48,6 +48,17 @@ class LogStoreTest {
     }
 
     @Test
+    fun clearDropsEveryEntry() {
+        Database.open(newFile("log-clear"), AppSchema.schema).use { db ->
+            val log = Storage.Parts(db) { 0L }.log
+            log.append(entry(1))
+            log.append(entry(2, LogKind.ERROR))
+            log.clear()
+            assertEquals(emptyList<LogEntry>(), log.newest())
+        }
+    }
+
+    @Test
     fun anUnknownKindIsRefusedByTheTable() {
         Database.open(newFile("log-kind"), AppSchema.schema).use { db ->
             assertThrows(SQLiteConstraintException::class.java) {
