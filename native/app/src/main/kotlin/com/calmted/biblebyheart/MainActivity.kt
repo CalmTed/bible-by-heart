@@ -364,7 +364,8 @@ class MainActivity : Activity() {
 
     private fun loadDay(interfaceLanguage: BookNameLanguage, day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) {
         val zone = ZoneId.systemDefault()
-        storage().run({ DaySummary.load(it, day, interfaceLanguage, zone) }, onLoaded)
+        val now = System.currentTimeMillis()
+        storage().run({ DaySummary.load(it, day, interfaceLanguage, zone, now) }, onLoaded)
     }
 
     /**

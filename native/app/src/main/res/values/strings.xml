@@ -152,6 +152,7 @@
     <string name="calendar_day_not_loaded">This day could not be read this time.</string>
     <string name="calendar_session">%1$s – %2$s</string>
     <string name="calendar_level_up">Level %1$d → %2$d</string>
+    <string name="calendar_rose_a_level">Rose a level</string>
     <string name="dialog_close">Close</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>

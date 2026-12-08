@@ -555,3 +555,6 @@ Stats third part: "Worth repeating soon" lists passages whose last session slipp
 
 ### 2026-12-08 02:58
 Day screen split into three tasks in PLAN.md; part one built: a Monday-to-Sunday week strip replaces the arrows (trained days filled, shown day ringed, a tap turns to any day, a swipe still to the nearest trained day), and "Day N in a row" sits under the date (uk «Днів поспіль»). DaySummary gains inARow and trainedWeek; two tests added. Unit tests and lint green; /code-review clean. Not seen on the emulator (adb and emulator not on PATH in this session) or the phone. Friction: the ring moves only once the day loads. Stats questions in QUESTION.md still open.
+
+### 2026-12-08 03:20
+Day screen part two built: one card with the day's score, time and verses, the records set that day (longest training, most levels in a day) and "Rose a level", in place of the four tiles; the sessions count goes. DaySummary gains records and rose; load and of take now, records are as of now. DayOverview.kt is new. Two tests added, two updated; lint and unit green; /code-review clean. Not seen on the emulator or phone (adb not run this session). New string uk «Піднявся на новий рівень» is my choice.

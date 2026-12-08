@@ -30,7 +30,7 @@ import kotlin.math.abs
 
 /**
  * One [day]: the week strip with the day ringed, the date and the days in a row that end on it, the
- * score at the day's end, the time spent, the sessions and the verses tested, then its tests by
+ * day's card (its score, time spent and verses, its records and a level risen), then its tests by
  * session, each session under its start and finish time. A test card names its passage and the
  * level it was taken at, the level it rose to when it did (outlined in the accent), and when it
  * slipped, an outline in the attention red and the words that slipped. No error counts.
@@ -63,7 +63,7 @@ class DayScreen(
     private var date: Label? = null
     private var strip: WeekStrip? = null
     private var inARow: Label? = null
-    private var tiles: LinearLayout? = null
+    private var overview: LinearLayout? = null
     private var sessions: LinearLayout? = null
     private var note: Label? = null
     private var parts: List<View> = emptyList()
@@ -92,14 +92,14 @@ class DayScreen(
         if (summary.day != day) return
         this.summary = summary
         val theme = builtTheme ?: return
-        val tiles = tiles ?: return
+        val overview = overview ?: return
         val sessions = sessions ?: return
         strip?.show(summary.day, summary.trainedWeek)
         inARow?.let { line ->
             line.visibility = if (summary.inARow > 0) View.VISIBLE else View.GONE
             line.text = line.resources.getString(R.string.calendar_day_in_a_row, summary.inARow)
         }
-        tiles.removeAllViews()
+        overview.removeAllViews()
         sessions.removeAllViews()
         if (summary.sessions.isEmpty()) {
             note?.setText(R.string.calendar_day_nothing)
@@ -107,12 +107,7 @@ class DayScreen(
             return
         }
         note?.visibility = View.GONE
-        StatTiles.lay(tiles, theme, listOf(
-            StatTiles.Tile(summary.score.toString(), R.string.stats_score),
-            StatTiles.Tile(clockTime(summary.timeMs), R.string.stats_time_spent),
-            StatTiles.Tile(summary.sessions.size.toString(), R.string.stats_sessions),
-            StatTiles.Tile(summary.verses.toString(), R.string.stats_verses),
-        ))
+        DayOverview.lay(overview, theme, summary)
         val timeFormat = DateFormat.getTimeFormat(sessions.context)
         summary.sessions.forEach { session ->
             sessions.addView(Label(sessions.context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
@@ -210,15 +205,15 @@ class DayScreen(
             visibility = View.GONE
         }
         body.addView(note, spaced(theme, Metrics.SPACE_XXXL))
-        val tiles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(tiles, spaced(theme, Metrics.SPACE_M))
+        val overview = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(overview, spaced(theme, Metrics.SPACE_M))
         val sessions = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         body.addView(sessions, spaced(theme, 0))
         this.date = date
         this.strip = strip
         this.inARow = inARow
         this.note = note
-        this.tiles = tiles
+        this.overview = overview
         this.sessions = sessions
 
         val scroll = ScrollView(context).apply {
@@ -265,7 +260,7 @@ class DayScreen(
 
             override fun onViewDetachedFromWindow(view: View) {}
         })
-        parts = listOf(top, strip, date, inARow, tiles, sessions)
+        parts = listOf(top, strip, date, inARow, overview, sessions)
         showDate()
         summary?.let(::show)
         return root
@@ -282,7 +277,7 @@ class DayScreen(
                 Log.w(LOG_TAG, "Day not loaded", it)
                 // A day shown before stays; with none yet, a calm line says it could not be read.
                 if (summary?.day != day) {
-                    tiles?.removeAllViews()
+                    overview?.removeAllViews()
                     sessions?.removeAllViews()
                     note?.setText(R.string.calendar_day_not_loaded)
                     note?.visibility = View.VISIBLE
