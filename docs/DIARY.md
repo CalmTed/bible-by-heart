@@ -644,3 +644,6 @@ Fedir's ESV answer applied: hand-typed ESV verses are flagged and count toward t
 
 ### 2026-12-08 09:56
 Tidy-up asked by Fedir. Removed: DesignPreview with its strings and ids, PlaceholderScreen (never built; its Action moved to ui/Action.kt), ClockIcon (unused), the grey picture placeholder in the passage editor. Added a Try group to developer settings: home and finish celebrations cycling five sample milestones, welcome, both old-data notes (inert, own kinds), reminder notification. Unit, lint, device 120/120 green; each try checked on the emulator. Review: 4 nits, 3 fixed. Welcome and old-data notes still show grey placeholders, by DESIGNS.
+
+### 2026-12-08 10:30
+ESV own text, all three lines as Fedir asked. Passages get an own_text flag (migration 8). A typed ESV verse is kept as own text within the 500-verse limit, counted with fetched text. A shared ESV verse goes to the editor with its text. Review: the editor saved fetched ESV text as own; fixed. Unit, lint and device 121/121 green. Not done: the emulator check of a shared "John 3:16 ESV" showed an empty address picker, not the editor. Open: a typed verse over the limit is dropped silently; sync of flagged text undecided.

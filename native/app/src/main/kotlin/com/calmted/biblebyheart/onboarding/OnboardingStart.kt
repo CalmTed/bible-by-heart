@@ -79,8 +79,33 @@ object OnboardingStart {
         val stored = OwnText.storedId(added.translationId)
         parts.inTransaction {
             val saved = stored != null && parts.passages.all().any { it.translationId == stored && it.address == added.passage.address }
-            if (!saved) save(parts, stored, listOf(added.passage), now, added.tags.save(parts))
+            if (!saved) {
+                val tagIds = added.tags.save(parts)
+                if (stored == TranslationText.ESV) saveTypedEsv(parts, added.passage, now, tagIds)
+                else save(parts, stored, listOf(added.passage), now, tagIds)
+            }
         }
+    }
+
+    /**
+     * Saves an ESV passage the person typed: its text is the passage's own, flagged, when it fits the ESV
+     * limit; otherwise the passage keeps no text and its text is fetched as for any ESV passage.
+     */
+    private fun saveTypedEsv(parts: Storage.Parts, typed: ChosenPassage, now: Long, tagIds: List<String>) {
+        val text = typed.text.orEmpty()
+        val ownText = text.isNotEmpty() && PassageTextCache(parts).keepOwnText(null, typed.address)
+        parts.passages.save(
+            Passage(
+                id = RecordId.random(),
+                updatedAt = now,
+                createdAt = now,
+                translationId = TranslationText.ESV,
+                address = typed.address,
+                text = if (ownText) text else "",
+                tagIds = tagIds,
+                ownText = ownText,
+            ),
+        )
     }
 
     /**

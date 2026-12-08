@@ -847,10 +847,13 @@ class PassageEditorScreen(
     fun add() {
         val address = address ?: return
         if (passageId != null && saved == null) return
-        // A saved ESV passage keeps no text, so its other changes are saved while its text has not come.
-        val text = edited.text?.takeIf { edited.ready }
-            ?: "".takeIf { saved != null && translationId == TranslationText.ESV }
-            ?: return
+        // An ESV passage's own text is only what the person typed: fetched ESV text is never saved as
+        // own text. A saved ESV passage keeps no text, so its other changes are saved while its text has not come.
+        val text = if (translationId == TranslationText.ESV) {
+            edited.own?.takeIf { it.isNotBlank() } ?: "".takeIf { saved != null || edited.ready }
+        } else {
+            edited.text?.takeIf { edited.ready }
+        } ?: return
         if (saving) return
         if (edited.editing) closeField()
         // A tag typed and not yet put on with the keyboard's Done goes with the passage too.

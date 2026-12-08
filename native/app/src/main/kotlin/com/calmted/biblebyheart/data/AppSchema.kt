@@ -187,6 +187,14 @@ object AppSchema {
         """,
     )
 
+    /**
+     * A verse the person typed by hand in ESV is flagged: its text is the passage's own, kept on
+     * the device and counted toward the ESV limit like fetched text. Every passage before has none.
+     */
+    private val esvOwnTextFlag = Migration(
+        "ALTER TABLE passages ADD COLUMN own_text INTEGER NOT NULL DEFAULT 0 CHECK (own_text IN (0, 1))",
+    )
+
     val schema = Schema(
         listOf(
             parts,
@@ -196,6 +204,7 @@ object AppSchema {
             waitingReports,
             reportReplyEmail,
             deviceLog,
+            esvOwnTextFlag,
         ),
     )
 

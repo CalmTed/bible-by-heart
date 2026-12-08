@@ -14,8 +14,8 @@ class SharedOwnTextTest {
     }
 
     @Test
-    fun anEsvPassageKeepsNoOwnText() {
-        assertNull(sharedOwnText(TranslationText.ESV, "In the beginning"))
+    fun anEsvVerseIsKeptAsOwnTextToo() {
+        assertEquals("In the beginning", sharedOwnText(TranslationText.ESV, "In the beginning"))
     }
 
     @Test
