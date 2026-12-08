@@ -24,25 +24,38 @@ class Storage(
      */
     fun <T> run(work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
         executor.run({ work(openParts()) }) { result ->
-            result.exceptionOrNull()?.let(::keepError)
+            result.exceptionOrNull()?.let { logError(STORAGE_TAG, it) }
             onResult(result)
         }
+
+    /**
+     * Keeps an event of a feature in the device log. [message] is a short fixed phrase, never
+     * passage text or a token: the log is stored unchecked.
+     */
+    fun logEvent(tag: String, message: String) {
+        keep(LogKind.EVENT, tag, message)
+    }
+
+    /**
+     * Keeps [error] in the device log by its class alone: a message can hold passage text, and
+     * the log is stored unchecked. A failure to keep it is dropped, since nothing is left to
+     * report it to.
+     */
+    fun logError(tag: String, error: Throwable) {
+        keep(LogKind.ERROR, tag, error::class.java.simpleName)
+    }
 
     private fun openParts(): Parts = synchronized(this) {
         parts ?: Parts(Database.open(file, AppSchema.schema), clock).also { parts = it }
     }
 
-    /**
-     * Keeps [error] in the log by its class alone: a message can hold passage text, and the log
-     * is stored unchecked. A failure to keep it is dropped, since nothing is left to report it to.
-     */
-    private fun keepError(error: Throwable) {
+    private fun keep(kind: LogKind, tag: String, message: String) {
         val entry = LogEntry(
             id = RecordId.random(),
             createdAt = clock(),
-            kind = LogKind.ERROR,
-            tag = STORAGE_TAG,
-            message = error::class.java.simpleName,
+            kind = kind,
+            tag = tag,
+            message = message,
         )
         executor.run({ openParts().log.append(entry) }) {}
     }

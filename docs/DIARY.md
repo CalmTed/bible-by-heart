@@ -588,3 +588,6 @@ Log task split in PLAN.md in two; part one built: app_log table (migration 7, ki
 
 ### 2026-12-08 05:50
 Log task split in PLAN.md in two; part one built: a failed Storage.run work keeps an ERROR in app_log with tag "storage" and the exception's class name only (never its message, which can hold passage text). Storage.run's result is unchanged. One device test added; unit, lint and device suite (96/96) green on the emulator. Review: one nit (expected caught failures logged), checked and dropped, since those catches sit inside the work. Not done: feature logging calls, the log page. Not seen on the phone yet.
+
+### 2026-12-08 05:55
+Log task split in PLAN.md into four; part one built: Storage.logEvent(tag, message) and logError(tag, error) are public; logError keeps the class name only, as the storage failures do. One device test added; lint, unit tests and device suite (97/97) green on the emulator. Review: no findings. Not done: the feature logging calls (settings and passages, history, translations and training, the old-app move), the log page. Not seen on the phone yet.
