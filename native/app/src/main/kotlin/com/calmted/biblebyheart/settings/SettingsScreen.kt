@@ -72,8 +72,7 @@ class SettingsScreen(
     private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
     private val openSignIn: () -> Unit,
-    private val logOut: (onDone: (AccountResult<Unit>) -> Unit) -> Unit,
-    private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val openUser: (AccountSummary) -> Unit,
     private val tries: List<Action>,
     private val openLog: () -> Unit,
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
@@ -160,6 +159,12 @@ class SettingsScreen(
     private fun show(column: LinearLayout, loaded: SettingsPage) {
         page = loaded
         val context = column.context
+        column.addView(
+            accountChip(context, loaded.account),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme().dp(Metrics.SPACE_M)
+            },
+        )
         group(
             column, R.string.settings_training,
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
@@ -231,7 +236,15 @@ class SettingsScreen(
                 subtitle = { context.getString(R.string.settings_restore_line) },
             ) { pickRestoreFile() },
         )
-        group(column, R.string.settings_account, *accountRows(context, loaded.account))
+        if (loaded.account == null) {
+            group(
+                column, R.string.settings_account,
+                opens(
+                    context, RowIcons.of(RowIcons.ACCOUNT, theme().palette.accent), R.string.settings_sign_in,
+                    subtitle = { context.getString(R.string.settings_sign_in_line) },
+                ) { openSignIn() },
+            )
+        }
         group(
             column, R.string.settings_about,
             opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
@@ -565,50 +578,10 @@ class SettingsScreen(
 
     private fun openLink(context: Context, url: String) = openWebLink(context, url)
 
-    /** The account group: who is signed in with how to sign out and delete the account, or the way to sign in. */
-    private fun accountRows(context: Context, account: AccountSummary?): Array<View> {
-        val accent = theme().palette.accent
-        if (account == null) {
-            return arrayOf(
-                opens(
-                    context, RowIcons.of(RowIcons.ACCOUNT, accent), R.string.settings_sign_in,
-                    subtitle = { context.getString(R.string.settings_sign_in_line) },
-                ) { openSignIn() },
-            )
-        }
-        return arrayOf(
-            RowGroup.row(context, theme(), RowIcons.of(RowIcons.ACCOUNT, accent), account.userName).apply { subtitle = account.email },
-            opens(
-                context, RowIcons.of(RowIcons.UPLOAD, accent), R.string.settings_log_out,
-                subtitle = { context.getString(R.string.settings_log_out_line) },
-            ) { logOutNow() },
-            opens(
-                context, RowIcons.of(RowIcons.TRASH, accent), R.string.settings_delete_account,
-                subtitle = { context.getString(R.string.settings_delete_account_line) },
-            ) { confirmDelete() },
-        )
-    }
-
-    /** Signs out here and on the server; the app is built again, so no screen still shows the account. */
-    private fun logOutNow() {
-        val host = root ?: return
-        logOut { outcome -> finishAccountChange(host.context, outcome) }
-    }
-
-    /** The question before the account is deleted, with the choice of the phone's data too. */
-    private fun confirmDelete() {
-        val host = root ?: return
-        DeleteAccountDialog(host.context, theme(), clock) { wipePhone ->
-            deleteAccount(wipePhone) { outcome -> finishAccountChange(host.context, outcome) }
-        }.showIn(host)
-    }
-
-    private fun finishAccountChange(context: Context, outcome: AccountResult<Unit>) {
-        if (outcome is AccountResult.Done) {
-            relook()
-        } else {
-            Toast.makeText(context, R.string.settings_account_failed, Toast.LENGTH_LONG).show()
-        }
+    /** The button under the title: the signed-in name, which opens the account, or a way to log in. */
+    private fun accountChip(context: Context, account: AccountSummary?): View = Chip(context, theme(), clock).apply {
+        text = account?.userName ?: context.getString(R.string.settings_account_login)
+        setOnClickListener { if (account == null) openSignIn() else openUser(account) }
     }
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(

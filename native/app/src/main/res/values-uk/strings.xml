@@ -574,4 +574,5 @@
     <string name="delete_account_only">Видалити лише акаунт</string>
     <string name="delete_account_and_phone">Видалити акаунт і дані телефона</string>
     <string name="register_agree">Я погоджуюся з %1$s і %2$s</string>
+    <string name="settings_account_login">Увійти</string>
 </resources>

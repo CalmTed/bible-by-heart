@@ -539,4 +539,5 @@
     <string name="delete_account_only">Delete the account only</string>
     <string name="delete_account_and_phone">Delete the account and the phone\'s data</string>
     <string name="register_agree">I agree with the %1$s and the %2$s</string>
+    <string name="settings_account_login">Log in</string>
 </resources>
