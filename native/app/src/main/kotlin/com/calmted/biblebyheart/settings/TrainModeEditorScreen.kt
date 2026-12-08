@@ -24,6 +24,7 @@ import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.Toggle
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -50,8 +51,11 @@ class TrainModeEditorScreen(
     private val deleteMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val changed: () -> Unit,
     private val leave: () -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
     private var parts: List<View> = emptyList()
+
+    private val scrollPosition = ScrollPosition(restoredScrollY)
     private var root: FrameLayout? = null
     private var column: LinearLayout? = null
 
@@ -74,6 +78,7 @@ class TrainModeEditorScreen(
 
     override fun save(out: Bundle) {
         out.putString(MODE_ID, modeId)
+        scrollPosition.save(out)
     }
 
     override fun createView(context: Context): View {
@@ -90,6 +95,7 @@ class TrainModeEditorScreen(
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
         this.column = column
+        scrollPosition.attach(scroll)
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_train_mode_edit_title) })
@@ -170,6 +176,7 @@ class TrainModeEditorScreen(
                         mode = found.mode
                         showTags(found.tags)
                         show(found.mode)
+                        scrollPosition.restoreAfterRows()
                     }
                 },
                 onFailure = { Log.e(LOG_TAG, "Train mode not loaded", it) },

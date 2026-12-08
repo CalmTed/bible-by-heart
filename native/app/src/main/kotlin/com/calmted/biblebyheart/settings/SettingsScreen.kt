@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
@@ -45,6 +44,7 @@ import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.LegalLinks
 import com.calmted.biblebyheart.ui.kit.openWebLink
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.Toggle
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -85,8 +85,7 @@ class SettingsScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
 
-    /** The page's scroll view; null until the view is built. */
-    private var scrollView: ScrollView? = null
+    private val scrollPosition = ScrollPosition(restoredScrollY)
 
     /** The page as shown; null until it is loaded. */
     var page: SettingsPage? = null
@@ -122,7 +121,7 @@ class SettingsScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
-        scrollView = scroll
+        scrollPosition.attach(scroll)
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_title) }
@@ -259,28 +258,11 @@ class SettingsScreen(
         )
         developerGroup(column, loaded.settings.developerMode)
         parts = (0 until column.childCount).map(column::getChildAt)
-        scrollView?.let(::restoreScroll)
+        scrollPosition.restoreAfterRows()
     }
 
     /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
-    override fun save(out: Bundle) {
-        out.putInt(SCROLL_Y, scrollView?.scrollY ?: restoredScrollY)
-    }
-
-    /**
-     * Scrolls the page back to the position it was left at. Its rows arrive after the view is built,
-     * so the scroll waits for the first layout that has them.
-     */
-    private fun restoreScroll(scroll: ScrollView) {
-        val y = restoredScrollY
-        if (y == 0) return
-        scroll.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                scroll.scrollTo(0, y)
-            }
-        })
-    }
+    override fun save(out: Bundle) = scrollPosition.save(out)
 
     /**
      * Makes the backup file and opens the share sheet with it. A failure says so in a toast; the
@@ -607,19 +589,15 @@ class SettingsScreen(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = theme.dp(topDp) }
 
-    companion object {
+    private companion object {
         /** Below the status bar, as on the other screens. */
-        private const val TOP = 48
-        private const val SCROLL = 1
-        private const val CHEVRON = 20
-        private const val LOG_TAG = "Settings"
-        private const val DISABLED_ALPHA = 0.4f
-        private const val SCROLL_Y = "scroll-y"
+        const val TOP = 48
+        const val SCROLL = 1
+        const val CHEVRON = 20
+        const val LOG_TAG = "Settings"
+        const val DISABLED_ALPHA = 0.4f
 
-        /** The scroll position a saved state of this screen holds. */
-        fun scrollY(state: Bundle): Int = state.getInt(SCROLL_Y)
-
-        private val METRICS = listOf(
+        val METRICS = listOf(
             WeeklyMetric.VERSES to R.string.settings_chart_verses,
             WeeklyMetric.MINUTES to R.string.settings_chart_minutes,
             WeeklyMetric.SESSIONS to R.string.settings_chart_sessions,

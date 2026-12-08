@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.settings
 
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
@@ -14,6 +15,7 @@ import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -35,8 +37,11 @@ class TranslationDefaultScreen(
     private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,
     private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
     private val chosen: (String?) -> Unit,
+    restoredScrollY: Int = 0,
 ) : Screen() {
     private var parts: List<View> = emptyList()
+
+    private val scrollPosition = ScrollPosition(restoredScrollY)
 
     /** The chosen translation's id; null for automatic. */
     private var current: String? = null
@@ -58,6 +63,7 @@ class TranslationDefaultScreen(
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        scrollPosition.attach(scroll)
         scroll.addView(column)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_translation_default) }
@@ -68,6 +74,7 @@ class TranslationDefaultScreen(
         translations.forEach { rows += option(context, it.id, it.name, null) }
         RowGroup.addTo(column, theme, context.getString(R.string.settings_translation_heading), rows)
         parts = (0 until column.childCount).map(column::getChildAt)
+        scrollPosition.restoreAfterRows()
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
         scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -85,6 +92,9 @@ class TranslationDefaultScreen(
     }
 
     override fun parts(): List<View> = parts
+
+    /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
+    override fun save(out: Bundle) = scrollPosition.save(out)
 
     /** A row for [id] (null for automatic), with a check at its end when it is the chosen one. */
     private fun option(context: Context, id: String?, name: String, line: Int?): ListRow {
