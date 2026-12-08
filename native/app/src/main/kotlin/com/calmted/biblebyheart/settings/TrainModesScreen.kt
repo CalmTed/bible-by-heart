@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.settings
 
 import android.content.Context
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -12,6 +13,8 @@ import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.TextLink
+import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
@@ -29,9 +32,11 @@ import com.calmted.biblebyheart.ui.theme.Theme
 class TrainModesScreen(
     override val kind: String,
     private val theme: () -> Theme,
+    private val clock: FrameClock,
     private val loadPage: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
     private val chooseActive: (id: String, onStored: () -> Unit) -> Unit,
     private val addMode: (name: String, onStored: () -> Unit) -> Unit,
+    private val openEditor: (id: String) -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
 
@@ -77,7 +82,7 @@ class TrainModesScreen(
     override fun parts(): List<View> = parts
 
     /** Loads the page and shows it; a page that does not load keeps the rows it had. */
-    private fun reload() {
+    fun reload() {
         loadPage { loaded ->
             loaded.fold(
                 onSuccess = { page = it; starting = it.startingId; render(it) },
@@ -97,7 +102,7 @@ class TrainModesScreen(
         RowGroup.addTo(group, theme, context.getString(R.string.settings_train_modes_heading), rows)
     }
 
-    /** A row for [line]: its name or a placeholder, how many passages it takes, and a check when a session starts with it. */
+    /** A row for [line]: its name or a placeholder, how many passages it takes, a check when a session starts with it, and Edit at the end. */
     private fun modeRow(context: Context, theme: Theme, line: TrainModesPage.Line): ListRow {
         val chosen = line.id == starting
         return ListRow(context, theme).apply {
@@ -108,10 +113,26 @@ class TrainModesScreen(
                 context.getString(R.string.settings_train_mode_off)
             }
             isSelected = chosen
-            if (chosen) setTrailing(ArtworkView(context, CheckIcon.of(theme.palette.accent), theme.dp(CHECK)))
+            setTrailing(endOf(context, theme, line.id, chosen))
             isEnabled = line.enabled
             setOnClickListener { choose(line.id) }
         }
+    }
+
+    /** The end of a mode's row: the check when it is the one a session starts with, then the Edit link, which opens the mode. */
+    private fun endOf(context: Context, theme: Theme, id: String, chosen: Boolean): View = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        if (chosen) {
+            addView(ArtworkView(context, CheckIcon.of(theme.palette.accent), theme.dp(CHECK)))
+        }
+        val edit = TextLink(context, theme, clock).apply {
+            setText(R.string.settings_train_mode_edit_link)
+            setOnClickListener { openEditor(id) }
+        }
+        addView(edit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = theme.dp(Metrics.SPACE_S)
+        })
     }
 
     /** "Add a mode" at the foot of the group; a tap adds a mode named "New mode" and shows the page again. */

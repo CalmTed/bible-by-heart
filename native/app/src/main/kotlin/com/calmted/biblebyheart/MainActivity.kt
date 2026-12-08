@@ -26,10 +26,12 @@ import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.ScriptureSize
+import com.calmted.biblebyheart.data.SerialQueue
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportQueue
@@ -45,6 +47,7 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.SettingsPage
+import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
@@ -148,6 +151,9 @@ class MainActivity : Activity() {
             ::chooseTrainMode,
             ::loadTrainModes,
             ::addTrainMode,
+            ::loadTrainMode,
+            ::saveTrainMode,
+            ::deleteTrainMode,
             { passageIds, saved, onPlanned -> planTraining(interfaceLanguage, passageIds, saved, onPlanned) },
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
@@ -436,6 +442,44 @@ class MainActivity : Activity() {
         storage().run({ TrainModesPage.add(it, name, System.currentTimeMillis()) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Train mode not added", it) }
             onStored()
+        }
+    }
+
+    /**
+     * The train mode editor's reads, saves and deletes, one after another in the order they were
+     * asked, so a save never lands after a later change or after a delete.
+     */
+    private val trainModeEdits = SerialQueue()
+
+    /** Reads the train mode [id] on a worker, then calls [onLoaded] on the main thread. */
+    private fun loadTrainMode(id: String, onLoaded: (Result<TrainMode?>) -> Unit) {
+        trainModeEdits.add { onDone ->
+            storage().run({ TrainModeEdit.load(it, id) }) { loaded ->
+                onLoaded(loaded)
+                onDone()
+            }
+        }
+    }
+
+    /** Stores on a worker the train mode [mode] as changed, then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun saveTrainMode(mode: TrainMode, onStored: () -> Unit) {
+        trainModeEdits.add { onDone ->
+            storage().run({ TrainModeEdit.save(it, mode) }) { stored ->
+                stored.onFailure { Log.w(LOG_TAG, "Train mode not stored", it) }
+                onStored()
+                onDone()
+            }
+        }
+    }
+
+    /** Deletes on a worker the train mode [mode], then calls [onDeleted] on the main thread with whether it was deleted; a failed write is only logged. */
+    private fun deleteTrainMode(mode: TrainMode, onDeleted: (Boolean) -> Unit) {
+        trainModeEdits.add { onDone ->
+            storage().run({ TrainModeEdit.delete(it, mode) }) { stored ->
+                stored.onFailure { Log.w(LOG_TAG, "Train mode not deleted", it) }
+                onDeleted(stored.getOrDefault(false))
+                onDone()
+            }
         }
     }
 
