@@ -491,6 +491,7 @@ class AppScreens(
             SETTINGS, theme, clock, loadSettings, changeSettings, relook,
             openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
+            openPreview = { navigator.push(preview()) },
             report = reportFrom(SETTINGS),
         )
         return screen

@@ -579,3 +579,6 @@ Train mode editor built: Edit on each row opens name (up to 20), turned on, sess
 
 ### 2026-12-08 05:10
 Train mode editor part two built: Order (the five list orders, shared now in PassageOrders.kt, used by the list too), Test at level (each passage's own, or Level 1–5), and two tag sections, "Passages with these tags" and "Leave out passages with these tags", chips that toggle; a tag is never in both. TrainModeEdit.Loaded carries the tags. Four new unit tests; lint and unit tests green. Review: one nit, stale tag ids in a mode have no chip to clear, not fixed. Not seen on emulator or phone: emulator not run this session.
+
+### 2026-12-08 05:20
+Developer mode split in three in PLAN.md; part one built: "Developer mode" row at the end of About. Turning it on asks a number puzzle (17 times the number, modulo 9999, as the old app); wrong answer says "nope..." and leaves it off. A Developer group appears only then, with Design preview. DeveloperPasswordTest added; lint and unit tests green; /code-review found nothing. Not done: the old 24-hour expiry (not ported, to ask). Not seen on emulator or phone. Friction: a trailing lambda bound to the new toggle parameter.

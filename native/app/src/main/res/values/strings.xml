@@ -381,6 +381,14 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_terms">Terms of use</string>
+    <string name="settings_developer_mode">Developer mode</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_design_preview">Design preview</string>
+    <string name="settings_developer_password_title">Enter answer to number</string>
+    <string name="settings_developer_number">Number %1$d</string>
+    <string name="settings_developer_password_hint">Write the answer</string>
+    <string name="settings_developer_check">Check</string>
+    <string name="settings_developer_wrong">nope...</string>
 
     <string name="preview_today">Friday</string>
     <string name="preview_title">Ready to learn</string>

@@ -56,6 +56,9 @@ object RowIcons {
     /** Two letters A, a small and a large one: the size of the scripture text. */
     const val TEXT_SIZE = "M2 19L7 6L12 19M4.2 14.5H9.8M15.5 19L19 10L22.5 19M16.6 16H21.4"
 
+    /** Two angle brackets with a slash between them: code, for developer rows. */
+    const val CODE = "M8 7L3 12L8 17M16 7L21 12L16 17M14 4L10 20"
+
     private const val LINE = 1.9f
 
     /** A circle around ([cx], [cy]) of radius [r], in four curves. */

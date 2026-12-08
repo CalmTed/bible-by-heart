@@ -23,7 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Settings: developer mode behind the password in About, and the log page (list, export, clear) ported from `LogSettingsScreen.tsx`; developer mode also opens the design preview, which the settings page no longer leads to
+- Log kept on the phone: a table of app events and errors with its migration and test, written by the app's logging calls, the newest entries kept
+- Settings: the log page (list, export through the share sheet, clear) in the Developer group, ported from `LogSettingsScreen.tsx`
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app

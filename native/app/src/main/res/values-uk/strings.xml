@@ -414,6 +414,14 @@
     <string name="settings_version">Версія %1$s</string>
     <string name="settings_privacy">Політика конфіденційності</string>
     <string name="settings_terms">Умови використання</string>
+    <string name="settings_developer_mode">Режим розробника</string>
+    <string name="settings_developer">Розробник</string>
+    <string name="settings_design_preview">Перегляд дизайну</string>
+    <string name="settings_developer_password_title">Введи відповідь на число</string>
+    <string name="settings_developer_number">Число %1$d</string>
+    <string name="settings_developer_password_hint">Введи відповідь</string>
+    <string name="settings_developer_check">Перевірити</string>
+    <string name="settings_developer_wrong">ні...</string>
 
     <string name="preview_today">П\'ятниця</string>
     <string name="preview_title">Можна вчити</string>
