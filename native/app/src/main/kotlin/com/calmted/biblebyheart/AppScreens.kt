@@ -43,6 +43,8 @@ import com.calmted.biblebyheart.settings.TrainModeEditorScreen
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.settings.TrainModesScreen
 import com.calmted.biblebyheart.settings.TranslationDefaultScreen
+import com.calmted.biblebyheart.share.SharedPassage
+import com.calmted.biblebyheart.share.sharedOwnText
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
@@ -392,6 +394,15 @@ class AppScreens(
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
         )
         return editor
+    }
+
+    /**
+     * The passage editor a share opens: the address and verse [shared] read, in the translation it
+     * named or the default one, with the verse as the person's own text where the translation keeps one.
+     */
+    fun sharedPassage(shared: SharedPassage): Screen {
+        val id = pickable(shared.translationId)
+        return passageEditor(id, shared.address, EditedText(own = sharedOwnText(id, shared.passageText)))
     }
 
     /**

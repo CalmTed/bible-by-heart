@@ -3,6 +3,7 @@ package com.calmted.biblebyheart
 import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -51,6 +52,8 @@ import com.calmted.biblebyheart.reminders.Reminders
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
+import com.calmted.biblebyheart.share.KnownTranslation
+import com.calmted.biblebyheart.share.parseSharedPassage
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
@@ -77,6 +80,9 @@ import java.time.ZoneId
 
 class MainActivity : Activity() {
     private lateinit var navigator: Navigator
+
+    /** The screens the navigator was started with; set once the navigator exists. */
+    private var appScreens: AppScreens? = null
 
     /** The route being found, at start or on a retry of the old data move; cancelled if the activity goes before it arrives. */
     private var routing: TaskExecutor.Task? = null
@@ -673,6 +679,32 @@ class MainActivity : Activity() {
             navigator.onCanGoBackChanged = follow
             if (navigator.canGoBack) follow(true)
         }
+        appScreens = screens
+        openShared()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // Before the navigator exists, start opens the share once it does.
+        if (::navigator.isInitialized) openShared()
+    }
+
+    /**
+     * Opens the passage editor with the address and verse another app shared, once: the intent is
+     * replaced by an empty one, so a recreate does not open it again. A share without text is ignored.
+     */
+    private fun openShared() {
+        val screens = appScreens ?: return
+        val text = sharedTextOf(intent) ?: return
+        setIntent(Intent())
+        val known = ShippedTranslations.ALL.map { KnownTranslation(it.id, it.name, it.language) }
+        navigator.push(screens.sharedPassage(parseSharedPassage(text, known)))
+    }
+
+    private fun sharedTextOf(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/plain") != true) return null
+        return intent.getStringExtra(Intent.EXTRA_TEXT)
     }
 
     override fun onDestroy() {
