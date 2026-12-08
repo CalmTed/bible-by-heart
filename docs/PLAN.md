@@ -24,8 +24,8 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Settings: the scroll position stays when theme or language changes (and on other screens that rebuild the same way); the sign-in block once, at the top, no second sign-in button below; «Лог» in place of «Журнал»; the text scale scales the whole interface, not only scripture
-- Tags: the default tag is "Selected" / «Обрані»; "Add new tag" in the left swipe menu; a tag can be removed in the passage editor; a bigger add-passage button at the bottom of the passage list
+- Scroll position stays when theme or language changes on the other screens that rebuild the same way, as on the settings page
+- Tags: the default tag is "Selected" / «Обрані»; "Add new tag" in the left swipe menu; a tag can be removed in the passage editor; a bigger add-passage button fixed at the bottom of the screen
 - Report screen: no "add email" and "no reply needed" switches, only an email input with the hint "email (optional)", and with an account a checkbox to add its email; the picture takes half the screen
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name

@@ -710,3 +710,6 @@ All 203 Turkonyak photos done in one long session: photos 4-167 every visible ve
 
 ### 2026-12-08 23:59
 Fedir's feedback file turned into eight plan tasks at the top plus three for after release. Done the first: password reset. The emailed form posted to `/confirmPasswordReset` (404); it now posts to the API path, and every outcome is a honey page (en + uk), text in the middle, input and button low. The link lives one hour, matching every text (was 12 h). Tests now send the form as a browser does. Not checked: dark mode (preview renders light only). Friction: CRLF/LF mix in bbh-api edits.
+
+### 2026-12-09 00:05
+Settings: scroll kept through the rebuild after a language or theme change; one sign-in row, at the top; «Журнал» is «Лог»; text size scales all text, label now «Text size». Not done: other screens' scroll (new plan line). Review: 2 nits fixed; a Large-text layout check is not done, nothing run on the emulator; no unit test for the scroll. Lint, 1209 unit tests and the debug build are green. Friction: the scroll fix was checked by reading only.

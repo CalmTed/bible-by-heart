@@ -11,17 +11,15 @@ data class TextStyle(
     val letterSpacing: Float = 0f,
     /** Line height as a multiple of the font's own. */
     val lineSpacing: Float = 1f,
-    /** Scripture text: its size follows the person's scripture size setting. */
-    val scripture: Boolean = false,
 ) {
     enum class Font { SANS, SANS_MEDIUM, SANS_BOLD }
 
     /**
-     * The size in sp at [scriptureSize]. Scripture scales by the setting's size against the
-     * medium one, so the scripture styles keep their order at every setting.
+     * The size in sp at the person's text size [scriptureSize]. Every style scales by the chosen
+     * size against the medium one, so the whole interface grows and shrinks together and the
+     * styles keep their order at every size.
      */
-    fun sizeSp(scriptureSize: ScriptureSize): Float =
-        if (scripture) sizeSp * scriptureSize.sp / SCRIPTURE.sizeSp else sizeSp
+    fun sizeSp(scriptureSize: ScriptureSize): Float = sizeSp * scriptureSize.sp / ScriptureSize.MEDIUM.sp
 
     companion object {
         /** A small heading above a group, such as the day of the week. */
@@ -50,10 +48,10 @@ data class TextStyle(
         val BUTTON = TextStyle(Font.SANS_MEDIUM, 16f)
 
         /** Scripture to read: the interface's sans, set apart by a larger size and airy lines. */
-        val SCRIPTURE = TextStyle(Font.SANS, 19f, lineSpacing = 1.4f, scripture = true)
+        val SCRIPTURE = TextStyle(Font.SANS, 19f, lineSpacing = 1.4f)
 
         /** Scripture on a card among others, a little smaller than scripture to read. */
-        val SCRIPTURE_CARD = TextStyle(Font.SANS, 16f, lineSpacing = 1.4f, scripture = true)
+        val SCRIPTURE_CARD = TextStyle(Font.SANS, 16f, lineSpacing = 1.4f)
 
         /** A passage's address heading its card: uppercase, as the address stands on its own. */
         val ADDRESS = TextStyle(Font.SANS_MEDIUM, 16f, allCaps = true, letterSpacing = 0.02f)
@@ -62,6 +60,6 @@ data class TextStyle(
         val ADDRESS_LARGE = TextStyle(Font.SANS_BOLD, 30f, allCaps = true)
 
         /** Scripture being typed, a little smaller so a line holds more of it. */
-        val SCRIPTURE_INPUT = TextStyle(Font.SANS, 18f, lineSpacing = 1.25f, scripture = true)
+        val SCRIPTURE_INPUT = TextStyle(Font.SANS, 18f, lineSpacing = 1.25f)
     }
 }

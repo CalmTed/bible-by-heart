@@ -30,7 +30,7 @@ class PickerCell(
 ) : View(context) {
     private val press = PressScale(this, clock, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
     private val bodySize = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_SP, TextStyle.BODY.sizeSp, resources.displayMetrics,
+        TypedValue.COMPLEX_UNIT_SP, theme.textSp(TextStyle.BODY), resources.displayMetrics,
     )
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.palette.text

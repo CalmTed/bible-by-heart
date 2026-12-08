@@ -15,7 +15,7 @@ data class Settings(
     val language: AppLanguage? = null,
     val appearance: Theme.Appearance = Theme.Appearance.SYSTEM,
     val haptics: Boolean = true,
-    /** The size scripture text is shown at, wherever it is shown. */
+    /** The text size of the whole interface, scripture included. */
     val scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
     /** A passage moves up a level as soon as it is earned, without asking. */
     val autoLevelUp: Boolean = true,
@@ -61,7 +61,7 @@ data class Settings(
     }
 }
 
-/** The size scripture text is shown at. [code] is what is stored; [sp] is the text size. */
+/** The text size of the whole interface, scripture included. [code] is what is stored; [sp] is the scripture text size at this setting. */
 enum class ScriptureSize(val code: String, val sp: Float) {
     SMALL("small", 16f),
     MEDIUM("medium", 19f),

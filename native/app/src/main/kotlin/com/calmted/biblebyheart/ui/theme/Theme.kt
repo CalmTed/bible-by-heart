@@ -48,6 +48,9 @@ class Theme(
     /** [value] dp in pixels, for radii and other fractional sizes. */
     fun dp(value: Float): Float = value * density
 
+    /** [style]'s text size in sp at the person's text size setting; every text is sized through here. */
+    fun textSp(style: TextStyle): Float = style.sizeSp(scriptureSize)
+
     /**
      * Sets [view]'s typeface, size, case, spacing and color from [style]. Capitals are only ever
      * turned on: turning them off would also drop the view's transformation, such as a
@@ -55,7 +58,7 @@ class Theme(
      */
     fun style(view: TextView, style: TextStyle, color: Int = palette.text) {
         view.typeface = typeface(style.font)
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.sizeSp(scriptureSize))
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp(style))
         if (style.allCaps) view.isAllCaps = true
         view.letterSpacing = style.letterSpacing
         view.setLineSpacing(0f, style.lineSpacing)
