@@ -337,6 +337,12 @@
         <item quantity="many">Повторити ці %1$d ще раз</item>
         <item quantity="other">Повторити ці %1$d ще раз</item>
     </plurals>
+    <plurals name="stats_repeat_weakest">
+        <item quantity="one">Повторити %1$d найслабший</item>
+        <item quantity="few">Повторити %1$d найслабші</item>
+        <item quantity="many">Повторити %1$d найслабших</item>
+        <item quantity="other">Повторити %1$d найслабших</item>
+    </plurals>
     <string name="finish_new_level">Новий рівень</string>
     <string name="finish_new_levels">Нові рівні</string>
     <string name="finish_ready_for_level">%1$s — час для рівня %2$d</string>

@@ -69,7 +69,7 @@ class StatsRepeatTest {
     }
 
     @Test
-    fun theLatestPassageComesFirst() {
+    fun theLatestPassageComesFirstWhenTheSameShareOfItsWordsSlipped() {
         val history = listOf(
             test("older", "s1", "2026-12-01T09:00", slips = listOf(0)),
             test("newer", "s2", "2026-12-07T09:00", slips = listOf(0)),
@@ -78,5 +78,26 @@ class StatsRepeatTest {
             listOf("newer", "older"),
             repeat(history, listOf(passage("older"), passage("newer"))).map { it.id },
         )
+    }
+
+    @Test
+    fun theWeakestPassageComesFirstEvenWhenItsSlipIsOlder() {
+        val history = listOf(
+            test("heavy", "s1", "2026-12-01T09:00", slips = listOf(0, 1, 2)),
+            test("light", "s2", "2026-12-07T09:00", slips = listOf(0)),
+        )
+        assertEquals(
+            listOf("heavy", "light"),
+            repeat(history, listOf(passage("heavy"), passage("light"))).map { it.id },
+        )
+    }
+
+    @Test
+    fun onlyTheTenWeakestArePassagesWorthRepeating() {
+        val passages = (0 until 12).map { passage("p$it") }
+        val history = (0 until 12).map { test("p$it", "s$it", "2026-12-01T09:00", slips = (0..it).toList()) }
+        val listed = repeat(history, passages)
+        assertEquals(10, listed.size)
+        assertEquals((11 downTo 2).map { "p$it" }, listed.map { it.id })
     }
 }

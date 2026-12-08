@@ -443,7 +443,7 @@ class StatsScreen(
         val label = if (count == 1) {
             resources.getString(R.string.finish_repeat_one, toRepeat[0].address)
         } else {
-            resources.getQuantityString(R.plurals.finish_repeat_these, count, count)
+            resources.getQuantityString(R.plurals.stats_repeat_weakest, count, count)
         }
         section.addView(
             Button(context, theme, clock, Button.Kind.SECONDARY).apply {
