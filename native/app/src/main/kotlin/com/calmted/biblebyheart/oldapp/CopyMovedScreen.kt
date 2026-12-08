@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import com.calmted.biblebyheart.R
-import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
+import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label

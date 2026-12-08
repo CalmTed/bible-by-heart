@@ -7,7 +7,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.feedback.ReportButton
-import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
+import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock

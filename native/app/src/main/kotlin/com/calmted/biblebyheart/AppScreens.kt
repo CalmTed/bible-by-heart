@@ -1,9 +1,7 @@
 package com.calmted.biblebyheart
 
-import android.content.Context
 import android.os.Bundle
 import android.util.Log
-import android.view.View
 import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
@@ -48,6 +46,7 @@ import com.calmted.biblebyheart.share.sharedOwnText
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
+import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
@@ -63,8 +62,7 @@ import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
-import com.calmted.biblebyheart.ui.DesignPreview
-import com.calmted.biblebyheart.ui.PlaceholderScreen.Action
+import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.SavedStack
@@ -115,6 +113,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Settings show what [loadSettings] hands over, on the main thread; [changeSettings] stores a change
  * and calls back on the main thread, and [relook] builds the app again in a changed language or theme.
  * The translation new passages start in is chosen on a page of its own, which stores it through the same two.
+ * The developer group of settings opens what a person seldom reaches, to try it: home and a finished
+ * session celebrating a sample milestone, the welcome, and the notes about the old app's data.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -285,8 +285,10 @@ class AppScreens(
         return picker
     }
 
-    fun home(): Screen = HomeScreen(
-        HOME, theme, clock, loadHome,
+    /** Home; with [milestone], celebrating it as if it were reached today, to try the celebration. */
+    fun home(milestone: Milestone? = null): Screen = HomeScreen(
+        HOME, theme, clock,
+        if (milestone == null) loadHome else { onLoaded -> loadHome { onLoaded(it.map { s -> s.copy(milestone = milestone) }) } },
         train = { modeId ->
             if (modeId == null) {
                 navigator.push(training())
@@ -456,13 +458,15 @@ class AppScreens(
      * The summary of the training session [sessionId]; Continue goes back to where the session was
      * started, and a trained passage opens in the passage editor. Repeat takes its place with a
      * short session of the passages worth repeating. [declined] once Not yet was chosen for the
-     * levels it offered.
+     * levels it offered. With [milestone], it is celebrated as if the session had reached it, to try the celebration.
      */
-    fun finish(sessionId: String, declined: Boolean = false): Screen {
+    fun finish(sessionId: String, declined: Boolean = false, milestone: Milestone? = null): Screen {
         lateinit var finish: Screen
         finish = FinishScreen(
             FINISH, theme, clock, sessionId, declined,
-            load = { onLoaded -> loadFinish(sessionId, onLoaded) },
+            load = { onLoaded ->
+                loadFinish(sessionId) { loaded -> onLoaded(if (milestone == null) loaded else loaded.map { it.copy(milestone = milestone) }) }
+            },
             continueOn = { navigator.back() },
             repeat = { ids -> if (navigator.top === finish) navigator.replace(navigator.screens.dropLast(1) + training(ids)) },
             open = { id -> navigator.push(passageEditor(passageId = id)) },
@@ -506,7 +510,7 @@ class AppScreens(
             SETTINGS, theme, clock, loadSettings, changeSettings, relook,
             openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
-            openPreview = { navigator.push(preview()) },
+            tries = tries(),
             openLog = { navigator.push(log()) },
             report = reportFrom(SETTINGS),
         )
@@ -553,17 +557,35 @@ class AppScreens(
     /** The device log, from the developer group of settings; [clearEntries] empties it. */
     fun log(): Screen = LogScreen(LOG, theme, clock, loadLog, clearLog)
 
-    /** The demo of the approved look; its appearance row opens another one on top. */
-    fun preview(): Screen = object : Screen() {
-        private var view: DesignPreview? = null
+    /**
+     * The developer group's ways to open what a person seldom reaches: the celebrations, a
+     * different milestone on each open, the welcome, and the notes about the old app's data with
+     * a sample reason. The notes' buttons only go back: nothing is moved or marked as seen. The
+     * welcome is the real one: passages chosen from it are saved.
+     */
+    private fun tries(): List<Action> = listOf(
+        Action(R.string.settings_try_home_celebration) { navigator.push(home(nextSample())) },
+        Action(R.string.settings_try_finish_celebration) { navigator.push(finish("", milestone = nextSample())) },
+        Action(R.string.settings_try_welcome) { navigator.push(welcome()) },
+        Action(R.string.settings_try_move_missed) { navigator.push(tryMoveMissed()) },
+        Action(R.string.settings_try_copy_moved) { navigator.push(tryCopyMoved()) },
+    )
 
-        override val kind = PREVIEW
+    /** The note about old data not moved, with a sample reason; its buttons only go back. */
+    fun tryMoveMissed(): Screen = MoveMissedScreen(
+        TRY_MOVE_MISSED, theme, clock, SAMPLE_REASON, false,
+        tryAgain = { onMissedAgain -> onMissedAgain(SAMPLE_REASON) },
+        later = { navigator.back() },
+    )
 
-        override fun createView(context: Context): View =
-            DesignPreview(context, theme()) { navigator.push(preview()) }.also { view = it }
+    /** The note about old data from the daily copy, of yesterday, with a sample reason; Continue only goes back. */
+    fun tryCopyMoved(): Screen =
+        CopyMovedScreen(TRY_COPY_MOVED, theme, clock, System.currentTimeMillis() - DAY_MS, SAMPLE_REASON, next = { navigator.back() })
 
-        override fun parts(): List<View> = view?.parts.orEmpty()
-    }
+    private var samples = 0
+
+    /** The next of [SAMPLE_MILESTONES], round and round. */
+    private fun nextSample(): Milestone = SAMPLE_MILESTONES[samples++ % SAMPLE_MILESTONES.size]
 
     /**
      * Only a few screens save anything: the missed move its reason and whether a try missed
@@ -613,9 +635,10 @@ class AppScreens(
         SETTINGS -> settings()
         TRANSLATION_DEFAULT -> translationDefault()
         TRAIN_MODES -> trainModes()
-        PREVIEW -> preview()
         LOG -> log()
         REPORT -> report(HOME)
+        TRY_MOVE_MISSED -> tryMoveMissed()
+        TRY_COPY_MOVED -> tryCopyMoved()
         else -> null
     }
 
@@ -640,9 +663,23 @@ class AppScreens(
         const val TRANSLATION_DEFAULT = "translation_default"
         const val TRAIN_MODES = "train_modes"
         const val TRAIN_MODE_EDITOR = "train_mode_editor"
-        const val PREVIEW = "preview"
         const val LOG = "log"
         const val REPORT = "report"
+        const val TRY_MOVE_MISSED = "try_move_missed"
+        const val TRY_COPY_MOVED = "try_copy_moved"
         private const val LOG_TAG = "AppScreens"
+        private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+        /** A reason as a failed move gives one: technical, never translated. */
+        private const val SAMPLE_REASON = "IllegalStateException: a sample reason, from the developer group"
+
+        /** One milestone of each kind, both spans, short and long streaks. */
+        private val SAMPLE_MILESTONES = listOf(
+            Milestone.StreakMonths(1),
+            Milestone.StreakMonths(12),
+            Milestone.VersesLearned(100),
+            Milestone.LongestTraining(Milestone.Span.MONTH),
+            Milestone.MostLevelUps(Milestone.Span.YEAR),
+        )
     }
 }

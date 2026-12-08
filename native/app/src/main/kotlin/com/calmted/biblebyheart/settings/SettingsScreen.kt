@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.settings
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -24,7 +25,9 @@ import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkView
@@ -65,7 +68,7 @@ class SettingsScreen(
     private val relook: () -> Unit,
     private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
-    private val openPreview: () -> Unit,
+    private val tries: List<Action>,
     private val openLog: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
@@ -230,6 +233,19 @@ class SettingsScreen(
         parts = (0 until column.childCount).map(column::getChildAt)
     }
 
+    /** A developer row that opens something to try. */
+    private fun tryRow(context: Context, label: Int, run: () -> Unit) =
+        opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), label) { run() }
+
+    /** Posts the reminder notification now, or says that notifications are off for the app. */
+    private fun tryReminder(context: Context) {
+        if (context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+            ReminderNotice.show(context)
+        } else {
+            Toast.makeText(context, R.string.settings_try_reminder_off, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** The developer rows, shown only while developer mode is on. */
     private fun developerGroup(column: LinearLayout, on: Boolean) {
         val context = column.context
@@ -241,8 +257,11 @@ class SettingsScreen(
             box, theme(), context.getString(R.string.settings_developer),
             listOf(
                 opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_log) { openLog() },
-                opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_design_preview) { openPreview() },
             ),
+        )
+        RowGroup.addTo(
+            box, theme(), context.getString(R.string.settings_try),
+            tries.map { tryRow(context, it.label, it.run) } + tryRow(context, R.string.settings_try_reminder) { tryReminder(context) },
         )
         column.addView(box)
         shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }
