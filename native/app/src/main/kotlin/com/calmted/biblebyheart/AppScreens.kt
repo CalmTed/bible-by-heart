@@ -35,6 +35,8 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
+import com.calmted.biblebyheart.settings.TrainModesPage
+import com.calmted.biblebyheart.settings.TrainModesScreen
 import com.calmted.biblebyheart.settings.TranslationDefaultScreen
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
@@ -137,6 +139,8 @@ class AppScreens(
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
+    private val loadTrainModes: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
+    private val addTrainMode: (name: String, onStored: () -> Unit) -> Unit,
     private val planTraining: (passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
     private val loadFinish: (sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) -> Unit,
@@ -479,11 +483,15 @@ class AppScreens(
         lateinit var screen: SettingsScreen
         screen = SettingsScreen(
             SETTINGS, theme, clock, loadSettings, changeSettings, relook,
+            openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             report = reportFrom(SETTINGS),
         )
         return screen
     }
+
+    /** The train modes: each one's passages, the one a session starts with, and adding one. */
+    fun trainModes(): Screen = TrainModesScreen(TRAIN_MODES, theme, loadTrainModes, chooseTrainMode, addTrainMode)
 
     /** The translation new passages start in; [chosen] hears of a choice once stored. */
     fun translationDefault(chosen: (String?) -> Unit = {}): Screen = TranslationDefaultScreen(
@@ -560,6 +568,7 @@ class AppScreens(
         CALENDAR_DAY -> calendarDay()
         SETTINGS -> settings()
         TRANSLATION_DEFAULT -> translationDefault()
+        TRAIN_MODES -> trainModes()
         PREVIEW -> preview()
         REPORT -> report(HOME)
         else -> null
@@ -584,6 +593,7 @@ class AppScreens(
         const val CALENDAR_DAY = "calendar_day"
         const val SETTINGS = "settings"
         const val TRANSLATION_DEFAULT = "translation_default"
+        const val TRAIN_MODES = "train_modes"
         const val PREVIEW = "preview"
         const val REPORT = "report"
         private const val LOG_TAG = "AppScreens"

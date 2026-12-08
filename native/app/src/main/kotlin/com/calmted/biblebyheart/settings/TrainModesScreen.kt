@@ -1,0 +1,141 @@
+package com.calmted.biblebyheart.settings
+
+import android.content.Context
+import android.util.Log
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.ui.art.ArtworkView
+import com.calmted.biblebyheart.ui.art.CheckIcon
+import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Theme
+
+/**
+ * The train modes: one row per mode with how many passages a session of it takes, the one a
+ * session starts with marked. A tap on a row makes it the one a session starts with, at once; a
+ * disabled mode cannot be chosen. "Add a mode" adds one more while the page holds fewer than
+ * [TrainModesPage.MAX_MODES].
+ *
+ * It shows what [loadPage] hands over, on the main thread, and calls [chooseActive] and [addMode]
+ * for what the person chooses; each stores on a worker and calls back on the main thread.
+ */
+class TrainModesScreen(
+    override val kind: String,
+    private val theme: () -> Theme,
+    private val loadPage: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
+    private val chooseActive: (id: String, onStored: () -> Unit) -> Unit,
+    private val addMode: (name: String, onStored: () -> Unit) -> Unit,
+) : Screen() {
+    private var parts: List<View> = emptyList()
+
+    /** Holds the group of modes; it is built again on each change. */
+    private var body: LinearLayout? = null
+
+    /** The page as last loaded; null until it is loaded. */
+    private var page: TrainModesPage? = null
+
+    /** The mode a session starts with as shown; a tap changes it before it is stored. */
+    private var starting: String? = null
+
+    override fun createView(context: Context): View {
+        val theme = theme()
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+        val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
+        val scroll = ScrollView(context).apply {
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
+        }
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+        }
+        scroll.addView(column)
+        root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.settings_train_modes) })
+        val group = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(group)
+        body = group
+        parts = (0 until column.childCount).map(column::getChildAt)
+
+        // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
+        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
+
+        reload()
+        return root
+    }
+
+    override fun parts(): List<View> = parts
+
+    /** Loads the page and shows it; a page that does not load keeps the rows it had. */
+    private fun reload() {
+        loadPage { loaded ->
+            loaded.fold(
+                onSuccess = { page = it; starting = it.startingId; render(it) },
+                onFailure = { Log.e(LOG_TAG, "Train modes not loaded", it) },
+            )
+        }
+    }
+
+    /** Builds the group of [shown]: its modes, then the add row while there is room for one. */
+    private fun render(shown: TrainModesPage) {
+        val group = body ?: return
+        val context = group.context
+        val theme = theme()
+        group.removeAllViews()
+        val rows = shown.modes.map { modeRow(context, theme, it) }.toMutableList()
+        if (shown.canAdd) rows += addRow(context, theme)
+        RowGroup.addTo(group, theme, context.getString(R.string.settings_train_modes_heading), rows)
+    }
+
+    /** A row for [line]: its name or a placeholder, how many passages it takes, and a check when a session starts with it. */
+    private fun modeRow(context: Context, theme: Theme, line: TrainModesPage.Line): ListRow {
+        val chosen = line.id == starting
+        return ListRow(context, theme).apply {
+            title = line.name.ifEmpty { context.getString(R.string.settings_train_mode_unnamed) }
+            subtitle = if (line.enabled) {
+                context.resources.getQuantityString(R.plurals.home_train_mode_passages, line.passages, line.passages)
+            } else {
+                context.getString(R.string.settings_train_mode_off)
+            }
+            isSelected = chosen
+            if (chosen) setTrailing(ArtworkView(context, CheckIcon.of(theme.palette.accent), theme.dp(CHECK)))
+            isEnabled = line.enabled
+            setOnClickListener { choose(line.id) }
+        }
+    }
+
+    /** "Add a mode" at the foot of the group; a tap adds a mode named "New mode" and shows the page again. */
+    private fun addRow(context: Context, theme: Theme): ListRow = ListRow(context, theme).apply {
+        title = context.getString(R.string.settings_train_mode_add)
+        setOnClickListener {
+            // Disabled until the page is shown again, so a second tap cannot add a second mode.
+            isEnabled = false
+            addMode(context.getString(R.string.settings_train_mode_new)) { reload() }
+        }
+    }
+
+    /** Makes [id] the mode a session starts with: the check moves at once and is stored. */
+    private fun choose(id: String) {
+        if (id == starting) return
+        starting = id
+        page?.let(::render)
+        chooseActive(id) {}
+    }
+
+    private companion object {
+        /** Below the status bar, as on the other screens. */
+        const val TOP = 48
+        const val CHECK = 20
+        const val LOG_TAG = "TrainModesScreen"
+    }
+}

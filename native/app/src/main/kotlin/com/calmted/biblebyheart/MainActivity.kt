@@ -45,6 +45,7 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.SettingsPage
+import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
@@ -145,6 +146,8 @@ class MainActivity : Activity() {
             ::changePassage,
             ::loadHome,
             ::chooseTrainMode,
+            ::loadTrainModes,
+            ::addTrainMode,
             { passageIds, saved, onPlanned -> planTraining(interfaceLanguage, passageIds, saved, onPlanned) },
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
@@ -419,6 +422,19 @@ class MainActivity : Activity() {
     private fun chooseTrainMode(id: String, onStored: () -> Unit) {
         storage().run({ HomeSummary.chooseTrainMode(it, id) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Active train mode not stored", it) }
+            onStored()
+        }
+    }
+
+    /** Reads the train modes page on a worker, then calls [onLoaded] on the main thread. */
+    private fun loadTrainModes(onLoaded: (Result<TrainModesPage>) -> Unit) {
+        storage().run({ TrainModesPage.load(it) }, onLoaded)
+    }
+
+    /** Adds a train mode named [name] on a worker, then calls [onStored] on the main thread; a failed write is only logged. */
+    private fun addTrainMode(name: String, onStored: () -> Unit) {
+        storage().run({ TrainModesPage.add(it, name, System.currentTimeMillis()) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Train mode not added", it) }
             onStored()
         }
     }
