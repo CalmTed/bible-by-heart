@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Stats page redesign, third part: Worth repeating soon with "Repeat these…", and a tap on a level bar opening that level's passages
 - Day screen redesign as `DESIGNS.md` records: week strip (tap or swipe to move), date and "Day N in a row", the day's score, minutes and verses card, the day's record, "Rose a level", each session with its passages, levels and minutes, slipped words with "Worth repeating soon" and one repeat button
 - Settings: scripture text size (three "A" chips, applied wherever scripture text is shown) and translation for new passages (a list page; the editor starts new passages in it), as `DESIGNS.md` records
 - Settings: train modes page (list, add, edit, delete, which one a session starts with), ported from `TrainModesSettingsScreen.tsx`, reached from the Training group

@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Tag
@@ -65,6 +66,8 @@ class PassageListScreen(
     val suggested: () -> Unit,
     val byHand: () -> Unit,
     val report: () -> Unit,
+    /** The levels the list shows, in place of the stored filter's; null keeps the stored ones. */
+    private val levels: LevelRange? = null,
 ) : Screen() {
     private var parts: List<View> = emptyList()
 
@@ -200,7 +203,7 @@ class PassageListScreen(
             loaded.fold(
                 onSuccess = {
                     order = it.order
-                    if (!filterHandedOver) filter = it.filter
+                    if (!filterHandedOver) filter = levels?.let { range -> it.filter.copy(levels = range) } ?: it.filter
                     swipeTag = it.swipeTag
                     all = PassageList.sorted(it.passages, order)
                 },

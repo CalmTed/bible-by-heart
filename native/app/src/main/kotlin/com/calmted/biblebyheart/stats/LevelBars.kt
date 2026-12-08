@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.view.MotionEvent
 import android.view.View
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
@@ -46,6 +47,28 @@ class LevelBars(context: Context, private val theme: Theme, clock: FrameClock) :
     private val growth = AnimatedValue(clock, 0f, GROWTH_THRESHOLD) {
         shown = it
         invalidate()
+    }
+
+    /** Runs with the level of the row a tap lands on; a tap outside the rows does nothing. */
+    var onLevelTap: ((PassageLevel) -> Unit)? = null
+
+    /** The level the press under way started on, for the click that ends it. */
+    private var pressed: PassageLevel? = null
+
+    init {
+        isClickable = true
+        setOnClickListener { pressed?.let { onLevelTap?.invoke(it) } }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) pressed = levelAt(event.y)
+        return super.onTouchEvent(event)
+    }
+
+    /** The level of the row at [y], null above the rows and below them. */
+    private fun levelAt(y: Float): PassageLevel? {
+        if (y < 0f) return null
+        return rows.getOrNull((y / theme.dp(ROW.toFloat())).toInt())?.level
     }
 
     /** Shows [byLevel]. */

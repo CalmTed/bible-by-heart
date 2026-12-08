@@ -549,3 +549,6 @@ Fedir's answer applied (stats approved, heatmap in order); DESIGNS and VISION up
 
 ### 2026-12-08 02:26
 Stats second part: Records card (best streak with its last day, passages mastered with the next verse step and a bar, longest training day, most levels in a day) and Recent level-ups (newest three, level dots, Today, Yesterday or date). StatsSummary carries records and today; TrainedDays.bestRun replaces best(). Strings en and uk. Tests added; lint and unit green. Emulator: records card light with empty data only; level-ups, dark, Ukrainian not seen. Launch 1176 ms on debug, not compared with 500 ms. Review: 3 nits, one fixed; two questions in QUESTION.md.
+
+### 2026-12-08 02:37
+Stats third part: "Worth repeating soon" lists passages whose last session slipped (newest first, slipped words under each) with "Repeat these N again", which trains them; a tap on a level bar opens the passage list at that level alone, stored filter kept. StatsRepeatTest 5 new; unit and lint green. Not seen on the emulator: needs seeded history. Review: 3 nits (TalkBack tap on a level, level range lost after process death, no cap on the repeat list, asked in QUESTION.md). Test whitelist gained stats/StatsRepeat.kt (guidance, no drawing).
