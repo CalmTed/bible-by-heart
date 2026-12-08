@@ -653,3 +653,6 @@ Backup group in settings: Save backup (copy, share sheet) and Restore a backup (
 
 ### 2026-12-08 10:45
 Accounts 2: sign-in and register screens, reached from a new Account group in settings (Sign in ›). Sign-in takes an email or user name and a password; register checks the old app's rules. Errors are guidance per status, never counts. The session is kept before Done. en + uk strings. Rules unit-tested; build, lint, unit tests green. Emulator: both forms checked for look and enabled state, no live call. Not done: a real sign-in or registration, sign-out (Accounts 4). Review: no findings.
+
+### 2026-12-08 10:58
+Accounts 3: password reset. "Forgot your password?" on sign-in opens a request screen (email, Send the link, then "I have the link") and a confirm screen (code or whole link from the email, new password under the register rules, Change password). en + uk. Unit tests and the full suite (1186) green, lint green. Emulator: request screen checked for look and enabled state, no live call. Review: 1 nit, fixed. Not done: confirm screen not seen on the emulator. Open: should the email link open the app (QUESTION.md); Accounts 4 now waits on the delete-account question. Not seen on the phone yet.

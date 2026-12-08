@@ -100,6 +100,8 @@ class AppScreensTest {
         restoreBackup = { _, _ -> },
         logIn = { _, _, _ -> },
         createAccount = { _, _, _, _ -> },
+        requestPasswordReset = { _, _ -> },
+        confirmPasswordReset = { _, _, _ -> },
     )
 
     /** The days the day screen asked for, in order. */
