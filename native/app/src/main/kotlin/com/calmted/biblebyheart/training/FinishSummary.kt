@@ -27,6 +27,8 @@ data class FinishSummary(
     val passages: List<FinishedPassage>,
     val milestone: Milestone? = null,
     val haptics: Boolean = true,
+    /** Whether the screen asks to allow notifications: reminders are on and the person was not asked yet. */
+    val askNotifications: Boolean = false,
 ) {
     /** The passages that earned a level in the session and have it offered, not yet taken. */
     val offered: List<FinishedPassage>
@@ -71,9 +73,11 @@ data class FinishSummary(
             } catch (_: StoredDataException) {
                 null
             }
+            val settings = parts.settings.read()
             return summary.copy(
                 milestone = passages?.let { milestoneOf(history, sessionId, it, streakAt, now, zone) },
-                haptics = parts.settings.read().haptics,
+                haptics = settings.haptics,
+                askNotifications = settings.reminders && parts.device.notificationsAskedAt() == null,
             )
         }
 

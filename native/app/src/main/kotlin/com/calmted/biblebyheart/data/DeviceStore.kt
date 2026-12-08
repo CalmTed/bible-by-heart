@@ -26,6 +26,11 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setCopyNoteSeenAt(at: Long) = setTime(COPY_NOTE_SEEN_AT, at)
 
+    /** When the person answered the request to allow notifications, after a finished session; null until then. */
+    fun notificationsAskedAt(): Long? = time(NOTIFICATIONS_ASKED_AT)
+
+    fun setNotificationsAskedAt(at: Long) = setTime(NOTIFICATIONS_ASKED_AT, at)
+
     /** The signed-in session as the account's vault sealed it; null when signed out. */
     fun accountSession(): String? =
         db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(ACCOUNT_SESSION)).use { cursor ->
@@ -63,6 +68,7 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val OLD_APP_MOVED_AT = "old-app-moved-at"
         const val OLD_APP_COPIED_AT = "old-app-copied-at"
         const val COPY_NOTE_SEEN_AT = "copy-note-seen-at"
+        const val NOTIFICATIONS_ASKED_AT = "notifications-asked-at"
         const val ACCOUNT_SESSION = "account-session"
     }
 }

@@ -1,9 +1,11 @@
 package com.calmted.biblebyheart
 
+import android.Manifest
 import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -176,6 +178,7 @@ class MainActivity : Activity() {
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
             ::takeLevels,
+            ::answerNotifications,
             { onLoaded -> loadStats(interfaceLanguage, onLoaded) },
             ::loadCalendar,
             { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
@@ -440,7 +443,28 @@ class MainActivity : Activity() {
         trainingResults.whenStored {
             armReminders()
             val now = System.currentTimeMillis()
-            storage().runFor(Storage.TRAINING_TAG, { FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }, onLoaded)
+            storage().runFor(Storage.TRAINING_TAG, { FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }) { loaded ->
+                onLoaded(loaded.map { it.copy(askNotifications = it.askNotifications && !notificationsGranted()) })
+            }
+        }
+    }
+
+    /** Whether notices may be shown: always on Android 12 and earlier, otherwise when the permission is granted. */
+    private fun notificationsGranted(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Stores on a worker that the request to allow notifications was answered, then asks for the
+     * permission when it was allowed. A refused permission leaves reminders on with no notice shown.
+     */
+    private fun answerNotifications(allow: Boolean) {
+        val now = System.currentTimeMillis()
+        storage().run({ it.device.setNotificationsAskedAt(now) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Notification answer not stored", it) }
+        }
+        if (allow && !notificationsGranted()) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS_REQUEST)
         }
     }
 
@@ -805,6 +829,7 @@ class MainActivity : Activity() {
     private companion object {
         const val STACK = "navigator"
         const val LOG_TAG = "MainActivity"
+        const val NOTIFICATIONS_REQUEST = 1
 
         /** bbh-api, which serves passage text read-only to every build and takes the reports. */
         const val API_HOST = "https://biblebyheart.app/"

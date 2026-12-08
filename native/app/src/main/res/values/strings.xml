@@ -351,6 +351,13 @@
     <string name="settings_remind_me_line">Not on a day already trained</string>
     <string name="settings_smart_time">Find a good time automatically</string>
     <string name="settings_reminder_time">Reminder time</string>
+    <string name="settings_time_hour">Hour</string>
+    <string name="settings_time_minute">Minute</string>
+    <string name="settings_time_done">Done</string>
+    <string name="finish_notifications_title">Remind you to train?</string>
+    <string name="finish_notifications_line">Reminders show as notifications. Allow them, so the phone can remind you on the days you have not trained yet.</string>
+    <string name="finish_notifications_allow">Allow</string>
+    <string name="finish_notifications_later">Later</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_scripture_size">Scripture text size</string>
     <string name="settings_scripture_size_small">Small</string>

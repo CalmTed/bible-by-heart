@@ -387,6 +387,13 @@
     <string name="settings_remind_me_line">Не в день, коли тренування вже було</string>
     <string name="settings_smart_time">Автоматичне визначення зручного часу</string>
     <string name="settings_reminder_time">Час нагадування</string>
+    <string name="settings_time_hour">Година</string>
+    <string name="settings_time_minute">Хвилина</string>
+    <string name="settings_time_done">Готово</string>
+    <string name="finish_notifications_title">Нагадувати про тренування?</string>
+    <string name="finish_notifications_line">Нагадування приходять сповіщеннями. Дозволь їх, щоб телефон нагадував у дні, коли тренування ще не було.</string>
+    <string name="finish_notifications_allow">Дозволити</string>
+    <string name="finish_notifications_later">Пізніше</string>
     <string name="settings_vibration">Вібрація</string>
     <string name="settings_scripture_size">Розмір тексту</string>
     <string name="settings_scripture_size_small">Малий</string>
