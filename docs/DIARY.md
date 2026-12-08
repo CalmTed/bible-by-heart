@@ -689,3 +689,6 @@ Fedir: fields centered lower; register has the agreement switch (links open the 
 
 ### 2026-12-08 13:20
 Production release workflow: submitProductionToPlayMarket.yml now builds the native app like staging (JDK 21, lint and unit tests, upload script tests, signed bundleRelease) and releases on the Play production track. The Expo/EAS jobs for Android and iOS are gone. YAML parses; playUpload tests 3/3 green. Review: none (workflow only). Not done: the workflow was not run; the production secrets are untested. Friction: none. Installed on the Pixel.
+
+### 2026-12-08 14:00
+Turkonyak photo tool: scripts/turkonyakPhotos.mjs crops the two columns, OCRs them (Tesseract ukr), finds passages by trigram matching against ukr-turk.json and diffs the words. All 203 photos ran: 165 got passages, 38 none (poor OCR). Output: scripts/turkonyak-photos.json, native/build/turkonyak/photo-diffs.json, mostly OCR noise. Review: one nit, no change. Not done: no difference checked on the photos; the 38 unmatched need reading by eye. Friction: binarising did not help the OCR.
