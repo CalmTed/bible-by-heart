@@ -591,3 +591,6 @@ Log task split in PLAN.md in two; part one built: a failed Storage.run work keep
 
 ### 2026-12-08 05:55
 Log task split in PLAN.md into four; part one built: Storage.logEvent(tag, message) and logError(tag, error) are public; logError keeps the class name only, as the storage failures do. One device test added; lint, unit tests and device suite (97/97) green on the emulator. Review: no findings. Not done: the feature logging calls (settings and passages, history, translations and training, the old-app move), the log page. Not seen on the phone yet.
+
+### 2026-12-08 06:20
+Settings and passages log through Storage: Storage.runFor(tag, work, onResult) keeps a failed work under the feature's tag; settings and passage calls use it, and the successful changes (settings, train modes, passages added, saved, changed) leave events. A passage deleted meanwhile logs no event. One device test added; lint, unit tests and device suite (98/98) green on the emulator. Review: one nit (a save that wrote nothing logged as saved), fixed. Not done: history, translations, training, the old-app move, the log page. Not seen on the phone yet; the install runs next.

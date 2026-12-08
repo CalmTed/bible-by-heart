@@ -377,6 +377,21 @@ class StorageTest {
     }
 
     @Test
+    fun aFailedFeatureWorkIsKeptInTheLogUnderTheFeatureTag() {
+        val inline = TaskExecutor(Executor { it.run() }) { it.run() }
+        val storage = Storage(newFile("storage-log-feature-error"), inline, clock = { 9_500 })
+        var failure: Throwable? = null
+        storage.runFor(Storage.PASSAGES_TAG, { error("a passage's text") }) { failure = it.exceptionOrNull() }
+        var logged: List<LogEntry> = emptyList()
+        storage.run({ it.log.newest() }) { logged = it.getOrThrow() }
+        assertEquals("a passage's text", failure?.message)
+        val entry = logged.single()
+        assertEquals(LogKind.ERROR, entry.kind)
+        assertEquals("passages", entry.tag)
+        assertEquals("IllegalStateException", entry.message)
+    }
+
+    @Test
     fun aLoggedEventAndAnErrorAreKeptWithTheirTagAndKind() {
         val inline = TaskExecutor(Executor { it.run() }) { it.run() }
         val storage = Storage(newFile("storage-log-feature"), inline, clock = { 4_000 })

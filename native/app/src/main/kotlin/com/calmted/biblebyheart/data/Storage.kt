@@ -23,8 +23,15 @@ class Storage(
      * failed work also leaves an error in the device log.
      */
     fun <T> run(work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
+        runFor(STORAGE_TAG, work, onResult)
+
+    /**
+     * As [run], for the work of a feature: a failed work is kept in the device log under [tag],
+     * the feature's tag, instead of the storage's.
+     */
+    fun <T> runFor(tag: String, work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
         executor.run({ work(openParts()) }) { result ->
-            result.exceptionOrNull()?.let { logError(STORAGE_TAG, it) }
+            result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
         }
 
@@ -84,8 +91,14 @@ class Storage(
         fun <T> inTransaction(work: () -> T): T = db.inTransaction(work)
     }
 
-    private companion object {
-        /** The log tag of the errors [Storage.run] keeps. */
-        const val STORAGE_TAG = "storage"
+    companion object {
+        /** The log tag of the errors [run] keeps. */
+        private const val STORAGE_TAG = "storage"
+
+        /** The log tag of the settings feature, for [runFor] and [logEvent]. */
+        const val SETTINGS_TAG = "settings"
+
+        /** The log tag of the passages feature, for [runFor] and [logEvent]. */
+        const val PASSAGES_TAG = "passages"
     }
 }
