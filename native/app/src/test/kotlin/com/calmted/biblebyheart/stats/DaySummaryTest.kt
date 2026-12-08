@@ -196,6 +196,46 @@ class DaySummaryTest {
     }
 
     @Test
+    fun aSessionNamesThePartOfTheDayItStartedIn() {
+        val history = listOf(
+            test("2026-12-03T09:00", session = "morning"),
+            test("2026-12-03T21:00", session = "evening"),
+        )
+        val sessions = summary(history, listOf(passage("john"))).sessions
+        assertEquals(listOf(DayPart.MORNING, DayPart.EVENING), sessions.map { it.part })
+    }
+
+    @Test
+    fun theDayPartChangesAtFiveTwelveSeventeenAndTwentyTwo() {
+        assertEquals(DayPart.NIGHT, DayPart.of(at("2026-12-03T04:59"), kyiv))
+        assertEquals(DayPart.MORNING, DayPart.of(at("2026-12-03T05:00"), kyiv))
+        assertEquals(DayPart.AFTERNOON, DayPart.of(at("2026-12-03T12:00"), kyiv))
+        assertEquals(DayPart.EVENING, DayPart.of(at("2026-12-03T17:00"), kyiv))
+        assertEquals(DayPart.NIGHT, DayPart.of(at("2026-12-03T22:00"), kyiv))
+    }
+
+    @Test
+    fun theDaysSlippedPassagesAreToRepeatEachOnceAndOnlyThoseThatSlipped() {
+        val history = listOf(
+            test("2026-12-03T09:00", passageId = "john", errorCount = 1, session = "a"),
+            test("2026-12-03T21:00", passageId = "john", errorCount = 2, session = "b"),
+            test("2026-12-03T09:10", passageId = "psalm", session = "a"),
+            test("2026-12-03T09:20", passageId = "acts", errorCount = 1, session = "a"),
+        )
+        val passages = listOf(passage("john"), passage("psalm"), passage("acts"))
+        assertEquals(listOf(DayRepeat("john", "john"), DayRepeat("acts", "acts")), summary(history, passages).toRepeat)
+        assertTrue(summary(history, passages, LocalDate.of(2026, 12, 4)).toRepeat.isEmpty())
+    }
+
+    @Test
+    fun aDeletedPassageThatSlippedIsNotToRepeatButKeepsItsCard() {
+        val history = listOf(test("2026-12-03T09:00", passageId = "gone", errorCount = 1))
+        val summary = summary(history, listOf(passage("gone", deleted = true)))
+        assertEquals(listOf("gone"), summary.sessions.single().tests.map { it.address })
+        assertTrue(summary.toRepeat.isEmpty())
+    }
+
+    @Test
     fun aDayWhereAPassageRoseIsMarkedRose() {
         val john = passage("john", reached = mapOf(PassageLevel.TWO to at("2026-12-03T09:11")))
         val risen = listOf(

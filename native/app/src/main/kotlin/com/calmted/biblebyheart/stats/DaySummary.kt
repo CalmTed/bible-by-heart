@@ -17,8 +17,9 @@ import java.time.ZoneId
  * tests by session. [dayBefore] and [dayAfter] are the nearest days trained around it. [inARow]
  * is the run of days trained in a row that ends on [day] (0 when it was not trained), and
  * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. [records] are the
- * records that were set on [day] as of now. A test counts for its [day]; a slip only marks its
- * test, how many there were is never part of it.
+ * records that were set on [day] as of now. [toRepeat] are the passages with a slipped test on
+ * [day], each once. A test counts for its [day]; a slip only marks its test, how many there were
+ * is never part of it.
  */
 data class DaySummary(
     val day: LocalDate,
@@ -31,6 +32,7 @@ data class DaySummary(
     val inARow: Int,
     val trainedWeek: Set<LocalDate>,
     val records: List<DayRecordKind>,
+    val toRepeat: List<DayRepeat>,
 ) {
     /** Whether a passage rose a level in one of the day's sessions. */
     val rose: Boolean get() = sessions.any { session -> session.tests.any { it.newLevel != null } }
@@ -76,13 +78,16 @@ data class DaySummary(
             val words = HashMap<String, List<String>>()
             val sessions = tests.groupBy { it.sessionId }.map { (sessionId, sessionTests) ->
                 val risen = levelUps(sessionTests, bySession[sessionId].orEmpty(), byPassage, byId)
+                val startedAt = sessionTests.minOf { it.startedAt() }
                 DaySession(
-                    startedAt = sessionTests.minOf { it.startedAt() },
+                    startedAt = startedAt,
                     finishedAt = sessionTests.maxOf { it.finishedAt() },
+                    part = DayPart.of(startedAt, zone),
                     tests = sessionTests.mapNotNull { test ->
                         val passage = byId[test.passageId] ?: return@mapNotNull null
                         DayTest(
                             id = test.id,
+                            passageId = passage.id,
                             address = nameOf(passage),
                             level = test.level.passageLevel.number,
                             newLevel = risen[test.id]?.number,
@@ -90,10 +95,12 @@ data class DaySummary(
                             slippedWords = FinishSummary.slippedWords(
                                 listOf(test), words.getOrPut(passage.id) { PassageText.words(textOf(passage)) },
                             ),
+                            timeMs = test.timeMs(),
                         )
                     },
                 )
             }
+            val tested = sessions.flatMap { it.tests }
             val monday = day.minusDays(day.dayOfWeek.value - 1L)
             val endOfDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
             val timeByDay = history.groupBy { it.day(zone) }.mapValues { (_, dayTests) -> dayTests.sumOf { it.timeMs() } }
@@ -113,6 +120,10 @@ data class DaySummary(
                         add(DayRecordKind.MOST_LEVEL_UPS)
                     }
                 },
+                toRepeat = tested
+                    .filter { it.slipped && byId[it.passageId]?.deleted == false }
+                    .distinctBy { it.passageId }
+                    .map { DayRepeat(it.passageId, it.address) },
             )
         }
 
@@ -161,20 +172,25 @@ data class DaySummary(
 /** A record a day holds: the most training time in all, or the most passages risen a level on one day. */
 enum class DayRecordKind { LONGEST_TRAINING, MOST_LEVEL_UPS }
 
-/** One training session on a day: from its first try's start to its last try's finish, and its tests in the order taken. */
-data class DaySession(val startedAt: Long, val finishedAt: Long, val tests: List<DayTest>)
+/** One training session on a day: from its first try's start to its last try's finish, the [part] of the day it started in, and its tests in the order taken. */
+data class DaySession(val startedAt: Long, val finishedAt: Long, val part: DayPart, val tests: List<DayTest>)
 
 /**
- * One test of a day: its passage's [address] as shown, the passage [level] it was taken at, and
- * [newLevel], the level the passage reached in the session, on the session's last test at
- * [level]; null for none. [slipped] when anything in it slipped, [slippedWords] the passage's
- * words that slipped in it.
+ * One test of a day: its passage's [passageId] and [address] as shown, the passage [level] it was
+ * taken at, and [newLevel], the level the passage reached in the session, on the session's last
+ * test at [level]; null for none. [slipped] when anything in it slipped, [slippedWords] the
+ * passage's words that slipped in it, [timeMs] the time the test took.
  */
 data class DayTest(
     val id: String,
+    val passageId: String,
     val address: String,
     val level: Int,
     val newLevel: Int?,
     val slipped: Boolean,
     val slippedWords: List<String>,
+    val timeMs: Long,
 )
+
+/** A passage that slipped on the day, to repeat: its [passageId] and [address] as shown. */
+data class DayRepeat(val passageId: String, val address: String)

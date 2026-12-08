@@ -172,7 +172,12 @@
     <string name="calendar_day_in_a_row">Днів поспіль: %1$d</string>
     <string name="calendar_day_nothing">Цього дня тренувань не було.</string>
     <string name="calendar_day_not_loaded">Цього разу день не вдалося прочитати.</string>
-    <string name="calendar_session">%1$s – %2$s</string>
+    <string name="calendar_session">%1$s · %2$s – %3$s</string>
+    <string name="calendar_part_morning">Ранок</string>
+    <string name="calendar_part_afternoon">День</string>
+    <string name="calendar_part_evening">Вечір</string>
+    <string name="calendar_part_night">Ніч</string>
+    <string name="calendar_test_detail">%1$s · %2$s</string>
     <string name="calendar_level_up">Рівень %1$d → %2$d</string>
     <string name="calendar_rose_a_level">Піднявся на новий рівень</string>
     <string name="dialog_close">Закрити</string>

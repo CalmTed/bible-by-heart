@@ -150,7 +150,12 @@
     <string name="calendar_day_in_a_row">Day %1$d in a row</string>
     <string name="calendar_day_nothing">Nothing was trained this day.</string>
     <string name="calendar_day_not_loaded">This day could not be read this time.</string>
-    <string name="calendar_session">%1$s – %2$s</string>
+    <string name="calendar_session">%1$s · %2$s – %3$s</string>
+    <string name="calendar_part_morning">Morning</string>
+    <string name="calendar_part_afternoon">Afternoon</string>
+    <string name="calendar_part_evening">Evening</string>
+    <string name="calendar_part_night">Night</string>
+    <string name="calendar_test_detail">%1$s · %2$s</string>
     <string name="calendar_level_up">Level %1$d → %2$d</string>
     <string name="calendar_rose_a_level">Rose a level</string>
     <string name="dialog_close">Close</string>
