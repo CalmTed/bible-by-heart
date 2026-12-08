@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Stats: measure the home tap effect's frames on the emulator (get past onboarding first), report the numbers, and check the effect on the phone
 - Accounts 4: the account part of settings as approved in DESIGNS.md (settings-account): sign out, and delete account (remove user) with a confirmation that has two buttons: delete the account only (the phone's history, passages and settings stay), and delete the phone's data too; en + uk strings. A draft of the sign-out part is at C:\Users\fedir\bbh-accounts-4-draft (accounts-4.patch, files/) — check it first
 - Login and register screens: copy the original look from .claude/state/Login.png and Register.png (images, input positions) — waits for Fedir
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow

@@ -674,3 +674,6 @@ Home pictures, first part: Sword and Manger take the tap-effect data from home-a
 
 ### 2026-12-08 12:20
 Stats tap: Sword and Manger play their tap effect on a View-based player (TapArtworkView); ArtworkPainter is shared with ArtworkView. One haptic tick (TapTick) unless haptics are off. Unit tests for the progress math and the still picture; unit, lint, assembleDebug green. Review: none. Not done: emulator frame timings (still in onboarding); the phone check was inconclusive, blind taps and back presses moved the phone through Stats, Passages and a Settings dialog, left open. Accounts 4 was started by mistake; its draft is in C:\Users\fedir\bbh-accounts-4-draft. Installed on the Pixel.
+
+### 2026-12-08 12:25
+Stats tap measured on the emulator with the benchmark build, past onboarding. Manger tapped 3 times, 3 s windows: 91-98 frames drawn, 15-19% janky, median 25-26 ms, 99th 65-69 ms. Idle home draws no frames. Settings app, 3 rounds of swipes: 20-30% janky. Over the 16 ms budget on the emulator; no before-build baseline. Not done: phone check (Fedir), before/after. Friction: the benchmark build has its own data, so onboarding again; a stray tap opened a training screen.
