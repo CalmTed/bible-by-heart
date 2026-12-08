@@ -27,6 +27,7 @@ internal object PartRowShapes {
                 put("repeat_every_days", passage.repeatEveryDays)
                 put("repeat_reminder_on", passage.repeatReminderOn)
                 put("collapsed", passage.collapsed)
+                put("own_text", passage.ownText)
             }
         },
         read = { row ->
@@ -59,6 +60,7 @@ internal object PartRowShapes {
                 repeatEveryDays = row.intOrNull("repeat_every_days"),
                 repeatReminderOn = row.boolean("repeat_reminder_on"),
                 collapsed = row.boolean("collapsed"),
+                ownText = row.boolean("own_text"),
             )
         },
     )

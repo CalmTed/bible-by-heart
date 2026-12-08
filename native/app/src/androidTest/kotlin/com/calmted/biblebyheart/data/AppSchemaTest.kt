@@ -34,6 +34,16 @@ class AppSchemaTest {
     }
 
     @Test
+    fun theOwnTextFlagComesUnsetAndKeepsTheOlderPassages() {
+        MigrationHarness.migrateOneStep(newFile("app-v7-to-v8"), AppSchema.schema, from = 7) { db ->
+            insertEveryPart(db)
+        }.use { db ->
+            assertEquals(8, db.version)
+            assertEquals(listOf(listOf("p1", "0")), rows(db, "SELECT id, own_text FROM passages"))
+        }
+    }
+
+    @Test
     fun aRowOfEveryPartIsStoredAndReadBack() {
         fresh("app-rows").use { db ->
             insertEveryPart(db)

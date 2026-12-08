@@ -13,7 +13,9 @@ import com.calmted.biblebyheart.translations.TranslationText
  * An ESV passage keeps no text of its own, so all ESV text on the device stays within the
  * limit of [com.calmted.biblebyheart.translations.EsvAllowance], and a sync carries only its
  * address: its [text] is empty, and its text is the kept or fetched one of its address
- * (see [com.calmted.biblebyheart.translations.PassageTextCache]).
+ * (see [com.calmted.biblebyheart.translations.PassageTextCache]). The one exception is an ESV
+ * verse the person typed by hand: it is [ownText], its [text] is its own, and it counts toward
+ * the same limit.
  */
 data class Passage(
     val id: String,
@@ -38,8 +40,11 @@ data class Passage(
     val repeatReminderOn: Boolean = false,
     /** The passage list shows the passage's whole text; otherwise only its first line. */
     val collapsed: Boolean = false,
+    /** The text is a verse the person typed by hand in ESV, kept as its own. */
+    val ownText: Boolean = false,
 ) {
     init {
-        require(translationId != TranslationText.ESV || text.isEmpty()) { "ESV passage $id keeps no text of its own" }
+        require(translationId != TranslationText.ESV || text.isEmpty() || ownText) { "ESV passage $id keeps no text of its own" }
+        require(!ownText || translationId == TranslationText.ESV) { "passage $id is own text in ESV only" }
     }
 }

@@ -56,13 +56,16 @@ data class SavedPassageEdit(
          */
         fun changed(
             saved: Passage, translationId: String, address: Address, text: String, tagIds: List<String>, level: PassageLevel?,
+            ownText: Boolean = false,
         ): Passage {
             val stored = OwnText.storedId(translationId)
+            val esvOwn = stored == TranslationText.ESV && ownText
             return leveled(saved, level).copy(
                 translationId = stored,
                 address = address,
-                text = if (stored == TranslationText.ESV) "" else text,
+                text = if (stored == TranslationText.ESV) (if (esvOwn) text else "") else text,
                 tagIds = tagIds,
+                ownText = esvOwn,
             )
         }
 

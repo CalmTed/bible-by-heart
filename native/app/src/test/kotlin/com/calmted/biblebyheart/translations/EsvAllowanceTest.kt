@@ -26,6 +26,14 @@ class EsvAllowanceTest {
     }
 
     @Test
+    fun typedVersesCountTowardTheLimitLikeFetchedText() {
+        // Matthew 1:1-13 and John 3 are 489 verses: a typed verse of Luke 2:1-11 is the last 11 that fit.
+        val typedAndFetched = listOf(matthew1to13, john3)
+        assertEquals(Plan.Keep(emptyList()), EsvAllowance.plan(typedAndFetched, emptyList(), luke2to11))
+        assertEquals(Plan.Skip, EsvAllowance.plan(typedAndFetched + luke2to11, emptyList(), Address(41, 2, 1, 2, 12)))
+    }
+
+    @Test
     fun textPastFiveHundredVersesIsNotKept() {
         assertEquals(Plan.Skip, EsvAllowance.plan(listOf(matthew1to13, john3), emptyList(), Address(41, 2, 1, 2, 12)))
         assertEquals(Plan.Skip, EsvAllowance.plan(full, emptyList(), Address(44, 8, 28)))

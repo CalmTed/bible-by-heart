@@ -1,11 +1,9 @@
 package com.calmted.biblebyheart.share
 
-import com.calmted.biblebyheart.translations.TranslationText
-
 /**
- * The text a share puts into the passage editor as the person's own: the shared verse, unless the
- * translation is ESV, which keeps no text of its own (its text comes from the server), or the share
- * carried no verse.
+ * The text a share puts into the passage editor as the person's own: the shared verse, or null when
+ * the share carried no verse. In ESV the verse is kept as the person's own text, flagged, within the
+ * ESV limit (see [com.calmted.biblebyheart.translations.PassageTextCache.keepOwnText]).
  */
 fun sharedOwnText(translationId: String, passageText: String): String? =
-    passageText.takeIf { translationId != TranslationText.ESV && it.isNotBlank() }
+    passageText.takeIf { it.isNotBlank() }

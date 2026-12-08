@@ -353,10 +353,9 @@ class MainActivity : Activity() {
             parts.inTransaction {
                 val saved = parts.passages.get(id) ?: return@inTransaction false
                 val text = chosen.text.orEmpty()
-                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level))
-                if (translationId == TranslationText.ESV && text.isNotEmpty()) {
-                    PassageTextCache(parts).keep(TranslationText.ESV, chosen.address, text)
-                }
+                val ownText = translationId == TranslationText.ESV && text.isNotEmpty() &&
+                    PassageTextCache(parts).keepOwnText(id, chosen.address)
+                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level, ownText))
                 true
             }
         }) { saved ->
