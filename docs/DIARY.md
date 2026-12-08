@@ -725,3 +725,6 @@ Scroll position on onboarding and the suggestions: the page in sight keeps its s
 
 ### 2026-12-09 00:40
 Tags task split in four. Done by reading: a tag comes off a passage in the editor already (× on a chosen chip, Take off), TagChoice tests cover it, no change. Waits for Fedir, questions in QUESTION.md: «+ New tag» in the left swipe menu (the list swipe or the settings row), the default tag «Selected» (built-in as swipe default, or only for new passages), the add-passage button size (screenshot not made yet). Join passages marked waiting too (which passage's text and history survive). No code changed. Friction: the old app has no default tag, so the spec is new; emulator not run.
+
+### 2026-12-09 00:52
+Report form: the email switches are gone. An optional email field («email (optional)») always shows; with a signed-in account a checkbox, unticked by default, replies to the account's email instead. Not done: the wolf picture's size (plan line waits: the plan says half the screen, the size rule says about 187 dp). Unit tests (1212) and lint green, debug build made. Review: one nit, not fixed (an account email the API refuses makes Send do nothing). Friction: the account path has no unit test (it needs views); not checked on the phone yet.

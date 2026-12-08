@@ -24,11 +24,11 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Report screen: no "add email" and "no reply needed" switches, only an email input with the hint "email (optional)", and with an account a checkbox to add its email; the picture takes half the screen
 - Tags: «+ New tag» in the left swipe menu, named as in the passage editor, the new tag put on the passage — waits for Fedir
 - Tags: the default tag «Selected» / «Обрані» — waits for Fedir
 - Tags: the add-passage button bigger and fixed at the bottom of the screen, with a proposed size shown in a screenshot — waits for Fedir
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
+- Report screen: the wolf picture takes half the screen (or the size Fedir picks, see the question) — waits for Fedir
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name
 - do home's summary line for a newcomer: no "longest training" after the first one (an celebration of first test instead), the longest compared with something, and the label a bold line with a cup icon, not a button
 - finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons

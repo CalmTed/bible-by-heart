@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.feedback
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputFilter
@@ -8,6 +9,8 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.widget.CheckBox
+import android.widget.FrameLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.ui.art.ReportWolf
 import com.calmted.biblebyheart.ui.kit.ActionColumn
@@ -15,7 +18,6 @@ import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
-import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -24,12 +26,14 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The report form the bug opens: a line on what goes with a report, a field for what went wrong
- * or what the person wishes for, and Send. Under the field a link turns on a field for an email
- * to reply to; it is off until the person taps it, and the email goes only while it is on. Send
- * hands the text, the email and the screen the form was opened [from] to [keep], which keeps it
- * on the phone and sends it when it can; once it is kept, the form gives way to a thank-you whose
- * button [close]s the screen. A report not kept says so and the text stays, to send again. [sent]
- * builds the screen as the thank-you, as it was left, and [replyOn] with the email field shown.
+ * or what the person wishes for, and Send. Below it is an optional email for a reply: a field to
+ * type one, or, when the person is signed in, a checkbox that sends the account's email instead.
+ * The email goes only when it is given. Send hands the text, the email and the screen the form
+ * was opened [from] to [keep], which keeps it on the phone and sends it when it can; once it is
+ * kept, the form gives way to a thank-you whose button [close]s the screen. A report not kept says
+ * so and the text stays, to send again. [sent] builds the screen as the thank-you, as it was left,
+ * and [withAccount] with the account checkbox ticked. [accountEmail] hands over the signed-in
+ * account's email, or nothing when no one is signed in; it may arrive after the form is shown.
  */
 class ReportScreen(
     override val kind: String,
@@ -37,8 +41,9 @@ class ReportScreen(
     private val clock: FrameClock,
     val from: String,
     sent: Boolean,
-    replyOn: Boolean,
+    withAccount: Boolean,
     private val keep: (text: String, email: String?, from: String, onKept: (Result<Unit>) -> Unit) -> Unit,
+    private val accountEmail: (onLoaded: (Result<String>) -> Unit) -> Unit,
     val close: () -> Unit,
     restoredScrollY: Int = 0,
 ) : Screen() {
@@ -48,8 +53,11 @@ class ReportScreen(
     var sent: Boolean = sent
         private set
 
-    /** The person asked for a reply: the email field is shown and its email goes with the report. */
-    var replyOn: Boolean = replyOn
+    /** The signed-in account's email, once it is known; null while no one is signed in. */
+    private var account: String? = null
+
+    /** The account's email goes with the report: the checkbox is ticked. Off until the person ticks it. */
+    var withAccount: Boolean = withAccount
         private set
 
     /** Send was pressed and the report is being kept, so it is kept once. */
@@ -58,9 +66,10 @@ class ReportScreen(
     private var parts: List<View> = emptyList()
     private var scroll: ActionColumn? = null
     private var input: Input? = null
-    private var replyLink: TextLink? = null
+    private var emailSlot: FrameLayout? = null
     private var emailInput: Input? = null
     private var emailNote: Label? = null
+    private var accountBox: CheckBox? = null
     private var sendButton: Button? = null
     private var notKept: Label? = null
 
@@ -69,7 +78,7 @@ class ReportScreen(
      * text holds nothing, the email is not one the API takes, or a report is already on its way.
      */
     fun send(text: String, email: String? = null) {
-        val replyTo = email?.trim()
+        val replyTo = email?.trim()?.takeIf { it.isNotEmpty() }
         if (keeping || sent || text.isBlank() || (replyTo != null && !Report.isEmail(replyTo))) return
         keeping = true
         notKept?.visibility = View.GONE
@@ -86,13 +95,11 @@ class ReportScreen(
         }
     }
 
-    /** Shows or hides the email field; while it is hidden no email goes with the report. */
-    fun setReply(on: Boolean) {
-        if (on == replyOn || sent) return
-        replyOn = on
-        showReply()
-        if (on) emailInput?.requestFocus() else input?.requestFocus()
-        updateSend()
+    /** Ticks or unticks the account's email for a reply; it is ignored when no one is signed in. */
+    fun setWithAccount(on: Boolean) {
+        if (on == withAccount || sent) return
+        withAccount = on
+        accountBox?.isChecked = on
     }
 
     /** [text] trimmed and cut to what the API takes, never between the two halves of a character such as an emoji. */
@@ -104,7 +111,7 @@ class ReportScreen(
     override fun save(out: Bundle) {
         out.putString(FROM, from)
         out.putBoolean(SENT, sent)
-        out.putBoolean(REPLY, replyOn)
+        out.putBoolean(ACCOUNT, withAccount)
         scrollPosition.save(out)
     }
 
@@ -122,6 +129,7 @@ class ReportScreen(
         scroll.onBottomChanged = {
             if (input?.hasFocus() == true) scroll.post { scroll.scrollTo(0, scroll.getChildAt(0)?.height ?: 0) }
         }
+        if (!sent) accountEmail { loaded -> showAccount(loaded.getOrNull().orEmpty()) }
         return scroll
     }
 
@@ -153,13 +161,6 @@ class ReportScreen(
         }
         this.input = input
         column.addContent(input, Metrics.SPACE_XL)
-        val replyLink = TextLink(context, theme, clock).apply {
-            // In line with the fields: its room for a finger stays above and below.
-            setPadding(0, paddingTop, paddingRight, paddingBottom)
-            setOnClickListener { setReply(!replyOn) }
-        }
-        this.replyLink = replyLink
-        column.addContent(replyLink, Metrics.SPACE_S)
         val emailInput = Input(context, theme).apply {
             id = EMAIL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
@@ -172,13 +173,15 @@ class ReportScreen(
             })
         }
         this.emailInput = emailInput
-        column.addContent(emailInput)
+        // The slot holds the email field, or the account checkbox once the account is known.
+        val emailSlot = FrameLayout(context).apply { addView(emailInput) }
+        this.emailSlot = emailSlot
+        column.addContent(emailSlot, Metrics.SPACE_M)
         val emailNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
             setText(R.string.report_email_note)
         }
         this.emailNote = emailNote
         column.addContent(emailNote, Metrics.SPACE_S)
-        showReply()
         val notKept = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply {
             setText(R.string.report_not_kept)
             visibility = View.GONE
@@ -187,7 +190,7 @@ class ReportScreen(
         column.addContent(notKept, Metrics.SPACE_M)
         val sendButton = Button(context, theme, clock).apply {
             setText(R.string.report_send)
-            setOnClickListener { send(input.text.toString(), emailInput.text.toString().takeIf { replyOn }) }
+            setOnClickListener { send(input.text.toString(), emailFor()) }
         }
         this.sendButton = sendButton
         column.addAction(sendButton, ActionColumn.FIRST_ACTION_SPACE)
@@ -195,13 +198,42 @@ class ReportScreen(
         parts = column.parts()
     }
 
+    /** The email the report goes with: the account's when its checkbox is ticked, else what the email field holds. */
+    private fun emailFor(): String? =
+        if (account != null) account.takeIf { withAccount } else emailInput?.text?.toString()
+
+    /** Replaces the email field with the account's checkbox when someone is signed in; [email] is empty otherwise. */
+    private fun showAccount(email: String) {
+        val slot = emailSlot ?: return
+        if (email.isEmpty() || account != null) return
+        account = email
+        val context = slot.context
+        val theme = theme()
+        val box = CheckBox(context).apply {
+            id = ACCOUNT_BOX
+            theme.style(this, TextStyle.BODY, theme.palette.text)
+            buttonTintList = ColorStateList.valueOf(theme.palette.accent)
+            text = context.getString(R.string.report_account_email, email)
+            isChecked = withAccount
+            setOnCheckedChangeListener { _, on -> withAccount = on }
+        }
+        accountBox = box
+        emailInput?.let(slot::removeView)
+        // The typed email is dropped with its field: the account's email is the one that goes.
+        emailInput = null
+        slot.addView(box)
+        emailNote?.visibility = View.GONE
+        updateSend()
+    }
+
     private fun showThanks(column: ActionColumn) {
         val context = column.context
         val theme = theme()
         input = null
-        replyLink = null
+        emailSlot = null
         emailInput = null
         emailNote = null
+        accountBox = null
         sendButton = null
         notKept = null
         column.clear()
@@ -220,16 +252,11 @@ class ReportScreen(
         parts = column.parts()
     }
 
-    private fun showReply() {
-        replyLink?.setText(if (replyOn) R.string.report_reply_off else R.string.report_reply_on)
-        val shown = if (replyOn) View.VISIBLE else View.GONE
-        emailInput?.visibility = shown
-        emailNote?.visibility = shown
-    }
-
+    /** Send waits for a text, and for an email when one is typed that the API does not take. */
     private fun updateSend() {
         val text = input?.text ?: return
-        val emailReady = !replyOn || Report.isEmail(emailInput?.text?.toString().orEmpty().trim())
+        val typed = emailInput?.text?.toString().orEmpty().trim()
+        val emailReady = typed.isEmpty() || Report.isEmail(typed)
         sendButton?.isEnabled = !keeping && text.isNotBlank() && emailReady
     }
 
@@ -239,10 +266,11 @@ class ReportScreen(
 
         private const val FROM = "from"
         private const val SENT = "sent"
-        private const val REPLY = "reply"
+        private const val ACCOUNT = "account"
         private const val SCROLL = 1
         private const val TEXT = 2
         private const val EMAIL = 3
+        private const val ACCOUNT_BOX = 4
 
         /** The screen named in a report when the saved state does not name one. */
         private const val UNKNOWN_SCREEN = "unknown"
@@ -252,6 +280,6 @@ class ReportScreen(
 
         fun sent(state: Bundle): Boolean = state.getBoolean(SENT)
 
-        fun replyOn(state: Bundle): Boolean = state.getBoolean(REPLY)
+        fun withAccount(state: Bundle): Boolean = state.getBoolean(ACCOUNT)
     }
 }
