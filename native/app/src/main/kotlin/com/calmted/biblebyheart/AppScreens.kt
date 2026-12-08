@@ -264,6 +264,7 @@ class AppScreens(
         page: Int,
         openedTopics: List<String>,
         added: List<AddedPassage>,
+        restoredScrollY: Int = 0,
     ): Screen {
         val adding = kind == SUGGESTED
         lateinit var picker: OnboardingScreen
@@ -290,6 +291,7 @@ class AppScreens(
             openedTopics = openedTopics,
             added = added,
             adding = adding,
+            restoredScrollY = restoredScrollY,
             loadHeld = if (adding) {
                 { onLoaded ->
                     loadPassages { loaded ->
@@ -666,7 +668,7 @@ class AppScreens(
      * Only a few screens save anything: the missed move its reason and whether a try missed
      * again, the copy note its date and reason, onboarding and the suggestions again their translation and passages, the address
      * picker its translation and pick, the passage editor its passage, translation and address, the train mode editor its mode, the report form where it was opened from, whether it
-     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings, the log, the train modes, a train mode's editor, the translation default, the stats, the passage filter, the calendar and its day screen, the finish screen, the report form and the passage editor their scroll position. The others are built again from their kind alone.
+     * was sent and whether the email field is shown, the finish screen its session and whether Not yet was chosen, the calendar its month and its day screen the day, training its passages and where its session stands, the settings, the log, the train modes, a train mode's editor, the translation default, the stats, the passage filter, the calendar and its day screen, the finish screen, the report form, the passage editor, onboarding and the suggestions their scroll position. The others are built again from their kind alone.
      */
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
@@ -681,6 +683,7 @@ class AppScreens(
         ONBOARDING, SUGGESTED -> picker(
             kind, OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),
             OnboardingScreen.page(state), OnboardingScreen.openedTopics(state), OnboardingScreen.added(state),
+            ScrollPosition.savedY(state),
         )
         TRAINING -> training(TrainingScreen.passageIds(state), TrainingScreen.saved(state))
         FINISH -> finish(FinishScreen.sessionId(state), FinishScreen.declined(state), restoredScrollY = ScrollPosition.savedY(state))

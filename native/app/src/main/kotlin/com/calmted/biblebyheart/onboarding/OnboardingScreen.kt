@@ -25,6 +25,7 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PageSwitch
 import com.calmted.biblebyheart.ui.kit.Pages
+import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -86,6 +87,7 @@ class OnboardingScreen(
     added: List<AddedPassage> = emptyList(),
     private val adding: Boolean = false,
     private val loadHeld: (onLoaded: (List<PassagePicker.Held>) -> Unit) -> Unit = { it(emptyList()) },
+    restoredScrollY: Int = 0,
 ) : Screen() {
     /** The chosen translation's id. */
     var translationId: String = translationId
@@ -106,6 +108,9 @@ class OnboardingScreen(
     /** The columns of the three pages, and the scrolling views around them, in page order. */
     private var columns: List<LinearLayout> = emptyList()
     private var scrolls: List<ScrollView> = emptyList()
+
+    /** The scroll position of the page in sight; it is attached to that page's scroll view when saved or restored. */
+    private val scrollPosition = ScrollPosition(restoredScrollY)
     private var more: Button? = null
     private var startButton: Button? = null
     private var startShown: AnimatedValue? = null
@@ -128,7 +133,12 @@ class OnboardingScreen(
     private val steps = ArrayDeque<() -> Unit>()
     private val building = FrameClock.Listener {
         repeat(STEPS_PER_FRAME) { steps.removeFirstOrNull()?.invoke() }
-        if (steps.isEmpty()) stopBuilding()
+        if (steps.isEmpty()) {
+            stopBuilding()
+            // The page's cards are all in only now, so its saved scroll position is applied here.
+            attachToPage()
+            scrollPosition.restoreAfterRows()
+        }
     }
     private var buildingAdded = false
 
@@ -543,6 +553,13 @@ class OnboardingScreen(
         out.putInt(PAGE, pages?.current ?: page)
         out.putStringArrayList(OPENED, ArrayList(picker?.opened?.map { it.code } ?: openedTopics))
         out.putBundle(ADDED, Bundle().apply { added.forEachIndexed { i, passage -> putBundle(i.toString(), passage.write()) } })
+        attachToPage()
+        scrollPosition.save(out)
+    }
+
+    /** Attaches the scroll position to the scroll view of the page in sight. */
+    private fun attachToPage() {
+        scrolls.getOrNull(pages?.current ?: page)?.let(scrollPosition::attach)
     }
 
     /**
