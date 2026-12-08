@@ -582,3 +582,6 @@ Train mode editor part two built: Order (the five list orders, shared now in Pas
 
 ### 2026-12-08 05:20
 Developer mode split in three in PLAN.md; part one built: "Developer mode" row at the end of About. Turning it on asks a number puzzle (17 times the number, modulo 9999, as the old app); wrong answer says "nope..." and leaves it off. A Developer group appears only then, with Design preview. DeveloperPasswordTest added; lint and unit tests green; /code-review found nothing. Not done: the old 24-hour expiry (not ported, to ask). Not seen on emulator or phone. Friction: a trailing lambda bound to the new toggle parameter.
+
+### 2026-12-08 05:30
+Log task split in PLAN.md in two; part one built: app_log table (migration 7, kind EVENT or ERROR), LogStore keeps the newest 500 on each append, Storage.Parts.log, 3 device tests and a v7 migration test. Device suite 95/95 green on the emulator after two pre-existing fixes in StorageTest: the when lacked the scripture size and default translation keys, and the all-settings test used defaults for those two. Lint and assembleDebug green. Review: no findings. Not done: the logging calls and the log page. Not seen on the phone yet.

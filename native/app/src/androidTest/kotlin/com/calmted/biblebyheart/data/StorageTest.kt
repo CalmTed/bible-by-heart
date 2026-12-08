@@ -236,8 +236,10 @@ class StorageTest {
                 language = AppLanguage.UKRAINIAN,
                 appearance = Theme.Appearance.DARK,
                 haptics = false,
+                scriptureSize = ScriptureSize.LARGE,
                 autoLevelUp = false,
                 swipeTagId = "t1",
+                defaultTranslationId = "esv",
                 reminders = false,
                 smartReminderTime = false,
                 weeklyMetric = WeeklyMetric.MINUTES,
@@ -416,6 +418,8 @@ class StorageTest {
             Settings.Key.DEVELOPER_MODE -> defaults.copy(developerMode = settings.developerMode)
             Settings.Key.PASSAGE_LIST_ORDER -> defaults.copy(passageListOrder = settings.passageListOrder)
             Settings.Key.PASSAGE_LIST_FILTER -> defaults.copy(passageListFilter = settings.passageListFilter)
+            Settings.Key.SCRIPTURE_SIZE -> defaults.copy(scriptureSize = settings.scriptureSize)
+            Settings.Key.DEFAULT_TRANSLATION_ID -> defaults.copy(defaultTranslationId = settings.defaultTranslationId)
         }
     }
 }
