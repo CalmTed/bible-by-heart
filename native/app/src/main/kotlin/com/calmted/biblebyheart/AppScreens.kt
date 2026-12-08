@@ -7,10 +7,12 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.account.PasswordResetConfirmScreen
 import com.calmted.biblebyheart.account.PasswordResetRequestScreen
 import com.calmted.biblebyheart.account.RegisterScreen
 import com.calmted.biblebyheart.account.SignInScreen
+import com.calmted.biblebyheart.settings.UserScreen
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
@@ -522,6 +524,11 @@ class AppScreens(
         report = reportFrom(CALENDAR_DAY),
     )
 
+    /** The signed-in account, with sign-out and delete. */
+    fun user(account: AccountSummary): Screen = UserScreen(
+        USER, theme, clock, account, logOut, deleteAccount, relook,
+    )
+
     fun settings(): Screen {
         lateinit var screen: SettingsScreen
         screen = SettingsScreen(
@@ -529,8 +536,7 @@ class AppScreens(
             openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             openSignIn = { navigator.push(signIn()) },
-            logOut = logOut,
-            deleteAccount = deleteAccount,
+            openUser = { navigator.push(user(it)) },
             tries = tries(),
             openLog = { navigator.push(log()) },
             saveBackup = saveBackup,
@@ -721,6 +727,7 @@ class AppScreens(
         const val CALENDAR = "calendar"
         const val CALENDAR_DAY = "calendar_day"
         const val SETTINGS = "settings"
+        const val USER = "user"
         const val TRANSLATION_DEFAULT = "translation_default"
         const val TRAIN_MODES = "train_modes"
         const val TRAIN_MODE_EDITOR = "train_mode_editor"
