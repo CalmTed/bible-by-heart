@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Backup export: the whole state as a backup file through the share sheet (own ContentProvider, framework only, no AndroidX FileProvider), with a device test that the file reads back
 - Backup restore: restore a backup file, including one from an older version, through the migrations; device test for both
 - Backup import: a backup file of the old app's export format is read into the new state, with a device test
 - Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — waits for Fedir

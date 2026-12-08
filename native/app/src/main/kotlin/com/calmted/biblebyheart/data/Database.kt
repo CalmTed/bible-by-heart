@@ -63,10 +63,18 @@ object Database {
         val temp = File(target.path + ".tmp")
         if (temp.isFile) temp.delete()
         try {
-            db.execSQL("VACUUM INTO ?", arrayOf<Any>(temp.path))
+            writeCopy(db, temp)
             if (!temp.renameTo(target)) throw IOException("the snapshot could not be kept")
         } finally {
             if (temp.exists()) temp.delete()
         }
+    }
+
+    /**
+     * Writes a consistent copy of [db] to [target], a new file, at the database's current
+     * version. Sqlite makes the copy in one read, so writes made meanwhile are not half in it.
+     */
+    fun writeCopy(db: SQLiteDatabase, target: File) {
+        db.execSQL("VACUUM INTO ?", arrayOf<Any>(target.path))
     }
 }

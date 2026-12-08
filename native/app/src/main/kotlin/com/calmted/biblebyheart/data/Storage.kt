@@ -90,6 +90,9 @@ class Storage(
          * at its end, even when [work] catches the failure and goes on.
          */
         fun <T> inTransaction(work: () -> T): T = db.inTransaction(work)
+
+        /** Writes a copy of the whole database to [target], a new file. */
+        internal fun copyTo(target: File) = Database.writeCopy(db, target)
     }
 
     companion object {
@@ -124,5 +127,8 @@ class Storage(
 
         /** The log tag of the move of the old app's data. */
         const val OLD_APP_TAG = "oldapp"
+
+        /** The log tag of the backup file made for the share sheet. */
+        const val BACKUP_TAG = "backup"
     }
 }

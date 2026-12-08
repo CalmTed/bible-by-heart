@@ -627,3 +627,6 @@ Share intent built: a plain-text share opens the passage editor with the address
 
 ### 2026-12-08 08:52
 Backup split into five tasks; the first is done: a copy of the database is kept before a migration of an existing one (VACUUM INTO, renamed into place), and a failed copy stops the migration. 3 device tests added; device suite 104/104, lint and unit tests green. Review: 3 findings, not fixed: a full disk at upgrade blocks the app on every open (needs a decision); the copy doubles storage until the next migration; settings line lacked the waits-for-Fedir marker (fixed). Installed on the phone before the commit; the install script worked (0.3.30).
+
+### 2026-12-08 09:30
+Backup export: a copy of the database at its current version (VACUUM INTO, shared with the pre-migration snapshot) in the cache as bible-by-heart-backup.db. BackupProvider serves that name read-only, not exported; BackupShare builds the share intent with a read grant. Device tests: reads back at the current version with its passage; a later backup replaces it; other names and writes refused. Device suite 109/109, lint and unit tests green. Review: no findings. Not done: the button that opens the share sheet (waits for Fedir). Not seen on the phone yet.
