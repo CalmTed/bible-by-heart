@@ -116,7 +116,7 @@ object OldAppMove {
     private fun missed(e: Throwable) = Outcome.Missed(listOfNotNull(e.javaClass.simpleName, e.message).joinToString(": "))
 
     /** Writes every record of [data], then checks each one reads back as written. Call it inside a transaction. */
-    private fun store(parts: Storage.Parts, data: OldAppData) {
+    internal fun store(parts: Storage.Parts, data: OldAppData) {
         // The stores stamp each record with their own clock: the move is a new write on this
         // device, so a passage's old edit time gives way to it. What they return is what to compare.
         val translations = data.namedTranslations.map(parts.namedTranslations::save)

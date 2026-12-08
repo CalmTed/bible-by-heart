@@ -48,21 +48,28 @@ class Storage(
      * [onResult].
      */
     fun restore(source: File, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
-        executor.run({ synchronized(lock) { replaceWith(source) } }) { result ->
-            result.exceptionOrNull()?.let { logError(BACKUP_TAG, it) }
+        replaceState(BACKUP_TAG, { staging -> copyBackup(source, staging) }, onResult)
+
+    /**
+     * Replaces the whole state with the one [fill] writes: [fill] gets a staging file path and
+     * leaves a finished database there (a copy of a backup, or a new one written with the current
+     * schema). The state is replaced only when [fill] returns; a failure leaves the state as it was, and reaches [onResult]. A failure is kept
+     * in the device log under [tag].
+     */
+    fun replaceState(tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        executor.run({ synchronized(lock) { replaceWith(fill) } }) { result ->
+            result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
         }
 
-    /** Runs on the worker thread under [lock]; see [restore]. */
-    private fun replaceWith(source: File) {
+    /** Runs on the worker thread under [lock]; see [replaceState]. */
+    private fun replaceWith(fill: (File) -> Unit) {
         val staging = File(file.parentFile, file.name + RESTORE_SUFFIX)
         SQLiteDatabase.deleteDatabase(staging)
         SQLiteDatabase.deleteDatabase(Database.snapshotFile(staging))
         try {
-            source.copyTo(staging, overwrite = true)
-            checkHeader(staging)
-            Database.open(staging, AppSchema.schema).use(::checkIntact)
-            // A live database that cannot be opened has no state to keep; the restore replaces it.
+            fill(staging)
+            // A live database that cannot be opened has no state to keep; the replacement takes its place.
             runCatching { openParts() }.getOrNull()?.keepCopyTo(beforeRestoreFile(file))
             parts?.close()
             parts = null
@@ -72,6 +79,13 @@ class Storage(
             SQLiteDatabase.deleteDatabase(staging)
             SQLiteDatabase.deleteDatabase(Database.snapshotFile(staging))
         }
+    }
+
+    /** Copies the backup [source] to [staging], and checks it is a whole database; see [restore]. */
+    private fun copyBackup(source: File, staging: File) {
+        source.copyTo(staging, overwrite = true)
+        checkHeader(staging)
+        Database.open(staging, AppSchema.schema).use(::checkIntact)
     }
 
     /**
