@@ -23,6 +23,9 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
+- ESV own text: a passage flag for a verse typed by hand (migration and test); an ESV passage keeps its own text only when flagged, sync still carries no fetched ESV text
+- ESV limit: EsvAllowance and PassageTextCache count flagged own text together with fetched ESV text, with unit tests for both kinds
+- Shared ESV verse: sharedOwnText keeps the verse as flagged own text under the limit, the editor opens with it; checked on the emulator with "John 3:16 ESV"
 - Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — waits for Fedir
 - Accounts 2: sign-in and register screens in the old app's look, reached from settings "Sign in ›"; email or user name and password; errors shown as guidance, never as counts
 - Accounts 3: password reset request and confirm screens, reached from sign-in

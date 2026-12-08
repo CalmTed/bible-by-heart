@@ -638,3 +638,6 @@ Backup import: an old-app backup (envelope or bare state, any version) is conver
 
 ### 2026-12-08 10:05
 Accounts 1: TokenVault seals the session with an AES-GCM Keystore key; SessionStore keeps it in the device table, no migration. AccountClient: register, login (saves the session), refresh, password reset request and confirm; Done, Refused or Unavailable. Unit tests, device 120/120 (sealed round trip), lint green. Logout is not in this step: its server call takes the whole user record. Review: 2 nits, not fixed (concurrent refresh; transient Keystore error reads as signed out). Plan answers applied. No UI yet.
+
+### 2026-12-08 09:35
+Fedir's ESV answer applied: hand-typed ESV verses are flagged and count toward the same 500-verse limit as fetched text; VISION's text sources row updated. No code yet: the ESV work is split into four lines in PLAN (flag, limit, share, and this doc line). Docs only, no tests run. Open: sync of a flagged own ESV verse is not decided; the new line says sync still carries no fetched text. Phone install runs at the end.
