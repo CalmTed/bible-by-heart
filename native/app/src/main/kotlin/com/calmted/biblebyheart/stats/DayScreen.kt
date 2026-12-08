@@ -16,8 +16,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.feedback.ReportButton
-import com.calmted.biblebyheart.ui.art.ChevronIcon
-import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -31,15 +29,15 @@ import java.util.Date
 import kotlin.math.abs
 
 /**
- * One trained [day], as the old app showed it: the date between an arrow back and one forward,
- * the score at the day's end, the time spent, the sessions and the verses tested, then its tests
- * by session, each session under its start and finish time. A test card names its passage and the
+ * One [day]: the week strip with the day ringed, the date and the days in a row that end on it, the
+ * score at the day's end, the time spent, the sessions and the verses tested, then its tests by
+ * session, each session under its start and finish time. A test card names its passage and the
  * level it was taken at, the level it rose to when it did (outlined in the accent), and when it
  * slipped, an outline in the attention red and the words that slipped. No error counts.
  *
- * The arrows and a sideways swipe go to the nearest day trained before or after, and tell
- * [onDay]; they are quiet when there is none. The bug runs [report]. [load] hands over the day's
- * summary, on the main thread, each time the screen comes into sight or its day changes.
+ * A tap on the strip turns to that day. A sideways swipe goes to the nearest day trained before or
+ * after, and tells [onDay]; it does nothing when there is none. The bug runs [report]. [load] hands
+ * over the day's summary, on the main thread, each time the screen comes into sight or its day changes.
  */
 class DayScreen(
     override val kind: String,
@@ -63,8 +61,8 @@ class DayScreen(
 
     private var builtTheme: Theme? = null
     private var date: Label? = null
-    private var back: IconButton? = null
-    private var forward: IconButton? = null
+    private var strip: WeekStrip? = null
+    private var inARow: Label? = null
     private var tiles: LinearLayout? = null
     private var sessions: LinearLayout? = null
     private var note: Label? = null
@@ -77,12 +75,15 @@ class DayScreen(
     /** Goes to the nearest day trained before (or, [forward], after) the one shown. */
     fun step(forward: Boolean) {
         val summary = summary?.takeIf { it.day == day } ?: return
-        day = (if (forward) summary.dayAfter else summary.dayBefore) ?: return
+        turnTo((if (forward) summary.dayAfter else summary.dayBefore) ?: return)
+    }
+
+    /** Shows [to], any day, and loads it; the strip's ring and fill follow once it is loaded. */
+    private fun turnTo(to: LocalDate) {
+        if (to == day) return
+        day = to
         onDay(day)
         showDate()
-        // Until the new day is loaded both arrows are quiet: its neighbors are not known yet.
-        back?.let { quiet(it, true) }
-        this.forward?.let { quiet(it, true) }
         reload()
     }
 
@@ -93,8 +94,11 @@ class DayScreen(
         val theme = builtTheme ?: return
         val tiles = tiles ?: return
         val sessions = sessions ?: return
-        back?.let { quiet(it, summary.dayBefore == null) }
-        forward?.let { quiet(it, summary.dayAfter == null) }
+        strip?.show(summary.day, summary.trainedWeek)
+        inARow?.let { line ->
+            line.visibility = if (summary.inARow > 0) View.VISIBLE else View.GONE
+            line.text = line.resources.getString(R.string.calendar_day_in_a_row, summary.inARow)
+        }
         tiles.removeAllViews()
         sessions.removeAllViews()
         if (summary.sessions.isEmpty()) {
@@ -178,11 +182,6 @@ class DayScreen(
         date.text = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
     }
 
-    private fun quiet(button: View, quiet: Boolean) {
-        button.isEnabled = !quiet
-        button.alpha = if (quiet) Metrics.DISABLED_ALPHA else 1f
-    }
-
     override fun createView(context: Context): View {
         val theme = theme()
         builtTheme = theme
@@ -197,18 +196,15 @@ class DayScreen(
         val top = ReportButton.titleRow(context, theme, clock, heading, report)
         body.addView(top)
 
-        val back = IconButton(context, theme, clock, ChevronIcon.of(p.text, forward = false), R.string.calendar_day_before) { step(false) }
-        val forward = IconButton(context, theme, clock, ChevronIcon.of(p.text, forward = true), R.string.calendar_day_after) { step(true) }
+        val strip = WeekStrip(context, this.theme) { turnTo(it) }
+        body.addView(strip, spaced(theme, Metrics.SPACE_XL))
         val date = Label(context, theme, TextStyle.HEADING).apply { gravity = Gravity.CENTER }
-        val side = theme.dp(IconButton.SIZE)
-        val dayRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(back, LinearLayout.LayoutParams(side, side))
-            addView(date, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(forward, LinearLayout.LayoutParams(side, side))
+        body.addView(date, spaced(theme, Metrics.SPACE_L))
+        val inARow = Label(context, theme, TextStyle.BODY, p.textSecond).apply {
+            gravity = Gravity.CENTER
+            visibility = View.GONE
         }
-        body.addView(dayRow, spaced(theme, Metrics.SPACE_XL))
+        body.addView(inARow, spaced(theme, Metrics.SPACE_XS))
         val note = Label(context, theme, TextStyle.BODY, p.textSecond).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
@@ -219,8 +215,8 @@ class DayScreen(
         val sessions = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         body.addView(sessions, spaced(theme, 0))
         this.date = date
-        this.back = back
-        this.forward = forward
+        this.strip = strip
+        this.inARow = inARow
         this.note = note
         this.tiles = tiles
         this.sessions = sessions
@@ -269,10 +265,7 @@ class DayScreen(
 
             override fun onViewDetachedFromWindow(view: View) {}
         })
-        // Until the day is loaded both arrows are quiet: there is nowhere known to go.
-        quiet(back, true)
-        quiet(forward, true)
-        parts = listOf(top, dayRow, tiles, sessions)
+        parts = listOf(top, strip, date, inARow, tiles, sessions)
         showDate()
         summary?.let(::show)
         return root

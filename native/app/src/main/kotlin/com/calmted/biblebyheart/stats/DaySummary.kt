@@ -14,8 +14,10 @@ import java.time.ZoneId
 /**
  * What the calendar shows of one [day]: the [score] as it stood at the day's end, the time its
  * tests took, its sessions and the verses tested (a verse tested twice counts twice), and its
- * tests by session. [dayBefore] and [dayAfter] are the nearest days trained around it. A test
- * counts for its [day]; a slip only marks its test, how many there were is never part of it.
+ * tests by session. [dayBefore] and [dayAfter] are the nearest days trained around it. [inARow]
+ * is the run of days trained in a row that ends on [day] (0 when it was not trained), and
+ * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. A test counts for
+ * its [day]; a slip only marks its test, how many there were is never part of it.
  */
 data class DaySummary(
     val day: LocalDate,
@@ -25,6 +27,8 @@ data class DaySummary(
     val sessions: List<DaySession>,
     val dayBefore: LocalDate?,
     val dayAfter: LocalDate?,
+    val inARow: Int,
+    val trainedWeek: Set<LocalDate>,
 ) {
     companion object {
         /**
@@ -78,6 +82,7 @@ data class DaySummary(
                     },
                 )
             }
+            val monday = day.minusDays(day.dayOfWeek.value - 1L)
             val endOfDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
             return DaySummary(
                 day = day,
@@ -87,7 +92,20 @@ data class DaySummary(
                 sessions = sessions,
                 dayBefore = trained.dayBefore(day),
                 dayAfter = trained.dayAfter(day),
+                inARow = inARow(day, trained),
+                trainedWeek = (0L..6L).map { monday.plusDays(it) }.filter(trained::trained).toSet(),
             )
+        }
+
+        /** The days trained in a row that end on [day], [day] itself included; 0 when it was not trained. */
+        private fun inARow(day: LocalDate, trained: TrainedTime): Int {
+            var count = 0
+            var run = day
+            while (trained.trained(run)) {
+                count++
+                run = run.minusDays(1)
+            }
+            return count
         }
 
         /**
