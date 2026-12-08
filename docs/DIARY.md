@@ -561,3 +561,6 @@ Day screen part two built: one card with the day's score, time and verses, the r
 
 ### 2026-12-08 03:40
 Day screen part three built: sessions start with their part of the day ("Morning · 7:40 – 7:52", en and uk), each test shows its level and minutes, a slipped test says "Worth repeating soon", and one button at the bottom repeats the day's slipped passages (deleted ones left out, as on stats). Tests added; lint and unit green. Review: one finding (a deleted passage could be repeated), fixed. Not seen on emulator or phone: adb not run this session. Choices: parts morning 5–11, afternoon 12–16, evening 17–21, night 22–4; uk afternoon «День».
+
+### 2026-12-08 03:58
+Settings task split in three in PLAN.md; part one built: scripture text size stored (small, medium 19 sp as before, large 23 sp), and three "A" chips in the Training group with a new text-size icon, spoken as Small/Medium/Large. Strings en and uk. Lint and unit tests green (1061). Review: two nits, none changed. Not seen on emulator or phone: the size is not applied to any text yet (next task). Friction: unit tests failed with NoSuchMethodError on Settings after the new field; a clean rerun with the test cache removed fixed it, cause not found.

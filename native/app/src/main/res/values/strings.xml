@@ -323,6 +323,10 @@
     <string name="settings_training">Training</string>
     <string name="settings_auto_level_up">Automatic level up</string>
     <string name="settings_vibration">Vibration</string>
+    <string name="settings_scripture_size">Scripture text size</string>
+    <string name="settings_scripture_size_small">Small</string>
+    <string name="settings_scripture_size_medium">Medium</string>
+    <string name="settings_scripture_size_large">Large</string>
     <string name="settings_home">Home screen</string>
     <string name="settings_chart_shows">The chart shows</string>
     <string name="settings_chart_verses">Verses</string>
