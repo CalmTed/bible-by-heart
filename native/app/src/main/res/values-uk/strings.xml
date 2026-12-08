@@ -564,4 +564,14 @@
     <string name="reset_to_sign_in">Увійти</string>
     <string name="account_check_input">Перевір, що ти ввів, і спробуй ще раз.</string>
     <string name="account_no_answer">Сервер не відповів. Навчання працює й без акаунта; спробуй пізніше.</string>
+    <string name="settings_log_out">Вийти з акаунта</string>
+    <string name="settings_log_out_line">Списки й історія лишаться на телефоні</string>
+    <string name="settings_delete_account">Видалити акаунт</string>
+    <string name="settings_delete_account_line">Видаляє його з сервера</string>
+    <string name="settings_account_failed">Акаунт не вдалося змінити. Перевір зʼєднання і спробуй ще раз.</string>
+    <string name="delete_account_title">Видалити акаунт?</string>
+    <string name="delete_account_text">Акаунт буде видалено з сервера, і ти вийдеш. Списки, історія та налаштування лишаться на телефоні, якщо не видалити ще й дані телефона. Видалення даних телефона не можна скасувати.</string>
+    <string name="delete_account_only">Видалити лише акаунт</string>
+    <string name="delete_account_and_phone">Видалити акаунт і дані телефона</string>
+    <string name="register_agree">Я погоджуюся з %1$s і %2$s</string>
 </resources>

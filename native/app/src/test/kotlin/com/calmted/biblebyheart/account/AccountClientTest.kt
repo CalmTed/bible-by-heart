@@ -32,6 +32,29 @@ class AccountClientTest {
     }
 
     @Test
+    fun userInfoAsksWithTheAccessTokenAndReadsTheNameAndEmail() {
+        server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, """{"uuid":"u-1","userName":"Anna","email":"a@b.c","passwordHash":"x"}""")
+
+        val result = client.userInfo("access-1")
+
+        assertEquals(AccountResult.Done(AccountSummary("Anna", "a@b.c")), result)
+        assertEquals("Bearer access-1", server.opened.last().headers["Authorization"])
+    }
+
+    @Test
+    fun removeSendsADeleteWithTheAccessTokenAndNoUserId() {
+        server.answers[ApiEndpoint.REMOVE_USER.path] = Answer(200, "User was removed if existed")
+
+        val result = client.remove("access-1")
+
+        assertEquals(AccountResult.Done(Unit), result)
+        val sent = server.opened.last { it.url.path == "/" + ApiEndpoint.REMOVE_USER.path }
+        assertEquals("DELETE", sent.methodSent)
+        assertEquals("Bearer access-1", sent.headers["Authorization"])
+        assertEquals("{}", sent.sent.toString(Charsets.UTF_8.name()))
+    }
+
+    @Test
     fun aSignInKeepsTheTokens() {
         server.answers[ApiEndpoint.LOGIN.path] = Answer(200, """{"token":"access-1","refreshToken":"refresh-1"}""")
 

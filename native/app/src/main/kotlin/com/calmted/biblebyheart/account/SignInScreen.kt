@@ -59,6 +59,7 @@ class SignInScreen(
             Metrics.SPACE_S,
         )
         column.setBackdrop(AccountBackdrop.of(theme.palette))
+        column.centerContent()
         val identifier = Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
             id = IDENTIFIER
             inputType = InputType.TYPE_CLASS_TEXT

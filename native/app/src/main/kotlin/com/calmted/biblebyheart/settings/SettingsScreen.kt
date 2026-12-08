@@ -16,6 +16,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.backup.BackupShare
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.Settings
@@ -38,6 +40,8 @@ import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.LegalLinks
+import com.calmted.biblebyheart.ui.kit.openWebLink
 import com.calmted.biblebyheart.ui.kit.RowGroup
 import com.calmted.biblebyheart.ui.kit.Toggle
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -68,6 +72,8 @@ class SettingsScreen(
     private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
     private val openSignIn: () -> Unit,
+    private val logOut: (onDone: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val tries: List<Action>,
     private val openLog: () -> Unit,
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
@@ -225,21 +231,15 @@ class SettingsScreen(
                 subtitle = { context.getString(R.string.settings_restore_line) },
             ) { pickRestoreFile() },
         )
-        group(
-            column, R.string.settings_account,
-            opens(
-                context, RowIcons.of(RowIcons.ACCOUNT, theme().palette.accent), R.string.settings_sign_in,
-                subtitle = { context.getString(R.string.settings_sign_in_line) },
-            ) { openSignIn() },
-        )
+        group(column, R.string.settings_account, *accountRows(context, loaded.account))
         group(
             column, R.string.settings_about,
             opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
                 context.getString(R.string.settings_feedback_line)
             }) { report() },
             plain(context, RowIcons.INFO, R.string.app_name, context.getString(R.string.settings_version, AppVersion.of(context))),
-            opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, PRIVACY) },
-            opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, TERMS) },
+            opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, LegalLinks.PRIVACY) },
+            opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, LegalLinks.TERMS) },
             toggle(
                 context, RowIcons.CODE, R.string.settings_developer_mode,
                 isOn = { it.developerMode },
@@ -563,11 +563,51 @@ class SettingsScreen(
         }
     }
 
-    private fun openLink(context: Context, url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (e: ActivityNotFoundException) {
-            Log.w(LOG_TAG, "No app opens $url", e)
+    private fun openLink(context: Context, url: String) = openWebLink(context, url)
+
+    /** The account group: who is signed in with how to sign out and delete the account, or the way to sign in. */
+    private fun accountRows(context: Context, account: AccountSummary?): Array<View> {
+        val accent = theme().palette.accent
+        if (account == null) {
+            return arrayOf(
+                opens(
+                    context, RowIcons.of(RowIcons.ACCOUNT, accent), R.string.settings_sign_in,
+                    subtitle = { context.getString(R.string.settings_sign_in_line) },
+                ) { openSignIn() },
+            )
+        }
+        return arrayOf(
+            RowGroup.row(context, theme(), RowIcons.of(RowIcons.ACCOUNT, accent), account.userName).apply { subtitle = account.email },
+            opens(
+                context, RowIcons.of(RowIcons.UPLOAD, accent), R.string.settings_log_out,
+                subtitle = { context.getString(R.string.settings_log_out_line) },
+            ) { logOutNow() },
+            opens(
+                context, RowIcons.of(RowIcons.TRASH, accent), R.string.settings_delete_account,
+                subtitle = { context.getString(R.string.settings_delete_account_line) },
+            ) { confirmDelete() },
+        )
+    }
+
+    /** Signs out here and on the server; the app is built again, so no screen still shows the account. */
+    private fun logOutNow() {
+        val host = root ?: return
+        logOut { outcome -> finishAccountChange(host.context, outcome) }
+    }
+
+    /** The question before the account is deleted, with the choice of the phone's data too. */
+    private fun confirmDelete() {
+        val host = root ?: return
+        DeleteAccountDialog(host.context, theme(), clock) { wipePhone ->
+            deleteAccount(wipePhone) { outcome -> finishAccountChange(host.context, outcome) }
+        }.showIn(host)
+    }
+
+    private fun finishAccountChange(context: Context, outcome: AccountResult<Unit>) {
+        if (outcome is AccountResult.Done) {
+            relook()
+        } else {
+            Toast.makeText(context, R.string.settings_account_failed, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -583,8 +623,6 @@ class SettingsScreen(
         const val LOG_TAG = "Settings"
         const val DISABLED_ALPHA = 0.4f
 
-        const val PRIVACY = "https://biblebyheart.app/static/bible-by-heart-privacy-policy.html"
-        const val TERMS = "https://biblebyheart.app/static/bible-by-heart-terms-of-service.html"
 
         val METRICS = listOf(
             WeeklyMetric.VERSES to R.string.settings_chart_verses,

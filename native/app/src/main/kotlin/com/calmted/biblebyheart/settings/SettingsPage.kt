@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart.settings
 
+import com.calmted.biblebyheart.account.AccountSummary
+
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -9,7 +11,8 @@ import com.calmted.biblebyheart.passages.PassageList
  * What the settings page shows: the stored [settings], and the [swipeTags] a swipe on a passage
  * can put, in the order they were made.
  */
-data class SettingsPage(val settings: Settings, val swipeTags: List<Tag>) {
+/** [account] is the signed-in account, or null when signed out. */
+data class SettingsPage(val settings: Settings, val swipeTags: List<Tag>, val account: AccountSummary? = null) {
     /** The tag a swipe puts now; null for none, also when the stored one is gone. */
     val swipeTag: Tag?
         get() = PassageList.swipeTag(swipeTags, settings.swipeTagId)

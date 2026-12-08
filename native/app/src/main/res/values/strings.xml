@@ -529,4 +529,14 @@
     <string name="reset_to_sign_in">Sign in</string>
     <string name="account_check_input">Check what you typed and try again.</string>
     <string name="account_no_answer">The server did not answer. You can keep learning without an account; try again later.</string>
+    <string name="settings_log_out">Log out</string>
+    <string name="settings_log_out_line">Your passages and history stay on this phone</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_delete_account_line">Removes it from the server</string>
+    <string name="settings_account_failed">The account could not be changed. Check the connection and try again.</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_text">The account is removed from the server and you are signed out. Your passages, history and settings stay on this phone, unless you also delete the phone\'s data. Deleting the phone\'s data cannot be undone.</string>
+    <string name="delete_account_only">Delete the account only</string>
+    <string name="delete_account_and_phone">Delete the account and the phone\'s data</string>
+    <string name="register_agree">I agree with the %1$s and the %2$s</string>
 </resources>

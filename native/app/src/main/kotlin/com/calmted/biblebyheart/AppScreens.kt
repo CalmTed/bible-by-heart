@@ -179,6 +179,8 @@ class AppScreens(
     private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val confirmPasswordReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -527,6 +529,8 @@ class AppScreens(
             openTrainModes = { navigator.push(trainModes()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             openSignIn = { navigator.push(signIn()) },
+            logOut = logOut,
+            deleteAccount = deleteAccount,
             tries = tries(),
             openLog = { navigator.push(log()) },
             saveBackup = saveBackup,

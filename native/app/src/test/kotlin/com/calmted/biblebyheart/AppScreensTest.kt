@@ -103,6 +103,8 @@ class AppScreensTest {
         createAccount = { _, _, _, _ -> },
         requestPasswordReset = { _, _ -> },
         confirmPasswordReset = { _, _, _ -> },
+        logOut = { _ -> },
+        deleteAccount = { _, _ -> },
     )
 
     /** The days the day screen asked for, in order. */
