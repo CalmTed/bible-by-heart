@@ -28,6 +28,8 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -36,7 +38,7 @@ import kotlin.math.roundToInt
  * beside it and an "i" that explains how it is counted, and a line of the verses and passages at
  * the top level; the days card (days in a row, the best run, days trained, a heatmap of the recent
  * weeks and a button to the calendar, which the whole card opens too); a bar per level of where
- * the passages stand; and the time trained. No error counts.
+ * the passages stand; the records and the latest level-ups; and the time trained. No error counts.
  *
  * The first time the numbers are shown after the screen is built, they move in top to bottom: the
  * score opens at last month's value, its growth rises in beside it and the number counts up; then
@@ -74,6 +76,8 @@ class StatsScreen(
         val trained: Label,
         val heatmap: Heatmap,
         val levelBars: LevelBars,
+        val records: LinearLayout,
+        val levelUps: LinearLayout,
         val dayTime: ListRow,
         val allTime: ListRow,
         val sessions: ListRow,
@@ -126,6 +130,7 @@ class StatsScreen(
         built.trained.text = String.format(locale, "%d", summary.days.trained)
         built.heatmap.show(summary.days.recent)
         built.levelBars.show(summary.byLevel)
+        showRecords(built, summary)
         built.dayTime.setTrailing(value(built, duration(resources, totals.dayAverage.ms), totals.dayAverage.changePercent))
         built.allTime.setTrailing(value(built, duration(resources, totals.timeMs), null))
         built.sessions.setTrailing(value(built, String.format(locale, "%d", totals.sessions), null))
@@ -288,6 +293,11 @@ class StatsScreen(
         levels.addView(levelsCard, spaced(theme, Metrics.SPACE_S))
         body.addView(levels)
 
+        val records = section(context)
+        body.addView(records)
+        val levelUps = section(context)
+        body.addView(levelUps)
+
         val time = section(context)
         val dayTime = RowGroup.row(context, theme, RowIcons.of(RowIcons.CLOCK, p.accent), context.getString(R.string.stats_day_time))
         val allTime = RowGroup.row(context, theme, RowIcons.of(RowIcons.HOURGLASS, p.accent), context.getString(R.string.stats_all_time))
@@ -329,11 +339,11 @@ class StatsScreen(
         })
 
         val built = Built(
-            theme, score, scoreChange, topLine, notLoaded, inARow, best, trained, heatmap, levelBars,
-            dayTime, allTime, sessions, listOf(scoreRow, days, levels, time),
+            theme, score, scoreChange, topLine, notLoaded, inARow, best, trained, heatmap, levelBars, records, levelUps,
+            dayTime, allTime, sessions, listOf(scoreRow, days, levels, records, levelUps, time),
         )
         view = built
-        parts = listOf(top, scoreRow, days, levels, time)
+        parts = listOf(top, scoreRow, days, levels, records, levelUps, time)
         summary?.let(::show)
         return root
     }
@@ -349,6 +359,104 @@ class StatsScreen(
             }
         }
     }
+
+    /** Fills the records card and the recent level-ups of [summary]; both are rebuilt on each load. */
+    private fun showRecords(built: Built, summary: StatsSummary) {
+        val context = built.score.context
+        val theme = built.theme
+        val resources = built.score.resources
+        val locale = resources.configuration.locales[0]
+        val records = summary.records
+        val none = resources.getString(R.string.stats_none)
+        val streak = records.bestStreak
+        val days = streak?.days ?: 0
+        val longest = records.longestTraining
+        val most = records.mostLevelUps
+        val rows = mutableListOf<View>(
+            record(
+                context, theme, RowIcons.FLAME, R.string.stats_record_best_streak,
+                resources.getQuantityString(R.plurals.stats_days_count, days, days),
+                streak?.let { date(it.last, locale) },
+            ),
+            record(
+                context, theme, RowIcons.CROWN, R.string.stats_record_mastered,
+                String.format(locale, "%d", summary.byLevel.getValue(PassageLevel.FIVE).passages),
+                resources.getString(R.string.stats_record_at_top),
+            ),
+            record(
+                context, theme, RowIcons.CLOCK, R.string.stats_record_longest,
+                longest?.let { duration(resources, it.value) } ?: none,
+                longest?.let { date(it.day, locale) },
+            ),
+            record(
+                context, theme, RowIcons.LEVEL, R.string.stats_record_most_levels,
+                most?.let { String.format(locale, "%d", it.value) } ?: none,
+                most?.let { date(it.day, locale) },
+            ),
+        )
+        records.nextVerses?.let { target ->
+            rows += nextMilestone(context, theme, summary.byLevel.getValue(PassageLevel.FIVE).verses, target, resources, locale)
+        }
+        built.records.removeAllViews()
+        RowGroup.addTo(built.records, theme, resources.getString(R.string.stats_records), rows)
+
+        built.levelUps.removeAllViews()
+        if (records.recentLevelUps.isNotEmpty()) {
+            RowGroup.addTo(
+                built.levelUps, theme, resources.getString(R.string.stats_recent_level_ups),
+                records.recentLevelUps.map { levelUp(context, theme, it, summary.today, resources, locale) },
+            )
+        }
+    }
+
+    /** A record: its [title], its [value] at the end and the [subtitle] under the title, the day it was set. */
+    private fun record(context: Context, theme: Theme, icon: String, title: Int, value: String, subtitle: String?): ListRow =
+        RowGroup.row(context, theme, RowIcons.of(icon, theme.palette.accent), context.getString(title)).apply {
+            this.subtitle = subtitle
+            setTrailing(Label(context, theme, TextStyle.BODY_STRONG).apply { text = value })
+        }
+
+    /** The next verse step: its name, a bar of the way there and "34 of 50". */
+    private fun nextMilestone(context: Context, theme: Theme, verses: Int, target: Int, resources: Resources, locale: Locale): View =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val edge = theme.dp(Metrics.SCREEN_EDGE)
+            setPadding(edge, theme.dp(Metrics.SPACE_M), edge, theme.dp(Metrics.SPACE_L))
+            val words = resources.getQuantityString(R.plurals.stats_verses_by_heart, target, target)
+            addView(Label(context, theme, TextStyle.BODY_STRONG).apply { text = resources.getString(R.string.stats_next_milestone, words) })
+            addView(
+                GoalBar(context, theme, verses.toFloat() / target),
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(GOAL_HEIGHT)).apply { topMargin = theme.dp(Metrics.SPACE_S) },
+            )
+            addView(
+                Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+                    text = resources.getString(R.string.stats_milestone_progress, verses, target)
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_XS) },
+            )
+        }
+
+    /** A recent level-up: the passage's [up] name, the day it rose on (today, yesterday or the date), its level as dots. */
+    private fun levelUp(context: Context, theme: Theme, up: LevelUp, today: LocalDate, resources: Resources, locale: Locale): ListRow =
+        ListRow(context, theme).apply {
+            title = up.name
+            subtitle = when (up.day) {
+                today -> resources.getString(R.string.stats_day_today)
+                today.minusDays(1) -> resources.getString(R.string.stats_day_yesterday)
+                else -> date(up.day, locale)
+            }
+            addView(
+                LevelDots(context, theme, up.level.number),
+                0,
+                LinearLayout.LayoutParams(theme.dp(RowGroup.ICON), theme.dp(RowGroup.ICON)).apply { marginEnd = theme.dp(Metrics.SPACE_L) },
+            )
+            setTrailing(Label(context, theme, TextStyle.CAPTION_STRONG, theme.palette.accent).apply {
+                text = resources.getString(R.string.stats_level, up.level.number)
+            })
+        }
+
+    /** A day as "14 November", in the words of [locale]. */
+    private fun date(day: LocalDate, locale: Locale): String = day.format(DateTimeFormatter.ofPattern("d MMMM", locale))
 
     /** A part of the page, hidden until the numbers are read. */
     private fun section(context: Context) = LinearLayout(context).apply {
@@ -406,6 +514,9 @@ class StatsScreen(
 
         /** Room above the title for the status bar, in dp. */
         const val TOP = 48
+
+        /** The height of the next verse step's bar, in dp. */
+        const val GOAL_HEIGHT = 10
 
         const val SCORE_SIZE = 50f
         const val CHANGE_SIZE = 20f

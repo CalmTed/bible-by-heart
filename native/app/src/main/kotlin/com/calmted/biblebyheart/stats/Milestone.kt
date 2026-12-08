@@ -86,7 +86,7 @@ sealed interface Milestone {
             .sumOf { it.address.verseCount(Numbering.of(it.translationId)) }
 
         /** How many passages, deleted ones too, rose a level on each day, up to [now]. */
-        private fun levelUpsByDay(passages: List<Passage>, now: Long, zone: ZoneId): Map<LocalDate, Long> {
+        internal fun levelUpsByDay(passages: List<Passage>, now: Long, zone: ZoneId): Map<LocalDate, Long> {
             val passagesByDay = HashMap<LocalDate, MutableSet<String>>()
             for (passage in passages) {
                 for ((level, at) in passage.levelReachedAt) {
