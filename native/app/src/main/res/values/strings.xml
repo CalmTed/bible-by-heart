@@ -321,6 +321,12 @@
     <string name="settings_title">Settings</string>
     <string name="settings_not_loaded">The settings could not be read. Try again later.</string>
     <string name="settings_training">Training</string>
+    <string name="settings_train_modes">Train modes</string>
+    <string name="settings_train_modes_heading">Modes</string>
+    <string name="settings_train_mode_new">New mode</string>
+    <string name="settings_train_mode_unnamed">No name</string>
+    <string name="settings_train_mode_off">Off</string>
+    <string name="settings_train_mode_add">Add a mode</string>
     <string name="settings_auto_level_up">Automatic level up</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_scripture_size">Scripture text size</string>

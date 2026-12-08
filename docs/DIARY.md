@@ -570,3 +570,6 @@ Scripture size applied: scripture styles (passage card, training prompts and ans
 
 ### 2026-12-08 04:06
 Translation for new passages built: a row in Passages shows the name (or Automatic) and opens a page with Automatic and the shipped translations, the chosen one checked; a tap stores it. The editor and onboarding start in it (ShippedTranslations.chosen, else by phone language). Key default-translation-id, en and uk strings, one unit test added. Lint and unit tests green; /code-review found one nit (icon doc comment), fixed. Not done: my own text is not in the list (decision); not seen on emulator or phone. Friction: gradle needs JAVA_HOME (jdk-21 in LOCALAPPDATA), not on PATH.
+
+### 2026-12-08 04:24
+Train modes split in three in PLAN.md; part one built: list of modes with passage counts, a check on the one a session starts with, a tap chooses it, "Add a mode" up to five, first in the Training group. TrainModesPage, TrainModesScreen, 7 tests. Lint and unit green. Review: double tap could add two modes, fixed; a !! in a test dropped; a duplicate line type left. Emulator: adding and choosing seen; five limit and Ukrainian not. Next: editor, then the rest.

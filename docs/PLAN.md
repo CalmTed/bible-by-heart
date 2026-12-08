@@ -23,7 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Settings: train modes page (list, add, edit, delete, which one a session starts with), ported from `TrainModesSettingsScreen.tsx`, reached from the Training group
+- Settings: train mode editor page (name, enabled, session length, translation, delete), opened from an Edit button at the end of a list row, ported from `TrainModesSettingsScreen.tsx`
+- Settings: train mode editor's order, level, include and exclude tags, ported from `TrainModesSettingsScreen.tsx`
 - Settings: developer mode behind the password in About, and the log page (list, export, clear) ported from `LogSettingsScreen.tsx`; developer mode also opens the design preview, which the settings page no longer leads to
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)

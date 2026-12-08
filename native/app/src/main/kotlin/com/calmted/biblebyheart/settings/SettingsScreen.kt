@@ -56,6 +56,7 @@ class SettingsScreen(
     private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,
     private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
     private val relook: () -> Unit,
+    private val openTrainModes: () -> Unit,
     private val openTranslation: () -> Unit,
     val report: () -> Unit,
 ) : Screen() {
@@ -140,6 +141,7 @@ class SettingsScreen(
         val context = column.context
         group(
             column, R.string.settings_training,
+            opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
             toggle(context, RowIcons.LEVEL, R.string.settings_auto_level_up, { it.autoLevelUp }) { s, on -> s.copy(autoLevelUp = on) },
             toggle(context, RowIcons.VIBRATION, R.string.settings_vibration, { it.haptics }) { s, on -> s.copy(haptics = on) },
             chips(

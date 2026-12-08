@@ -357,6 +357,12 @@
     <string name="settings_title">Налаштування</string>
     <string name="settings_not_loaded">Не вдалося прочитати налаштування. Спробуй пізніше.</string>
     <string name="settings_training">Тренування</string>
+    <string name="settings_train_modes">Режими тренування</string>
+    <string name="settings_train_modes_heading">Режими</string>
+    <string name="settings_train_mode_new">Новий режим</string>
+    <string name="settings_train_mode_unnamed">Без назви</string>
+    <string name="settings_train_mode_off">Вимкнено</string>
+    <string name="settings_train_mode_add">Додати режим</string>
     <string name="settings_auto_level_up">Автоматичне підвищення рівня</string>
     <string name="settings_vibration">Вібрація</string>
     <string name="settings_scripture_size">Розмір тексту</string>
