@@ -14,13 +14,14 @@ import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.MilestoneText
-import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.SettingsIcon
+import com.calmted.biblebyheart.ui.art.TapArtworkView
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Confetti
 import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.TapTick
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -188,7 +189,11 @@ class HomeScreen(
         val kind = HomePicture.kind(LocalDate.now())
         if (holder.childCount == 0 || pictureKind != kind || pictureTrained != trainedToday) {
             holder.removeAllViews()
-            holder.addView(ArtworkView(holder.context, HomePicture.of(kind, trainedToday, theme.palette.text), 0))
+            val effect = HomePicture.tapEffect(kind, trainedToday, theme.palette.text)
+            val tapped = TapArtworkView(holder.context, clock, effect) {
+                if (summary?.haptics != false) TapTick.play(holder.context)
+            }
+            holder.addView(tapped, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             pictureKind = kind
             pictureTrained = trainedToday
         }

@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.home
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.Manger
 import com.calmted.biblebyheart.ui.art.Sword
+import com.calmted.biblebyheart.ui.art.TapEffect
 import java.time.LocalDate
 import java.time.Month
 
@@ -20,5 +21,11 @@ object HomePicture {
     fun of(kind: Kind, trainedToday: Boolean, lineColor: Int): Artwork = when (kind) {
         Kind.MANGER -> Manger.of(trainedToday, lineColor)
         Kind.SWORD -> Sword.of(trainedToday, lineColor)
+    }
+
+    /** What plays when [kind] is tapped; it ends on the picture [of] gives. */
+    fun tapEffect(kind: Kind, trainedToday: Boolean, lineColor: Int): TapEffect = when (kind) {
+        Kind.MANGER -> Manger.tapEffect(trainedToday, lineColor)
+        Kind.SWORD -> Sword.tapEffect(trainedToday, lineColor)
     }
 }
