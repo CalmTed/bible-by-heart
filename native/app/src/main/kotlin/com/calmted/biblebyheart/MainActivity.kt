@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         look?.let { return open(root, clock, it, stack) }
         savedStack = stack
         val release = holdFirstFrame(root)
-        readingLook = storage().run({ Look.of(it.settings.read()) }) { read ->
+        readingLook = storage().runFor(Storage.SETTINGS_TAG, { Look.of(it.settings.read()) }) { read ->
             readingLook = null
             read.onFailure { Log.w(LOG_TAG, "Look not read; the phone's language and theme apply", it) }
             val found = read.getOrNull()
@@ -162,7 +162,7 @@ class MainActivity : Activity() {
             ::loadCalendar,
             { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
             { LocalDate.now() },
-            { onLoaded -> storage().run({ SettingsPage.load(it) }, onLoaded) },
+            { onLoaded -> storage().runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it) }, onLoaded) },
             ::changeSettings,
             // The activity that built the screens may have been replaced while the change was stored.
             { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
@@ -248,8 +248,11 @@ class MainActivity : Activity() {
      * leaves for the activity built again, then calls [onStored] on the main thread.
      */
     private fun changeSettings(change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) {
-        storage().run({ SettingsPage.change(it, change) }) { stored ->
-            stored.onSuccess { look = Look.of(it) }
+        storage().runFor(Storage.SETTINGS_TAG, { SettingsPage.change(it, change) }) { stored ->
+            stored.onSuccess {
+                look = Look.of(it)
+                storage().logEvent(Storage.SETTINGS_TAG, "settings changed")
+            }
             onStored(stored)
         }
     }
@@ -301,7 +304,7 @@ class MainActivity : Activity() {
 
     /** Reads the saved tags on a worker, then calls [onLoaded] on the main thread. */
     private fun loadTags(onLoaded: (Result<List<Tag>>) -> Unit) {
-        storage().run({ it.tags.all() }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { it.tags.all() }, onLoaded)
     }
 
     /**
@@ -310,12 +313,15 @@ class MainActivity : Activity() {
      */
     private fun saveNewPassage(translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) {
         val now = System.currentTimeMillis()
-        storage().run({ OnboardingStart.saveAdded(it, AddedPassage(translationId, chosen, tags), now) }) { saved -> onSaved(saved.map {}) }
+        storage().runFor(Storage.PASSAGES_TAG, { OnboardingStart.saveAdded(it, AddedPassage(translationId, chosen, tags), now) }) { saved ->
+            saved.onSuccess { storage().logEvent(Storage.PASSAGES_TAG, "passage added") }
+            onSaved(saved.map {})
+        }
     }
 
     /** Reads the saved passage [id] on a worker, null when it is not there, then calls [onLoaded] on the main thread. */
     private fun loadPassage(id: String, onLoaded: (Result<Passage?>) -> Unit) {
-        storage().run({ it.passages.get(id) }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { it.passages.get(id) }, onLoaded)
     }
 
     /**
@@ -329,16 +335,20 @@ class MainActivity : Activity() {
         id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?,
         onSaved: (Result<Unit>) -> Unit,
     ) {
-        storage().run({ parts ->
+        storage().runFor(Storage.PASSAGES_TAG, { parts ->
             parts.inTransaction {
-                val saved = parts.passages.get(id) ?: return@inTransaction
+                val saved = parts.passages.get(id) ?: return@inTransaction false
                 val text = chosen.text.orEmpty()
                 parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level))
                 if (translationId == TranslationText.ESV && text.isNotEmpty()) {
                     PassageTextCache(parts).keep(TranslationText.ESV, chosen.address, text)
                 }
+                true
             }
-        }) { saved -> onSaved(saved.map {}) }
+        }) { saved ->
+            saved.onSuccess { if (it) storage().logEvent(Storage.PASSAGES_TAG, "passage saved") }
+            onSaved(saved.map {})
+        }
     }
 
     /**
@@ -347,7 +357,7 @@ class MainActivity : Activity() {
      * meanwhile stays deleted.
      */
     private fun saveLevel(id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) {
-        storage().run({ parts ->
+        storage().runFor(Storage.PASSAGES_TAG, { parts ->
             parts.inTransaction {
                 val saved = parts.passages.get(id) ?: return@inTransaction
                 parts.passages.save(SavedPassageEdit.leveled(saved, level))
@@ -357,7 +367,7 @@ class MainActivity : Activity() {
 
     /** Reads the saved passages as the passage list shows them on a worker, then calls [onLoaded] on the main thread. */
     private fun loadPassages(interfaceLanguage: BookNameLanguage, onLoaded: (Result<SavedPassages>) -> Unit) {
-        storage().run({ PassageList.load(it, interfaceLanguage) }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage) }, onLoaded)
     }
 
     /** Reads what home shows on a worker, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
@@ -434,13 +444,14 @@ class MainActivity : Activity() {
 
     /** Reads the train modes page on a worker, then calls [onLoaded] on the main thread. */
     private fun loadTrainModes(onLoaded: (Result<TrainModesPage>) -> Unit) {
-        storage().run({ TrainModesPage.load(it) }, onLoaded)
+        storage().runFor(Storage.SETTINGS_TAG, { TrainModesPage.load(it) }, onLoaded)
     }
 
     /** Adds a train mode named [name] on a worker, then calls [onStored] on the main thread; a failed write is only logged. */
     private fun addTrainMode(name: String, onStored: () -> Unit) {
-        storage().run({ TrainModesPage.add(it, name, System.currentTimeMillis()) }) { stored ->
+        storage().runFor(Storage.SETTINGS_TAG, { TrainModesPage.add(it, name, System.currentTimeMillis()) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Train mode not added", it) }
+            stored.onSuccess { storage().logEvent(Storage.SETTINGS_TAG, "train mode added") }
             onStored()
         }
     }
@@ -454,7 +465,7 @@ class MainActivity : Activity() {
     /** Reads the train mode [id] on a worker, then calls [onLoaded] on the main thread. */
     private fun loadTrainMode(id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) {
         trainModeEdits.add { onDone ->
-            storage().run({ TrainModeEdit.load(it, id) }) { loaded ->
+            storage().runFor(Storage.SETTINGS_TAG, { TrainModeEdit.load(it, id) }) { loaded ->
                 onLoaded(loaded)
                 onDone()
             }
@@ -464,8 +475,9 @@ class MainActivity : Activity() {
     /** Stores on a worker the train mode [mode] as changed, then calls [onStored] on the main thread; a failed write is only logged. */
     private fun saveTrainMode(mode: TrainMode, onStored: () -> Unit) {
         trainModeEdits.add { onDone ->
-            storage().run({ TrainModeEdit.save(it, mode) }) { stored ->
+            storage().runFor(Storage.SETTINGS_TAG, { TrainModeEdit.save(it, mode) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Train mode not stored", it) }
+                stored.onSuccess { storage().logEvent(Storage.SETTINGS_TAG, "train mode saved") }
                 onStored()
                 onDone()
             }
@@ -475,8 +487,9 @@ class MainActivity : Activity() {
     /** Deletes on a worker the train mode [mode], then calls [onDeleted] on the main thread with whether it was deleted; a failed write is only logged. */
     private fun deleteTrainMode(mode: TrainMode, onDeleted: (Boolean) -> Unit) {
         trainModeEdits.add { onDone ->
-            storage().run({ TrainModeEdit.delete(it, mode) }) { stored ->
+            storage().runFor(Storage.SETTINGS_TAG, { TrainModeEdit.delete(it, mode) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Train mode not deleted", it) }
+                stored.onSuccess { if (it) storage().logEvent(Storage.SETTINGS_TAG, "train mode deleted") }
                 onDeleted(stored.getOrDefault(false))
                 onDone()
             }
@@ -485,7 +498,7 @@ class MainActivity : Activity() {
 
     /** Stores on a worker the passage list's [order], then calls [onStored] on the main thread; a failed write is only logged. */
     private fun chooseOrder(order: PassageOrder, onStored: () -> Unit) {
-        storage().run({ PassageList.chooseOrder(it, order) }) { stored ->
+        storage().runFor(Storage.PASSAGES_TAG, { PassageList.chooseOrder(it, order) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Passage list order not stored", it) }
             onStored()
         }
@@ -493,7 +506,7 @@ class MainActivity : Activity() {
 
     /** Stores on a worker what the passage list hides, then calls [onStored] on the main thread; a failed write is only logged. */
     private fun chooseFilter(filter: PassageFilter, onStored: () -> Unit) {
-        storage().run({ PassageList.chooseFilter(it, filter) }) { stored ->
+        storage().runFor(Storage.PASSAGES_TAG, { PassageList.chooseFilter(it, filter) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Passage list filter not stored", it) }
             onStored()
         }
@@ -504,7 +517,7 @@ class MainActivity : Activity() {
      * calls [onStored] on the main thread; a failed write is only logged.
      */
     private fun showWholeText(id: String, whole: Boolean, onStored: () -> Unit) {
-        storage().run({ PassageList.showWholeText(it, id, whole) }) { stored ->
+        storage().runFor(Storage.PASSAGES_TAG, { PassageList.showWholeText(it, id, whole) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Whole-text choice not stored", it) }
             onStored()
         }
@@ -512,8 +525,9 @@ class MainActivity : Activity() {
 
     /** Stores on a worker a swipe's [change] to the passage [id], then calls [onStored] on the main thread; a failed write is only logged. */
     private fun changePassage(id: String, change: PassageChange, onStored: () -> Unit) {
-        storage().run({ PassageList.change(it, id, change) }) { stored ->
+        storage().runFor(Storage.PASSAGES_TAG, { PassageList.change(it, id, change) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Passage change not stored", it) }
+            stored.onSuccess { storage().logEvent(Storage.PASSAGES_TAG, "passage changed") }
             onStored()
         }
     }
