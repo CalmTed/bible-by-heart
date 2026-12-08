@@ -6,10 +6,12 @@ import android.text.InputType
 import android.view.View
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.feedback.Report
+import com.calmted.biblebyheart.ui.art.FieldIcons
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.kit.onTextEdited
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -50,8 +52,9 @@ class RegisterScreen(
             hidePicture()
         }
         this.column = column
+        column.setBackdrop(AccountBackdrop.of(theme.palette))
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.register_title) })
-        val userName = Input(context, theme).apply {
+        val userName = Input(context, theme, leadingIcon = FieldIcons.person(theme.palette.textSecond)).apply {
             id = USER_NAME
             inputType = InputType.TYPE_CLASS_TEXT
             setHint(R.string.register_user_name_hint)
@@ -59,7 +62,7 @@ class RegisterScreen(
         }
         this.userName = userName
         column.addContent(userName, Metrics.SPACE_XL)
-        val email = Input(context, theme).apply {
+        val email = Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
             id = EMAIL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
@@ -68,7 +71,7 @@ class RegisterScreen(
         }
         this.email = email
         column.addContent(email, Metrics.SPACE_M)
-        val password = Input(context, theme).apply {
+        val password = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             // The platform sets a monospace face for passwords; the app keeps its one sans.
             theme.style(this, TextStyle.BODY)
@@ -77,7 +80,7 @@ class RegisterScreen(
         }
         this.password = password
         column.addContent(password, Metrics.SPACE_M)
-        val passwordAgain = Input(context, theme).apply {
+        val passwordAgain = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             theme.style(this, TextStyle.BODY)
             setHint(R.string.register_password_again_hint)
@@ -104,6 +107,13 @@ class RegisterScreen(
         }
         this.button = button
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
+        column.addAction(
+            TextLink(context, theme, clock).apply {
+                setText(R.string.register_to_sign_in)
+                setOnClickListener { signIn() }
+            },
+            Metrics.SPACE_M,
+        )
         updateCreate()
         parts = column.parts()
         return column

@@ -14,6 +14,9 @@ class SmallIconsTest {
         "play" to PlayIcon.of(color),
         "plus" to PlusIcon.of(color),
         "check" to CheckIcon.of(color),
+        "envelope" to FieldIcons.envelope(color),
+        "person" to FieldIcons.person(color),
+        "lock" to FieldIcons.lock(color),
     )
 
     @Test

@@ -1,6 +1,8 @@
 package com.calmted.biblebyheart.ui.kit
 
 import android.content.Context
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.view.View
 import android.view.WindowInsets
@@ -8,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Space
 import com.calmted.biblebyheart.ui.art.Artwork
+import com.calmted.biblebyheart.ui.art.ArtworkDrawable
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
@@ -56,6 +59,11 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
             override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
             override fun onViewDetachedFromWindow(view: View) {}
         })
+    }
+
+    /** Paints [backdrop] behind the whole column, over the background color. It does not scroll. */
+    fun setBackdrop(backdrop: Artwork) {
+        background = LayerDrawable(arrayOf(ColorDrawable(theme.palette.background), ArtworkDrawable(backdrop)))
     }
 
     /** Takes the picture's room away, for a form that has no picture. */
