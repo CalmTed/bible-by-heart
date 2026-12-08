@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,6 +22,8 @@ import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.api.ApiClient
+import com.calmted.biblebyheart.backup.BackupExport
+import com.calmted.biblebyheart.backup.BackupRestore
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
@@ -95,6 +98,9 @@ class MainActivity : Activity() {
 
     /** The stack the system saved, kept while the look is read, so a save meanwhile does not lose it. */
     private var savedStack: Bundle? = null
+
+    /** Takes the file the picker for a backup returns; set while the picker is open. */
+    private var backupPick: ((Uri?) -> Unit)? = null
 
     override fun attachBaseContext(newBase: Context) {
         val locales = newBase.resources.configuration.locales
@@ -178,6 +184,9 @@ class MainActivity : Activity() {
             { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
             ::loadLog,
             ::clearLog,
+            { onReady -> BackupExport.start(storage(), this, onReady) },
+            { onPicked -> pickBackup(onPicked) },
+            { uri, onRestored -> BackupRestore.start(storage(), this, uri, System.currentTimeMillis(), onRestored) },
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -801,8 +810,28 @@ class MainActivity : Activity() {
         private var live: WeakReference<MainActivity>? = null
         private var suggestions: SuggestionData? = null
         private var texts: TextRequests? = null
+
+        /** The request code of the picker that chooses a backup to restore. */
+        private const val REQUEST_PICK_BACKUP = 2
     }
 
     private fun storage(): Storage =
         Storage.forApp(this)
+
+    /** Opens the system file picker for a backup; [onPicked] gets the file's address, or null when none was picked. */
+    private fun pickBackup(onPicked: (Uri?) -> Unit) {
+        backupPick = onPicked
+        val pick = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+        startActivityForResult(pick, REQUEST_PICK_BACKUP)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQUEST_PICK_BACKUP) return super.onActivityResult(requestCode, resultCode, data)
+        val onPicked = backupPick
+        backupPick = null
+        onPicked?.invoke(if (resultCode == RESULT_OK) data?.data else null)
+    }
 }

@@ -405,6 +405,16 @@
     <string name="settings_swipe_tag">Свайп по уривку ставить тег</string>
     <string name="settings_swipe_tag_none">Без тегу</string>
     <string name="settings_look">Вигляд</string>
+    <string name="settings_backup">Резервна копія</string>
+    <string name="settings_backup_save">Зберегти копію</string>
+    <string name="settings_backup_save_line">Надішли копію, щоб зберегти її</string>
+    <string name="settings_backup_failed">Копію не вдалося зробити. Спробуй пізніше.</string>
+    <string name="settings_restore">Відновити з копії</string>
+    <string name="settings_restore_line">Файл цього застосунку або старого</string>
+    <string name="settings_restore_title">Відновити з цієї копії?</string>
+    <string name="settings_restore_text">Твої вірші, мітки й тренування буде замінено копією. Це не можна скасувати.</string>
+    <string name="settings_restore_confirm">Відновити</string>
+    <string name="settings_restore_failed">Копію не вдалося відновити. Твої дані лишилися як були.</string>
     <string name="settings_language">Мова</string>
     <string name="settings_language_phone">Як у телефоні</string>
     <string name="settings_language_current">Українська</string>

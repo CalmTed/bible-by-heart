@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart
 
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import com.calmted.biblebyheart.StartRoute.Route
@@ -164,6 +165,9 @@ class AppScreens(
     private val relook: () -> Unit,
     private val loadLog: (onLoaded: (Result<List<LogEntry>>) -> Unit) -> Unit,
     private val clearLog: (onCleared: () -> Unit) -> Unit,
+    private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
+    private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
+    private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -512,6 +516,9 @@ class AppScreens(
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             tries = tries(),
             openLog = { navigator.push(log()) },
+            saveBackup = saveBackup,
+            pickBackup = pickBackup,
+            restoreBackup = restoreBackup,
             report = reportFrom(SETTINGS),
         )
         return screen

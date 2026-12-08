@@ -369,6 +369,16 @@
     <string name="settings_swipe_tag">A swipe on a passage tags it</string>
     <string name="settings_swipe_tag_none">None</string>
     <string name="settings_look">Look</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_save">Save backup</string>
+    <string name="settings_backup_save_line">Share the copy to keep it safe</string>
+    <string name="settings_backup_failed">The backup could not be made. Try again later.</string>
+    <string name="settings_restore">Restore a backup</string>
+    <string name="settings_restore_line">A file from this app or the old one</string>
+    <string name="settings_restore_title">Restore this backup?</string>
+    <string name="settings_restore_text">Your passages, tags and training are replaced by the backup. This cannot be undone.</string>
+    <string name="settings_restore_confirm">Restore</string>
+    <string name="settings_restore_failed">The backup could not be restored. Your data is as it was.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_phone">As on the phone</string>
     <string name="settings_language_current">English</string>
