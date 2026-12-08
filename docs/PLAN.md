@@ -24,7 +24,7 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Stats: update all illustrations, use: C:\Users\fedir\Desktop\home-artwork\kotlin. Make it animate on tap with haptic feedback. Improve animation if you can. — waits for Fedir
+- Stats: a tap on the home picture plays its effect with one haptic tick, drawn by a View-based player (no Compose), improved from the example, same for every home illustration, measured on the emulator and checked on the phone
 - Accounts 4: the account part of settings: sign out, and delete account (remove user) with a confirmation that has two buttons: delete the account only (the phone's history, passages and settings stay), and delete the phone's data too; en + uk strings + (added bu human) copy original login screens(images, positions of inputs) — waits for Fedir
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
 - Турконяк paper photos, tools: `scripts/turkonyakPhotos.mjs` crops each column of the photos in "C:\Users\fedir\Desktop\bible text" (sharp, grayscale, normalised) into `native/build/bible-photos/`, OCRs them with Tesseract (`C:\Program Files\Tesseract-OCR`, `--tessdata-dir C:\Users\fedir\tessdata -l ukr --psm 6`), writes `scripts/turkonyak-photos.json` (each photo's book and verse range), and lists OCR words that differ from bbh-api's ukr-turk.json per chapter
