@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Backup restore: restore a backup file, including one from an older version, through the migrations; device test for both
 - Backup import: a backup file of the old app's export format is read into the new state, with a device test
 - Backup: the Backup section of settings in the approved layout, en + uk strings; the restore and export buttons work on the phone — waits for Fedir
 - Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link

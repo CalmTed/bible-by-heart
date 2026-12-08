@@ -54,20 +54,30 @@ object Database {
     /** The copy kept beside [file] before a migration; it is replaced by the next one. */
     internal fun snapshotFile(file: File): File = File(file.parentFile, file.name + SNAPSHOT_SUFFIX)
 
+    private fun keepSnapshot(db: SQLiteDatabase, file: File) = keepCopy(db, snapshotFile(file))
+
     /**
-     * Writes a consistent copy of [db] to a temporary file and renames it over the snapshot, so
-     * a snapshot is either the previous complete copy or the new one, never half written.
+     * Keeps a consistent copy of [db] at [target], replacing the copy there. The copy is written
+     * to a temporary file beside [target] and renamed over it, so [target] is either the previous
+     * copy or the new one, never half written.
      */
-    private fun keepSnapshot(db: SQLiteDatabase, file: File) {
-        val target = snapshotFile(file)
+    fun keepCopy(db: SQLiteDatabase, target: File) {
         val temp = File(target.path + ".tmp")
         if (temp.isFile) temp.delete()
         try {
             writeCopy(db, temp)
-            if (!temp.renameTo(target)) throw IOException("the snapshot could not be kept")
+            if (!temp.renameTo(target)) throw IOException("the copy could not be kept")
         } finally {
             if (temp.exists()) temp.delete()
         }
+    }
+
+    /**
+     * Deletes the journal and the write-ahead files sqlite keeps beside [file]. A journal left
+     * behind would be applied to a different database put in place of [file], so it goes with it.
+     */
+    fun deleteSidecars(file: File) {
+        listOf("-journal", "-wal", "-shm").forEach { File(file.path + it).delete() }
     }
 
     /**

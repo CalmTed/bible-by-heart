@@ -630,3 +630,6 @@ Backup split into five tasks; the first is done: a copy of the database is kept 
 
 ### 2026-12-08 09:30
 Backup export: a copy of the database at its current version (VACUUM INTO, shared with the pre-migration snapshot) in the cache as bible-by-heart-backup.db. BackupProvider serves that name read-only, not exported; BackupShare builds the share intent with a read grant. Device tests: reads back at the current version with its passage; a later backup replaces it; other names and writes refused. Device suite 109/109, lint and unit tests green. Review: no findings. Not done: the button that opens the share sheet (waits for Fedir). Not seen on the phone yet.
+
+### 2026-12-08 09:19
+Backup restore in Storage.restore: the file is copied, its sqlite header checked, migrated as a copy and quick_check-ed; only then the state is swapped, the old one kept beside it. A damaged live database does not block it. Device tests: a current-version backup replaces the state; a version-1 backup migrates through later migrations; newer, non-database and empty files are refused, state untouched. Device 114/114, lint and unit green. Review: 2 findings, 1 fixed; open: a crash journal is deleted before a rename that can fail. Not done: picker and button (waits for Fedir). Phone not checked.

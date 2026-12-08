@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
+import java.io.IOException
 
 /**
  * The app's stored state, one store per part. The stores are reached only inside [run], which
@@ -19,6 +20,9 @@ class Storage(
 ) {
     private var parts: Parts? = null
 
+    /** Every touch of the database runs under this lock, so a restore never swaps the file under a work. */
+    private val lock = Any()
+
     /**
      * Runs [work] with the stores on a worker thread; its result arrives on the main thread. A
      * failed work also leaves an error in the device log.
@@ -31,10 +35,61 @@ class Storage(
      * the feature's tag, instead of the storage's.
      */
     fun <T> runFor(tag: String, work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
-        executor.run({ work(openParts()) }) { result ->
+        executor.run({ synchronized(lock) { work(openParts()) } }) { result ->
             result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
         }
+
+    /**
+     * Replaces the whole state with the database file [source], which may be an older version of
+     * this schema. The file is copied, checked and migrated first, so the state is replaced only
+     * when that copy opens, passes sqlite's quick check and migrates. The state as it was is kept
+     * beside the database first. On a failure the state stays as it was, and the failure reaches
+     * [onResult].
+     */
+    fun restore(source: File, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        executor.run({ synchronized(lock) { replaceWith(source) } }) { result ->
+            result.exceptionOrNull()?.let { logError(BACKUP_TAG, it) }
+            onResult(result)
+        }
+
+    /** Runs on the worker thread under [lock]; see [restore]. */
+    private fun replaceWith(source: File) {
+        val staging = File(file.parentFile, file.name + RESTORE_SUFFIX)
+        SQLiteDatabase.deleteDatabase(staging)
+        SQLiteDatabase.deleteDatabase(Database.snapshotFile(staging))
+        try {
+            source.copyTo(staging, overwrite = true)
+            checkHeader(staging)
+            Database.open(staging, AppSchema.schema).use(::checkIntact)
+            // A live database that cannot be opened has no state to keep; the restore replaces it.
+            runCatching { openParts() }.getOrNull()?.keepCopyTo(beforeRestoreFile(file))
+            parts?.close()
+            parts = null
+            Database.deleteSidecars(file)
+            if (!staging.renameTo(file)) throw IOException("the restored database could not be put in place")
+        } finally {
+            SQLiteDatabase.deleteDatabase(staging)
+            SQLiteDatabase.deleteDatabase(Database.snapshotFile(staging))
+        }
+    }
+
+    /**
+     * Refuses a file that does not start with sqlite's header. Sqlite itself would take an empty or
+     * foreign file for a new database and empty the state, so the header is checked first.
+     */
+    private fun checkHeader(source: File) {
+        val head = ByteArray(SQLITE_HEADER.size)
+        source.inputStream().use { input -> input.read(head) }
+        if (!head.contentEquals(SQLITE_HEADER)) throw IOException("the backup file is not a database")
+    }
+
+    private fun checkIntact(db: SQLiteDatabase) {
+        val verdict = db.rawQuery("PRAGMA quick_check", null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+        if (verdict != "ok") throw IOException("the backup file is damaged")
+    }
 
     /**
      * Keeps an event of a feature in the device log. [message] is a short fixed phrase, never
@@ -53,9 +108,9 @@ class Storage(
         keep(LogKind.ERROR, tag, error::class.java.simpleName)
     }
 
-    private fun openParts(): Parts = synchronized(this) {
+    /** Opens the database on first use. Called only under [lock]. */
+    private fun openParts(): Parts =
         parts ?: Parts(Database.open(file, AppSchema.schema), clock).also { parts = it }
-    }
 
     private fun keep(kind: LogKind, tag: String, message: String) {
         val entry = LogEntry(
@@ -65,7 +120,7 @@ class Storage(
             tag = tag,
             message = message,
         )
-        executor.run({ openParts().log.append(entry) }) {}
+        executor.run({ synchronized(lock) { openParts().log.append(entry) } }) {}
     }
 
     /**
@@ -93,11 +148,29 @@ class Storage(
 
         /** Writes a copy of the whole database to [target], a new file. */
         internal fun copyTo(target: File) = Database.writeCopy(db, target)
+
+        /** Keeps a copy of the whole database at [target], replacing the one there. */
+        internal fun keepCopyTo(target: File) = Database.keepCopy(db, target)
+
+        /** Closes the database; the next work opens it again. */
+        internal fun close() = db.close()
     }
 
     companion object {
         /** The name of the app's database file. */
         const val FILE_NAME = "bible-by-heart.db"
+
+        /** The first bytes of every sqlite database file. */
+        private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
+
+        /** Added to the database's name for the copy of a restore's file while it is checked. */
+        private const val RESTORE_SUFFIX = ".restore"
+
+        /** Added to the database's name for the copy of the state kept before a restore. */
+        private const val BEFORE_RESTORE_SUFFIX = ".before-restore"
+
+        /** The copy of the state kept beside [file] before a restore replaces it. */
+        internal fun beforeRestoreFile(file: File): File = File(file.parentFile, file.name + BEFORE_RESTORE_SUFFIX)
 
         private val appExecutor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private var appStorage: Storage? = null
