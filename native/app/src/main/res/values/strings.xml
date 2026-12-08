@@ -347,6 +347,11 @@
     <string name="settings_train_mode_delete_title">Delete this mode?</string>
     <string name="settings_train_mode_delete_text">This cannot be undone.</string>
     <string name="settings_auto_level_up">Automatic level up</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_remind_me">Turn on notifications</string>
+    <string name="settings_remind_me_line">Not on a day already trained</string>
+    <string name="settings_smart_time">Find a good time automatically</string>
+    <string name="settings_reminder_time">Reminder time</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_scripture_size">Scripture text size</string>
     <string name="settings_scripture_size_small">Small</string>

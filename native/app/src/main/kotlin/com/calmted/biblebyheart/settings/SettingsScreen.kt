@@ -1,8 +1,12 @@
 package com.calmted.biblebyheart.settings
 
+import android.Manifest
+import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -38,6 +42,7 @@ import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalTime
 import kotlin.random.Random
 
 /**
@@ -157,6 +162,26 @@ class SettingsScreen(
             ) { s, i -> s.copy(scriptureSize = SIZES[i].first) },
         )
         group(
+            column, R.string.settings_reminders,
+            toggle(
+                context, RowIcons.BELL, R.string.settings_remind_me,
+                isOn = { it.reminders },
+                onTurnOn = {
+                    askNotifications()
+                    change(Change({ it.copy(reminders = true) }, relooks = false))
+                },
+                line = R.string.settings_remind_me_line,
+            ) { s, on -> s.copy(reminders = on) },
+            toggle(context, RowIcons.CLOCK, R.string.settings_smart_time, { it.smartReminderTime }) { s, on ->
+                s.copy(smartReminderTime = on)
+            },
+            opens(
+                context, RowIcons.of(RowIcons.CLOCK, theme().palette.accent), R.string.settings_reminder_time,
+                enabled = { !it.settings.smartReminderTime },
+                value = { page -> "%02d:%02d".format(page.settings.reminderTime.hour, page.settings.reminderTime.minute) },
+            ) { chooseReminderTime() },
+        )
+        group(
             column, R.string.settings_home,
             chips(
                 context, RowIcons.BARS, R.string.settings_chart_shows,
@@ -259,12 +284,14 @@ class SettingsScreen(
         title: Int,
         isOn: (Settings) -> Boolean,
         onTurnOn: (() -> Unit)? = null,
+        line: Int? = null,
         set: (Settings, Boolean) -> Settings,
     ): View {
         val on = page?.settings?.let(isOn) ?: false
         val toggle = Toggle(context, theme(), clock, on)
         val row = row(context, RowIcons.of(icon, theme().palette.accent), title).apply {
             setTrailing(toggle)
+            line?.let { this.subtitle = context.getString(it) }
             setOnClickListener {
                 val settings = page?.settings ?: return@setOnClickListener
                 val next = !isOn(settings)
@@ -349,6 +376,7 @@ class SettingsScreen(
         icon: Artwork,
         title: Int,
         subtitle: (SettingsPage) -> String? = { null },
+        enabled: (SettingsPage) -> Boolean = { true },
         value: (SettingsPage) -> String? = { null },
         open: () -> Unit,
     ): View {
@@ -362,17 +390,40 @@ class SettingsScreen(
         }
         val row = row(context, icon, title).apply {
             setTrailing(end)
-            setOnClickListener { open() }
+            setOnClickListener { if (page?.let(enabled) == true) open() }
         }
         val fill = { page: SettingsPage ->
             row.subtitle = subtitle(page)
             val text = value(page)
             valueLabel.text = text
             valueLabel.visibility = if (text == null) View.GONE else View.VISIBLE
+            row.alpha = if (enabled(page)) 1f else DISABLED_ALPHA
         }
         page?.let(fill)
         shows += fill
         return row
+    }
+
+    /** Opens the time picker for the time reminders come at when it is set by hand; it shows 24-hour time, as the row does. */
+    private fun chooseReminderTime() {
+        val shown = page ?: return
+        val host = root ?: return
+        val at = shown.settings.reminderTime
+        TimePickerDialog(host.context, { _, hour, minute ->
+            val time = LocalTime.of(hour, minute)
+            if (time != at) change(Change({ it.copy(reminderTime = time) }, relooks = false))
+        }, at.hour, at.minute, true).show()
+    }
+
+    /**
+     * Asks for permission to post notifications when reminders are turned on, on Android 13 and later.
+     * The answer is not waited for: a refused permission leaves reminders stored on, with no notice shown.
+     */
+    private fun askNotifications() {
+        val activity = root?.context as? Activity ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS_REQUEST)
     }
 
     /** Shows the translation new passages start in as [id] (null for automatic), chosen on the page it opens. */
@@ -455,6 +506,8 @@ class SettingsScreen(
         const val SCROLL = 1
         const val CHEVRON = 20
         const val LOG_TAG = "Settings"
+        const val NOTIFICATIONS_REQUEST = 1
+        const val DISABLED_ALPHA = 0.4f
 
         const val PRIVACY = "https://biblebyheart.app/static/bible-by-heart-privacy-policy.html"
         const val TERMS = "https://biblebyheart.app/static/bible-by-heart-terms-of-service.html"

@@ -47,6 +47,9 @@ object RowIcons {
     /** A clock face at a few minutes past noon. */
     val CLOCK = circle(12f, 12f, 9f) + "M12 7V12L15.5 14"
 
+    /** A bell with its clapper. */
+    const val BELL = "M6 16V11C6 7.7 8.7 5 12 5C15.3 5 18 7.7 18 11V16L20 18H4ZM10 21H14"
+
     /** An hourglass. */
     const val HOURGLASS = "M6 3H18M6 21H18M7 3C7 8 12 10 12 12C12 14 7 16 7 21M17 3C17 8 12 10 12 12C12 14 17 16 17 21"
 
