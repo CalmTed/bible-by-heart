@@ -701,3 +701,9 @@ Photos 6-10 task split: photo 6 is 1 Samuel 15:21-16:21 (paper wording differs f
 
 ### 2026-12-08 14:35
 Photo 6: 1 Samuel 15:21-16:8 now read as the paper, 20 verses in ukr-turk.json, checked on the photo. 15:33-35 and 16:9-21 are cut or hidden there, left as they were. The remembered part for 16:7 changed from «Бог дивиться на серце» to «Господь дивиться на серце» to stay whole words of the paper text; the parts test caught it. Bundle rerun; API tests 237 green, native lint and unit tests green. Not done: photo 6 not marked done (15:1-20 and 16:22-23 are on other photos). Photos 4-5 question has no Answer: line, so it still waits. Not checked on the phone yet.
+
+### 2026-12-08 14:50
+Turkonyak photos 7-10 (scheduled run): read the four photos. 7 = 2 Sam 22:8-49, 8 = 1 Kings 2:42-3:21, 9 = 2 Chr 15:15-17:2, 10 = Neh 8:7-9:9. No whole chapter on any of them, so the chapter rule cannot be met; no verse compared or edited. Task moved below photos 11-15 with the waits marker; question added to QUESTION.md (relax to visible verses, recommended). No commit: the script would delete the photos 11-15 line. Friction: the photo map again names passages that are not on the photo.
+
+### 2026-12-08 23:13
+All 203 Turkonyak photos done in one long session: photos 4-167 every visible verse, 168-203 only suggested verses (Fedir's rule). ukr-turk.json follows the paper; 84 suggested passages are on no photo, asked in QUESTION.md. Rebundled texts broke 80 ukr-turk remembered parts; rewrote them from the new wording. One API test expected the old Psalm 94 title. Review fixed 5 turkonyakPage.mjs findings. API 237 and native lint/unit green. Friction: OCR unusable, everything read by eye; the usage limit cut the session once.
