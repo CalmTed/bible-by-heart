@@ -37,6 +37,25 @@ class AccountFlows(
         }
     }
 
+    /** Asks for a reset link to [email]; the answer is the same whether or not an account has that address. */
+    fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) {
+        runCall({ AccountClient(api) { }.requestPasswordReset(email) }, onResult)
+    }
+
+    /** Sets [password] with the reset [code] from the email. */
+    fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) {
+        runCall({ AccountClient(api) { }.confirmPasswordReset(code, password) }, onResult)
+    }
+
+    private fun runCall(call: () -> AccountResult<Unit>, onResult: (AccountResult<Unit>) -> Unit) {
+        executor.run(call) { result ->
+            result.fold(
+                onSuccess = onResult,
+                onFailure = { onResult(AccountResult.Unavailable("account call did not run")) },
+            )
+        }
+    }
+
     private fun keep(session: Session?, onResult: (AccountResult<Unit>) -> Unit) {
         if (session == null) {
             onResult(AccountResult.Unavailable("no session came back"))

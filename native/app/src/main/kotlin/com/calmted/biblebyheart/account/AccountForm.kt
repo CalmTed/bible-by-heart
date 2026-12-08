@@ -12,12 +12,24 @@ object AccountForm {
     private const val PASSWORD_MIN = 8
     private const val PASSWORD_MAX = 40
     private const val PASSWORD_SYMBOLS = "@.#\$!%*?&"
+    private const val CODE_PARAMETER = "code="
 
     /** A user name: a letter first, then letters and digits, three characters or more. */
     fun isUserName(text: String): Boolean = USER_NAME.matches(text)
 
     /** What sign-in takes: an email the API accepts, or a user name. */
     fun isIdentifier(text: String): Boolean = Report.isEmail(text) || isUserName(text)
+
+    /**
+     * The code a reset needs, read from what the person pasted: the code itself, or the whole
+     * link from the email, where the code is the value of its `code` parameter.
+     */
+    fun resetCode(pasted: String): String {
+        val text = pasted.trim()
+        val start = text.indexOf(CODE_PARAMETER)
+        if (start < 0) return text
+        return text.substring(start + CODE_PARAMETER.length).takeWhile { it != '&' && !it.isWhitespace() }
+    }
 
     /** 8 to 40 characters, with a lowercase letter, an uppercase letter, a digit and one of [PASSWORD_SYMBOLS]. */
     fun isNewPassword(text: String): Boolean =

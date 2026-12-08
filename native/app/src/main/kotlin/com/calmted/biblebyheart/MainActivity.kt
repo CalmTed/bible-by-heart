@@ -191,6 +191,8 @@ class MainActivity : Activity() {
             { uri, onRestored -> BackupRestore.start(storage(), this, uri, System.currentTimeMillis(), onRestored) },
             ::logIn,
             ::createAccount,
+            ::requestPasswordReset,
+            ::confirmPasswordReset,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -589,6 +591,14 @@ class MainActivity : Activity() {
     /** Makes an account, which is not signed in until [logIn]; [onResult] hears of it on the main thread. */
     private fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
         AccountFlows(api, executor, storage()).createAccount(userName, email, password, onResult)
+
+    /** Asks for a reset link to [email]; [onResult] hears of it on the main thread. */
+    private fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) =
+        AccountFlows(api, executor, storage()).requestPasswordReset(email, onResult)
+
+    /** Sets a new password with the reset [code]; [onResult] hears of it on the main thread. */
+    private fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
+        AccountFlows(api, executor, storage()).confirmPasswordReset(code, password, onResult)
 
     /**
      * Keeps a report of [text], with [email] for a reply when given, written on [screen] on a

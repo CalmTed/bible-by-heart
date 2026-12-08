@@ -22,8 +22,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
 /**
  * The sign-in form: an email or a user name, a password, and Sign in. A sign-in that works calls
  * [done]. One that does not says what to check in guidance under the form, never with a count;
- * [openRegister] opens the form for a new account. The password is not kept with the screen's
- * state, so it is never written to a saved instance.
+ * [openRegister] opens the form for a new account and [openReset] the form that sends a reset
+ * link. The password is not kept with the screen's state, so it is never written to a saved
+ * instance.
  */
 class SignInScreen(
     override val kind: String,
@@ -31,6 +32,7 @@ class SignInScreen(
     private val clock: FrameClock,
     private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val openRegister: () -> Unit,
+    private val openReset: () -> Unit,
     private val done: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
@@ -82,6 +84,13 @@ class SignInScreen(
         }
         this.button = button
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
+        column.addContent(
+            TextLink(context, theme, clock).apply {
+                setText(R.string.sign_in_forgot)
+                setOnClickListener { openReset() }
+            },
+            Metrics.SPACE_M,
+        )
         column.addContent(
             TextLink(context, theme, clock).apply {
                 setText(R.string.sign_in_create)

@@ -534,6 +534,21 @@
     <string name="register_done_title">Акаунт готовий</string>
     <string name="register_done">Увійди, щоб зберігати історію онлайн.</string>
     <string name="register_to_sign_in">Увійти</string>
+    <string name="sign_in_forgot">Забув пароль? ›</string>
+    <string name="reset_title">Відновлення пароля</string>
+    <string name="reset_intro">Введи email свого акаунта. Надішлемо на нього посилання; воно діє одну годину.</string>
+    <string name="reset_button">Надіслати посилання</string>
+    <string name="reset_wait">Ти просив посилання менш ніж годину тому. Перевір пошту й спробуй пізніше.</string>
+    <string name="reset_sent">Якщо акаунт із цією поштою є, посилання вже в дорозі. Відкрий його на цьому телефоні, щоб змінити пароль, або скопіюй код із посилання й іди далі.</string>
+    <string name="reset_next">У мене є посилання ›</string>
+    <string name="reset_confirm_title">Новий пароль</string>
+    <string name="reset_confirm_intro">Встав код із посилання з листа або все посилання. Потім введи новий пароль.</string>
+    <string name="reset_code_hint">Код або посилання</string>
+    <string name="reset_code_button">Змінити пароль</string>
+    <string name="reset_code_wrong">Код неправильний або минув (посилання діє одну годину). Надішли нове посилання й спробуй ще раз.</string>
+    <string name="reset_done_title">Пароль змінено</string>
+    <string name="reset_done">Увійди з новим паролем.</string>
+    <string name="reset_to_sign_in">Увійти</string>
     <string name="account_check_input">Перевір, що ти ввів, і спробуй ще раз.</string>
     <string name="account_no_answer">Сервер не відповів. Навчання працює й без акаунта; спробуй пізніше.</string>
 </resources>

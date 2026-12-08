@@ -7,6 +7,8 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.PasswordResetConfirmScreen
+import com.calmted.biblebyheart.account.PasswordResetRequestScreen
 import com.calmted.biblebyheart.account.RegisterScreen
 import com.calmted.biblebyheart.account.SignInScreen
 import com.calmted.biblebyheart.address.AddressPickerScreen
@@ -174,6 +176,8 @@ class AppScreens(
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val confirmPasswordReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -556,11 +560,27 @@ class AppScreens(
         TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen,
     )
 
-    /** The sign-in form; a sign-in that works goes back to settings, and Create account opens the register form. */
+    /**
+     * The sign-in form; a sign-in that works goes back to settings, Create account opens the register
+     * form and Forgot your password opens the reset request.
+     */
     fun signIn(): Screen = SignInScreen(
         SIGN_IN, theme, clock, logIn,
         openRegister = { navigator.push(register()) },
+        openReset = { navigator.push(passwordReset()) },
         done = { navigator.back() },
+    )
+
+    /** The reset request: an email gets the link; its next step opens the form for the code. */
+    fun passwordReset(): Screen = PasswordResetRequestScreen(
+        PASSWORD_RESET, theme, clock, requestPasswordReset,
+        openConfirm = { navigator.push(passwordResetConfirm()) },
+    )
+
+    /** The form for the code from the email and a new password; its Sign in button goes back to the sign-in form. */
+    fun passwordResetConfirm(): Screen = PasswordResetConfirmScreen(
+        PASSWORD_RESET_CONFIRM, theme, clock, confirmPasswordReset,
+        signIn = { navigator.pop() && navigator.pop() },
     )
 
     /** The form for a new account; its Sign in button goes back to the sign-in form it was opened from. */
@@ -668,6 +688,8 @@ class AppScreens(
         TRY_COPY_MOVED -> tryCopyMoved()
         SIGN_IN -> signIn()
         REGISTER -> register()
+        PASSWORD_RESET -> passwordReset()
+        PASSWORD_RESET_CONFIRM -> passwordResetConfirm()
         else -> null
     }
 
@@ -698,6 +720,8 @@ class AppScreens(
         const val TRY_COPY_MOVED = "try_copy_moved"
         const val SIGN_IN = "sign_in"
         const val REGISTER = "register"
+        const val PASSWORD_RESET = "password_reset"
+        const val PASSWORD_RESET_CONFIRM = "password_reset_confirm"
         private const val LOG_TAG = "AppScreens"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 

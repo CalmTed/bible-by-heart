@@ -34,6 +34,14 @@ class AccountFormTest {
     }
 
     @Test
+    fun aResetCodeIsTakenFromTheCodeOrFromTheWholeLink() {
+        assertEquals("abc.def-ghi_jkl", AccountForm.resetCode("  abc.def-ghi_jkl "))
+        assertEquals("abc.def", AccountForm.resetCode("https://biblebyheart.app/api/user/requestPaswordResetForm?code=abc.def"))
+        assertEquals("abc.def", AccountForm.resetCode("https://x.app/form?code=abc.def&lang=en"))
+        assertEquals("", AccountForm.resetCode("   "))
+    }
+
+    @Test
     fun newPasswordHasEightToFortyCharacters() {
         assertEquals(false, AccountForm.isNewPassword("Sec1!"))
         assertEquals(true, AccountForm.isNewPassword("Sec1!" + "a".repeat(35)))

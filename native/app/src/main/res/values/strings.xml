@@ -501,6 +501,21 @@
     <string name="register_done_title">Your account is ready</string>
     <string name="register_done">Sign in now to keep your history online.</string>
     <string name="register_to_sign_in">Sign in</string>
+    <string name="sign_in_forgot">Forgot your password? ›</string>
+    <string name="reset_title">Reset your password</string>
+    <string name="reset_intro">Type the email of your account. We send a link to it; the link works for an hour.</string>
+    <string name="reset_button">Send the link</string>
+    <string name="reset_wait">You asked for a link less than an hour ago. Check your email, and try again later.</string>
+    <string name="reset_sent">If an account has this email, the link is on its way. Open it on this phone to change the password, or copy the code from the link and go on.</string>
+    <string name="reset_next">I have the link ›</string>
+    <string name="reset_confirm_title">New password</string>
+    <string name="reset_confirm_intro">Paste the code from the link in the email, or the whole link. Then type the new password.</string>
+    <string name="reset_code_hint">Code or link</string>
+    <string name="reset_code_button">Change password</string>
+    <string name="reset_code_wrong">The code is wrong or has run out (a link works for an hour). Send a new link and try again.</string>
+    <string name="reset_done_title">Your password is changed</string>
+    <string name="reset_done">Sign in with the new password.</string>
+    <string name="reset_to_sign_in">Sign in</string>
     <string name="account_check_input">Check what you typed and try again.</string>
     <string name="account_no_answer">The server did not answer. You can keep learning without an account; try again later.</string>
 </resources>
