@@ -16,6 +16,7 @@ object MigrationHarness {
         // Also removes the journal files sqlite keeps next to the database.
         SQLiteDatabase.deleteDatabase(file)
         SQLiteDatabase.deleteDatabase(Database.snapshotFile(file))
+        SQLiteDatabase.deleteDatabase(Storage.beforeRestoreFile(file))
         return file
     }
 
