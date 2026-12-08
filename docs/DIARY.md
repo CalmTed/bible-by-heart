@@ -671,3 +671,6 @@ Stats worth repeating: the 10 weakest passages, not all. Weakest = largest share
 
 ### 2026-12-08 12:00
 Home pictures, first part: Sword and Manger take the tap-effect data from home-artwork/kotlin (TapEffect.kt added, tapEffect functions, darker outline tones on Manger's colored art). No screen change; the Compose player was not ported. TapEffectTest (7) and MangerTest green; lint and assembleDebug green. Review: 3 nits, all fixed (unused surfaceColor parameter in both, an iOS mention in a doc). Not done: the View-based player and the haptic tick (next line in PLAN.md). Accounts 4 still waits for the signed-in settings answer. Not seen on the phone yet.
+
+### 2026-12-08 12:20
+Stats tap: Sword and Manger play their tap effect on a View-based player (TapArtworkView); ArtworkPainter is shared with ArtworkView. One haptic tick (TapTick) unless haptics are off. Unit tests for the progress math and the still picture; unit, lint, assembleDebug green. Review: none. Not done: emulator frame timings (still in onboarding); the phone check was inconclusive, blind taps and back presses moved the phone through Stats, Passages and a Settings dialog, left open. Accounts 4 was started by mistake; its draft is in C:\Users\fedir\bbh-accounts-4-draft. Installed on the Pixel.

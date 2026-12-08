@@ -24,8 +24,9 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Stats: a tap on the home picture plays its effect with one haptic tick, drawn by a View-based player (no Compose), improved from the example, same for every home illustration, measured on the emulator and checked on the phone
-- Accounts 4: the account part of settings: sign out, and delete account (remove user) with a confirmation that has two buttons: delete the account only (the phone's history, passages and settings stay), and delete the phone's data too; en + uk strings + (added bu human) copy original login screens(images, positions of inputs) — waits for Fedir
+- Stats: measure the home tap effect's frames on the emulator (get past onboarding first), report the numbers, and check the effect on the phone
+- Accounts 4: the account part of settings as approved in DESIGNS.md (settings-account): sign out, and delete account (remove user) with a confirmation that has two buttons: delete the account only (the phone's history, passages and settings stay), and delete the phone's data too; en + uk strings. A draft of the sign-out part is at C:\Users\fedir\bbh-accounts-4-draft (accounts-4.patch, files/) — check it first
+- Login and register screens: copy the original look from .claude/state/Login.png and Register.png (images, input positions) — waits for Fedir
 - Gradle workflow for `production` → Play store; it replaces the Expo production workflow
 - Турконяк paper photos, tools: `scripts/turkonyakPhotos.mjs` crops each column of the photos in "C:\Users\fedir\Desktop\bible text" (sharp, grayscale, normalised) into `native/build/bible-photos/`, OCRs them with Tesseract (`C:\Program Files\Tesseract-OCR`, `--tessdata-dir C:\Users\fedir\tessdata -l ukr --psm 6`), writes `scripts/turkonyak-photos.json` (each photo's book and verse range), and lists OCR words that differ from bbh-api's ukr-turk.json per chapter
 - Турконяк paper photos 1–25 (by file name): every whole chapter visible on them, read against bbh-api's ukr-turk.json (start from `turkonyakPhotos.mjs`'s OCR differences, confirm each on the photo, OCR misreads are not fixes); fix words, letters, word order and punctuation to match the paper (ignore italics, dash and apostrophe shapes); prefer fixing whole chapters to single verses; rerun `bundleSuggestionTexts.mjs`; mark the photos done in `turkonyak-photos.json`
