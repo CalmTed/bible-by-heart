@@ -70,6 +70,7 @@ class AppScreensTest {
         saveChangedPassage = { _, _, _, _, _, _ -> },
         saveLevel = { _, _, _ -> },
         keepReport = { text, email, screen, onKept -> reports += text to screen; reportEmails += email; keeping = onKept },
+        loadAccountEmail = { onLoaded -> onLoaded(Result.success("")) },
         loadPassages = {},
         chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
@@ -815,25 +816,22 @@ class AppScreensTest {
     }
 
     @Test
-    fun theReplyEmailIsOffUntilTurnedOnAndGoesOnlyWhileOn() {
+    fun anEmailGoesWithTheReportOnlyWhenTyped() {
         val form = screens.report(AppScreens.HOME) as ReportScreen
-        assertFalse(form.replyOn)
-        form.setReply(true)
-        assertTrue(form.replyOn)
+        assertFalse(form.withAccount)
         form.send("Please write back", "  someone@example.com ")
         finishKeeping(Result.success(Unit))
         assertEquals(listOf<String?>("someone@example.com"), reportEmails)
 
         val other = screens.report(AppScreens.HOME) as ReportScreen
-        other.send("No reply")
+        other.send("No reply", "   ")
         assertEquals(listOf("someone@example.com", null), reportEmails)
     }
 
     @Test
     fun aReportWithAnEmailTheApiWouldRefuseIsNotSent() {
         val form = screens.report(AppScreens.HOME) as ReportScreen
-        form.setReply(true)
-        for (email in listOf("", "someone@", "some one@example.com", "a@b.c")) form.send("Hello", email)
+        for (email in listOf("someone@", "some one@example.com", "a@b.c")) form.send("Hello", email)
         assertTrue(reports.isEmpty())
         form.send("Hello", "a@b.co")
         assertEquals(listOf<String?>("a@b.co"), reportEmails)

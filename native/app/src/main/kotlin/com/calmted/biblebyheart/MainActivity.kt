@@ -164,6 +164,7 @@ class MainActivity : Activity() {
             ::saveChangedPassage,
             ::saveLevel,
             ::keepReport,
+            { onLoaded -> storage().runFor(Storage.SETTINGS_TAG, { SessionStore(it.device).load()?.email ?: "" }, onLoaded) },
             { onLoaded -> loadPassages(interfaceLanguage, onLoaded) },
             ::chooseOrder,
             ::showWholeText,

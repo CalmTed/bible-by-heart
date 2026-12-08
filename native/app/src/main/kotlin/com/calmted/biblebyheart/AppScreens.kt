@@ -149,6 +149,7 @@ class AppScreens(
     ) -> Unit,
     private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val keepReport: (text: String, email: String?, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
+    private val loadAccountEmail: (onLoaded: (Result<String>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
@@ -620,10 +621,10 @@ class AppScreens(
 
     /**
      * The report form, opened from the screen of kind [from]; [sent] once the report is kept,
-     * [replyOn] with the email field for a reply shown.
+     * [withAccount] with the account's email ticked for a reply.
      */
-    fun report(from: String, sent: Boolean = false, replyOn: Boolean = false, restoredScrollY: Int = 0): Screen = ReportScreen(
-        REPORT, theme, clock, from, sent, replyOn, keepReport,
+    fun report(from: String, sent: Boolean = false, withAccount: Boolean = false, restoredScrollY: Int = 0): Screen = ReportScreen(
+        REPORT, theme, clock, from, sent, withAccount, keepReport, loadAccountEmail,
         close = { navigator.back() },
         restoredScrollY = restoredScrollY,
     )
@@ -673,7 +674,7 @@ class AppScreens(
     override fun create(kind: String, state: Bundle): Screen? = when (kind) {
         MOVE_MISSED -> moveMissed(MoveMissedScreen.reason(state), MoveMissedScreen.missedAgain(state))
         COPY_MOVED -> copyMoved(CopyMovedScreen.copiedAt(state), CopyMovedScreen.reason(state))
-        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state), ReportScreen.replyOn(state), ScrollPosition.savedY(state))
+        REPORT -> report(ReportScreen.from(state), ReportScreen.sent(state), ReportScreen.withAccount(state), ScrollPosition.savedY(state))
         ADDRESS_PICKER -> addressPicker(AddressPickerScreen.translationId(state), AddressPickerScreen.pick(state))
         PASSAGE_EDITOR -> passageEditor(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
