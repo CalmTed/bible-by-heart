@@ -7,13 +7,19 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.util.TypedValue
 import android.widget.TextView
+import com.calmted.biblebyheart.data.ScriptureSize
 
 /**
  * The look of the app for one context: the palette of its appearance plus the helpers that
  * turn the theme's values into pixels, typefaces and drawables. Every screen asks it; no screen
  * holds a color, size or radius of its own.
  */
-class Theme(val palette: Palette, val isDark: Boolean, private val density: Float) {
+class Theme(
+    val palette: Palette,
+    val isDark: Boolean,
+    private val density: Float,
+    private val scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
+) {
 
     /** The appearance the person picks in settings. [code] is what is stored. */
     enum class Appearance(val code: String) {
@@ -49,7 +55,7 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
      */
     fun style(view: TextView, style: TextStyle, color: Int = palette.text) {
         view.typeface = typeface(style.font)
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.sizeSp)
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.sizeSp(scriptureSize))
         if (style.allCaps) view.isAllCaps = true
         view.letterSpacing = style.letterSpacing
         view.setLineSpacing(0f, style.lineSpacing)
@@ -93,7 +99,11 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
         private val SANS_BOLD: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
 
         /** The theme for [context], in [appearance]. */
-        fun of(context: Context, appearance: Appearance = Appearance.SYSTEM): Theme {
+        fun of(
+            context: Context,
+            appearance: Appearance = Appearance.SYSTEM,
+            scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
+        ): Theme {
             val systemIsDark = context.resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             val dark = appearance.isDark(systemIsDark)
@@ -101,6 +111,7 @@ class Theme(val palette: Palette, val isDark: Boolean, private val density: Floa
                 palette = if (dark) Palette.DARK else Palette.LIGHT,
                 isDark = dark,
                 density = context.resources.displayMetrics.density,
+                scriptureSize = scriptureSize,
             )
         }
     }

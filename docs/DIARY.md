@@ -564,3 +564,6 @@ Day screen part three built: sessions start with their part of the day ("Morning
 
 ### 2026-12-08 03:58
 Settings task split in three in PLAN.md; part one built: scripture text size stored (small, medium 19 sp as before, large 23 sp), and three "A" chips in the Training group with a new text-size icon, spoken as Small/Medium/Large. Strings en and uk. Lint and unit tests green (1061). Review: two nits, none changed. Not seen on emulator or phone: the size is not applied to any text yet (next task). Friction: unit tests failed with NoSuchMethodError on Settings after the new field; a clean rerun with the test cache removed fixed it, cause not found.
+
+### 2026-12-08 04:05
+Scripture size applied: scripture styles (passage card, training prompts and answers, typing field, finish screen, passage editor, suggestion card) scale by the stored size against medium, so their order holds; medium is unchanged. A size change rebuilds the app like language and theme. ScriptureSizeTest (4) added; lint and unit tests green. Review: no findings. Not seen on emulator or phone: adb not run this session. Friction: the first version put the scale in Theme, whose companion touches Android Typeface and broke JVM tests; the scale now lives on TextStyle.sizeSp(size).

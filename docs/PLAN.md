@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Settings: scripture text size applied wherever scripture text is shown (passage list, training screens, finish screen, passage editor, suggestion card)
 - Settings: translation for new passages (a list page; the editor starts new passages in it), as `DESIGNS.md` records
 - Settings: train modes page (list, add, edit, delete, which one a session starts with), ported from `TrainModesSettingsScreen.tsx`, reached from the Training group
 - Settings: developer mode behind the password in About, and the log page (list, export, clear) ported from `LogSettingsScreen.tsx`; developer mode also opens the design preview, which the settings page no longer leads to
