@@ -594,3 +594,6 @@ Log task split in PLAN.md into four; part one built: Storage.logEvent(tag, messa
 
 ### 2026-12-08 06:20
 Settings and passages log through Storage: Storage.runFor(tag, work, onResult) keeps a failed work under the feature's tag; settings and passage calls use it, and the successful changes (settings, train modes, passages added, saved, changed) leave events. A passage deleted meanwhile logs no event. One device test added; lint, unit tests and device suite (98/98) green on the emulator. Review: one nit (a save that wrote nothing logged as saved), fixed. Not done: history, translations, training, the old-app move, the log page. Not seen on the phone yet; the install runs next.
+
+### 2026-12-08 06:45
+Log written on the phone for history, translations and training: training results log "test kept" / "step back kept" (history tag) and "session ended" (training tag) when stored; levels taken, the finish summary and the train mode choice log under training; text fetches log "text answered" under translations. Failed work keeps its error under each tag. One device test added; lint, unit tests, assemble and device suite (99/99) green on the emulator. Review (diff only): no findings. Not done: the log page. Not seen on the phone yet; the install runs next.

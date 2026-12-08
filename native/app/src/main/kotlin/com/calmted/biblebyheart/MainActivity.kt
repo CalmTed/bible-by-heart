@@ -401,7 +401,7 @@ class MainActivity : Activity() {
      */
     private fun planTraining(interfaceLanguage: BookNameLanguage, passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
         val now = System.currentTimeMillis()
-        storage().run({ TrainingPlan.load(it, interfaceLanguage, now, passageIds, saved) }, onPlanned)
+        storage().runFor(Storage.TRAINING_TAG, { TrainingPlan.load(it, interfaceLanguage, now, passageIds, saved) }, onPlanned)
     }
 
     /**
@@ -411,14 +411,15 @@ class MainActivity : Activity() {
     private fun loadFinish(interfaceLanguage: BookNameLanguage, sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) {
         trainingResults.whenStored {
             val now = System.currentTimeMillis()
-            storage().run({ FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }, onLoaded)
+            storage().runFor(Storage.TRAINING_TAG, { FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }, onLoaded)
         }
     }
 
     /** Stores on a worker the levels taken on the finish screen, then calls [onStored] on the main thread; a failed write is only logged. */
     private fun takeLevels(passageIds: List<String>, onStored: () -> Unit) {
-        storage().run({ FinishSummary.takeLevels(it, passageIds) }) { stored ->
+        storage().runFor(Storage.TRAINING_TAG, { FinishSummary.takeLevels(it, passageIds) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Levels not taken", it) }
+            stored.onSuccess { storage().logEvent(Storage.TRAINING_TAG, "levels taken") }
             onStored()
         }
     }
@@ -427,8 +428,10 @@ class MainActivity : Activity() {
     private val trainingResults by lazy {
         TrainingResults.Queue { result, onStored ->
             val now = System.currentTimeMillis()
-            storage().run({ TrainingResults.store(it, result, now) }) { stored ->
+            val tag = TrainingResults.logTag(result)
+            storage().runFor(tag, { TrainingResults.store(it, result, now) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Training result not stored", it) }
+                stored.onSuccess { storage().logEvent(tag, TrainingResults.logMessage(result)) }
                 onStored()
             }
         }
@@ -436,7 +439,7 @@ class MainActivity : Activity() {
 
     /** Stores on a worker the train mode [id] as the active one, then calls [onStored] on the main thread; a failed write is only logged. */
     private fun chooseTrainMode(id: String, onStored: () -> Unit) {
-        storage().run({ HomeSummary.chooseTrainMode(it, id) }) { stored ->
+        storage().runFor(Storage.TRAINING_TAG, { HomeSummary.chooseTrainMode(it, id) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Active train mode not stored", it) }
             onStored()
         }
@@ -573,10 +576,11 @@ class MainActivity : Activity() {
         // Held for the whole process: it holds the storage, never this activity.
         val storage = storage()
         val requests = TextRequests { translationId, address, onAnswer ->
-            storage.run({ parts ->
+            storage.runFor(Storage.TRANSLATIONS_TAG, { parts ->
                 val cache = PassageTextCache(parts)
                 source.text(translationId, address, cache::get, cache::keep)
             }) { result ->
+                result.onSuccess { storage.logEvent(Storage.TRANSLATIONS_TAG, "text answered") }
                 onAnswer(
                     result.getOrElse { error ->
                         Log.w(LOG_TAG, "Text of $translationId not fetched", error)
