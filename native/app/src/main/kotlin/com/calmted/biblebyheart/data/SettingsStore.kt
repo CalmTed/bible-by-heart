@@ -12,6 +12,8 @@ import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalTime
+import java.time.format.DateTimeParseException
 
 /**
  * The settings, one row per setting: its [Settings.Key] code, its value as JSON text and its own
@@ -74,6 +76,7 @@ class SettingsStore internal constructor(
         Settings.Key.DEFAULT_TRANSLATION_ID -> settings.defaultTranslationId.toJson()
         Settings.Key.REMINDERS -> JsonBoolean(settings.reminders)
         Settings.Key.SMART_REMINDER_TIME -> JsonBoolean(settings.smartReminderTime)
+        Settings.Key.REMINDER_TIME -> JsonString(settings.reminderTime.toString())
         Settings.Key.WEEKLY_METRIC -> JsonString(settings.weeklyMetric.code)
         Settings.Key.ACTIVE_TRAIN_MODE_ID -> settings.activeTrainModeId.toJson()
         Settings.Key.DEVELOPER_MODE -> JsonBoolean(settings.developerMode)
@@ -97,6 +100,9 @@ class SettingsStore internal constructor(
         Settings.Key.DEFAULT_TRANSLATION_ID -> settings.copy(defaultTranslationId = value.asStringOrNull())
         Settings.Key.REMINDERS -> settings.copy(reminders = value.asBoolean())
         Settings.Key.SMART_REMINDER_TIME -> settings.copy(smartReminderTime = value.asBoolean())
+        Settings.Key.REMINDER_TIME -> settings.copy(
+            reminderTime = stored(parseTime(value.asString()), "reminder time $value"),
+        )
         Settings.Key.WEEKLY_METRIC -> settings.copy(
             weeklyMetric = stored(WeeklyMetric.of(value.asString()), "weekly metric $value"),
         )
@@ -106,6 +112,12 @@ class SettingsStore internal constructor(
             passageListOrder = stored(PassageOrder.of(value.asString()), "passage list order $value"),
         )
         Settings.Key.PASSAGE_LIST_FILTER -> settings.copy(passageListFilter = decodeFilter(value.asObject()))
+    }
+
+    private fun parseTime(text: String): LocalTime? = try {
+        LocalTime.parse(text)
+    } catch (e: DateTimeParseException) {
+        null
     }
 
     /** Sorted, so an unchanged filter encodes to the same text and is not written again. */

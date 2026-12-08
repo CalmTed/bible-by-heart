@@ -1,7 +1,9 @@
 package com.calmted.biblebyheart.data
 
+import com.calmted.biblebyheart.reminders.ReminderTimes
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalTime
 
 /**
  * The person's settings. Each one is stored as its own record under its [Key], with its own
@@ -24,6 +26,8 @@ data class Settings(
     val reminders: Boolean = true,
     /** Reminders come at the time of day the person usually trains. */
     val smartReminderTime: Boolean = true,
+    /** The time of day a reminder comes at when [smartReminderTime] is off. */
+    val reminderTime: LocalTime = ReminderTimes.FALLBACK,
     val weeklyMetric: WeeklyMetric = WeeklyMetric.VERSES,
     /** The train mode a session starts with; null for the built-in one. */
     val activeTrainModeId: String? = null,
@@ -44,6 +48,7 @@ data class Settings(
         DEFAULT_TRANSLATION_ID("default-translation-id"),
         REMINDERS("reminders"),
         SMART_REMINDER_TIME("smart-reminder-time"),
+        REMINDER_TIME("reminder-time"),
         WEEKLY_METRIC("weekly-metric"),
         ACTIVE_TRAIN_MODE_ID("active-train-mode-id"),
         DEVELOPER_MODE("developer-mode"),
