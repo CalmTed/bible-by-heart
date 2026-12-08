@@ -12,6 +12,8 @@ class TrainedDays private constructor(private val days: Set<LocalDate>) {
     /** How many days were trained in all. */
     val count: Int get() = days.size
 
+    /** Whether the person trained on [day]. */
+    operator fun contains(day: LocalDate): Boolean = day in days
 
     /**
      * The run of days in a row that ends today or yesterday, so a streak stays alive until a whole

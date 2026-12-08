@@ -23,7 +23,8 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Reminders and notifications, opening training from a notification
+- Reminders on the phone: notification channel, permission asked when reminders are turned on, alarm set again after each session and after a reboot, copy ported from the old app's strings in en and uk, tapping it opens training
+- Reminders settings page as approved in DESIGNS.md: remind me (not on a day already trained), When: usual time or one set time, in the Reminders group
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app
 - Accounts: login, register and password reset against bbh-api, tokens stored encrypted; the user settings screen with account, logout and the delete account link

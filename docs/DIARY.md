@@ -603,3 +603,6 @@ Old-app move writes to the log through Storage's parts. A moved state keeps an e
 
 ### 2026-12-08 06:58
 Log page built in Developer (log row above design preview): the entries newest first, errors in the attention color, Export through the share sheet as text with a version line, Clear. LogStore.clear, LogText (line and export, tested), en and uk strings. Unit, lint, assemble and device suite (101/101) green. Review: no findings. Not seen: the Developer group never shows, because the About "Developer mode" row is missing on the emulator in this build and in the previous HEAD build, so the page could not be opened. Fedir: check that row on the phone.
+
+### 2026-12-08 07:20
+Reminders task split in PLAN.md into three; part one built: ReminderTimes gives the usual time (hour and 5-minute slot most trained in over the last 30 days, ten minutes earlier, else 8:00) and the next reminder moment, never on a day already trained. TrainedDays gets contains. 9 new unit tests; full lint and unit suite (1101) green. Review: no findings. Not done: scheduling on the phone, the settings page. Not seen on the phone; the install runs next.
