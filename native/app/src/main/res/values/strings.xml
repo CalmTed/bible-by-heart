@@ -447,4 +447,36 @@
     <string name="report_thanks_title">Thank you!</string>
     <string name="report_thanks">Your report is on its way. Without internet it waits on the phone and goes as soon as the phone is online.</string>
     <string name="report_back">Back</string>
+
+    <string name="reminder_channel_name">Reminders</string>
+    <string-array name="reminder_titles">
+        <item>Ready to practice verses?</item>
+        <item>Don\'t forget to train Bible verses!</item>
+        <item>Have some free time?</item>
+        <item>Time for some Bible verse training?</item>
+        <item>A little practice goes a long way!</item>
+        <item>Your next verse awaits!</item>
+        <item>Let\'s keep those verses fresh in your mind!</item>
+        <item>Daily practice makes perfect!</item>
+        <item>It\'s always a good time to review Bible verses!</item>
+        <item>Stay sharp—train your memory!</item>
+        <item>A quick reminder for your verse training!</item>
+        <item>Let’s keep up the good work!</item>
+        <item>Scripture is best remembered daily!</item>
+    </string-array>
+    <string-array name="reminder_bodies">
+        <item>Anyway don\'t forget to do so 😌</item>
+        <item>And even if you did, here is a reminder for you ☝️</item>
+        <item>Surely you know that free time is a question of priorities 😏</item>
+        <item>Just a few minutes can make a difference! ⏳</item>
+        <item>A small effort today leads to great results tomorrow! 💪</item>
+        <item>Stay consistent, and you’ll see amazing progress! 🙌</item>
+        <item>Your spiritual growth is worth the time! ✨</item>
+        <item>Even a quick review helps keep verses in your heart! ❤️</item>
+        <item>Discipline today, wisdom tomorrow! 📖</item>
+        <item>God’s word is worth remembering every day! 🙏</item>
+        <item>No pressure, just a friendly reminder! 😊</item>
+        <item>Your effort will pay off—keep going! 🚀</item>
+        <item>A little focus now, lasting wisdom forever! 💡</item>
+    </string-array>
 </resources>

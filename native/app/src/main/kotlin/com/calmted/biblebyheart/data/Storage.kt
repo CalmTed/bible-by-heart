@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.data
 
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
 
@@ -92,6 +93,17 @@ class Storage(
     }
 
     companion object {
+        /** The name of the app's database file. */
+        const val FILE_NAME = "bible-by-heart.db"
+
+        private val appExecutor: TaskExecutor by lazy { TaskExecutor.forApp() }
+        private var appStorage: Storage? = null
+
+        /** The one store of this process, shared by the activity and by the reminder receiver. */
+        fun forApp(context: Context): Storage = synchronized(this) {
+            appStorage ?: Storage(context.getDatabasePath(FILE_NAME), appExecutor).also { appStorage = it }
+        }
+
         /** The log tag of the errors [run] keeps. */
         private const val STORAGE_TAG = "storage"
 

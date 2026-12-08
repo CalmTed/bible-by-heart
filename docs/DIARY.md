@@ -606,3 +606,6 @@ Log page built in Developer (log row above design preview): the entries newest f
 
 ### 2026-12-08 07:20
 Reminders task split in PLAN.md into three; part one built: ReminderTimes gives the usual time (hour and 5-minute slot most trained in over the last 30 days, ten minutes earlier, else 8:00) and the next reminder moment, never on a day already trained. TrainedDays gets contains. 9 new unit tests; full lint and unit suite (1101) green. Review: no findings. Not done: scheduling on the phone, the settings page. Not seen on the phone; the install runs next.
+
+### 2026-12-08 07:45
+Reminder alarm built: one inexact alarm (no exact-alarm permission) at ReminderPlan's next moment, set on start and after each finished session. It posts the old app's 13 title/body pairs (en, uk) on the Reminders channel; tap opens the app. Storage.forApp: one store per process. ReminderPlan 3/3 tests; lint and unit tests green. Review: 5 nits, none fixed (no permission ask yet, set time ignored, alarms lost on reboot, full history read, uk line wording). Not done: boot re-arm, settings page and permission, device check. Not seen on phone.
