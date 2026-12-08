@@ -109,5 +109,8 @@ class Storage(
 
         /** The log tag of fetched passage texts. */
         const val TRANSLATIONS_TAG = "translations"
+
+        /** The log tag of the move of the old app's data. */
+        const val OLD_APP_TAG = "oldapp"
     }
 }

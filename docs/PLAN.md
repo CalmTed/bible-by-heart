@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Log written on the phone: the old-app move writes its events and errors to the log through Storage, with a device test
 - Settings: the log page (list, export through the share sheet, clear) in the Developer group, ported from `LogSettingsScreen.tsx`
 - Reminders and notifications, opening training from a notification
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)

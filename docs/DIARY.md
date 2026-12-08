@@ -597,3 +597,6 @@ Settings and passages log through Storage: Storage.runFor(tag, work, onResult) k
 
 ### 2026-12-08 06:45
 Log written on the phone for history, translations and training: training results log "test kept" / "step back kept" (history tag) and "session ended" (training tag) when stored; levels taken, the finish summary and the train mode choice log under training; text fetches log "text answered" under translations. Failed work keeps its error under each tag. One device test added; lint, unit tests, assemble and device suite (99/99) green on the emulator. Review (diff only): no findings. Not done: the log page. Not seen on the phone yet; the install runs next.
+
+### 2026-12-08 06:55
+Old-app move writes to the log through Storage's parts. A moved state keeps an event "old app data moved" (or the daily copy's line) under tag oldapp, after the move's transaction; a missed move keeps an error: "unreadable old state", or the thrown exception's class name. One device test added; unit tests, lint and device suite (100/100) green on the emulator. Review (diff only): no findings. Not done: the log page. Not seen on the phone yet; the install runs next.
