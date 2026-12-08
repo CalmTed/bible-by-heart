@@ -579,10 +579,14 @@ class AppScreens(
         openConfirm = { navigator.push(passwordResetConfirm()) },
     )
 
-    /** The form for the code from the email and a new password; its Sign in button goes back to the sign-in form. */
-    fun passwordResetConfirm(): Screen = PasswordResetConfirmScreen(
+    /**
+     * The form for the code from the email and a new password, with [code] filled in when the app
+     * was opened from the email's link; its Sign in button goes back to the sign-in form.
+     */
+    fun passwordResetConfirm(code: String = ""): Screen = PasswordResetConfirmScreen(
         PASSWORD_RESET_CONFIRM, theme, clock, confirmPasswordReset,
         signIn = { navigator.pop() && navigator.pop() },
+        prefilled = code,
     )
 
     /** The form for a new account; its Sign in button goes back to the sign-in form it was opened from. */

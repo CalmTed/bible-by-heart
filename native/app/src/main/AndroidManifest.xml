@@ -27,6 +27,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="biblebyheart.app" android:pathPrefix="/api/user/requestPaswordResetForm" />
+                <data android:scheme="https" android:host="staging.biblebyheart.app" android:pathPrefix="/api/user/requestPaswordResetForm" />
+            </intent-filter>
         </activity>
         <provider
             android:name=".backup.BackupProvider"

@@ -42,6 +42,16 @@ class AccountFormTest {
     }
 
     @Test
+    fun aResetLinkOpensOnlyItsOwnPathWithACode() {
+        assertEquals("abc.def", AccountForm.resetLinkCode("/api/user/requestPaswordResetForm", "abc.def"))
+        assertEquals("abc.def", AccountForm.resetLinkCode("/api/user/requestPaswordResetForm", " abc.def "))
+        assertEquals(null, AccountForm.resetLinkCode("/api/user/requestPaswordResetForm", null))
+        assertEquals(null, AccountForm.resetLinkCode("/api/user/requestPaswordResetForm", "  "))
+        assertEquals(null, AccountForm.resetLinkCode("/api/user/getAll", "abc.def"))
+        assertEquals(null, AccountForm.resetLinkCode(null, "abc.def"))
+    }
+
+    @Test
     fun newPasswordHasEightToFortyCharacters() {
         assertEquals(false, AccountForm.isNewPassword("Sec1!"))
         assertEquals(true, AccountForm.isNewPassword("Sec1!" + "a".repeat(35)))
