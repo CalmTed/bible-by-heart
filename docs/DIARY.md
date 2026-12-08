@@ -609,3 +609,6 @@ Reminders task split in PLAN.md into three; part one built: ReminderTimes gives 
 
 ### 2026-12-08 07:45
 Reminder alarm built: one inexact alarm (no exact-alarm permission) at ReminderPlan's next moment, set on start and after each finished session. It posts the old app's 13 title/body pairs (en, uk) on the Reminders channel; tap opens the app. Storage.forApp: one store per process. ReminderPlan 3/3 tests; lint and unit tests green. Review: 5 nits, none fixed (no permission ask yet, set time ignored, alarms lost on reboot, full history read, uk line wording). Not done: boot re-arm, settings page and permission, device check. Not seen on phone.
+
+### 2026-12-08 07:50
+Boot re-arm built: BootReceiver (BOOT_COMPLETED, RECEIVE_BOOT_COMPLETED) sets the reminder alarm again via Reminders.arm. Emulator check with dumpsys alarm: alarm present after launch, gone after adb reboot (before the fix), present again after reboot with no app launch (after the fix). Unit, lint and device suite (101/101) green. Review: no findings. Not done: settings page and permission, phone check. Friction: no automated alarm check exists, the device suite cannot read alarms; the receiver runs about 10 s after boot on the emulator.

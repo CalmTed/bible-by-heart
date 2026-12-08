@@ -23,7 +23,6 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-- Reminders re-set after a reboot: a boot receiver sets the next alarm again, device-tested with the alarm check
 - Reminders settings page as approved in DESIGNS.md: remind me (not on a day already trained), When: usual time or one set time, in the Reminders group; asks for notification permission when reminders are turned on
 - Receive shared text: recognize address and text offline (port `parseSharedPassage.ts`, `sanitizeSharedText.ts`)
 - Backup: silent snapshot before migrations, export through the share sheet, restore including older versions, and import a backup file exported from the old app
