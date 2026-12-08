@@ -18,12 +18,33 @@ class Storage(
 ) {
     private var parts: Parts? = null
 
-    /** Runs [work] with the stores on a worker thread; its result arrives on the main thread. */
+    /**
+     * Runs [work] with the stores on a worker thread; its result arrives on the main thread. A
+     * failed work also leaves an error in the device log.
+     */
     fun <T> run(work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
-        executor.run({ work(openParts()) }, onResult)
+        executor.run({ work(openParts()) }) { result ->
+            result.exceptionOrNull()?.let(::keepError)
+            onResult(result)
+        }
 
     private fun openParts(): Parts = synchronized(this) {
         parts ?: Parts(Database.open(file, AppSchema.schema), clock).also { parts = it }
+    }
+
+    /**
+     * Keeps [error] in the log by its class alone: a message can hold passage text, and the log
+     * is stored unchecked. A failure to keep it is dropped, since nothing is left to report it to.
+     */
+    private fun keepError(error: Throwable) {
+        val entry = LogEntry(
+            id = RecordId.random(),
+            createdAt = clock(),
+            kind = LogKind.ERROR,
+            tag = STORAGE_TAG,
+            message = error::class.java.simpleName,
+        )
+        executor.run({ openParts().log.append(entry) }) {}
     }
 
     /**
@@ -48,5 +69,10 @@ class Storage(
          * at its end, even when [work] catches the failure and goes on.
          */
         fun <T> inTransaction(work: () -> T): T = db.inTransaction(work)
+    }
+
+    private companion object {
+        /** The log tag of the errors [Storage.run] keeps. */
+        const val STORAGE_TAG = "storage"
     }
 }
