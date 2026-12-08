@@ -10,7 +10,7 @@ class DayScreenTest {
     private val november20 = LocalDate.of(2026, 11, 20)
 
     private fun summary(day: LocalDate, before: LocalDate?, after: LocalDate?) =
-        DaySummary(day, 0, 0, 0, emptyList(), before, after, 0, emptySet(), emptyList())
+        DaySummary(day, 0, 0, 0, emptyList(), before, after, 0, emptySet(), emptyList(), emptyList())
 
     @Test
     fun theDayStepsOnlyToADayTrainedAndTellsWhere() {
@@ -18,7 +18,7 @@ class DayScreenTest {
         val turned = mutableListOf<LocalDate>()
         val screen = DayScreen(
             "calendar_day", { error("no views") }, FrameClock({}, { 0L }), december3,
-            load = { day, _ -> loads += day }, onDay = { turned += it }, report = {},
+            load = { day, _ -> loads += day }, onDay = { turned += it }, repeat = {}, report = {},
         )
         screen.step(forward = false)
         assertEquals(december3, screen.day)
@@ -38,7 +38,7 @@ class DayScreenTest {
     fun anAnswerForAnotherDayIsNotShown() {
         val screen = DayScreen(
             "calendar_day", { error("no views") }, FrameClock({}, { 0L }), december3,
-            load = { _, _ -> }, onDay = {}, report = {},
+            load = { _, _ -> }, onDay = {}, repeat = {}, report = {},
         )
         screen.show(summary(november20, before = null, after = december3))
         assertEquals(null, screen.summary)

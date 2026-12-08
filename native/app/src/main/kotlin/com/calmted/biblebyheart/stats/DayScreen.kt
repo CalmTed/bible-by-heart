@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -31,13 +32,15 @@ import kotlin.math.abs
 /**
  * One [day]: the week strip with the day ringed, the date and the days in a row that end on it, the
  * day's card (its score, time spent and verses, its records and a level risen), then its tests by
- * session, each session under its start and finish time. A test card names its passage and the
- * level it was taken at, the level it rose to when it did (outlined in the accent), and when it
- * slipped, an outline in the attention red and the words that slipped. No error counts.
+ * session, each session under its part of the day and its start and finish time. A test card names
+ * its passage, its level and its time, the level it rose to when it did (outlined in the accent),
+ * and when it slipped, an outline in the attention red, "Worth repeating soon" and the words that
+ * slipped. One button at the bottom repeats the passages that slipped. No error counts.
  *
  * A tap on the strip turns to that day. A sideways swipe goes to the nearest day trained before or
- * after, and tells [onDay]; it does nothing when there is none. The bug runs [report]. [load] hands
- * over the day's summary, on the main thread, each time the screen comes into sight or its day changes.
+ * after, and tells [onDay]; it does nothing when there is none. The button runs [repeat] with the
+ * passages' ids. The bug runs [report]. [load] hands over the day's summary, on the main thread,
+ * each time the screen comes into sight or its day changes.
  */
 class DayScreen(
     override val kind: String,
@@ -46,6 +49,7 @@ class DayScreen(
     day: LocalDate,
     private val load: (day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) -> Unit,
     private val onDay: (LocalDate) -> Unit,
+    private val repeat: (passageIds: List<String>) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     /** The day shown. */
@@ -66,6 +70,7 @@ class DayScreen(
     private var overview: LinearLayout? = null
     private var sessions: LinearLayout? = null
     private var note: Label? = null
+    private var repeatButton: Button? = null
     private var parts: List<View> = emptyList()
 
     override fun save(out: Bundle) {
@@ -101,6 +106,7 @@ class DayScreen(
         }
         overview.removeAllViews()
         sessions.removeAllViews()
+        showRepeat(summary.toRepeat)
         if (summary.sessions.isEmpty()) {
             note?.setText(R.string.calendar_day_nothing)
             note?.visibility = View.VISIBLE
@@ -113,6 +119,7 @@ class DayScreen(
             sessions.addView(Label(sessions.context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
                 text = resources.getString(
                     R.string.calendar_session,
+                    resources.getString(partName(session.part)),
                     timeFormat.format(Date(session.startedAt)),
                     timeFormat.format(Date(session.finishedAt)),
                 )
@@ -137,7 +144,7 @@ class DayScreen(
         }
     }
 
-    /** A test's card: its passage, its level and the level it rose to, and the words that slipped in it. */
+    /** A test's card: its passage, its level, the level it rose to, its time, and the words that slipped in it. */
     private fun card(context: Context, theme: Theme, test: DayTest): View {
         val p = theme.palette
         val pad = theme.dp(Metrics.SPACE_M)
@@ -148,12 +155,22 @@ class DayScreen(
             addView(Label(context, theme, TextStyle.BODY_STRONG).apply { text = test.address })
             addView(Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
                 val newLevel = test.newLevel
-                text = if (newLevel == null) {
+                val level = if (newLevel == null) {
                     resources.getString(R.string.stats_level, test.level)
                 } else {
                     resources.getString(R.string.calendar_level_up, test.level, newLevel)
                 }
+                text = resources.getString(
+                    R.string.calendar_test_detail,
+                    level,
+                    resources.getString(R.string.stats_minutes, test.timeMs / MINUTE_MS),
+                )
             })
+            if (test.slipped) {
+                addView(Label(context, theme, TextStyle.CAPTION_STRONG, p.attention).apply {
+                    setText(R.string.finish_worth_repeating)
+                })
+            }
             if (test.slippedWords.isNotEmpty()) {
                 addView(Label(context, theme, TextStyle.CAPTION, p.attention).apply {
                     text = resources.getString(R.string.finish_slipped_words, test.slippedWords.joinToString(", "))
@@ -169,6 +186,18 @@ class DayScreen(
         }
         test.newLevel != null -> theme.gradientOutline(Metrics.CORNER)
         else -> theme.rounded(theme.palette.surface, Metrics.CORNER)
+    }
+
+    /** The repeat button at the bottom: hidden when no passage slipped, else naming the passages it repeats. */
+    private fun showRepeat(toRepeat: List<DayRepeat>) {
+        val button = repeatButton ?: return
+        val resources = button.resources
+        button.visibility = if (toRepeat.isEmpty()) View.GONE else View.VISIBLE
+        button.text = if (toRepeat.size == 1) {
+            resources.getString(R.string.finish_repeat_one, toRepeat[0].address)
+        } else {
+            resources.getQuantityString(R.plurals.finish_repeat_these, toRepeat.size, toRepeat.size)
+        }
     }
 
     private fun showDate() {
@@ -209,12 +238,20 @@ class DayScreen(
         body.addView(overview, spaced(theme, Metrics.SPACE_M))
         val sessions = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         body.addView(sessions, spaced(theme, 0))
+        val repeatButton = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            visibility = View.GONE
+            setOnClickListener { summary?.let { shown -> repeat(shown.toRepeat.map { it.passageId }) } }
+        }
+        body.addView(repeatButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(Metrics.BUTTON_HEIGHT),
+        ).apply { topMargin = theme.dp(Metrics.SPACE_L) })
         this.date = date
         this.strip = strip
         this.inARow = inARow
         this.note = note
         this.overview = overview
         this.sessions = sessions
+        this.repeatButton = repeatButton
 
         val scroll = ScrollView(context).apply {
             isVerticalScrollBarEnabled = false
@@ -260,7 +297,7 @@ class DayScreen(
 
             override fun onViewDetachedFromWindow(view: View) {}
         })
-        parts = listOf(top, strip, date, inARow, overview, sessions)
+        parts = listOf(top, strip, date, inARow, overview, sessions, repeatButton)
         showDate()
         summary?.let(::show)
         return root
@@ -299,6 +336,15 @@ class DayScreen(
 
         /** The least sideways distance that counts as a swipe, in dp. */
         private const val SWIPE_LEAST = 48
+
+        private const val MINUTE_MS = 60_000L
+
+        private fun partName(part: DayPart): Int = when (part) {
+            DayPart.MORNING -> R.string.calendar_part_morning
+            DayPart.AFTERNOON -> R.string.calendar_part_afternoon
+            DayPart.EVENING -> R.string.calendar_part_evening
+            DayPart.NIGHT -> R.string.calendar_part_night
+        }
 
         /** The day a saved day screen showed, [today] when none was saved. */
         fun day(state: Bundle, today: LocalDate): LocalDate =

@@ -469,6 +469,7 @@ class AppScreens(
     /** The statistics of [day]; [onDay] hears of each day turned to. */
     fun calendarDay(day: LocalDate = today(), onDay: (LocalDate) -> Unit = {}): Screen = DayScreen(
         CALENDAR_DAY, theme, clock, day, loadDay, onDay,
+        repeat = { ids -> navigator.push(training(ids)) },
         report = reportFrom(CALENDAR_DAY),
     )
 

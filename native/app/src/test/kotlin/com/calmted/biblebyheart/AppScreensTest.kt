@@ -698,7 +698,7 @@ class AppScreensTest {
         val calendar = navigator.top as CalendarScreen
         calendar.openDay(LocalDate.of(2026, 12, 3))
         val day = navigator.top as DayScreen
-        day.show(DaySummary(LocalDate.of(2026, 12, 3), 0, 0, 0, emptyList(), LocalDate.of(2026, 10, 30), null, 0, emptySet(), emptyList()))
+        day.show(DaySummary(LocalDate.of(2026, 12, 3), 0, 0, 0, emptyList(), LocalDate.of(2026, 10, 30), null, 0, emptySet(), emptyList(), emptyList()))
         day.step(forward = false)
         assertEquals(listOf(LocalDate.of(2026, 10, 30)), dayLoads)
         assertEquals(YearMonth.of(2026, 10), calendar.month)
