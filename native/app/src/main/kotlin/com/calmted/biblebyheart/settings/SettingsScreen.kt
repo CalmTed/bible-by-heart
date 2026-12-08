@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.backup.BackupShare
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.WeeklyMetric
@@ -34,8 +35,10 @@ import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.BugIcon
 import com.calmted.biblebyheart.ui.art.ChevronIcon
 import com.calmted.biblebyheart.ui.art.RowIcons
+import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
+import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -70,6 +73,9 @@ class SettingsScreen(
     private val openTranslation: () -> Unit,
     private val tries: List<Action>,
     private val openLog: () -> Unit,
+    private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
+    private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
+    private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
@@ -216,6 +222,17 @@ class SettingsScreen(
             ) { s, i -> s.copy(appearance = APPEARANCES[i].first) },
         )
         group(
+            column, R.string.settings_backup,
+            opens(
+                context, RowIcons.of(RowIcons.DOWNLOAD, theme().palette.accent), R.string.settings_backup_save,
+                subtitle = { context.getString(R.string.settings_backup_save_line) },
+            ) { saveBackupCopy() },
+            opens(
+                context, RowIcons.of(RowIcons.UPLOAD, theme().palette.accent), R.string.settings_restore,
+                subtitle = { context.getString(R.string.settings_restore_line) },
+            ) { pickRestoreFile() },
+        )
+        group(
             column, R.string.settings_about,
             opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
                 context.getString(R.string.settings_feedback_line)
@@ -231,6 +248,57 @@ class SettingsScreen(
         )
         developerGroup(column, loaded.settings.developerMode)
         parts = (0 until column.childCount).map(column::getChildAt)
+    }
+
+    /**
+     * Makes the backup file and opens the share sheet with it. A failure says so in a toast; the
+     * share sheet opens once the file is ready, and nothing is shared without the person's choice.
+     */
+    private fun saveBackupCopy() {
+        val host = root ?: return
+        val context = host.context
+        saveBackup { made ->
+            made.fold(
+                onSuccess = { uri -> BackupShare.open(context, uri) },
+                onFailure = { error ->
+                    Log.e(LOG_TAG, "Backup not made", error)
+                    Toast.makeText(context, R.string.settings_backup_failed, Toast.LENGTH_LONG).show()
+                },
+            )
+        }
+    }
+
+    /** Opens the file picker; a file chosen is asked about before anything is replaced. */
+    private fun pickRestoreFile() {
+        pickBackup { uri -> if (uri != null) confirmRestore(uri) }
+    }
+
+    /** Asks before the state is replaced by the backup at [uri]: the replace cannot be undone. */
+    private fun confirmRestore(uri: Uri) {
+        val host = root ?: return
+        ConfirmDialog(
+            host.context, theme(), clock,
+            R.string.settings_restore_title, R.string.settings_restore_text,
+            R.string.settings_restore_confirm, Button.Kind.DANGER,
+        ) { restoreNow(uri) }.showIn(host)
+    }
+
+    /**
+     * Restores the backup at [uri]. On success the app is built again, so every screen shows the
+     * restored state; a failure says so, and the state stays as it was.
+     */
+    private fun restoreNow(uri: Uri) {
+        val host = root ?: return
+        val context = host.context
+        restoreBackup(uri) { restored ->
+            restored.fold(
+                onSuccess = { relook() },
+                onFailure = { error ->
+                    Log.e(LOG_TAG, "Backup not restored", error)
+                    Toast.makeText(context, R.string.settings_restore_failed, Toast.LENGTH_LONG).show()
+                },
+            )
+        }
     }
 
     /** A developer row that opens something to try. */

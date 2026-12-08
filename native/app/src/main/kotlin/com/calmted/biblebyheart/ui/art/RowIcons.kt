@@ -62,6 +62,12 @@ object RowIcons {
     /** Two angle brackets with a slash between them: code, for developer rows. */
     const val CODE = "M8 7L3 12L8 17M16 7L21 12L16 17M14 4L10 20"
 
+    /** An arrow down into a tray: a copy saved to the phone. */
+    const val DOWNLOAD = "M12 4V15M7.5 10.5L12 15L16.5 10.5M5 19.5H19"
+
+    /** An arrow up out of a tray: a copy taken back onto the phone. */
+    const val UPLOAD = "M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4.5H19"
+
     private const val LINE = 1.9f
 
     /** A circle around ([cx], [cy]) of radius [r], in four curves. */

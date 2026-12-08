@@ -95,6 +95,9 @@ class AppScreensTest {
         relook = {},
         loadLog = { onLoaded -> onLoaded(Result.success(emptyList())) },
         clearLog = {},
+        saveBackup = {},
+        pickBackup = {},
+        restoreBackup = { _, _ -> },
     )
 
     /** The days the day screen asked for, in order. */
