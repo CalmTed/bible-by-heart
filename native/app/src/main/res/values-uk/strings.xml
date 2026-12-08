@@ -143,6 +143,24 @@
     <string name="stats_time_spent">Часу витрачено</string>
     <string name="stats_sessions">Кількість підходів</string>
     <string name="stats_level">Рівень %1$d</string>
+    <string name="stats_records">Рекорди</string>
+    <string name="stats_record_best_streak">Найдовша серія</string>
+    <plurals name="stats_days_count">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дні</item>
+        <item quantity="many">%1$d днів</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="stats_record_mastered">Уривків вивчено</string>
+    <string name="stats_record_at_top">На 5 рівні</string>
+    <string name="stats_record_longest">Найдовше тренування</string>
+    <string name="stats_record_most_levels">Найбільше рівнів за день</string>
+    <string name="stats_next_milestone">Далі: %1$s</string>
+    <string name="stats_milestone_progress">%1$d з %2$d</string>
+    <string name="stats_none">–</string>
+    <string name="stats_recent_level_ups">Нові рівні</string>
+    <string name="stats_day_today">Сьогодні</string>
+    <string name="stats_day_yesterday">Учора</string>
     <string name="stats_not_loaded">Цього разу статистику не вдалося прочитати.</string>
     <string name="calendar_title">Календар</string>
     <string name="calendar_month">%1$s %2$d</string>

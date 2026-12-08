@@ -546,3 +546,6 @@ Stats waits for Fedir, so Settings went first, split into four. Built the settin
 
 ### 2026-12-08 00:30
 Fedir's answer applied (stats approved, heatmap in order); DESIGNS and VISION updated, the stats task split in three. Built the first part: score counting up with "+N" rising in, top-level line, days card with heatmap popping in and calendar button, level bars growing, Time. Dropped per-week/test/session averages. Settings groups now share RowGroup. Review: an interrupted motion left the bars empty; fixed. Cold start 294 ms.
+
+### 2026-12-08 02:26
+Stats second part: Records card (best streak with its last day, passages mastered with the next verse step and a bar, longest training day, most levels in a day) and Recent level-ups (newest three, level dots, Today, Yesterday or date). StatsSummary carries records and today; TrainedDays.bestRun replaces best(). Strings en and uk. Tests added; lint and unit green. Emulator: records card light with empty data only; level-ups, dark, Ukrainian not seen. Launch 1176 ms on debug, not compared with 500 ms. Review: 3 nits, one fixed; two questions in QUESTION.md.

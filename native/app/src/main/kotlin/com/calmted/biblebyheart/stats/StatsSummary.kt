@@ -1,12 +1,15 @@
 package com.calmted.biblebyheart.stats
 
 import com.calmted.biblebyheart.address.Numbering
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.oldapp.OldAppCopy
+import com.calmted.biblebyheart.training.FinishSummary
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** How many passages, and their verses, a group of passages holds. */
@@ -32,41 +35,59 @@ data class StatsSummary(
     val totals: AppTotals,
     val days: StatsDays,
     val byLevel: Map<PassageLevel, PassageCount>,
+    val records: StatsRecords,
+    /** The day the summary is of, in the phone's time zone. */
+    val today: LocalDate,
 ) {
     companion object {
         /** How many weeks of days the heatmap may show, the current one included. */
         const val HEATMAP_WEEKS = 53
 
-        /** Reads the summary as of [now] in [zone]. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts, now: Long, zone: ZoneId): StatsSummary {
+        /**
+         * Reads the summary as of [now] in [zone], passage addresses named as [interfaceLanguage]
+         * says for own text. Disk work: run it through [Storage].
+         */
+        fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, now: Long, zone: ZoneId): StatsSummary {
             val history = parts.history.all()
             val passages = parts.passages.allWithDeleted()
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
             val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
-            return of(history, passages, kept, now, zone)
+            return of(history, passages, kept, now, zone, FinishSummary.nameOf(parts, interfaceLanguage))
         }
 
         /**
          * The summary of [history] and [passages], deleted ones too, as of [now] in [zone]; [kept]
          * is time that counts as trained as home counts it (see [TrainedDays.of]). A deleted
          * passage's tests still count their verses on their day; the passage itself is in no level.
+         * [nameOf] gives a passage's address as shown.
          */
-        fun of(history: List<HistoryEntry>, passages: List<Passage>, kept: LongRange?, now: Long, zone: ZoneId): StatsSummary {
+        fun of(
+            history: List<HistoryEntry>,
+            passages: List<Passage>,
+            kept: LongRange?,
+            now: Long,
+            zone: ZoneId,
+            nameOf: (Passage) -> String,
+        ): StatsSummary {
             val today = dateOf(now, zone)
             val trainedDays = TrainedDays.of(history, zone, kept)
             val first = today.minusDays(HEATMAP_WEEKS * 7L - 1)
             val recent = generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
             val keptPassages = passages.filter { !it.deleted }
+            val byLevel = PassageLevel.entries.associateWith { level -> PassageCount.of(keptPassages.filter { it.level == level }) }
+            val bestStreak = trainedDays.bestRun()
             return StatsSummary(
                 AppTotals.of(history, passages, now, zone),
                 StatsDays(
                     trainedDays.streak(today).days,
-                    trainedDays.best(),
+                    bestStreak?.days ?: 0,
                     trainedDays.count,
                     WeekTotals.days(history, passages, WeeklyMetric.VERSES, recent, zone),
                 ),
-                PassageLevel.entries.associateWith { level -> PassageCount.of(keptPassages.filter { it.level == level }) },
+                byLevel,
+                StatsRecords.of(history, passages, bestStreak, byLevel.getValue(PassageLevel.FIVE).verses, now, zone, nameOf),
+                today,
             )
         }
     }

@@ -11,6 +11,12 @@ object RowIcons {
     /** An upward arrow in a circle. */
     val LEVEL = circle(12f, 12f, 9f) + "M12 16.5V8M8.5 11.5L12 8L15.5 11.5"
 
+    /** A flame: the run of days going on. */
+    const val FLAME = "M12 21C8 21 5.5 18.3 5.5 15C5.5 11 9 9.5 9.5 5C12 6.5 13.5 9 13 11.5C14.2 10.8 15 9.6 15.2 8.2C17.3 10 18.5 12.4 18.5 15C18.5 18.3 16 21 12 21Z"
+
+    /** A crown: the passages learned by heart. */
+    const val CROWN = "M3 8L7 12L12 5L17 12L21 8L19 18H5Z M5 21H19"
+
     /** A phone between two pairs of buzz lines. */
     const val VIBRATION = "M9 4H15V20H9ZM5 9V15M19 9V15M2 10.5V13.5M22 10.5V13.5"
 

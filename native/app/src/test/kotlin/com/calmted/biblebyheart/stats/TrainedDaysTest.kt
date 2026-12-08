@@ -31,7 +31,7 @@ class TrainedDaysTest {
     @Test
     fun noHistoryHasNoStreak() {
         assertEquals(Streak(0, false), days().streak(today))
-        assertEquals(0, days().best())
+        assertEquals(0, days().bestRun()?.days ?: 0)
     }
 
     @Test
@@ -105,19 +105,29 @@ class TrainedDaysTest {
             test(at("2026-11-04T09:00")), test(at("2026-11-10T09:00")),
             test(at("2026-12-05T09:00")), test(at("2026-12-06T09:00")),
         )
-        assertEquals(4, trained.best())
+        assertEquals(4, trained.bestRun()?.days)
         assertEquals(Streak(2, true), trained.streak(today))
     }
 
     @Test
+    fun theBestRunEndsOnItsLastDay() {
+        val trained = days(
+            test(at("2026-11-01T09:00")), test(at("2026-11-02T09:00")),
+            test(at("2026-12-01T09:00")), test(at("2026-12-02T09:00")), test(at("2026-12-03T09:00")),
+        )
+        assertEquals(Run(3, LocalDate.of(2026, 12, 3)), trained.bestRun())
+        assertEquals(null, days().bestRun())
+    }
+
+    @Test
     fun theBestStreakOfOneDayIsOne() {
-        assertEquals(1, days(test(at("2026-11-01T09:00")), test(at("2026-11-03T09:00"))).best())
+        assertEquals(1, days(test(at("2026-11-01T09:00")), test(at("2026-11-03T09:00"))).bestRun()?.days)
     }
 
     @Test
     fun theBestStreakRunsAcrossTheYearsEnd() {
         val trained = days(test(at("2025-12-31T12:00")), test(at("2026-01-01T12:00")), test(at("2026-01-02T12:00")))
-        assertEquals(3, trained.best())
+        assertEquals(3, trained.bestRun()?.days)
     }
 
     @Test
@@ -127,7 +137,7 @@ class TrainedDaysTest {
         assertEquals(Streak(3, false), days(test(at("2026-12-03T09:00")), kept = kept).streak(today))
         val trainedToday = days(test(at("2026-12-03T09:00")), test(at("2026-12-06T09:00")), kept = kept)
         assertEquals(Streak(4, true), trainedToday.streak(today))
-        assertEquals(4, trainedToday.best())
+        assertEquals(4, trainedToday.bestRun()?.days)
     }
 
     @Test

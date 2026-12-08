@@ -4,6 +4,9 @@ import com.calmted.biblebyheart.data.HistoryEntry
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** A run of days in a row: how many ([days]) and the [last] of them. */
+data class Run(val days: Int, val last: LocalDate)
+
 /** The calendar days the person trained on, in their own time zone (see [day]). */
 class TrainedDays private constructor(private val days: Set<LocalDate>) {
     /** How many days were trained in all. */
@@ -25,17 +28,18 @@ class TrainedDays private constructor(private val days: Set<LocalDate>) {
         return Streak(length, trainedToday)
     }
 
-    /** The longest run of days in a row anywhere in the history. */
-    fun best(): Int {
-        var best = 0
-        for (day in days) {
+    /** The longest run of days in a row anywhere in the history, the latest one of the longest; null with no days. */
+    fun bestRun(): Run? {
+        var best: Run? = null
+        for (day in days.sorted()) {
             if (day.minusDays(1) in days) continue
             var length = 1
             while (day.plusDays(length.toLong()) in days) length++
-            if (length > best) best = length
+            if (best == null || length >= best.days) best = Run(length, day.plusDays(length - 1L))
         }
         return best
     }
+
 
     companion object {
         /**

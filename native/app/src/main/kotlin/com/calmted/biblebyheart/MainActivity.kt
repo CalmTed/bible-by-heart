@@ -148,7 +148,7 @@ class MainActivity : Activity() {
             trainingResults::add,
             { sessionId, onLoaded -> loadFinish(interfaceLanguage, sessionId, onLoaded) },
             ::takeLevels,
-            ::loadStats,
+            { onLoaded -> loadStats(interfaceLanguage, onLoaded) },
             ::loadCalendar,
             { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
             { LocalDate.now() },
@@ -351,10 +351,10 @@ class MainActivity : Activity() {
     }
 
     /** Reads what the stats screen shows on a worker, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
-    private fun loadStats(onLoaded: (Result<StatsSummary>) -> Unit) {
+    private fun loadStats(interfaceLanguage: BookNameLanguage, onLoaded: (Result<StatsSummary>) -> Unit) {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
-        storage().run({ StatsSummary.load(it, now, zone) }, onLoaded)
+        storage().run({ StatsSummary.load(it, interfaceLanguage, now, zone) }, onLoaded)
     }
 
     private fun loadCalendar(onLoaded: (Result<TrainedTime>) -> Unit) {
