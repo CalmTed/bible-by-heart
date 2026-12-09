@@ -350,9 +350,9 @@ class MainActivity : Activity() {
         storage().run({ OnboardingStart.saveAll(it, translationId, chosen, added, now) }) { saved -> onSaved(saved.map {}) }
     }
 
-    /** Reads the saved tags on a worker, then calls [onLoaded] on the main thread. */
+    /** Reads on a worker the saved tags some passage carries, then calls [onLoaded] on the main thread. */
     private fun loadTags(onLoaded: (Result<List<Tag>>) -> Unit) {
-        storage().runFor(Storage.PASSAGES_TAG, { it.tags.all() }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { TagChoice.carried(it) }, onLoaded)
     }
 
     /**

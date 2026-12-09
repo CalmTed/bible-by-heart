@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.passages
 
+import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -101,6 +102,19 @@ data class TagChoice(
                 else -> tagIds + (archives.firstOrNull() ?: parts.tags.save(Tag(newId(), 0, name = Tag.ARCHIVED_NAME)).id)
             }
         }
+
+        /**
+         * The saved tags the passage editor offers: those at least one of the saved [passages]
+         * carries, so a tag no passage carries any longer is not offered again. Such a tag stays
+         * saved: typing its name puts it back on, and it may still be the swipe tag.
+         */
+        fun carried(tags: List<Tag>, passages: List<Passage>): List<Tag> {
+            val used = passages.filter { !it.deleted }.flatMapTo(HashSet()) { it.tagIds }
+            return tags.filter { it.id in used }
+        }
+
+        /** [carried] for what [parts] hold. Disk work: run it through [Storage]. */
+        fun carried(parts: Storage.Parts): List<Tag> = carried(parts.tags.all(), parts.passages.all())
 
         /** The tags a person picks from: every saved one but the archive. */
         private fun offerable(tags: List<Tag>): List<Tag> = tags.filter { !it.deleted && it.name != Tag.ARCHIVED_NAME }
