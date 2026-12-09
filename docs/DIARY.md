@@ -749,3 +749,6 @@ Audit (live, Fedir): looked for one concept shown differently on different scree
 
 ### 2026-12-09 02:10
 Named translations: one TranslationNames rule (name, book-name language, typed text) for the passage editor and train mode editor; both read named translations first. Done: 5 unit tests, unit tests and debug build green, 121 device tests on the emulator. Not done: emulator check with a moved old backup (next line). Review: 2 unfixed (failed named read falls back to fetched text; picker moves named passage to default, pre-existing, in QUESTION.md). Lint not run.
+
+### 2026-12-09 02:30
+Old app's named translations, emulator check, no code change. Restored an old backup with the named translation «Моя». Screenshots: passage list and editor show the «Моя» chip, «Буття 1:1», the typed text; edit and save keep it; the train mode editor shows «Моя», not the id. Nothing to fix. Answer 1 (address picker) added to PLAN. Not done: feedback.md, Fedir's loose notes, not in PLAN. Friction: the Files picker needs a search.
