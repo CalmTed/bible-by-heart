@@ -2,15 +2,17 @@
 
 > One linear queue. **Take the top task.** Rules:
 >
-> - One task = one line starting with `- `, at most ~350 characters, no numbers (versions
+> - One task = one line starting with `- `, at most ~500 characters, no numbers (versions
 >   are allowed). The *why* comes from `VISION.md`, not from the line.
-> - A task fills a session: related small pieces (one screen, one feature, one repo change
->   and its client) go in one line, so fewer sessions do more each. A task too big for one
->   session is replaced, in place at the top, by as few smaller tasks as it needs.
+> - A task fills a session: a whole feature, or several related fixes (one screen, one area,
+>   one repo change and its client) in one line, so fewer sessions do more each. Never a
+>   task for one label or one string: fold it into the task of its area. A task too big for
+>   one session is replaced, in place at the top, by as few smaller tasks as it needs.
 >   Reordering, splitting and adding tasks is allowed when the flow needs it; say so in the
 >   diary. Nothing is ever moved or added above a `STOP` line from below it.
-> - `[api]` / `[shared]` mark work in the other repos. A line starting with `Ask Fedir` means:
->   ask, stop, and wait.
+> - The top task is always doable. A task that waits for Fedir or another session moves
+>   down, ending in ` — waits for Fedir`; its question is in `.claude/state/QUESTION.md`.
+> - `[api]` / `[shared]` mark work in the other repos.
 > - `- MILESTONE <version>: …` lines mark a developer build for Fedir to try on a device.
 >   Doing one means: set the version, make sure everything builds, list what to test,
 >   then stop and tell Fedir.
@@ -23,51 +25,43 @@
 
 ## Until Wednesday: learning works end to end, then stop
 
-
-- do home's summary line for a newcomer: no "longest training" until a second training exists to compare with, and the label a bold line with a cup icon, not a button
-- finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons — waits for Fedir
+- Durations and home summary: durations everywhere as "45 s" / "1 min 5 s" through one shared function (finish, day, stats); home's summary for a newcomer: no "longest training" until a second training exists, the milestone a bold line with a cup icon, not a button, and a newcomer's first training celebrated as "Completed first exercise"; [api] sign-in tries over the limit answer 429; en + uk strings; emulator check
+- Sample data and one-class device runs: `scripts/emulator.ps1 seed <months>` fills the debug app's own database with realistic passages and history (from the generator in androidTest `LongUseSimulation`), so emulator checks reach home, stats, finish, calendar and day with data; DeviceTestRunner runs one class when given `-e class`; never in release builds; CODING_RULES names the seed; emulator check of home, stats and finish with three months of data
+- Greeting and pictures: finish the greeting screen (the sword picture, «Привіт», offline first, icons for what it is and what it is not); no placeholder pictures anywhere: where no drawing exists the content sits in the centre, and the report screen's wolf goes with `scripts/reportWolf.mjs`; en + uk strings; light and dark emulator screenshots
+- Speed with years of history: home, stats, calendar, day, finish, the training plan, results and reminders stop reading and parsing every history row (on the emulator ~0.5 s per screen after 3 steady years, ~1.6 s after 2 heavy ones; old-app users bring years with the move); per-day totals kept as tests are stored and rebuilt by a migration, per-session and per-day reads by index; `LongUseSimulation` shows each load under 100 ms at 5 years
+- Passage editor, approved but not built: repeat every N days with − and + and the next date under it; About this passage at the end (added, last trained, how often and how long, when each level was reached); the words that slip most softly marked in the text and one line "Often mixed up with …", never a count; en + uk strings; unit tests, emulator check with sample data
+- First day polish: the stats time change shows only when something was trained before this month and reads as (now − before) / before, never "+100%" on day one; a test asked again after a miss shuffles its options; the built-in «Selected» tag shows in the interface language until renamed; scrolled content never runs under the status bar; one wording for days in a row on home, finish and stats; unit tests, emulator check from a fresh install
+- Language and wording sweep: every en and uk string against VISION's language rule (impersonal: no «спробуй», no gendered «ти просив», «ти ввів», no "Remind you to train?" or "We send"), one pass over both strings.xml; the Турконяк info line in settings says its text is the revised print edition where checked and bible.com elsewhere; en + uk
+- Builds and servers: every build talks to biblebyheart.app today, so emulator and debug checks create accounts and reports on production; debug builds and the staging workflow's build talk to staging.biblebyheart.app (accounts, reports, texts), the production workflow's build to biblebyheart.app, from one Gradle value the workflows set; a report says which build sent it; unit test for the choice
 - MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
 
 ## After the production release
 
-- Records and milestones: whole numbers only: 10 days, 1 month, 6 months, 1 year, 500 days, 2 years, 1000 days; verses and passages learned (levels 5, 20, 50, 100), total time, total repetitions; the longest-training record only once a second training exists; one shared function, unit tests, emulator check
-- Ask Fedir: delete the React Native app now or after 1.0? src/ is still the behaviour reference for ported rules, so the answer decides the next task
-- Delete the React Native app: src/, its configs and the Expo workflows go; CLAUDE.md and docs/FILEMAP.md drop the references — waits for Fedir
-- Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)
-- Join passages, rule: two passages become one; the first keeps its address and text and takes the other's tags; the other is archived with its history; one shared function, unit tests
-- Join passages in the passage editor: a "Join with…" action picks the other passage, shows what stays, asks once, then joins; en + uk strings; emulator check
-- Ask Fedir what "set passages target - only address for most, total for other" means, then plan it
-- Ask Fedir: the week bars on home stay, or the heatmap replaces them? Demo in native/build/screenshots/heatmap/; never both at once
-- Heatmap of training days (a column per week, shades by the metric) as the home view Fedir chose; shades and metric from one shared function; emulator check — waits for Fedir
-- Propose the Easter home illustrations, our own drawings: the crown of thorns and the empty tomb, light and dark demo in screenshots; asked in QUESTION.md
-- Ask Fedir: how many weeks before Easter the crown shows, and how many days after it the empty tomb stays
-- Easter date rule: one shared function gives Western Easter Sunday for a year and the show windows for the crown and the tomb; unit tests over several years — waits for Fedir
-- Easter theme: red in place of amber from Good Friday to Easter Sunday, from the same window function; emulator check — waits for Fedir
-- Ask Fedir: Google sign-in needs a new dependency (Google's credential library) and an OAuth client that Fedir creates in Google Cloud; allow it?
-- [shared] Google sign-in request and response types, Kotlin mirror updated in the same task — waits for Fedir
-- [api] POST /api/user/oauth verifies the Google ID token (RS256, signature, issuer, audience, expiry) before reading any claim, issues the session through issueUserSession, failure tests — waits for Fedir
-- Google sign-in on sign-in and register through the native SDK, never required; token stored encrypted as the other accounts; emulator check — waits for Fedir
-- Sync design: draft the parts, checksums, incremental history and request and response shapes as a new section of VISION for Fedir to approve; the lines below wait for that approval
-- [shared] Sync types and checksum rules, new tag, Kotlin mirror updated in the same task — waits for Fedir
-- [api] Part get and put for settings and passages: checksum checked on put; failure tests for a wrong checksum, a stale updatedAt and an unknown part — waits for Fedir
-- [api] History append and verify: append-only, checksum verified, a duplicate record refused; failure tests — waits for Fedir
-- Client sync, settings and compatibility: the phone checks the server's version before syncing; last write wins per record; tests against the fake server — waits for Fedir
-- Client sync, passages and tags: records carry updatedAt, deletions are tombstones, a hidden tag stays stored; tests against the fake server — waits for Fedir
-- Client sync, train modes and history: history syncs incrementally with a progress indicator that never blocks the screen; tests — waits for Fedir
-- Sync status in settings: last sync time and a manual sync, shown at the top with the account row, en + uk strings; emulator check — waits for Fedir
+- Records and milestones: whole numbers only (10 days, 1 month, 6 months, 1 year, 500 days, 2 years, 1000 days; verses and passages learned at levels 5, 20, 50, 100; total time; total repetitions); nothing celebrates "the highest"; the longest-training record only once a second training exists; one shared function for home, finish and stats; unit tests, emulator check — waits for Fedir
+- Developer options: the Developer mode switch opens every level, in every build; buttons "Remove passages" and "Remove history" (this phone only) and "Reset all" (also deletes the account's online data), each asking once; en + uk strings; unit tests, emulator check
+- Motion and little-content screens: on the day screen the day's card follows the finger and settles on a spring, the strip moving with it, and a swipe with no day before or after bounces back; screens with little content (sign-in, register, password reset and alike) put the inputs in the centre, the main button at the bottom and the background image in the empty space; emulator check
+- Join passages: two passages become one; the first keeps its address and text and takes the other's tags; the other is archived with its history; one shared function with unit tests; in the passage editor a "Join with…" action picks the other passage, shows what stays, asks once, then joins; en + uk strings; emulator check
+- Propose the Easter home illustrations, our own drawings: the crown of thorns and the empty tomb, light and dark demo in screenshots; Fedir decides
+- Research the Play Billing options (one-time, subscription, prices, fees) and write them as one question in QUESTION.md: which features are premium and at what price
+- MainActivity holds every disk and network call a screen asks for (about 60 functions in 961 lines): move them into one AppData class in data, leaving MainActivity the lifecycle, intents and back gesture; no behaviour change; unit, lint and device tests green
+- Spaced repetition as Fedir chooses: when a passage is due, how its gap grows after clean runs and shrinks after slips, a daily session of about ten minutes taking the due and weakest first; one shared function with unit tests over months of simulated history; en + uk strings for any new line; emulator check — waits for Fedir
+- Text to learn: a quote mark with no pair and a psalm title numbered apart from verse 1, as Fedir chooses; one shared function for every level and the bundled suggestion texts; unit tests — waits for Fedir
+- Delete the React Native app: src/, its configs and the Expo workflows go; the scripts that take sharp from its package.json (reportWolf.mjs, turkonyakPage.mjs) get their own or go; CLAUDE.md and docs/FILEMAP.md drop the references — waits for Fedir
+- [api] Rate-limit the unauthenticated text endpoints as Fedir chooses, with failure tests — waits for Fedir
+- Passages target ("only address for most, total for other"): plan it once Fedir explains — waits for Fedir
+- Heatmap of training days (a column per week, shades by the metric) as the home view in place of the week bars, never both; shades and metric from one shared function; emulator check — waits for Fedir
+- Easter: one shared function gives Western Easter Sunday for a year and the show windows of the crown and the tomb (unit tests over several years); the illustrations on home in those windows; red in place of amber from Good Friday to Easter Sunday; emulator check — waits for Fedir
+- Google sign-in, server: [shared] request and response types with the Kotlin mirror; [api] POST /api/user/oauth verifies the Google ID token (RS256, signature, issuer, audience, expiry) before reading any claim and issues the session through issueUserSession; failure tests — waits for Fedir
+- Google sign-in, app: on sign-in and register through the native SDK, never required; token stored encrypted as the other accounts; en + uk strings; emulator check — waits for Fedir
+- Sync design: draft the parts, checksums, incremental history and request and response shapes as a new section of VISION for Fedir to approve; the sync lines below wait for that approval
+- Sync, server: [shared] sync types and checksum rules, new tag, Kotlin mirror; [api] part get and put for settings and passages (checksum checked on put) and history append and verify (append-only, duplicates refused); failure tests for a wrong checksum, a stale updatedAt, an unknown part — waits for Fedir
+- Sync, app, records: the phone checks the server's version first; settings, passages and tags sync with updatedAt, tombstones for deletions, a hidden tag stays stored, last write wins per record; tests against the fake server — waits for Fedir
+- Sync, app, history and status: history syncs incrementally with a progress indicator that never blocks the screen; settings show the last sync time and a manual sync at the top with the account row; en + uk strings; tests, emulator check — waits for Fedir
 - MILESTONE 0.6.0: sync
-- Ask Fedir: which features are premium and at what price; the Play Billing options are researched before the question is asked
-- [api] Entitlement on the user record and its endpoint; the server grants premium only after a verified purchase token; failure tests — waits for Fedir
-- Premium entitlement in the device state, stored with its migration and test, restored from the server when signed in — waits for Fedir
-- Play Billing purchase: buy, acknowledge, the server verifies the token; a failed or cancelled purchase is calm and changes nothing — waits for Fedir
-- Restore purchases after a reinstall or on a new phone, from the account; tests against fake billing — waits for Fedir
-- Premium gate on the features Fedir named: a calm card, never blocking learning, history or backup — waits for Fedir
+- Premium, entitlement: [api] entitlement on the user record and its endpoint, granted only after a verified purchase token; in the device state with its migration and test, restored from the server when signed in; failure tests — waits for Fedir
+- Premium, purchase: Play Billing buy and acknowledge, the server verifies the token, a failed or cancelled purchase is calm and changes nothing; restore after a reinstall or on a new phone; the calm premium card on the features Fedir named, never blocking learning, history or backup; tests against fake billing — waits for Fedir
 - MILESTONE 0.7.0: premium
-- Hardening: restore every old backup kind (passages-only, full, older versions) on the emulator and check each record against its source
-- Hardening: [api] Хоменко psalms lose verse 1; restore those twelve whole psalms in the data and return them to the Хоменко picker
-- Hardening: check layouts on a small phone and a tablet or foldable profile in the emulator; fix overflow and cut-off text, light and dark screenshots
-- Hardening: run the benchmark build and fix what misses the budgets (cold start 500 ms, frames 16 ms) on the emulator
-- Hardening: review the nits recorded in the diary since 0.4.0 and fix those that break a rule in VISION
-- Play listing: English and Ukrainian store texts and screenshots prepared; Fedir uploads, the AI never publishes — waits for Fedir
-- Ask Fedir: the privacy policy text for accounts, sync and purchases, and where it is published
+- Hardening, data: restore every old backup kind (passages-only, full, older versions) on the emulator and check each record against its source; [api] the Хоменко psalms lose verse 1: restore those twelve whole psalms and return them to the Хоменко picker
+- Hardening, screens and speed: layouts on a small phone and a tablet or foldable profile (fix overflow and cut-off text, light and dark screenshots); the benchmark build within the budgets (cold start 500 ms, frames 16 ms) with five years of sample history; accessibility as Fedir chooses (TalkBack labels, the largest system font); the diary's nits since 0.4.0 that break a rule in VISION
+- Play listing and privacy: English and Ukrainian store texts and screenshots prepared, the privacy policy for accounts, sync and purchases drafted where Fedir chose; Fedir uploads, the AI never publishes — waits for Fedir
 - MILESTONE 1.0.0: finished

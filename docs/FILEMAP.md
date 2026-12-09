@@ -1,8 +1,45 @@
 # File Map — bible-by-heart + bbh-api + bbh-shared
 
-> **Reference only — not read at session start.** Maps the frozen React Native app (the
-> behaviour reference while porting), bbh-api and bbh-shared. Open it when a task ports a
-> feature or touches the API. Not maintained for `native/`; deleted with the React Native app.
+> **Reference only — not read at session start.** Where each concept lives: the native app's
+> packages first, then the frozen React Native app (the behaviour reference while porting),
+> bbh-api and bbh-shared. The React Native part goes with the React Native app.
+
+---
+
+## Native app: `native/app/src/main/kotlin/com/calmted/biblebyheart/`
+
+One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (JVM) and
+`src/androidTest` (device, run by `scripts/emulator.ps1 devicetest`).
+
+| Package | What lives there |
+|---|---|
+| (root) | `MainActivity` (lifecycle, back gesture, incoming share and reset links, and every disk or network call a screen asks for), `AppScreens` (builds each screen from its saved state), `StartRoute` (first screen at start: welcome, old-data notes, home) |
+| `data` | sqlite layer (`Database`, `Schema`, `AppSchema` with every migration), `Storage` and its `Parts` (one store per part: passages, tags, train modes, settings, history, device, log, reports), records (`Passage`, `Tag`, `TrainMode`, `HistoryEntry`, `Settings`), `LiveTags`, `TaskExecutor` |
+| `training` | the session plan (`TrainingPlan`), one generator per test level (`Level10Generator` … `Level50Generator`), the training screen and its parts, results and level changes, the finish screen and `FinishSummary` |
+| `stats` | stats screen, calendar and day screen, and the pure rules behind them: streak, heatmap, records, milestones, durations (`Duration`), totals |
+| `home` | home screen: picture of the season, week bars, summary line, celebration, toolbar, train-mode sheet |
+| `passages` | passage list, filter, orders, passage editor, tag choice |
+| `address` | `Address`, book names and aliases, numbering tables, the address picker |
+| `onboarding` | welcome, the suggestions picker, remembered parts |
+| `suggestions` | the bundled dataset (`assets/suggestions*.json`), its order and topics |
+| `translations` | shipped translations, text requests and cache, the ESV allowance, named translations |
+| `text` | passage text rules: typeable characters, words and sentences |
+| `settings` | the settings page and its sub-screens: train modes, tags, translation default, log, developer, account user screen |
+| `account` | sign-in, register, password reset, session kept sealed by the Android Keystore |
+| `api` | HTTP client over our own JSON, endpoints and wire models (mirror of bbh-shared) |
+| `json` | our own JSON reader and writer |
+| `backup` | backup export through the share sheet and restore |
+| `oldapp` | moving the React Native app's data on first start, old backup import |
+| `reminders` | reminder plan, alarm, notification, boot re-arm, time dialog |
+| `share` | text shared into the app: parsing a passage out of it |
+| `feedback` | report screen, offline queue and sender |
+| `ui` | `kit` (our own widgets), `art` (vector pictures and icons as path data), `motion` (springs, frame clock, drag), `nav` (navigator, saved stack), `theme` (palette, text styles, metrics, motion values) |
+
+`scripts/`: `commit-task.ps1` (the only commit), `emulator.ps1` (emulator, screenshots, device
+tests, benchmark), `bundleSuggestionTexts.mjs` (offline suggestion texts; rerun when the dataset
+or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses across
+numberings), `playUpload.mjs` (CI upload to Play), `reportWolf.mjs` (draws `ReportWolf.kt`),
+`turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text).
 
 ---
 
@@ -21,7 +58,7 @@
 | `jest.setup.js` / `package.json` (jest block) | jest mocks + config (preset jest-expo, `testPathIgnorePatterns` for the fixtures, and `resolver: react-native-worklets/jest/resolver` — without it every suite that reaches reanimated dies looking for a native module jest has not got) |
 | `package.json` / `package-lock.json` | scripts (dev, lint, test, build-dev/-prod) + the committed lockfile CI runs `npm ci` against |
 | `.npmrc` | `legacy-peer-deps=true` — required to install |
-| `.github/workflows/submitStagingToPlayMarket.yml` · `submitProductionToPlayMarket.yml` | CI: `npm ci` + lint + test, then EAS build/submit. Node 22.17.0, eas-cli pinned, packager npm |
+| `.github/workflows/submitStagingToPlayMarket.yml` · `submitProductionToPlayMarket.yml` | CI for the **native** app: JDK 21, lint and unit tests, the upload script's tests, a signed bundle, then `scripts/playUpload.mjs` to the internal (staging) or production track |
 | `projectdiary.md` | **Fedir's personal diary — never edit** |
 | `readme.md` | public description + roadmap |
 | `test-utils/renderWithContext.tsx` | renders a component under an `AppContext.Provider` with a synthetic value and no side effects. Lives outside `__tests__/`, where jest would collect it as a suite. Every test that renders app UI goes through it. Its `langCode` option moves the state's own setting as well as `t`, because the app builds one from the other and a component that reads the interface language off the state would otherwise be tested against a pairing that cannot happen |
@@ -31,12 +68,14 @@
 
 | File | Description |
 |---|---|
-| `ARCHITECTURE.md` | vision, philosophy, core technical decisions (read first) |
-| `CODING_RULES.md` | style rules + the reusable component/util library |
+| `VISION.md` | what the app is, its philosophy, the rules that hold everywhere, locked decisions (read every session) |
+| `CODING_RULES.md` | how code is written in all three repos (read every session) |
+| `PLAN.md` | the task queue; a finished task is deleted by the commit script |
+| `DESIGNS.md` | what Fedir approved per screen, colors and motion values |
+| `DIARY.md` · `diary-archive/` | one entry per session, the only file that carries history; older weeks archived |
 | `FILEMAP.md` | this file |
-| `PLAN.md` | the roadmap — one checkbox = one session. The only file where work is marked done, and a finished step is deleted from it |
-| `STRATEGY.md` | the destination — what "finished" means, the milestone ladder, feature and technical direction, quality bar, risks, locked decisions |
-| `robotdiary.md` | the AI session log, and the only file that carries history |
+| `old-app-data.md` | where and how the React Native app keeps its data, for the move on first start |
+| `seed-passages.md` | Fedir's own passage list, the seed of the bundled suggestions |
 
 ### `src/` — core
 

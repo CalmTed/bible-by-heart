@@ -145,8 +145,8 @@ class StatsScreen(
         built.levelBars.show(summary.byLevel)
         showRecords(built, summary)
         showRepeat(built, summary)
-        built.dayTime.setTrailing(value(built, duration(resources, totals.dayAverage.ms), totals.dayAverage.changePercent))
-        built.allTime.setTrailing(value(built, duration(resources, totals.timeMs), null))
+        built.dayTime.setTrailing(value(built, resources.duration(totals.dayAverage.ms), totals.dayAverage.changePercent))
+        built.allTime.setTrailing(value(built, resources.duration(totals.timeMs), null))
         built.sessions.setTrailing(value(built, String.format(locale, "%d", totals.sessions), null))
         built.notLoaded.visibility = View.GONE
         built.sections.forEach { it.visibility = View.VISIBLE }
@@ -403,7 +403,7 @@ class StatsScreen(
             ),
             record(
                 context, theme, RowIcons.CLOCK, R.string.stats_record_longest,
-                longest?.let { duration(resources, it.value) } ?: none,
+                longest?.let { resources.duration(it.value) } ?: none,
                 longest?.let { dayLabel(it.day, summary.today, locale) },
             ),
             record(
@@ -547,15 +547,6 @@ class StatsScreen(
                     setPadding(theme.dp(Metrics.SPACE_XS), 0, 0, 0)
                 })
             }
-        }
-    }
-
-    private fun duration(resources: Resources, ms: Long): String {
-        val (hours, minutes) = hoursAndMinutes(ms)
-        return if (hours == 0L) {
-            resources.getString(R.string.stats_minutes, minutes)
-        } else {
-            resources.getString(R.string.stats_hours_minutes, hours, minutes)
         }
     }
 

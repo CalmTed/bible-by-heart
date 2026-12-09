@@ -203,11 +203,6 @@ data class FinishSummary(
             }
         }
 
-        /** Whole minutes of [ms], to the nearest one, and at least one: a session always took some time. */
-        fun minutes(ms: Long): Int = maxOf(1L, (ms + MINUTE_MS / 2) / MINUTE_MS).toInt()
-
-        private const val MINUTE_MS = 60_000L
-
         private val EDGE_MARKS = Regex("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$")
 
         /** [word] without the marks around it, as it is read in a list. */

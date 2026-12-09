@@ -39,6 +39,9 @@ data class TextStyle(
         /** Body text that stands out in a row, such as an address. */
         val BODY_STRONG = TextStyle(Font.SANS_MEDIUM, 15f)
 
+        /** A milestone reached today, named on home. */
+        val MILESTONE = TextStyle(Font.SANS_BOLD, 17f)
+
         /** Small text: tags, day letters, hints. */
         val CAPTION = TextStyle(Font.SANS, 13f)
 

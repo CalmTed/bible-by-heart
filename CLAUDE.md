@@ -16,13 +16,21 @@ the script, write the diary, end.
    `.claude/state`, `native/build`, `node_modules`) changed in the last 15 minutes, another
    session is working: end at once. Otherwise delete it and say so in the report. Then create
    it (contents: the current time).
-3. Read `docs/VISION.md` and `docs/CODING_RULES.md` in full, and the **last 5 entries** of
+3. If `.claude/state/feedback.md` has items (Fedir's own words from a device): fold each into
+   `docs/PLAN.md`: into the existing task of the same area or screen when there is one, else as
+   a new grouped line where it belongs; a choice Fedir has not made becomes a question. Then
+   empty the file (keep it). Tasks stay big: a session does a whole feature or several related
+   fixes, never one label.
+4. Read `docs/VISION.md` and `docs/CODING_RULES.md` in full, and the **last 5 entries** of
    `docs/DIARY.md`.
-4. `git status` in all three repos. Uncommitted changes mean the last session was cut off:
-   finish them if they match the top task, else ask.
-5. Top task starts with `STOP`: delete `RUNNING`, report it, end. Never move tasks past `STOP`.
-6. Take the **top task**. One ending in ` — waits for Fedir` is never taken: move it below the
-   first task that neither waits nor depends on its answer. All waiting: delete `RUNNING`,
+5. `git status` in all three repos. Uncommitted changes mean the last session was cut off:
+   finish them if they match the top task; either way they are committed together with this
+   session's task. Never ask about them, never hold a commit for them.
+6. Top task starts with `STOP`: delete `RUNNING`, report it, end. Never move tasks past `STOP`.
+7. Take the **top task**, which must be doable. One that waits for Fedir, for an answer or
+   for another session, or that this session cannot finish, never stays on top: move it below
+   the first task that neither waits nor depends on it (marked ` — waits for Fedir` when it
+   needs him), and move the task you will finish to the top. All waiting: delete `RUNNING`,
    report the queue is blocked, end.
 
 ## During the task
@@ -39,6 +47,11 @@ the script, write the diary, end.
   a mistake or clashes with the docs, say so plainly; that is an answer, not a refusal.
 - Look and feel: propose, Fedir decides. Technical and security: decide within the docs, say
   what and why.
+- **Propose, don't only obey.** When you see a barrier to understanding, a flow with needless
+  taps, a look that could be better, a missing kind of test, or a new level variant (a 31 or
+  32 beside level 3), add one `## Proposal:` to `QUESTION.md` (at most five lines: what, why,
+  the cost; a demo screenshot for anything visual). Never build it before Fedir says yes; at
+  most one new proposal per session.
 
 ## Asking Fedir
 
@@ -64,7 +77,7 @@ A question never stops the queue: he answers in the morning, all at once.
    with the top task line, deletes that line, archives old diary entries, never pushes. If it
    refuses, fix the cause; never work around it.
 5. Install the debug APK on Fedir's phone: `adb -s <serial> install -r <apk>` with the Pixel 9
-   Pro's serial from `adb devices -l` (not `emulator-5554`; not `scripts/install-phone.ps1`).
+   Pro's serial from `adb devices -l` (not `emulator-5554`).
    No phone is fine, say so. Never uninstall, clear or change anything else on the phone.
 6. Delete `.claude/state/RUNNING`.
 7. **Report** as the final reply, also when stopping or failing. Fedir reads little: open with
@@ -89,4 +102,5 @@ A question never stops the queue: he answers in the morning, all at once.
   (`JAVA_HOME` = `%LOCALAPPDATA%\Java\jdk-21`). Frozen app: `npm run lint`, `npm test`.
 - `docs/DESIGNS.md`: what Fedir approved per screen, colors and motion values. Open it before
   building or changing a screen; add to it when he answers a proposal.
-- `docs/FILEMAP.md`: map of the old app, bbh-api and bbh-shared; open it when porting.
+- `docs/FILEMAP.md`: map of the native app's packages, the old app, bbh-api and bbh-shared;
+  open it to find where a concept lives or when porting.

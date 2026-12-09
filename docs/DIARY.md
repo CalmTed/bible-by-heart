@@ -5,7 +5,7 @@
 > what was done, what was not, what was found out, and friction (AI mistakes, redos, round
 > trips; "none" if clean). Over the limit = rewrite shorter. No task numbers.
 > `scripts/commit-task.ps1` refuses to commit without today's entry, and moves entries older
-> than 7 days to `diary-archive/<year>-W<week>.md`.
+> than 7 days to `diary-archive/week-of-<monday>.md`.
 
 ---
 
@@ -810,3 +810,39 @@ Done (unattended): nothing built; queue blocked, as at 12:04. Prod is still 0.1.
 
 ### 2026-12-09 13:20
 Done (unattended): "Suggestions" closed with no code: Fedir answered 1 (dataset unchanged). The picker rule is in 4b11790; AddressOverlapTest and PassagePickerTest green. Answers applied: home summary unmarked; milestone line in the plan; VISION sections 4 and 7 (durations, whole-number milestones, little-content screens). Feedback items decided. Greeting question asked again: its text has "..." lines. Not done: greeting, home summary, feedback items. Review: docs only, code-review not run. Friction: greeting answer unfinished.
+
+### 2026-12-09 14:10
+Done (unattended, partial): home's summary line task. The milestone celebration is now CelebrationLabel (bold line, cup from FinishCup, tap still bursts confetti) instead of a secondary Button. Test: a first training however long is no record; the record rule already needed a comparison. Unit tests and lint green. Emulator: the app opened on Welcome (no seeded data), so the label was not seen on home. Not done: visual check, /code-review, commit. Commit blocked by QUESTION.md: uncommitted greeting edits would be swept into it by git add -A. Friction: the summary "best:" is a day comparison, not the longest-training record; read the rule as the record only.
+
+### 2026-12-09 14:05
+Done (unattended, partial): no commit. Lint and unit tests green on the uncommitted tree (`lintDebug testDebugUnitTest`). Emulator: debug build installed and launched; it opens on Welcome with no data, so home and its milestone label were not reached and not seen. Not done: home visual check, /code-review, commit. Commit still blocked: QUESTION.md "Commit with the greeting edits?" has no Answer. No phone on adb, only the emulator, so no phone install. Friction: a milestone needs data, and fresh emulator data does not reach one without an onboarding run.
+
+### 2026-12-09 14:50
+Done (unattended, partial): home summary label. Lint and unit tests green (lintDebug testDebugUnitTest). /code-review medium: one nit, the MILESTONE KDoc sat on the wrong constant in TextStyle; fixed. Not done: emulator look at the label (fresh emulator data does not reach a milestone), commit, phone install (no Pixel on adb, only emulator-5554). Commit blocked: QUESTION.md "Commit with the greeting edits?" has no Answer, and commit-task.ps1 would sweep the greeting WIP into the home commit. Friction: the same unanswered commit question.
+
+### 2026-12-09 15:04
+Done (unattended, partial): nothing new built; queue blocked by the same open question. No repo file changed in the last 15 minutes, so the lock was free. Home summary label: lint and unit tests green as at 14:50; emulator still on Welcome, label not seen on home. Not done: emulator look, commit, phone install (adb shows only emulator-5554, no Pixel). Commit: none; "Commit with the greeting edits?" has no Answer, and commit-task.ps1 would sweep the greeting edits into the home commit. Friction: the fourth session with the same blocked commit.
+
+### 2026-12-09 15:20
+Done (unattended, partial): nothing new built. Top task "home summary line" is uncommitted from 14:10-14:50 work; testDebugUnitTest green on the current tree. Greeting line reworded by Fedir in PLAN. Not done: emulator look (fresh data never reaches a milestone), commit, phone install (no adb on PATH, no Pixel seen). Commit: none; QUESTION.md "Commit with the greeting edits?" has no Answer, and commit-task.ps1 would sweep the greeting edits into the home commit. Friction: fifth session blocked by that question.
+
+### 2026-12-09 15:55
+Done (unattended, partial): home summary label, unchanged since 14:50. lintDebug and testDebugUnitTest green on the current tree. Not done: emulator look (it is on Welcome with no data; a milestone needs a training run), /code-review this session (14:50 review stands), commit, phone install (adb sees only emulator-5554, no Pixel). Commit not run: commit-task.ps1 -DryRun lists 11 changed files, greeting WIP included; QUESTION.md "Commit with the greeting edits?" still has no Answer. Friction: sixth session blocked by that question.
+
+### 2026-12-09 16:20
+Done (unattended, partial): nothing new built; home summary label unchanged since 14:50. lintDebug and testDebugUnitTest green on the current tree (BUILD SUCCESSFUL). Not done: emulator look (still no milestone data), commit, phone install (adb sees only emulator-5554, no Pixel). Commit not run: commit-task.ps1 would sweep the greeting WIP into the home commit; QUESTION.md "Commit with the greeting edits?" has no Answer. Lock taken 16:19, no repo file changed in the last 15 minutes. Friction: seventh session blocked by that question.
+
+### 2026-12-09 16:34
+Done (unattended, partial): nothing new built; home summary label unchanged since 14:50. lintDebug green and testDebugUnitTest UP-TO-DATE on the current tree (BUILD SUCCESSFUL). Not done: emulator look (still no milestone data), commit, phone install (adb sees only emulator-5554, no Pixel). Commit not run: commit-task.ps1 would sweep the greeting WIP into the home commit; QUESTION.md "Commit with the greeting edits?" has no Answer. Friction: eighth session blocked by that question. The 16:20 diary write was the previous session's; no RUNNING file was present, lock taken 16:33.
+
+### 2026-12-09 16:58
+Done (unattended): duration feedback item moved to the top of PLAN. One function Resources.duration in stats/Duration.kt ("45 s", "1 min 5 s") on finish, day, day overview and stats totals; en + uk. DurationTest, lintDebug and testDebugUnitTest green. Code review: 6 nits, 3 fixed. Not done: emulator look (still on Welcome), commit (greeting question unanswered; commit-task.ps1 would sweep the greeting WIP in), phone install (adb sees only emulator-5554). Found: stats totals read "125 min 30 s". Friction: the same question blocks commits.
+
+### 2026-12-09 17:10
+Done (unattended, partial): nothing new built. Durations task (top of PLAN) is uncommitted and matches its rule; lintDebug and testDebugUnitTest green (BUILD SUCCESSFUL). Not done: emulator look (still on Welcome, finish screen not reached), commit, phone install (adb sees only emulator-5554, no Pixel). Commit dry run refused: the 16:58 entry is 712 characters, over the 600 limit. Commit would also sweep the greeting WIP in; QUESTION.md "Commit with the greeting edits?" has no Answer, so no commit. Friction: the 16:58 entry was not counted against the limit.
+
+### 2026-12-09 17:40
+Done (unattended, partial): checked the durations task (top of PLAN) against its rule; no new code. lintDebug, testDebugUnitTest and assembleDebug green (BUILD SUCCESSFUL). Shortened the 16:58 entry to fit 600 characters. Not done: emulator look (still on Welcome, finish screen not reached), commit, phone install (adb sees only emulator-5554, no Pixel). Commit not run: QUESTION.md "Commit with the greeting edits?" has no Answer, and commit-task.ps1 would sweep the greeting and home-summary WIP into one commit. Friction: ninth session blocked by that question; /code-review not run this session (16:58 review stands).
+
+### 2026-12-09 18:45
+Review (live, Fedir). Newcomer run on emulator: durations read "31 s"/"13 s"; home has no first-training line yet. LongUseSimulation: each history screen ~0.5 s at 3 steady years, ~4 s at 5 heavy; db ~390 KB per 1000 tests, VACUUM saves nothing. Removed 4 scripts and coverage; docs made consistent; 8 plan lines, 12 questions. Found: the 84-passage question and Турконяк info line had been lost; every build uses the production API. Device suite 124/124. Friction: deleting memory files and an old task folder was refused.

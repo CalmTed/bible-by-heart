@@ -4,14 +4,14 @@
 airier lines. Where a note below says "serif", read it as the scripture style.
 
 What Fedir decided about each proposed screen, so the session that builds it follows the
-approved design, not the first proposal. The demos and their screenshots live in
-`native/build/screenshots/<folder>/` (the demo's code in its `src/`); that folder is not in git,
-so this file is the record. A screen marked **build from these notes** has Fedir's changes and
+approved design, not the first proposal. Demos are made in `native/build/screenshots/`, which is
+not in git and is cleaned now and then, so this file is the only record. A screen marked **build from these notes** has Fedir's changes and
 no new demo: it is built straight from here, and Fedir checks it on his phone.
 
 **Action buttons at the bottom:** changed by Fedir after trying 0.3.20. On every screen the
 action buttons sit at the bottom in thumb reach, also when the content is short and leaves room
-above them. That room gets a placeholder for an illustration (our own artwork later). Repeated
+above them. That room carries the background image or stays empty, never a placeholder picture
+(changed by Fedir: no placeholder pictures anywhere). Repeated
 by Fedir many times: everything the person touches (inputs too, not only buttons) sits low, near
 the thumb; when a screen has little text, the text stands in the middle of the screen, not at the
 top. This holds for the API's web pages (the password reset) as well.
@@ -21,10 +21,8 @@ screen's cup, any later illustration) goes at the top, above the title and the c
 eye's anchor, never in the room between the content and the buttons. Its size is about the old
 app's (the finish cup was 195 × 187 dp): not so big it pushes the content down, not so small it
 reads as an icon. A picture the old app already has is ported from `src/svg/`, not redrawn.
-Decided by Fedir: the report screen's wolf takes 40% of the screen height, not the old size.
-Until a screen has its own picture, a placeholder of that size stands in its place. The report
-screen's picture is to be a cartoon of a wolf in sheep's clothing among sheep: cute and simple,
-the wolf glancing sideways in shame (as 👀 or 🌚), the sheep looking at him judgingly; in the style of the app's other pictures (the manger, the cup). Approved by Fedir with changes: refined and polished (shaded wool, worried brows, round eyes glancing away, a sweat drop, a bushy tail); it stands above the report form and its thanks.
+Until a screen has its own picture it has none, and its content sits in the centre. Changed by
+Fedir: the report screen's wolf goes (the greeting task removes it with `scripts/reportWolf.mjs`).
 
 ## Onboarding picker — build from these notes (`picker-views`)
 
@@ -128,7 +126,7 @@ Changed by Fedir:
   outlined with a check, one calm line ("It is John 3:16."), **without "Have another look."**;
   Continue asks the same test again.
 - Leaving (✕ or back) opens a sheet: "Keep training" on top, "Leave" under it.
-- Changed by Fedir after trying it (not built yet):
+- Changed by Fedir after trying it:
   - **A sideways swipe opens the previous test.** While looking back, only the shown test's dot
     is wide; the unfinished test's dot is only outlined, not wide.
   - **No "It is …" line for simple errors** (level 1 and the like at other levels): the marked
@@ -181,7 +179,8 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 
 ## Finish screen — approved (`finish`)
 
-- Top: "WELL DONE", one line "12 minutes · 3 passages", the days in a row in amber.
+- Top: "WELL DONE", one line "12 min 5 s · 3 passages" (durations as VISION says), the days in
+  a row in amber.
 - Decided by Fedir: **the old app's cup** (`src/svg/finishCup.tsx`), ported as it is, sits above
   "WELL DONE" at about its old size (195 × 187 dp). The room above the buttons keeps no picture.
   The confetti still bursts only on a tap on the celebration block.
@@ -209,7 +208,8 @@ anywhere.
   of the clock icon; **Where your passages are**: one bar per level (verses), "8 · 34 verses"
   beside it, level 5 in the gradient, a tap on a level opens its passages (the per-level tiles
   go); **Records**: best streak, passages mastered, longest training, most levels in a day, the
-  next milestone with a bar ("34 of 50"); **Recent level-ups**; **Worth repeating soon** with
+  next milestone with a bar ("34 of 50") — open: VISION's whole-number rule would remove the
+  "highest" ones, asked in QUESTION.md; **Recent level-ups**; **Worth repeating soon** with
   "Repeat these two"; **Time** at the end: per day trained (with its change), all together,
   sessions. Dropped: per week, average test, average session.
 - **Motion, top to bottom:** the score opens at last month's value, "+96" rises into place beside
@@ -254,9 +254,9 @@ anywhere.
   **celebration block** naming it ("100 verses learned!"); the next day the usual summary is back.
 - **A tap on it bursts confetti with a happy vibration**, again on every tap that day.
 - **The finish screen celebrates it too**, when the training reached it.
-- Milestones, from his diary: the streak in months and years; 10, 25, 50, 100, 250… verses
-  learned (top level); the longest training and the most passages upgraded in a day, in the last
-  month or year.
+- Milestones count whole things only (VISION, "Milestones and records"): days in a row (10 days,
+  1 month, 6 months, 1 year, 500 days, 2 years, 1000 days), verses and passages learned, total
+  time, total repetitions. Nothing that names "the highest" or "the most in a day" is a milestone.
 
 ## Settings — approved with changes (`settings`, second pass `settings-2`)
 
@@ -270,8 +270,8 @@ Decided by Fedir:
 - Fedir left the **set of settings** open to rethink: drop what is not needed, add what would
   serve better. He approved the second pass's set below, with his wording.
 
-Second pass, approved: Training (train modes ›, level up without asking, vibration, scripture
-text size as three "A" chips), Reminders (remind me, not on a day already trained; When ›:
+Second pass, approved: Training (train modes ›, level up without asking, vibration, text size
+as three "A" chips, scaling all text, not only scripture), Reminders (remind me, not on a day already trained; When ›:
 the usual time or one set time, in place of the old list of times with days), Home (what the
 week's bars count), Passages (translation for new passages ›, in place of the old list of the
 person's own translations; the tag a swipe puts ›), Look (language ›, theme chips), Backup

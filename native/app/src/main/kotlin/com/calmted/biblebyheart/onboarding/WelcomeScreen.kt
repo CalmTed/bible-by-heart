@@ -8,6 +8,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.Action
+import com.calmted.biblebyheart.ui.art.Artwork
+import com.calmted.biblebyheart.ui.art.ArtworkView
+import com.calmted.biblebyheart.ui.art.Sword
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -16,13 +19,14 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
+/** One line of a welcome step: its [text] and the [icon] drawn in the accent color. */
+class WelcomePoint(val text: Int, val icon: (Int) -> Artwork)
+
 /**
  * One step of the welcome a person with no passages sees: a picture over at least a third of
  * the screen and whatever room the words leave, then an optional [title] and [intro], a [heading]
  * with its [points], and the ways on. The first action is the likely one and gets the filled
  * button. The bug in the picture's corner runs [report].
- *
- * The picture and the marks beside the points are placeholders until their artwork is drawn.
  */
 class WelcomeScreen(
     override val kind: String,
@@ -31,7 +35,7 @@ class WelcomeScreen(
     private val title: Int?,
     private val intro: Int?,
     private val heading: Int,
-    private val points: List<Int>,
+    private val points: List<WelcomePoint>,
     val actions: List<Action>,
     val report: () -> Unit,
 ) : Screen() {
@@ -53,6 +57,10 @@ class WelcomeScreen(
                 FrameLayout.LayoutParams(theme.dp(ReportButton.SIZE), theme.dp(ReportButton.SIZE), Gravity.TOP or Gravity.END),
             )
         }
+        picture.addView(
+            ArtworkView(context, Sword.of(false, p.accent), theme.dp(SWORD_HEIGHT)),
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER),
+        )
         column.addView(picture, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         title?.let { column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(it) }, spaced(theme, Metrics.SPACE_XXL)) }
         intro?.let {
@@ -62,7 +70,7 @@ class WelcomeScreen(
             Label(context, theme, TextStyle.OVERLINE, p.accent).apply { setText(heading) },
             spaced(theme, if (title == null) Metrics.SPACE_XXL else Metrics.SPACE_XL),
         )
-        for (point in points) column.addView(point(context, theme, point), spaced(theme, Metrics.SPACE_M))
+        for (item in points) column.addView(point(context, theme, item), spaced(theme, Metrics.SPACE_M))
         actions.forEachIndexed { i, action ->
             val kind = if (i == 0) Button.Kind.PRIMARY else Button.Kind.SECONDARY
             column.addView(
@@ -83,19 +91,19 @@ class WelcomeScreen(
 
     override fun parts(): List<View> = parts
 
-    /** One point: a round mark where its picture will be, then its text beside it. */
-    private fun point(context: Context, theme: Theme, text: Int): View =
+    /** One point: its icon, then its text beside it. */
+    private fun point(context: Context, theme: Theme, item: WelcomePoint): View =
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(
-                View(context).apply { background = theme.rounded(theme.palette.emptyMark, Metrics.CORNER_PILL) },
-                LinearLayout.LayoutParams(theme.dp(MARK_SIZE), theme.dp(MARK_SIZE)).apply {
+                ArtworkView(context, item.icon(theme.palette.accent), theme.dp(ICON_SIZE)),
+                LinearLayout.LayoutParams(theme.dp(ICON_SIZE), theme.dp(ICON_SIZE)).apply {
                     marginEnd = theme.dp(Metrics.SPACE_M)
                 },
             )
             addView(
-                Label(context, theme, TextStyle.BODY).apply { setText(text) },
+                Label(context, theme, TextStyle.BODY).apply { setText(item.text) },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
             )
         }
@@ -107,7 +115,10 @@ class WelcomeScreen(
     private companion object {
         /** Below the status bar, as on the other screens. */
         const val TOP = 48
-        const val MARK_SIZE = 28
+        const val ICON_SIZE = 24
+
+        /** The sword's height in the picture; the picture keeps at least a third of the screen. */
+        const val SWORD_HEIGHT = 120
 
         /** The least share of the screen's height the picture takes, so the words take at most the rest. */
         const val PICTURE_SHARE = 0.35f

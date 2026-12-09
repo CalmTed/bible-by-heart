@@ -73,7 +73,9 @@ place it names, through the one function that holds it.
 - **Translations:** the Russian Synodal is last in every list. Default by phone language:
   Ukrainian → Турконяк; Russian → Синодальний (interface in Ukrainian); other → ESV, offline
   the bundled KJV. The translation is chosen before the address (numbering depends on it).
-- **Language:** every string in English and Ukrainian. Ukrainian says «ти», never «ви».
+- **Language:** every string in English and Ukrainian. Ukrainian says «ти», never «ви», and is
+  passive or impersonal in form: no «давай», «покажу», «спробуй», «тобі варто», no "let me" or
+  "you should" in either language. The app states what happens; it does not speak of its own acts.
   No Russian interface; a Russian phone opens in Ukrainian.
 - **Offline:** nothing in learning, history, stats or backup needs the network or an account.
 
@@ -97,7 +99,8 @@ settings are extras. **Reports:** almost every screen has a bug icon to send a r
 account needed, queued offline; a reply email is optional.
 
 **1.0.0:** a stranger installs it from Google Play and uses it for years without an account;
-sync and payment work; no major bugs. **After 1.0:** web version, web admin with 2FA.
+sync and payment work; no major bugs. **After 1.0:** web version, web admin with 2FA (today
+the API has only a bare-bones page of reports behind a password and one-time codes).
 
 **Not goals:** iOS; rewriting the API or leaving sqlite; gamification, leaderboards or visible
 error counts; social features before 1.0; a third interface language; books outside the 66.
@@ -153,7 +156,9 @@ plan. He tests on his phone. He cannot review every technical detail.
 cannot feel the app, can misread intent, forgets everything but these docs, and tends to fix
 the one screen it was told about instead of the rule behind it.
 
-- Feel, look and flow: the AI proposes, Fedir decides.
+- Feel, look and flow: the AI proposes, Fedir decides. Proposing is part of the job, not only
+  when asked: a barrier to understanding, needless taps, a nicer look, a missing kind of test, a
+  new level variant. A proposal is never built before Fedir says yes.
 - Technical and security: the AI decides within these docs and says what and why.
 - When unsure: ask. When Fedir's request clashes with a rule here or is likely a mistake,
   say so plainly; that is not a refusal.

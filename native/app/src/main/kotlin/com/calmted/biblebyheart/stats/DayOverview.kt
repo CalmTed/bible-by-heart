@@ -28,7 +28,7 @@ internal object DayOverview {
         val numbers = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(
             context.getString(R.string.stats_score) to summary.score.toString(),
-            context.getString(R.string.stats_time_spent) to context.getString(R.string.stats_minutes, summary.timeMs / MINUTE_MS),
+            context.getString(R.string.stats_time_spent) to context.resources.duration(summary.timeMs),
             context.getString(R.string.stats_verses) to summary.verses.toString(),
         ).forEach { (caption, value) ->
             numbers.addView(number(context, theme, value, caption), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -74,6 +74,4 @@ internal object DayOverview {
     private fun spaced(theme: Theme, top: Int) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { topMargin = theme.dp(top) }
-
-    private const val MINUTE_MS = 60_000L
 }

@@ -17,6 +17,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.MilestoneText
+import com.calmted.biblebyheart.stats.duration
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.FinishCup
 import com.calmted.biblebyheart.ui.kit.ArtRoom
@@ -114,11 +115,10 @@ class FinishScreen(
         val theme = builtTheme ?: return
         val trained = trained ?: return
         val resources = trained.resources
-        val minutes = FinishSummary.minutes(summary.timeMs)
         line?.let {
             it.text = resources.getString(
                 R.string.finish_time_and_passages,
-                resources.getQuantityString(R.plurals.finish_minutes, minutes, minutes),
+                resources.duration(summary.timeMs),
                 resources.getQuantityString(R.plurals.finish_passages, summary.passages.size, summary.passages.size),
             )
             // A session with no passage left to show has nothing to sum up.
@@ -501,10 +501,10 @@ class FinishScreen(
         top.addView(steps(context, theme, passage, big = false))
         top.addView(
             Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
-                text = resources.getString(R.string.finish_row_minutes, FinishSummary.minutes(passage.timeMs))
+                text = resources.duration(passage.timeMs)
                 gravity = Gravity.END
             },
-            LinearLayout.LayoutParams(theme.dp(MINUTES_WIDTH), LinearLayout.LayoutParams.WRAP_CONTENT),
+            LinearLayout.LayoutParams(theme.dp(TIME_WIDTH), LinearLayout.LayoutParams.WRAP_CONTENT),
         )
         row.addView(top)
         if (passage.worthRepeating) {
@@ -591,8 +591,8 @@ class FinishScreen(
         private const val BIG_STEP = 26
         private const val BIG_STEP_GAP = 8
 
-        /** The minutes' column, in dp. */
-        private const val MINUTES_WIDTH = 48
+        /** The column of a time, in dp. */
+        private const val TIME_WIDTH = 80
 
         /** The earned level's column in a card of several, in dp. */
         private const val LEVEL_WIDTH = 64
