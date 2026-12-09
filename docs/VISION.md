@@ -58,6 +58,8 @@ place it names, through the one function that holds it.
   only "train this passage" trains it. It stays in history and stats.
 - **Deleted passages** are gone from every list but their tests still count in history and
   stats.
+- **Suggestions:** a suggested passage that shares verses with a saved or chosen passage is not
+  offered: not in the recommendations, the topics or the Bible order. Unchoosing brings it back.
 - **Error counts** are stored, never rendered.
 - **Fresh data:** a screen showing stored data reads it again when it comes back into view, or
   the screen that changed it tells it. Nothing shows what was true before a change.

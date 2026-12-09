@@ -765,3 +765,6 @@ Suggestions top task split into three lines; the Ukrainian start is done. Done: 
 
 ### 2026-12-09 07:55
 Done: the report screen's wolf takes half the screen height (setPicture takes the height). Overlapping suggestions: 53 dataset pairs share verses; the rule needs Fedir (QUESTION.md), so the task waits below the wolf. Unit, lint, debug build, 122 device tests green; emulator report screen checked. Review: none. Not done: the drawing is width-limited, about 630 px tall in the 1200 px place; Fedir may want it bigger.
+
+### 2026-12-09 08:30
+Done: a suggestion sharing verses with a saved or chosen passage leaves the picker, topics and Bible order (Address.sharesVerseWith, PassagePicker.applyChoices). Six JVM tests; unit, lint, debug green. Emulator: picker opens, choosing John 3:16 works; the overlap removal was not seen on screen. Not done: dataset cleanup (51 shorter overlapping passages, John 3:16 among them, stay in suggestions.json); asked in QUESTION.md. Topic-name question answered. Review low: none. Friction: picker test expected lists ignoring the overlap.

@@ -20,7 +20,8 @@ import com.calmted.biblebyheart.translations.ShippedTranslation
  *
  * The passages the person has saved already, [held], are left out wherever the picker's translation
  * is theirs, as saving them again would add nothing; the recommendations follow them, saved in any
- * translation, as they follow the choices.
+ * translation, as they follow the choices. A suggestion that shares verses with a saved or chosen
+ * passage is left out too, so the same verses are never offered twice.
  *
  * [shownIds], [chosenIds] and [openedCodes] restore a picker as it was left; ids the translation
  * does not offer, and codes no topic has, are dropped.
@@ -44,8 +45,11 @@ class PassagePicker(
         suggestions.passages.filter { it.addressIn(id) in saved }
     }.distinctBy { it.id }
 
-    /** Every passage the translation is offered, by id. */
-    private var offered: Map<String, SuggestedPassage> = offeredIn(translation)
+    /** Every passage the translation is offered before the choices, by id. */
+    private var base: Map<String, SuggestedPassage> = offeredIn(translation)
+
+    /** Every passage the translation is offered now, by id: [base] without those sharing verses with a choice. */
+    private var offered: Map<String, SuggestedPassage> = base
 
     /** The recommendations in sight, top to bottom. */
     var shown: List<SuggestedPassage> = shownIds.distinct().mapNotNull(offered::get)
@@ -68,6 +72,7 @@ class PassagePicker(
         private set
 
     init {
+        applyChoices()
         topUp(BATCH)
     }
 
@@ -100,6 +105,7 @@ class PassagePicker(
     fun toggle(passage: SuggestedPassage): Boolean {
         if (offered[passage.id] != passage) return false
         chosen = if (passage in chosen) chosen - passage else chosen + passage
+        applyChoices()
         return passage in chosen
     }
 
@@ -120,12 +126,27 @@ class PassagePicker(
         val count = shown.size
         translation = next
         order = SuggestionOrder(suggestions, next.language, next.id)
-        offered = offeredIn(next)
+        base = offeredIn(next)
+        chosen = chosen.mapNotNull { base[it.id] }
+        shown = chosen
+        applyChoices()
+        topUp(maxOf(count, BATCH))
+    }
+
+    /**
+     * Lays [offered] out again from [base]: a passage that shares verses with a chosen one is not
+     * offered, so it leaves the topics, the Bible order and the recommendations; a chosen passage
+     * stays. Unchoosing brings it back, but never into the recommendations in sight.
+     */
+    private fun applyChoices() {
+        val id = translation.id
+        val chosenAddresses = chosen.mapNotNull { it.addressIn(id) }
+        offered = base.filterValues { passage ->
+            passage in chosen || passage.addressIn(id)?.let { address -> chosenAddresses.none { it.sharesVerseWith(address) } } ?: true
+        }
         topics = topicsOf(offered.values)
         inBibleOrder = inBibleOrderOf(offered.values)
-        chosen = chosen.mapNotNull { offered[it.id] }
-        shown = chosen
-        topUp(maxOf(count, BATCH))
+        shown = shown.filter { it.id in offered }
     }
 
     /**
@@ -138,10 +159,15 @@ class PassagePicker(
         shown = shown + order.after(chosen + lifting).filter { it.id in offered && it.id !in inSight }.take(count - shown.size)
     }
 
-    /** The passages [translation] is offered, by id, without those the person has saved in it. */
+    /**
+     * The passages [translation] is offered, by id, without those that share verses with a passage
+     * the person has saved in it: saving one of them already covers it.
+     */
     private fun offeredIn(translation: ShippedTranslation): Map<String, SuggestedPassage> {
         val saved = savedIn(translation.id)
-        return order.after(emptyList()).filter { it.addressIn(translation.id) !in saved }.associateBy { it.id }
+        return order.after(emptyList())
+            .filter { passage -> passage.addressIn(translation.id)?.let { address -> saved.none { it.sharesVerseWith(address) } } ?: false }
+            .associateBy { it.id }
     }
 
     /** The addresses of the passages the person has saved in the translation [translationId]. */
