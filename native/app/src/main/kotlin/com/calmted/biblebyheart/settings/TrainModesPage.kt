@@ -38,7 +38,7 @@ data class TrainModesPage(val modes: List<Line>, val activeId: String?) {
         /** Reads the page. Disk work: run it through [Storage]. */
         fun load(parts: Storage.Parts): TrainModesPage {
             val settings = parts.settings.read()
-            return of(parts.trainModes.all(), parts.passages.all(), settings.developerMode, settings.activeTrainModeId)
+            return of(parts.trainModes.all(), TrainModePassages.unarchived(parts), settings.developerMode, settings.activeTrainModeId)
         }
 
         /**

@@ -740,3 +740,6 @@ Tags (live request, Fedir rightly called the earlier read-only check a miss): th
 
 ### 2026-12-09 01:36
 Tags management: a tag has its own screen from settings (Tags row), with a round + or − on each passage, the train modes that include or leave out the tag shown and linked (they open), and the filter keeps tags as chips with the archive and no-tags as rows. Pure logic tested (tag list, tag detail, order, modes). Lint, 1225 unit tests and the debug build green. Review (low): no findings. Friction: none; not run on the emulator.
+
+### 2026-12-09 02:20
+Tags (live, Fedir frustrated by two narrow fixes): one rule in LiveTags, a tag shows only while a live passage carries it or it is the swipe tag; used by the editor, swipe choice, tags page, mode editor. Hidden tags stay stored (no tombstone: future sync). Mode counts on home and the modes page now skip archived passages like the session. CLAUDE.md: fix the idea not the screen; short report first. 1227 tests, lint green, review: none. Not run on emulator. Friction: JAVA_HOME unset in bash.

@@ -2,6 +2,8 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TrainMode
 import kotlin.random.Random
 
@@ -9,6 +11,19 @@ import kotlin.random.Random
 object TrainModePassages {
     /** A session never takes more passages than this when its mode sets no length. */
     const val MOST = 100
+
+    /**
+     * The stored passages a mode's session draws from: every one but the archived, as the session
+     * itself leaves those out, so the counts shown match what a session takes. Disk work: run it
+     * through [Storage].
+     */
+    fun unarchived(parts: Storage.Parts): List<Passage> = unarchived(parts.passages.all(), parts.tags.all())
+
+    /** [passages] but those carrying an archive tag among [tags]; pure, so it is tested without a database. */
+    fun unarchived(passages: List<Passage>, tags: List<Tag>): List<Passage> {
+        val archiveTagIds = tags.filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
+        return passages.filter { passage -> passage.tagIds.none { it in archiveTagIds } }
+    }
 
     /**
      * Whether [mode] takes [passage]: in the mode's translation (any, when it names none), with

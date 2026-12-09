@@ -33,6 +33,14 @@ it through the script, writes the diary, and ends.
 
 ## During the task
 
+- **Fix the idea, not the screen.** Fedir reports what he saw on one screen ("tag hello still
+  shows in the editor"). Before coding, name the rule behind it in one sentence ("a tag no
+  passage carries shows nowhere"), grep every place that concept is listed, read, counted or
+  offered, and change them all through one shared function. List those places in the report.
+  If the rule clashes with something else (a feature that needs the opposite), ask, with the
+  clash in one line.
+- "Checked by reading only" is not done for a bug Fedir reported: write the test that fails
+  without the fix, and run the flow on the emulator when it is a UI flow.
 - Stay inside the task. Anything else you notice: report it to Fedir, don't fix it, don't add
   it to the plan silently.
 - If the task is too big for one session, replace it at the top of the plan with several
@@ -79,7 +87,11 @@ goes on while he is away. He answers in the morning, all questions at once.
    goes under Problems. Never uninstall, clear or change anything else on the phone.
 6. Delete `.claude/state/RUNNING`.
 7. **Report to Fedir** as the session's final reply (also when the session stops to ask, or
-   fails). Plain words, these headings, "none" where empty:
+   fails). Fedir reads little, so it opens with at most three lines, most important first:
+   **Need from you:** the one question or decision, or "nothing"; **Check on the phone:**
+   what to tap; **Done:** one line. If the session stopped or asks, the first line says why in
+   plain words and what answer unblocks it. If Fedir's request is wrong or clashes with the
+   docs, say so plainly there. Then the details, under these headings, "none" where empty:
    - **Planned** — the task, and what result was expected.
    - **Done** — what was completed, and the commit.
    - **Not done** — what is left or was skipped, and why.

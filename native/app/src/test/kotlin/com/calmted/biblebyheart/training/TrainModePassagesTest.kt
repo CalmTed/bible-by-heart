@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.home.HomeTrainMode
 import com.calmted.biblebyheart.translations.ShippedTranslations
@@ -35,6 +36,15 @@ class TrainModePassagesTest {
         id = id, updatedAt = 1L, name = id, enabled = enabled, sessionLength = sessionLength, translationId = translationId,
         includeTagIds = include, excludeTagIds = exclude, testAsLevel = testAsLevel,
     )
+
+    @Test
+    fun theCountsLeaveOutArchivedPassagesAsTheSessionDoes() {
+        val tags = listOf(Tag("a", 1L, name = Tag.ARCHIVED_NAME), Tag("g", 1L, name = "Gospel"))
+        val passages = listOf(passage("p1"), passage("p2", tags = listOf("a")), passage("p3", tags = listOf("g", "a")), passage("p4", tags = listOf("g")))
+        val trainable = TrainModePassages.unarchived(passages, tags)
+        assertEquals(listOf("p1", "p4"), trainable.map { it.id })
+        assertEquals(2, TrainModePassages.count(mode(), trainable, developerMode = false))
+    }
 
     @Test
     fun aModeWithoutATranslationTakesEveryTranslationAndOneWithItOnlyThatOne() {

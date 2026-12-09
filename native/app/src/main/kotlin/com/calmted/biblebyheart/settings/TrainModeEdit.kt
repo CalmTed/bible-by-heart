@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.settings
 
 import android.content.Context
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.LiveTags
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -52,11 +53,23 @@ object TrainModeEdit {
             mode.copy(excludeTagIds = mode.excludeTagIds + tagId, includeTagIds = mode.includeTagIds - tagId)
         }
 
+    /**
+     * The tags the editor offers for [mode]: the [live] ones ([LiveTags]) and those [mode] already
+     * includes or leaves out among [tags], so a tag no passage carries any longer can still be
+     * taken off it. Never the archive. Pure, so it is tested without a database.
+     */
+    fun offered(mode: TrainMode, tags: List<Tag>, live: List<Tag>): List<Tag> {
+        val liveIds = live.mapTo(HashSet()) { it.id }
+        return tags.filter {
+            !it.deleted && it.name != Tag.ARCHIVED_NAME &&
+                (it.id in liveIds || it.id in mode.includeTagIds || it.id in mode.excludeTagIds)
+        }
+    }
+
     /** The mode [id] as stored, with the tags a person can pick from; null when there is none. Disk work: run it through [Storage]. */
     fun load(parts: Storage.Parts, id: String): Loaded? {
         val mode = parts.trainModes.get(id) ?: return null
-        val tags = parts.tags.all().filter { !it.deleted && it.name != Tag.ARCHIVED_NAME }
-        return Loaded(mode, tags)
+        return Loaded(mode, offered(mode, parts.tags.all(), LiveTags.of(parts)))
     }
 
     /** Stores [mode] with its change. Disk work: run it through [Storage]. */

@@ -1,10 +1,11 @@
 package com.calmted.biblebyheart.settings
 
+import com.calmted.biblebyheart.data.LiveTags
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 
-/** The tags settings lists: each tag the person made, by name, with how many passages carry it. The archive is not listed. */
+/** The tags settings lists: each live tag ([LiveTags]), by name, with how many passages carry it. The archive is not listed. */
 data class TagsPage(val tags: List<Line>) {
     data class Line(val id: String, val name: String, val passages: Int)
 
@@ -17,6 +18,6 @@ data class TagsPage(val tags: List<Line>) {
         )
 
         /** Reads the page. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts): TagsPage = of(parts.tags.all(), parts.passages.all())
+        fun load(parts: Storage.Parts): TagsPage = of(LiveTags.of(parts), parts.passages.all())
     }
 }
