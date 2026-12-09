@@ -9,8 +9,10 @@ import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.address.AddressPick.Step
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
+import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
@@ -47,6 +49,8 @@ class AddressPickerView(
     private val buttonText: (address: String) -> String,
     heading: (title: View) -> View,
     private val picked: (translationId: String, address: Address) -> Unit,
+    /** The translation a picker goes back to when [translationId] is neither offered nor named. */
+    private val fallback: String,
 ) : FrameLayout(context) {
     /** The chosen translation's id, one of [translations] or [OwnText.ID]. */
     var translationId: String = translationId
@@ -54,6 +58,9 @@ class AddressPickerView(
 
     var pick: AddressPick = pick
         private set
+
+    /** The translations the person named, by id, once read; their names and book names come from them. */
+    private var named: Map<String, NamedTranslation> = emptyMap()
 
     /** Room kept free under the steps and the button, such as for the navigation bar. */
     var bottomInset: Int = 0
@@ -69,7 +76,7 @@ class AddressPickerView(
         get() = pick.step != Step.BOOK
 
     private val language: BookNameLanguage
-        get() = OwnText.language(translationId, interfaceLanguage) ?: interfaceLanguage
+        get() = TranslationNames.language(translationId, named, interfaceLanguage)
 
     private val numbering: Numbering
         get() = OwnText.numbering(translationId, interfaceLanguage)
@@ -219,7 +226,7 @@ class AddressPickerView(
             orientation = LinearLayout.HORIZONTAL
             setPadding(edge, 0, edge, 0)
         }
-        val names = translations.map { it.id to it.name } + (OwnText.ID to context.getString(R.string.own_text))
+        val names = PickerTranslations.offered(translations, named) + (OwnText.ID to context.getString(R.string.own_text))
         chips = names.associate { (id, name) ->
             id to Chip(context, theme, clock).apply {
                 text = name
@@ -296,7 +303,7 @@ class AddressPickerView(
         subtitle.text = if (translationId == OwnText.ID) {
             context.getString(R.string.own_text)
         } else {
-            translations.firstOrNull { it.id == translationId }?.name.orEmpty()
+            TranslationNames.of(translationId, named).orEmpty()
         }
         subtitle.visibility = if (book == null || subtitle.text.isEmpty()) View.GONE else View.VISIBLE
         if (pick.step == Step.VERSE) {
@@ -315,6 +322,19 @@ class AddressPickerView(
         addButton.isEnabled = address != null && !tooLong
         val target = if (address != null) 1f else 0f
         if (addShown.target != target) addShown.animateTo(target, Motion.MOVE)
+    }
+
+    /**
+     * Takes the translations the person named, once read: they are listed after the shipped ones, and
+     * the books take their language. A translation none of them holds goes back to [fallback].
+     */
+    fun offerNamed(read: Map<String, NamedTranslation>) {
+        named = read
+        if (!PickerTranslations.offers(translationId, translations, named)) {
+            translationId = fallback
+            pick = AddressPick()
+        }
+        showStep(STILL)
     }
 
     private fun stepColumn() = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }

@@ -325,7 +325,6 @@ class PassageEditorScreen(
             override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
             override fun onViewDetachedFromWindow(view: View) {}
         })
-        askText()
         refresh()
         renderTags()
         askDrop()
@@ -338,15 +337,16 @@ class PassageEditorScreen(
             refreshArchive()
         }
         scrollPosition.restoreAfterRows()
-        // A saved passage waits for the named translations too: its translation's name and whether its text is typed depend on them.
-        if (passageId != null) {
-            loadNamed { result ->
-                named = result.getOrElse { error ->
-                    Log.e(LOG_TAG, "Named translations not loaded", error)
-                    emptyMap()
-                }
-                load(::opened)
+        // The named translations come first: a translation's name, whether its text is typed and so whether
+        // its text is asked for all depend on them. A saved passage is read once they are.
+        loadNamed { result ->
+            named = result.getOrElse { error ->
+                Log.e(LOG_TAG, "Named translations not loaded", error)
+                emptyMap()
             }
+            refresh()
+            askText()
+            if (passageId != null) load(::opened)
         }
         return root
     }

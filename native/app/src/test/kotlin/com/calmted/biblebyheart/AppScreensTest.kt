@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
@@ -54,6 +55,9 @@ class AppScreensTest {
     /** The translation onboarding starts from when it is built. */
     private var defaultTranslation = ShippedTranslations.TURKONIAK
 
+    /** The translations the person named, as the screens read them. */
+    private var named = emptyMap<String, NamedTranslation>()
+
     private val screens = AppScreens(
         { error("no views in these tests") }, FrameClock({}, { 0L }),
         findRoute = { retry = it },
@@ -65,7 +69,7 @@ class AppScreensTest {
         texts = TextRequests { _, _, _ -> },
         savePassages = { _, _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
-        loadNamedTranslations = {},
+        loadNamedTranslations = { onLoaded -> onLoaded(Result.success(named)) },
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         loadPassage = { _, _ -> },
         saveChangedPassage = { _, _, _, _, _, _ -> },
@@ -321,6 +325,18 @@ class AppScreensTest {
     }
 
     @Test
+    fun aPickedAddressStaysInTheNamedTranslationItWasPickedIn() {
+        val mine = NamedTranslation("named-1", 1L, name = "Моя", bookNames = BookNameLanguage.UKRAINIAN)
+        named = mapOf(mine.id to mine)
+        val navigator = start(screens.home())
+        navigator.push(screens.addressPicker(mine.id, AddressPick().withBook(JOHN).withChapter(3).tap(16)))
+        assertEquals(mine.id, (navigator.top as AddressPickerScreen).translationId)
+
+        (navigator.top as AddressPickerScreen).add()
+        assertEquals(mine.id, (navigator.top as PassageEditorScreen).translationId)
+    }
+
+    @Test
     fun passagesAddedFromTheSuggestionsShowInThePassageListBuiltAgainBelow() {
         val navigator = start(screens.home())
         navigator.home().passages()
@@ -429,9 +445,8 @@ class AppScreensTest {
     }
 
     @Test
-    fun theEditorStartsInTheDefaultTranslationWhenItsOwnIsNotOffered() {
-        val editor = screens.passageEditor("gone", Address(JOHN, 3, 16)) as PassageEditorScreen
-        assertEquals(ShippedTranslations.TURKONIAK, editor.translationId)
+    fun theEditorStartsInTheDefaultTranslationWhenNoneIsGiven() {
+        assertEquals(ShippedTranslations.TURKONIAK, (screens.passageEditor() as PassageEditorScreen).translationId)
         assertNull((screens.passageEditor() as PassageEditorScreen).address)
     }
 
@@ -531,7 +546,6 @@ class AppScreensTest {
         assertEquals(Address(JOHN, 3, 16), kept.pick.address)
         val beyond = AddressPick(book = JOHN, chapter = 3, start = 3 to 99)
         assertEquals(AddressPick(), (screens.addressPicker(ShippedTranslations.KJV, beyond) as AddressPickerScreen).pick)
-        assertEquals(ShippedTranslations.TURKONIAK, (screens.addressPicker("gone") as AddressPickerScreen).translationId)
     }
 
     @Test
