@@ -768,3 +768,6 @@ Done: the report screen's wolf takes half the screen height (setPicture takes th
 
 ### 2026-12-09 08:30
 Done: a suggestion sharing verses with a saved or chosen passage leaves the picker, topics and Bible order (Address.sharesVerseWith, PassagePicker.applyChoices). Six JVM tests; unit, lint, debug green. Emulator: picker opens, choosing John 3:16 works; the overlap removal was not seen on screen. Not done: dataset cleanup (51 shorter overlapping passages, John 3:16 among them, stay in suggestions.json); asked in QUESTION.md. Topic-name question answered. Review low: none. Friction: picker test expected lists ignoring the overlap.
+
+### 2026-12-09 08:20
+Done (unattended): topic names follow the translation's language, one function SuggestionTheme.titleIn (English for English books, Ukrainian otherwise). Emulator: Турконяк shows «ОСНОВИ ВІРИ», ESV shows «FOUNDATIONS OF FAITH», interface English. Device test (123 green), unit, lint green; review: none. Not done: Synodal topic names are Ukrainian by my choice, asked in QUESTION.md. Dataset overlap question still waits. Friction: none.

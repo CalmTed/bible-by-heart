@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Suggestions: topic names follow the translation's language (Ukrainian names for Турконяк, English for ESV/KJV) in the picker and the topic lists
 - Suggestions: the dataset keeps one block per verse range, the longer passage and its learned-together links stay — waits for Fedir
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name
 - do home's summary line for a newcomer: no "longest training" after the first one, the longest should be compared with something, and the label a bold line with a cup icon, not a button
