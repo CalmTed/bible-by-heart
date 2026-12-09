@@ -80,6 +80,7 @@ class SettingsScreen(
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
+    private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
 ) : Screen() {
@@ -523,17 +524,35 @@ class SettingsScreen(
         shows.forEach { it(next) }
     }
 
-    /** The tags a swipe can put, and none. */
+    /** The tags a swipe can put, none, and a new tag typed by hand, which becomes the swipe tag. */
     fun chooseSwipeTag() {
         val shown = page ?: return
         val host = root ?: return
         val context = host.context
-        val options = listOf(context.getString(R.string.settings_swipe_tag_none)) + shown.swipeTags.map { it.name }
+        val options = listOf(context.getString(R.string.settings_swipe_tag_none)) +
+            shown.swipeTags.map { it.name } + context.getString(R.string.passage_editor_new_tag)
         val chosen = shown.swipeTag?.let { tag -> shown.swipeTags.indexOf(tag) + 1 } ?: 0
         ChoiceDialog(context, theme(), clock, R.string.settings_swipe_tag, options, chosen) { i ->
-            val id = if (i == 0) null else shown.swipeTags[i - 1].id
-            if (id != shown.swipeTag?.id) change(Change({ it.copy(swipeTagId = id) }, relooks = false))
+            when (i) {
+                options.lastIndex -> NewTagDialog(context, theme(), clock) { storeSwipeTag(it) }.showIn(host)
+                else -> {
+                    val id = if (i == 0) null else shown.swipeTags[i - 1].id
+                    if (id != shown.swipeTag?.id) change(Change({ it.copy(swipeTagId = id) }, relooks = false))
+                }
+            }
         }.showIn(host)
+    }
+
+    /** Stores a new swipe tag named [name], then shows the page again with it. */
+    private fun storeSwipeTag(name: String) {
+        addSwipeTag(name) {
+            loadSettings { loaded ->
+                loaded.onSuccess { next ->
+                    page = next
+                    shows.forEach { redo -> redo(next) }
+                }
+            }
+        }
     }
 
     /** The phone's language, and each of the two the app speaks, in its own name. */

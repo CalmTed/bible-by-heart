@@ -100,6 +100,7 @@ class AppScreensTest {
         saveBackup = {},
         pickBackup = {},
         restoreBackup = { _, _ -> },
+        addSwipeTag = { _, _ -> },
         logIn = { _, _, _ -> },
         createAccount = { _, _, _, _ -> },
         requestPasswordReset = { _, _ -> },

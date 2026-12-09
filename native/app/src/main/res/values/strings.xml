@@ -379,6 +379,9 @@
     <string name="settings_translation_automatic_line">By the phone\'s language</string>
     <string name="settings_swipe_tag">A swipe on a passage tags it</string>
     <string name="settings_swipe_tag_none">None</string>
+    <string name="tag_selected_name">Selected</string>
+    <string name="settings_swipe_tag_new_title">New tag</string>
+    <string name="settings_swipe_tag_add">Add</string>
     <string name="settings_look">Look</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_save">Save backup</string>

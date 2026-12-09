@@ -58,7 +58,9 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.reminders.Reminders
+import com.calmted.biblebyheart.settings.SelectedTag
 import com.calmted.biblebyheart.settings.SettingsPage
+import com.calmted.biblebyheart.settings.SwipeTagAdd
 import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.share.KnownTranslation
@@ -82,6 +84,7 @@ import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
+import java.io.File
 import java.lang.ref.WeakReference
 import java.time.Instant
 import java.time.LocalDate
@@ -195,6 +198,7 @@ class MainActivity : Activity() {
             { onReady -> BackupExport.start(storage(), this, onReady) },
             { onPicked -> pickBackup(onPicked) },
             { uri, onRestored -> BackupRestore.start(storage(), this, uri, System.currentTimeMillis(), onRestored) },
+            ::addSwipeTag,
             ::logIn,
             ::createAccount,
             ::requestPasswordReset,
@@ -243,7 +247,7 @@ class MainActivity : Activity() {
         val oldFile = getDatabasePath(OldAppStorage.FILE_NAME)
         val now = System.currentTimeMillis()
         // The move can bring the old app's language and theme: the look is read again after it.
-        routing = storage().run({ StartRoute.find(it, oldFile, now) to Look.of(it.settings.read()) }) { found ->
+        routing = storage().run({ startRoute(it, oldFile, now) to Look.of(it.settings.read()) }) { found ->
             routing = null
             val moved = found.getOrNull()?.second
             if (moved != null && moved != shown) {
@@ -308,11 +312,18 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Where the app opens, on a worker: the old app's data is moved, and «Selected» is made on the first start. */
+    private fun startRoute(parts: Storage.Parts, oldFile: File, now: Long): StartRoute.Route {
+        val route = StartRoute.find(parts, oldFile, now)
+        SelectedTag.ensure(parts, getString(R.string.tag_selected_name), now)
+        return route
+    }
+
     /** Moves the old app data on a worker, then hands [onFound] what it found, on the main thread. */
     private fun findRoute(onFound: (Result<StartRoute.Route>) -> Unit) {
         val oldFile = getDatabasePath(OldAppStorage.FILE_NAME)
         val now = System.currentTimeMillis()
-        routing = storage().run({ StartRoute.find(it, oldFile, now) }) { found ->
+        routing = storage().run({ startRoute(it, oldFile, now) }) { found ->
             routing = null
             onFound(found)
         }
@@ -526,6 +537,15 @@ class MainActivity : Activity() {
     /** Reads the train modes page on a worker, then calls [onLoaded] on the main thread. */
     private fun loadTrainModes(onLoaded: (Result<TrainModesPage>) -> Unit) {
         storage().runFor(Storage.SETTINGS_TAG, { TrainModesPage.load(it) }, onLoaded)
+    }
+
+    /** Makes the tag [name] on a worker, or finds the saved one of that name, and sets it as the swipe tag; calls [onStored] on the main thread. */
+    private fun addSwipeTag(name: String, onStored: () -> Unit) {
+        storage().runFor(Storage.SETTINGS_TAG, { SwipeTagAdd.add(it, name) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Swipe tag not added", it) }
+            stored.onSuccess { storage().logEvent(Storage.SETTINGS_TAG, "swipe tag added") }
+            onStored()
+        }
     }
 
     /** Adds a train mode named [name] on a worker, then calls [onStored] on the main thread; a failed write is only logged. */
