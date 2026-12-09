@@ -14,7 +14,9 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.passages.PassageOrders
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.translations.ShippedTranslation
+import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
@@ -46,6 +48,7 @@ class TrainModeEditorScreen(
     private val clock: FrameClock,
     private val modeId: String,
     private val translations: List<ShippedTranslation>,
+    private val loadNamed: (onLoaded: (Result<Map<String, NamedTranslation>>) -> Unit) -> Unit,
     private val loadMode: (id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) -> Unit,
     private val saveMode: (TrainMode, onStored: () -> Unit) -> Unit,
     private val deleteMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
@@ -61,6 +64,9 @@ class TrainModeEditorScreen(
 
     /** The mode as last read or changed; null until it is read. */
     private var mode: TrainMode? = null
+
+    /** The translations the person named, by id, for their names. */
+    private var named: Map<String, NamedTranslation> = emptyMap()
 
     private var nameField: Input? = null
     private var enabledToggle: Toggle? = null
@@ -167,20 +173,27 @@ class TrainModeEditorScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        loadMode(modeId) { loaded ->
-            loaded.fold(
-                onSuccess = { found ->
-                    if (found == null) {
-                        leave()
-                    } else {
-                        mode = found.mode
-                        showTags(found.tags)
-                        show(found.mode)
-                        scrollPosition.restoreAfterRows()
-                    }
-                },
-                onFailure = { Log.e(LOG_TAG, "Train mode not loaded", it) },
-            )
+        // The translation's name shows from the named translations, so they are read before the mode.
+        loadNamed { result ->
+            named = result.getOrElse { error ->
+                Log.e(LOG_TAG, "Named translations not loaded", error)
+                emptyMap()
+            }
+            loadMode(modeId) { loaded ->
+                loaded.fold(
+                    onSuccess = { found ->
+                        if (found == null) {
+                            leave()
+                        } else {
+                            mode = found.mode
+                            showTags(found.tags)
+                            show(found.mode)
+                            scrollPosition.restoreAfterRows()
+                        }
+                    },
+                    onFailure = { Log.e(LOG_TAG, "Train mode not loaded", it) },
+                )
+            }
         }
         return root
     }
@@ -259,7 +272,7 @@ class TrainModeEditorScreen(
     /** The name of the translation [id]; "Any translation" for null. */
     private fun translationName(context: Context, id: String?): String =
         if (id == null) context.getString(R.string.settings_train_mode_translation_any)
-        else translations.firstOrNull { it.id == id }?.name ?: id
+        else TranslationNames.of(id, named) ?: id
 
     /** Applies [update] to the mode, shows it and stores it; nothing when it is unchanged. */
     private fun change(update: (TrainMode) -> TrainMode) {

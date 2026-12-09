@@ -31,6 +31,7 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.backup.BackupExport
 import com.calmted.biblebyheart.backup.BackupRestore
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
@@ -165,6 +166,7 @@ class MainActivity : Activity() {
             textRequests(),
             ::savePassages,
             ::loadTags,
+            ::loadNamedTranslations,
             ::saveNewPassage,
             ::loadPassage,
             ::saveChangedPassage,
@@ -359,6 +361,11 @@ class MainActivity : Activity() {
     /** Reads on a worker the live tags ([LiveTags]), then calls [onLoaded] on the main thread. */
     private fun loadTags(onLoaded: (Result<List<Tag>>) -> Unit) {
         storage().runFor(Storage.PASSAGES_TAG, { LiveTags.of(it) }, onLoaded)
+    }
+
+    /** Reads the translations the person named, by id, on a worker, then calls [onLoaded] on the main thread. */
+    private fun loadNamedTranslations(onLoaded: (Result<Map<String, NamedTranslation>>) -> Unit) {
+        storage().runFor(Storage.PASSAGES_TAG, { parts -> parts.namedTranslations.all().associateBy { it.id } }, onLoaded)
     }
 
     /**

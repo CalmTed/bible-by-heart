@@ -746,3 +746,6 @@ Tags (live, Fedir frustrated by two narrow fixes): one rule in LiveTags, a tag s
 
 ### 2026-12-09 02:45
 Audit (live, Fedir): looked for one concept shown differently on different screens. Fixed: tags page and tag screen now re-read on return (were stale); swipe tag choice reads fresh. Found, planned: old-app named translations break the passage editor (blank chip, English book names) and show a raw id in the mode editor; passage list stale after training. Docs trimmed 41 KB to 22 KB per session; VISION has a rules-everywhere list. Lint, 1227 tests green; review none. Not run on emulator.
+
+### 2026-12-09 02:10
+Named translations: one TranslationNames rule (name, book-name language, typed text) for the passage editor and train mode editor; both read named translations first. Done: 5 unit tests, unit tests and debug build green, 121 device tests on the emulator. Not done: emulator check with a moved old backup (next line). Review: 2 unfixed (failed named read falls back to fetched text; picker moves named passage to default, pre-existing, in QUESTION.md). Lint not run.

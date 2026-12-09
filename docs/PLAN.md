@@ -24,7 +24,7 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Old app's named translations (a translation the person named, text typed): the passage editor shows its name on the chip, its book names in its language, treats its text as typed and saves; the train mode editor shows its name, not its id. Reproduce on the emulator with a moved old backup first
+- Old app's named translations on the emulator: move an old backup with a named translation, open its passage editor and train mode editor, check the name, book names and typed text in screenshots, fix what is still wrong
 - Passage list reads its passages again when it comes back into view (after training from the editor or from stats, levels and last-trained are fresh), keeping its scroll, filter and queued swipe changes
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Report screen: the wolf picture takes half the screen height

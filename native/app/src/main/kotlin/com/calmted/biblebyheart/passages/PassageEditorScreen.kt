@@ -27,9 +27,11 @@ import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.text.Typeable
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
@@ -87,6 +89,7 @@ class PassageEditorScreen(
     tags: TagChoice,
     private val texts: TextRequests,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
+    private val loadNamed: (onLoaded: (Result<Map<String, NamedTranslation>>) -> Unit) -> Unit,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
     private val save: (
         translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, onSaved: (Result<Unit>) -> Unit,
@@ -171,8 +174,15 @@ class PassageEditorScreen(
     private var deleteButton: Button? = null
     private var deleteDialog: ConfirmDialog? = null
 
+    /** The translations the person named, by id; the saved passage's one is among them once they are read. */
+    private var named: Map<String, NamedTranslation> = emptyMap()
+
     private val language: BookNameLanguage
-        get() = OwnText.language(translationId, interfaceLanguage) ?: BookNameLanguage.ENGLISH
+        get() = TranslationNames.language(translationId, named, interfaceLanguage)
+
+    /** The text is typed, never fetched: own text, or a translation the person named. */
+    private val typed: Boolean
+        get() = TranslationNames.typed(translationId, named)
 
     private val ownText: Boolean
         get() = translationId == OwnText.ID
@@ -227,7 +237,7 @@ class PassageEditorScreen(
         this.fieldBlock = fieldBlock
         // A screen built again with its field open shows the text it had; own text is typed at once.
         if (edited.editing) {
-            val typeNow = ownText && edited.text.isNullOrEmpty()
+            val typeNow = typed && edited.text.isNullOrEmpty()
             fill(edited.text.orEmpty())
             if (typeNow) showKeyboard()
         }
@@ -328,7 +338,16 @@ class PassageEditorScreen(
             refreshArchive()
         }
         scrollPosition.restoreAfterRows()
-        if (passageId != null) load(::opened)
+        // A saved passage waits for the named translations too: its translation's name and whether its text is typed depend on them.
+        if (passageId != null) {
+            loadNamed { result ->
+                named = result.getOrElse { error ->
+                    Log.e(LOG_TAG, "Named translations not loaded", error)
+                    emptyMap()
+                }
+                load(::opened)
+            }
+        }
         return root
     }
 
@@ -692,7 +711,7 @@ class PassageEditorScreen(
 
     /** Opens the text as a field, with the keyboard, once the text has come or none will. */
     fun openField() {
-        if (saving || !editable || edited.editing || (edited.fetched == null && !missing && !ownText)) return
+        if (saving || !editable || edited.editing || (edited.fetched == null && !missing && !typed)) return
         edited = edited.open()
         fill(edited.text.orEmpty())
         showKeyboard()
@@ -749,7 +768,7 @@ class PassageEditorScreen(
         val text = edited.text.orEmpty()
         val untypeable = when {
             !edited.editing -> emptyList()
-            ownText -> Typeable.untypeableInAny(text, listOf(language) + BookNameLanguage.entries)
+            typed -> Typeable.untypeableInAny(text, listOf(language) + BookNameLanguage.entries)
             else -> Typeable.untypeable(text, language)
         }
         note.visibility = if (untypeable.isEmpty()) View.GONE else View.VISIBLE
@@ -846,7 +865,7 @@ class PassageEditorScreen(
         if (edited.editing) closeField()
         edited = EditedText()
         askText()
-        if (ownText) openField() else refresh()
+        if (typed) openField() else refresh()
     }
 
     /** Hands the passage to [save] once its text is there, a saved one only when it changed; one save at a time. */
@@ -885,7 +904,7 @@ class PassageEditorScreen(
         waiting?.cancel()
         waiting = null
         missing = false
-        if (scripture == null || ownText) return
+        if (scripture == null || typed) return
         val address = address ?: return
         waiting = texts.ask(
             translationId, address,
@@ -909,7 +928,7 @@ class PassageEditorScreen(
         // A saved passage on its way has an address, so its title does not ask for one meanwhile.
         title.text = address?.format(language) ?: if (passageId != null) "" else context.getString(R.string.passage_choose_address)
         title.contentDescription = address?.let { context.getString(R.string.passage_editor_change_address, it.format(language)) }
-        chip?.text = if (ownText) context.getString(R.string.own_text) else ShippedTranslations.of(translationId)?.name.orEmpty()
+        chip?.text = if (ownText) context.getString(R.string.own_text) else TranslationNames.of(translationId, named).orEmpty()
         val edited = edited
         val text = edited.text?.takeIf { edited.ready }
         scripture?.let { label ->
@@ -918,7 +937,7 @@ class PassageEditorScreen(
             theme.style(label, style, color)
             label.text = text ?: when {
                 address == null -> ""
-                edited.text != null || ownText -> context.getString(R.string.passage_editor_text_hint)
+                edited.text != null || typed -> context.getString(R.string.passage_editor_text_hint)
                 missing -> context.getString(R.string.passage_editor_text_missing)
                 else -> context.getString(R.string.passage_editor_text_coming)
             }
@@ -927,14 +946,14 @@ class PassageEditorScreen(
         card?.visibility = if (address != null && !editing) View.VISIBLE else View.GONE
         tagsBlock?.visibility = if (address != null) View.VISIBLE else View.GONE
         fieldBlock?.visibility = if (editing) View.VISIBLE else View.GONE
-        editLink?.visibility = if (editable && (edited.fetched != null || missing || ownText)) View.VISIBLE else View.GONE
+        editLink?.visibility = if (editable && (edited.fetched != null || missing || typed)) View.VISIBLE else View.GONE
         putBack?.let { chip ->
             chip.visibility = if (edited.canPutBack) View.VISIBLE else View.GONE
-            chip.text = context.getString(R.string.passage_editor_put_back, ShippedTranslations.of(translationId)?.name.orEmpty())
+            chip.text = context.getString(R.string.passage_editor_put_back, TranslationNames.of(translationId, named).orEmpty())
         }
         // Own text has no translation's text it was changed from; a saved text is known to be changed
         // only once the translation's has come.
-        val changedByHand = edited.own != null && !ownText && (passageId == null || edited.fetched != null)
+        val changedByHand = edited.own != null && !typed &&(passageId == null || edited.fetched != null)
         changedNote?.visibility = if (changedByHand) View.VISIBLE else View.GONE
         showUntypeable()
         refreshLevel()

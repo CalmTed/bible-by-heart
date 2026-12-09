@@ -71,6 +71,7 @@ import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.training.TrainingScreen
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
@@ -145,6 +146,7 @@ class AppScreens(
         translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
+    private val loadNamedTranslations: (onLoaded: (Result<Map<String, NamedTranslation>>) -> Unit) -> Unit,
     private val saveNewPassage: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
     private val saveChangedPassage: (
@@ -396,6 +398,7 @@ class AppScreens(
             tags,
             texts,
             loadTags,
+            loadNamedTranslations,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
                 { id, chosen, chosenTags, _, onSaved ->
@@ -598,7 +601,7 @@ class AppScreens(
     )
 
     fun trainModeEditor(id: String, restoredScrollY: Int = 0, changed: () -> Unit = {}): Screen = TrainModeEditorScreen(
-        TRAIN_MODE_EDITOR, theme, clock, id, translations, loadTrainMode, saveTrainMode, deleteTrainMode,
+        TRAIN_MODE_EDITOR, theme, clock, id, translations, loadNamedTranslations, loadTrainMode, saveTrainMode, deleteTrainMode,
         changed = changed,
         leave = { navigator.back() },
         restoredScrollY = restoredScrollY,
