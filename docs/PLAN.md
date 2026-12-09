@@ -24,8 +24,9 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
+- Suggestions: overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Report screen: the wolf picture takes half the screen height
+- Suggestions: topic names follow the translation's language (Ukrainian names for Турконяк, English for ESV/KJV) in the picker and the topic lists — waits for Fedir
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name
 - do home's summary line for a newcomer: no "longest training" after the first one (an celebration of first test instead), the longest compared with something, and the label a bold line with a cup icon, not a button
 - finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons
