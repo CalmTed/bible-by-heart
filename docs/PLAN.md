@@ -42,9 +42,6 @@
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)
 - Join passages: two passages become one; the first keeps its address and text and takes the other's tags, the other is archived with its history
 - Ask Fedir what "set passages target - only address for most, total for other" means, then plan it
-- Tags management: a tag's own screen, opened from settings, where passages are added and removed with a round +/− button as in the suggestions
-- Tags management: a tag can be connected to one train mode, with a migration and the sync contract; where a train mode already uses the tag, show that link
-- Tags management: rework the filter screen, UX and vision first
 - MILESTONE 0.5.0: accounts
 - Sync design written into VISION.md: parts, checksums, incremental history, request and response shapes
 - Sync server side: [shared] sync types and checksum rules, new tag, Kotlin mirror updated; [api] part get and put, history append and verify, with failure-case tests

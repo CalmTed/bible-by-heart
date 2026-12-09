@@ -737,3 +737,6 @@ Tags, committed with the existing changes as Fedir answered: «+ New tag» in th
 
 ### 2026-12-09 01:30
 Tags (live request, Fedir rightly called the earlier read-only check a miss): the passage editor now offers only tags some live passage carries, so a tag no passage uses drops out of its list. The tag stays saved (typing its name reuses it; it can stay the swipe tag). One unit test. Lint, unit tests, debug build green; review low: no findings. Friction: the earlier session read "remove tags" as taking a tag off one passage.
+
+### 2026-12-09 01:36
+Tags management: a tag has its own screen from settings (Tags row), with a round + or − on each passage, the train modes that include or leave out the tag shown and linked (they open), and the filter keeps tags as chips with the archive and no-tags as rows. Pure logic tested (tag list, tag detail, order, modes). Lint, 1225 unit tests and the debug build green. Review (low): no findings. Friction: none; not run on the emulator.

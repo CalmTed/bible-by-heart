@@ -198,6 +198,7 @@
     <string name="passage_filters_tags">Tags</string>
     <string name="passage_filters_archived">Archived</string>
     <string name="passage_filters_untagged">No tags</string>
+    <string name="passage_filters_other">Other</string>
     <string name="passage_filters_no_tags">Put tags on passages to hide them here.</string>
     <string name="passage_filters_translations">Translations</string>
     <string name="passage_filters_not_loaded">The filters could not be loaded. Try again later.</string>
@@ -540,4 +541,18 @@
     <string name="delete_account_and_phone">Delete the account and the phone\'s data</string>
     <string name="register_agree">I agree with the %1$s and the %2$s</string>
     <string name="settings_account_login">Log in</string>
+    <string name="settings_tags">Tags</string>
+    <string name="settings_tags_heading">Your tags</string>
+    <string name="settings_tags_empty">No tags yet.</string>
+    <plurals name="tag_passages_count">
+        <item quantity="one">%1$d passage</item>
+        <item quantity="other">%1$d passages</item>
+    </plurals>
+    <string name="tag_modes_heading">Train modes that use this tag</string>
+    <string name="tag_mode_includes">Includes this tag</string>
+    <string name="tag_mode_leaves_out">Leaves this tag out</string>
+    <string name="tag_passages_heading">Passages</string>
+    <string name="tag_passages_empty">No passages in this tag yet.</string>
+    <string name="tag_passage_add">Add the passage to the tag</string>
+    <string name="tag_passage_remove">Take the passage off the tag</string>
 </resources>
