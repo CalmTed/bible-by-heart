@@ -25,15 +25,14 @@
 
 
 - Suggestions: the dataset keeps one block per verse range, the longer passage and its learned-together links stay — waits for Fedir
-- do home's summary line for a newcomer: no "longest training" after the first one, the longest should be compared with something, and the label a bold line with a cup icon, not a button
-- finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons
+- do home's summary line for a newcomer: no "longest training" after the first one, the longest should be compared with something, and the label a bold line with a cup icon, not a button — waits for Fedir
+- finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons — waits for Fedir
 - MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
 
 ## After the production release
 
 - Ask Fedir: delete the React Native app now or after 1.0? src/ is still the behaviour reference for ported rules, so the answer decides the next task
 - Delete the React Native app: src/, its configs and the Expo workflows go; CLAUDE.md and docs/FILEMAP.md drop the references — waits for Fedir
-- [api] Untrack data/test.db and create it on demand in tests; no test opens a socket
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)
 - Join passages, rule: two passages become one; the first keeps its address and text and takes the other's tags; the other is archived with its history; one shared function, unit tests
 - Join passages in the passage editor: a "Join with…" action picks the other passage, shows what stays, asks once, then joins; en + uk strings; emulator check

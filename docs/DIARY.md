@@ -774,3 +774,15 @@ Done (unattended): topic names follow the translation's language, one function S
 
 ### 2026-12-09 08:45
 Done (unattended): sign-in names the wait only on a 429 (AccountForm.signInRefusal); the 401 text lost the wait line; register fields carry autofill hints. Unit, lint, 124 device tests green; review: none. Not done: emulator look at the sign-in notice (not reached). Found: bbh-api's login route has no rate limit, so no 429 comes today. Not confirmed: no code prefills the register form; the autofill hints are a guess, unchecked with a password manager. Friction: none.
+
+### 2026-12-09 09:05
+Done (unattended): nothing built; queue blocked again. Top plan tasks wait for answers; MILESTONE 0.4.0 waits behind them. Feedback: no item clear. Dev mode levels: the level sheet opens all levels on debug builds only (FLAG_DEBUGGABLE), not via the Developer mode switch. Two questions added to QUESTION.md (dev mode levels, password reset and placeholder pictures). Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: none.
+
+### 2026-12-09 08:50
+Done (unattended): nothing built; queue blocked. 0.4.0 not on production (prod is 0.1.0). Top task "home's summary line" has an undecided comparison ("compared with something"); greeting text is undecided. Both marked waiting; three questions in QUESTION.md (longest-training compare, feedback vs DESIGNS milestones, greeting text). Feedback items left: conflict with DESIGNS and look choices. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the top task's wording did not settle its rule.
+
+### 2026-12-09 09:20
+Done (unattended): nothing built; queue blocked. 0.4.0 still not on production (prod is 0.1.0). Top three tasks and the 0.4.0 milestone wait for answers. Feedback: no item clear. Dev options "reset the state" and the finish-screen time format are unclear, so two questions added to QUESTION.md. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the feedback file has no rule for what to ask when a reset is unclear.
+
+### 2026-12-09 09:45
+Done (unattended): bbh-api stops tracking data/test.db (git rm --cached), its .gitignore exception is gone, data/.gitkeep keeps the folder. Tests create the db on demand: 240 tests in 16 suites green with the file absent; lint green. Plan: the task moved to the top, above the three waiting lines (the commit script takes the first task line). Not done: "no test opens a socket" unchanged: jest.setup mocks SMTP and fetch, supertest binds a local port. Review: diff read by hand, code-review skill not run.
