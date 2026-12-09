@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.ui.kit
 import android.view.View
 import android.view.View.MeasureSpec
 import com.calmted.biblebyheart.DeviceTestRunner
+import com.calmted.biblebyheart.ui.art.ReportWolf
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
 import org.junit.Assert.assertEquals
@@ -46,6 +47,19 @@ class ActionColumnDeviceTest {
         assertEquals(theme.dp(ArtRoom.HEIGHT), room.height)
         assertEquals(theme.dp(ActionColumn.TOP), room.top)
         assertTrue("the room left over sits above the buttons", button.top - body.bottom > theme.dp(200))
+    }
+
+    @Test
+    fun aPictureTakesTheHeightItIsGiven() {
+        val column = ActionColumn(context, theme)
+        val body = block(60)
+        val button = block(56)
+        column.setPicture(ReportWolf.artwork, theme.dp(400))
+        column.addContent(body)
+        column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
+        laidOut(column)
+
+        assertEquals(theme.dp(400), column.parts().first().height)
     }
 
     @Test

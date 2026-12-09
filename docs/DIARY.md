@@ -762,3 +762,6 @@ Passage list reads its passages again each time it comes into view, keeping filt
 
 ### 2026-12-09 03:40
 Suggestions top task split into three lines; the Ukrainian start is done. Done: a Ukrainian phone (emulator set to Ukrainian first) starts on Турконяк with Ukrainian book names; the code already did it, so no code change. Not done: topic names (a question for Fedir in QUESTION.md, waits); overlapping passages. Found: topic titles follow the interface language, not the translation. Review: docs only, none. Friction: Fedir's phone is it-IT, not Ukrainian; the emulator needed the Settings screen to set the language. Installed the debug build on the phone.
+
+### 2026-12-09 07:55
+Done: the report screen's wolf takes half the screen height (setPicture takes the height). Overlapping suggestions: 53 dataset pairs share verses; the rule needs Fedir (QUESTION.md), so the task waits below the wolf. Unit, lint, debug build, 122 device tests green; emulator report screen checked. Review: none. Not done: the drawing is width-limited, about 630 px tall in the 1200 px place; Fedir may want it bigger.

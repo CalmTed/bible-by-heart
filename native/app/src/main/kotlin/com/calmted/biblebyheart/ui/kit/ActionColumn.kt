@@ -77,9 +77,9 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
         room.visibility = View.GONE
     }
 
-    /** Shows [artwork] in the picture's place, instead of the placeholder, at the same size. */
-    fun setPicture(artwork: Artwork) {
-        val picture = ArtworkView(context, artwork, theme.dp(ArtRoom.HEIGHT))
+    /** Shows [artwork] in the picture's place, instead of the placeholder, [heightPx] tall. */
+    fun setPicture(artwork: Artwork, heightPx: Int) {
+        val picture = ArtworkView(context, artwork, heightPx)
         val index = column.indexOfChild(room)
         column.removeViewAt(index)
         column.addView(picture, index, room.layoutParams)
