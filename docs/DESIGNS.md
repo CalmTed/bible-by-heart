@@ -21,8 +21,10 @@ screen's cup, any later illustration) goes at the top, above the title and the c
 eye's anchor, never in the room between the content and the buttons. Its size is about the old
 app's (the finish cup was 195 × 187 dp): not so big it pushes the content down, not so small it
 reads as an icon. A picture the old app already has is ported from `src/svg/`, not redrawn.
-Until a screen has its own picture it has none, and its content sits in the centre. Changed by
-Fedir: the report screen's wolf goes (the greeting task removes it with `scripts/reportWolf.mjs`).
+Until a screen has its own picture it has none, and its content sits lower than the middle (the
+room above it twice the room below), the buttons at the bottom: every form screen's column does
+this (report, sign-in, register, password reset, the old-data notes). The report screen has no
+picture (changed by Fedir).
 
 **Greeting picture:** decided by Fedir. The whole sword in color (as home's trained-today one),
 on the screen's own background with no card behind it, taking at most 40% of the screen's height
