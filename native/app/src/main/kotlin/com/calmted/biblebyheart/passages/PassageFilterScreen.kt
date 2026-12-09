@@ -16,6 +16,9 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.Toggle
 import com.calmted.biblebyheart.ui.kit.RangeSwitch
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -57,6 +60,7 @@ class PassageFilterScreen(
 
     /** Each chip with whether [filter] shows what it stands for, to paint it again after a change. */
     private val chips = mutableListOf<Pair<Chip, (PassageFilter) -> Boolean>>()
+    private val toggles = mutableListOf<Pair<Toggle, (PassageFilter) -> Boolean>>()
 
     /** The run of levels [filter] shows; null until the filter is loaded. */
     private var levels: RangeSwitch? = null
@@ -123,18 +127,21 @@ class PassageFilterScreen(
     /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
     override fun save(out: Bundle) = scrollPosition.save(out)
 
-    /** Adds a section of chips for each kind of thing the filter can hide. */
+    /**
+     * Adds the sections of the filter: the level run, the tags as chips, the archive and the passages
+     * without a tag as rows of their own, then the translations.
+     */
     private fun showChoices(column: LinearLayout, choices: FilterChoices) {
         levelSection(column)
         val context = column.context
-        val tags = buildList {
+        val tags = choices.tags.map { tag ->
+            Option(tag.name, { tag.id !in it.hiddenTagIds }) { it.copy(hiddenTagIds = it.hiddenTagIds.switched(tag.id)) }
+        }
+        val other = buildList {
             if (choices.archived) {
                 add(Option(context.getString(R.string.passage_filters_archived), { !it.hideArchived }) {
                     it.copy(hideArchived = !it.hideArchived)
                 })
-            }
-            choices.tags.forEach { tag ->
-                add(Option(tag.name, { tag.id !in it.hiddenTagIds }) { it.copy(hiddenTagIds = it.hiddenTagIds.switched(tag.id)) })
             }
             if (choices.untagged) {
                 add(Option(context.getString(R.string.passage_filters_untagged), { !it.hideUntagged }) {
@@ -153,6 +160,7 @@ class PassageFilterScreen(
         } else {
             section(column, R.string.passage_filters_tags, tags)
         }
+        if (other.isNotEmpty()) rowSection(column, R.string.passage_filters_other, other)
         if (choices.translations.size > 1 || choices.translations.any { it.id in filter?.hiddenTranslationIds.orEmpty() }) {
             section(column, R.string.passage_filters_translations, choices.translations.map { translation ->
                 Option(translation.name, { translation.id !in it.hiddenTranslationIds }) {
@@ -165,6 +173,22 @@ class PassageFilterScreen(
 
     /** A chip's [name], whether a filter [shows] what it stands for, and the filter a tap makes of one. */
     private class Option(val name: String, val shows: (PassageFilter) -> Boolean, val switch: (PassageFilter) -> PassageFilter)
+
+    /** A section of rows, each with a switch that shows or hides its kind of passage. */
+    private fun rowSection(column: LinearLayout, heading: Int, options: List<Option>) {
+        val context = column.context
+        val theme = theme()
+        val rows = options.map { option ->
+            val toggle = Toggle(context, theme, clock, filter?.let(option.shows) ?: true)
+            toggles += toggle to option.shows
+            ListRow(context, theme).apply {
+                title = option.name
+                setTrailing(toggle)
+                setOnClickListener { change(option.switch) }
+            }
+        }
+        RowGroup.addTo(column, theme, context.getString(heading), rows)
+    }
 
     private fun section(column: LinearLayout, heading: Int, options: List<Option>) {
         val context = column.context
@@ -212,6 +236,7 @@ class PassageFilterScreen(
         if (next == current) return
         filter = next
         chips.forEach { (chip, shows) -> chip.isSelected = shows(next) }
+        toggles.forEach { (toggle, shows) -> toggle.isOn = shows(next) }
         levels?.show(next.levels.from.ordinal, next.levels.to.ordinal)
         changed(next)
         store()

@@ -46,6 +46,10 @@ import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
 import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModeEditorScreen
+import com.calmted.biblebyheart.settings.TagDetail
+import com.calmted.biblebyheart.settings.TagScreen
+import com.calmted.biblebyheart.settings.TagsPage
+import com.calmted.biblebyheart.settings.TagsScreen
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.settings.TrainModesScreen
 import com.calmted.biblebyheart.settings.TranslationDefaultScreen
@@ -180,6 +184,9 @@ class AppScreens(
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
+    private val loadTagPage: (onLoaded: (Result<TagsPage>) -> Unit) -> Unit,
+    private val loadTagDetail: (id: String, onLoaded: (Result<TagDetail?>) -> Unit) -> Unit,
+    private val setPassageTagged: (tagId: String, passageId: String, on: Boolean, onStored: () -> Unit) -> Unit,
     private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
@@ -546,6 +553,7 @@ class AppScreens(
         screen = SettingsScreen(
             SETTINGS, theme, clock, loadSettings, changeSettings, relook,
             openTrainModes = { navigator.push(trainModes()) },
+            openTags = { navigator.push(tags()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             openSignIn = { navigator.push(signIn()) },
             openUser = { navigator.push(user(it)) },
@@ -576,6 +584,19 @@ class AppScreens(
     }
 
     /** One train mode's editor; [changed] hears of each change once stored. */
+    fun tags(restoredScrollY: Int = 0): Screen = TagsScreen(
+        TAGS, theme, clock, loadTagPage,
+        openTag = { id -> navigator.push(tag(id)) },
+        restoredScrollY = restoredScrollY,
+    )
+
+    /** One tag's screen; its train modes open their editor. */
+    fun tag(id: String, restoredScrollY: Int = 0): Screen = TagScreen(
+        TAG, theme, clock, id, interfaceLanguage, loadTagDetail, setPassageTagged,
+        openMode = { modeId -> navigator.push(trainModeEditor(modeId) { }) },
+        restoredScrollY = restoredScrollY,
+    )
+
     fun trainModeEditor(id: String, restoredScrollY: Int = 0, changed: () -> Unit = {}): Screen = TrainModeEditorScreen(
         TRAIN_MODE_EDITOR, theme, clock, id, translations, loadTrainMode, saveTrainMode, deleteTrainMode,
         changed = changed,
@@ -698,6 +719,8 @@ class AppScreens(
         SETTINGS -> settings(ScrollPosition.savedY(state))
         TRANSLATION_DEFAULT -> translationDefault(restoredScrollY = ScrollPosition.savedY(state))
         TRAIN_MODES -> trainModes(ScrollPosition.savedY(state))
+        TAGS -> tags(ScrollPosition.savedY(state))
+        TAG -> TagScreen.tagIdOf(state)?.let { tag(it, ScrollPosition.savedY(state)) }
         LOG -> log(ScrollPosition.savedY(state))
         else -> screen(kind)
     }
@@ -723,6 +746,7 @@ class AppScreens(
         SETTINGS -> settings()
         TRANSLATION_DEFAULT -> translationDefault()
         TRAIN_MODES -> trainModes()
+        TAGS -> tags()
         LOG -> log()
         REPORT -> report(HOME)
         TRY_MOVE_MISSED -> tryMoveMissed()
@@ -755,6 +779,8 @@ class AppScreens(
         const val USER = "user"
         const val TRANSLATION_DEFAULT = "translation_default"
         const val TRAIN_MODES = "train_modes"
+        const val TAGS = "tags"
+        const val TAG = "tag"
         const val TRAIN_MODE_EDITOR = "train_mode_editor"
         const val LOG = "log"
         const val REPORT = "report"

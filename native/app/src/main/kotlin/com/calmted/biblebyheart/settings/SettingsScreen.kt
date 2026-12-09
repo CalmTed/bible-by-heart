@@ -72,6 +72,7 @@ class SettingsScreen(
     private val changeSettings: (change: (Settings) -> Settings, onStored: (Result<Settings>) -> Unit) -> Unit,
     private val relook: () -> Unit,
     private val openTrainModes: () -> Unit,
+    private val openTags: () -> Unit,
     private val openTranslation: () -> Unit,
     private val openSignIn: () -> Unit,
     private val openUser: (AccountSummary) -> Unit,
@@ -175,6 +176,7 @@ class SettingsScreen(
         group(
             column, R.string.settings_training,
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
+            opens(context, RowIcons.of(RowIcons.TAG, theme().palette.accent), R.string.settings_tags) { openTags() },
             toggle(context, RowIcons.LEVEL, R.string.settings_auto_level_up, { it.autoLevelUp }) { s, on -> s.copy(autoLevelUp = on) },
             toggle(context, RowIcons.VIBRATION, R.string.settings_vibration, { it.haptics }) { s, on -> s.copy(haptics = on) },
             chips(

@@ -222,6 +222,7 @@
     <string name="passage_filters_tags">Категорії</string>
     <string name="passage_filters_archived">Архівовано</string>
     <string name="passage_filters_untagged">Без категорій</string>
+    <string name="passage_filters_other">Інше</string>
     <string name="passage_filters_no_tags">Додай категорії уривкам, щоб ховати їх тут.</string>
     <string name="passage_filters_translations">Переклади</string>
     <string name="passage_filters_not_loaded">Не вдалося завантажити фільтри. Спробуй пізніше.</string>
@@ -575,4 +576,20 @@
     <string name="delete_account_and_phone">Видалити акаунт і дані телефона</string>
     <string name="register_agree">Я погоджуюся з %1$s і %2$s</string>
     <string name="settings_account_login">Увійти</string>
+    <string name="settings_tags">Теги</string>
+    <string name="settings_tags_heading">Теги</string>
+    <string name="settings_tags_empty">Тегів ще немає.</string>
+    <plurals name="tag_passages_count">
+        <item quantity="one">%1$d уривок</item>
+        <item quantity="few">%1$d уривки</item>
+        <item quantity="many">%1$d уривків</item>
+        <item quantity="other">%1$d уривка</item>
+    </plurals>
+    <string name="tag_modes_heading">Режими тренування з цим тегом</string>
+    <string name="tag_mode_includes">Включає цей тег</string>
+    <string name="tag_mode_leaves_out">Виключає цей тег</string>
+    <string name="tag_passages_heading">Уривки</string>
+    <string name="tag_passages_empty">У цьому тегу ще немає уривків.</string>
+    <string name="tag_passage_add">Додати уривок до тегу</string>
+    <string name="tag_passage_remove">Прибрати уривок з тегу</string>
 </resources>

@@ -59,6 +59,8 @@ import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.reminders.Reminders
 import com.calmted.biblebyheart.settings.SelectedTag
+import com.calmted.biblebyheart.settings.TagDetail
+import com.calmted.biblebyheart.settings.TagsPage
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SwipeTagAdd
 import com.calmted.biblebyheart.settings.TrainModeEdit
@@ -199,6 +201,9 @@ class MainActivity : Activity() {
             { onPicked -> pickBackup(onPicked) },
             { uri, onRestored -> BackupRestore.start(storage(), this, uri, System.currentTimeMillis(), onRestored) },
             ::addSwipeTag,
+            ::loadTagPage,
+            ::loadTagDetail,
+            ::setPassageTagged,
             ::logIn,
             ::createAccount,
             ::requestPasswordReset,
@@ -544,6 +549,24 @@ class MainActivity : Activity() {
         storage().runFor(Storage.SETTINGS_TAG, { SwipeTagAdd.add(it, name) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Swipe tag not added", it) }
             stored.onSuccess { storage().logEvent(Storage.SETTINGS_TAG, "swipe tag added") }
+            onStored()
+        }
+    }
+
+    /** Reads the tags page on a worker, then calls [onLoaded] on the main thread. */
+    private fun loadTagPage(onLoaded: (Result<TagsPage>) -> Unit) {
+        storage().runFor(Storage.SETTINGS_TAG, { TagsPage.load(it) }, onLoaded)
+    }
+
+    /** Reads one tag's screen on a worker, then calls [onLoaded] on the main thread; null when the tag is gone. */
+    private fun loadTagDetail(id: String, onLoaded: (Result<TagDetail?>) -> Unit) {
+        storage().runFor(Storage.SETTINGS_TAG, { TagDetail.load(it, id) }, onLoaded)
+    }
+
+    /** Puts the tag on the passage, or takes it off, on a worker; calls [onStored] on the main thread. */
+    private fun setPassageTagged(tagId: String, passageId: String, on: Boolean, onStored: () -> Unit) {
+        storage().runFor(Storage.SETTINGS_TAG, { TagDetail.setTagged(it, tagId, passageId, on) }) { stored ->
+            stored.onFailure { Log.w(LOG_TAG, "Passage tag not stored", it) }
             onStored()
         }
     }
