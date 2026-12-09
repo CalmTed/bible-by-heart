@@ -65,6 +65,7 @@ class AppScreensTest {
         texts = TextRequests { _, _, _ -> },
         savePassages = { _, _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
+        loadNamedTranslations = {},
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         loadPassage = { _, _ -> },
         saveChangedPassage = { _, _, _, _, _, _ -> },
