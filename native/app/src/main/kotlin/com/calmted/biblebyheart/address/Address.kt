@@ -69,6 +69,15 @@ data class Address(
         }
     }
 
+    /** Whether the two addresses, in the same numbering, name at least one verse in common. */
+    fun sharesVerseWith(other: Address): Boolean =
+        book == other.book && startKey() <= other.endKey() && other.startKey() <= endKey()
+
+    /** A verse as one number that sorts in order: chapters count in steps of 1000 verses. */
+    private fun startKey(): Int = startChapter * CHAPTER_STEP + startVerse
+
+    private fun endKey(): Int = (endChapter ?: startChapter) * CHAPTER_STEP + (endVerse ?: startVerse)
+
     /**
      * The address as people write it, with the book's full title in [language]: "John 3:16",
      * "John 3:16-18" within a chapter, "John 3:16-4:2" across chapters.
@@ -88,6 +97,7 @@ data class Address(
     companion object {
         const val BOOK_COUNT = 66
         private const val NO_END = -1
+        private const val CHAPTER_STEP = 1000
 
         /** The address [numbers] wrote; null when [numbers] do not make one. */
         fun ofNumbers(numbers: IntArray?): Address? {

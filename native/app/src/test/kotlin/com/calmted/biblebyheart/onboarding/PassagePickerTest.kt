@@ -25,6 +25,12 @@ class PassagePickerTest {
 
     private fun ids(picker: PassagePicker) = picker.shown.map { it.id }
 
+    private fun sharesVerses(passage: SuggestedPassage, other: SuggestedPassage): Boolean {
+        val address = passage.addressIn(turkoniak.id) ?: return false
+        val otherAddress = other.addressIn(turkoniak.id) ?: return false
+        return address.sharesVerseWith(otherAddress)
+    }
+
     @Test
     fun itOpensWithTheMostPopularPassagesOfTheTranslationsLanguage() {
         val picker = PassagePicker(shipped, turkoniak)
@@ -59,12 +65,13 @@ class PassagePickerTest {
         val chooser = PassagePicker(shipped, turkoniak)
         val choice = chooser.shown.last()
         chooser.toggle(choice)
+        val kept = chooser.shown.size
         val expected = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(listOf(choice))
-            .filter { it !in untouched.shown }.take(PassagePicker.BATCH)
+            .filter { it !in untouched.shown && !sharesVerses(it, choice) }.take(PassagePicker.BATCH)
         val added = chooser.showMore()
         assertEquals(expected, added)
         assertNotEquals(untouched.showMore(), added)
-        assertEquals(2 * PassagePicker.BATCH, chooser.shown.size)
+        assertEquals(kept + added.size, chooser.shown.size)
         assertEquals(chooser.shown.size, chooser.shown.distinctBy { it.id }.size)
     }
 
@@ -273,5 +280,30 @@ class PassagePickerTest {
         val picker = PassagePicker(shipped, turkoniak, held = listOf(held.copy(translationId = null)))
         assertTrue(passage in picker.inBibleOrder)
         assertEquals(PassagePicker(shipped, turkoniak).shown, picker.shown)
+    }
+
+    @Test
+    fun aChosenPassageTakesOutTheSuggestionsSharingItsVersesUntilItIsUnchosen() {
+        val picker = PassagePicker(shipped, turkoniak)
+        val range = picker.inBibleOrder.single { it.id == "john-3-1-21" }
+        val verse = picker.inBibleOrder.single { it.id == "john-3-16" }
+        assertTrue(picker.toggle(range))
+        assertFalse(verse in picker.inBibleOrder)
+        assertFalse(verse in picker.topics.flatMap { it.passages })
+        assertFalse(verse in picker.shown)
+        assertFalse(picker.toggle(verse))
+        assertFalse(picker.toggle(range))
+        assertTrue(verse in picker.inBibleOrder)
+    }
+
+    @Test
+    fun aSavedPassageTakesOutTheSuggestionsSharingItsVerses() {
+        val range = shipped.passages.single { it.id == "john-3-1-21" }
+        val verse = shipped.passages.single { it.id == "john-3-16" }
+        val held = PassagePicker.Held(turkoniak.id, requireNotNull(range.addressIn(turkoniak.id)))
+        val picker = PassagePicker(shipped, turkoniak, held = listOf(held))
+        assertFalse(verse in picker.inBibleOrder)
+        assertFalse(verse in picker.topics.flatMap { it.passages })
+        assertFalse(verse in picker.shown)
     }
 }

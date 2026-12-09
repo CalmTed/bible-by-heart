@@ -119,7 +119,7 @@ class ReportScreen(
         val theme = theme()
         val scroll = ActionColumn(context, theme).apply {
             id = SCROLL
-            setPicture(ReportWolf.artwork, context.resources.displayMetrics.heightPixels / 2)
+            setPicture(ReportWolf.artwork, context.resources.displayMetrics.heightPixels * 2 / 5)
         }
         this.scroll = scroll
         scrollPosition.attach(scroll)
