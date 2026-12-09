@@ -852,3 +852,6 @@ Done (unattended): 17 answers applied, feedback folded. Old-app translations wit
 
 ### 2026-12-09 23:39
 Done (unattended): durations from an hour read "2 h 5 min" (one shared function, unit tests); a newcomer's first training is a milestone, "First exercise completed!" on finish and home, the day's second session not; en + uk. Emulator: fresh install, one test, both screens show it. Found: [api] 429 and its test and the newcomer's "longest training" guard were already in place. Fedir's calendar wishes added to PLAN, one question. Not checked on a screen: an hour-long duration (no such data). Security: the login error log prints the request body, password included.
+
+### 2026-12-09 23:43
+Done (live, Fedir): greeting picture is the whole sword in color, no card, at most 40% of the screen's height; spare room now sits above the buttons. Light and dark emulator screenshots of both steps. DESIGNS notes it.

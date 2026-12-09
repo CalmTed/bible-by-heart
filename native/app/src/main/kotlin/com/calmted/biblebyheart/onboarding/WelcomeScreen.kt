@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Space
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.art.Artwork
@@ -23,10 +24,10 @@ import com.calmted.biblebyheart.ui.theme.Theme
 class WelcomePoint(val text: Int, val icon: (Int) -> Artwork)
 
 /**
- * One step of the welcome a person with no passages sees: a picture over at least a third of
- * the screen and whatever room the words leave, then an optional [title] and [intro], a [heading]
- * with its [points], and the ways on. The first action is the likely one and gets the filled
- * button. The bug in the picture's corner runs [report].
+ * One step of the welcome a person with no passages sees: the sword in color, on the screen's own
+ * background, over at most [PICTURE_SHARE] of the screen's height, then an optional [title] and
+ * [intro], a [heading] with its [points], and the ways on at the bottom. The first action is the
+ * likely one and gets the filled button. The bug in the picture's corner runs [report].
  */
 class WelcomeScreen(
     override val kind: String,
@@ -49,19 +50,18 @@ class WelcomeScreen(
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
         }
+        val pictureHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
         val picture = FrameLayout(context).apply {
-            background = theme.rounded(p.surface, Metrics.CORNER)
-            minimumHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
+            addView(
+                ArtworkView(context, Sword.of(true, p.accent), pictureHeight),
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
+            )
             addView(
                 ReportButton(context, theme, clock, report),
                 FrameLayout.LayoutParams(theme.dp(ReportButton.SIZE), theme.dp(ReportButton.SIZE), Gravity.TOP or Gravity.END),
             )
         }
-        picture.addView(
-            ArtworkView(context, Sword.of(false, p.accent), theme.dp(SWORD_HEIGHT)),
-            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER),
-        )
-        column.addView(picture, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        column.addView(picture, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pictureHeight))
         title?.let { column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(it) }, spaced(theme, Metrics.SPACE_XXL)) }
         intro?.let {
             column.addView(Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(it) }, spaced(theme, Metrics.SPACE_S))
@@ -71,6 +71,8 @@ class WelcomeScreen(
             spaced(theme, if (title == null) Metrics.SPACE_XXL else Metrics.SPACE_XL),
         )
         for (item in points) column.addView(point(context, theme, item), spaced(theme, Metrics.SPACE_M))
+        // The room the words leave goes above the buttons, so they stay low, near the thumb.
+        column.addView(Space(context), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         actions.forEachIndexed { i, action ->
             val kind = if (i == 0) Button.Kind.PRIMARY else Button.Kind.SECONDARY
             column.addView(
@@ -117,10 +119,7 @@ class WelcomeScreen(
         const val TOP = 48
         const val ICON_SIZE = 24
 
-        /** The sword's height in the picture; the picture keeps at least a third of the screen. */
-        const val SWORD_HEIGHT = 120
-
-        /** The least share of the screen's height the picture takes, so the words take at most the rest. */
-        const val PICTURE_SHARE = 0.35f
+        /** The share of the screen's height the picture takes at most, counted from the top. */
+        const val PICTURE_SHARE = 0.4f
     }
 }

@@ -24,6 +24,10 @@ reads as an icon. A picture the old app already has is ported from `src/svg/`, n
 Until a screen has its own picture it has none, and its content sits in the centre. Changed by
 Fedir: the report screen's wolf goes (the greeting task removes it with `scripts/reportWolf.mjs`).
 
+**Greeting picture:** decided by Fedir. The whole sword in color (as home's trained-today one),
+on the screen's own background with no card behind it, taking at most 40% of the screen's height
+from the top; the buttons stay at the bottom.
+
 ## Onboarding picker — build from these notes (`picker-views`)
 
 Approved:
