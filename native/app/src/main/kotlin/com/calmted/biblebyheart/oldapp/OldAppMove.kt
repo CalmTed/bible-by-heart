@@ -119,7 +119,6 @@ object OldAppMove {
     internal fun store(parts: Storage.Parts, data: OldAppData) {
         // The stores stamp each record with their own clock: the move is a new write on this
         // device, so a passage's old edit time gives way to it. What they return is what to compare.
-        val translations = data.namedTranslations.map(parts.namedTranslations::save)
         val tags = data.tags.map(parts.tags::save)
         val passages = data.passages.map(parts.passages::save)
         val trainModes = data.trainModes.map(parts.trainModes::save)
@@ -127,7 +126,6 @@ object OldAppMove {
         parts.settings.save(data.settings)
 
         val missing = buildList {
-            addAll(missing("named translation", translations, parts.namedTranslations.all()) { it.id })
             addAll(missing("tag", tags, parts.tags.all()) { it.id })
             addAll(missing("passage", passages, parts.passages.all()) { it.id })
             addAll(missing("train mode", trainModes, parts.trainModes.all()) { it.id })

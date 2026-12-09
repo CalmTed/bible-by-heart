@@ -1,7 +1,6 @@
 package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
-import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Settings
@@ -200,18 +199,16 @@ class OldStateConverterTest {
     }
 
     @Test
-    fun aTranslationWithNoTextSourceIsKeptByNameAndReferredToByItsNewId() {
+    fun aPassageOfATranslationWithNoTextSourceBecomesOwnTextAndKeepsItsText() {
         val data = convert()
-        val named = data.namedTranslations.single()
-        assertEquals("Моя", named.name)
-        assertEquals(BookNameLanguage.UKRAINIAN, named.bookNames)
-        assertEquals(named.id, data.passages[2].translationId)
+        assertNull(data.passages[2].translationId)
+        assertTrue(data.passages[2].text.isNotEmpty())
     }
 
     @Test
-    fun aNamedTranslationInAnUnknownLanguageStopsTheConversion() {
-        val error = refused(sampleState().replace(""""sourceId": null, "addressLanguage": "ua"""", """"sourceId": null, "addressLanguage": "de""""))
-        assertEquals("translations[2].addressLanguage: unknown language de", error.message)
+    fun aTranslationWithNoTextSourceInAnyLanguageStillConverts() {
+        val data = convert(sampleState().replace(""""sourceId": null, "addressLanguage": "ua"""", """"sourceId": null, "addressLanguage": "de""""))
+        assertNull(data.passages[2].translationId)
     }
 
     @Test

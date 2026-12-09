@@ -2,7 +2,6 @@ package com.calmted.biblebyheart.passages
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
-import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
@@ -91,17 +90,15 @@ object PassageList {
     fun items(
         passages: List<Passage>,
         tags: List<Tag>,
-        namedTranslations: List<NamedTranslation>,
         interfaceLanguage: BookNameLanguage,
         keptText: (translationId: String, address: Address) -> String?,
         trainedAt: (id: String) -> Long? = { null },
     ): List<ListedPassage> {
         val tagNames = tags.associate { it.id to it.name }
         val archiveTagIds = tags.filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
-        val namedLanguages = namedTranslations.associate { it.id to it.bookNames }
         return passages.sortedBy { it.address }.map { passage ->
             val translationId = passage.translationId
-            val language = languageOf(translationId, namedLanguages, interfaceLanguage)
+            val language = languageOf(translationId, interfaceLanguage)
             ListedPassage(
                 id = passage.id,
                 address = passage.address,
@@ -123,14 +120,10 @@ object PassageList {
 
     /**
      * The language a passage in the translation [translationId] names its books in: a shipped
-     * translation's, a named translation's from [namedLanguages], or [interfaceLanguage] for own
-     * text or a translation neither knows.
+     * translation's, or [interfaceLanguage] for own text.
      */
-    fun languageOf(
-        translationId: String?,
-        namedLanguages: Map<String, BookNameLanguage>,
-        interfaceLanguage: BookNameLanguage,
-    ): BookNameLanguage = translationId?.let { ShippedTranslations.of(it)?.language ?: namedLanguages[it] } ?: interfaceLanguage
+    fun languageOf(translationId: String?, interfaceLanguage: BookNameLanguage): BookNameLanguage =
+        translationId?.let { ShippedTranslations.of(it)?.language } ?: interfaceLanguage
 
     /**
      * [items] in [order]: by address from the start of the Bible to its end; by level or
@@ -192,14 +185,12 @@ object PassageList {
      * What [filter] offers to hide among [items]: the archive, when a passage is archived; the
      * [tags] some passage carries or [filter] hides, by name; the untagged passages, when some
      * carry tags and some do not, or [filter] hides them; and the translations some passage is in or [filter] hides, in
-     * the order of [ShippedTranslations.ALL] with the [namedTranslations] before the Russian
-     * one, which is always last.
+     * the order of [ShippedTranslations.ALL] with the Russian one always last.
      */
     fun choices(
         items: List<ListedPassage>,
         filter: PassageFilter,
         tags: List<Tag>,
-        namedTranslations: List<NamedTranslation>,
     ): FilterChoices {
         val carried = items.flatMapTo(HashSet()) { it.tagIds } + filter.hiddenTagIds
         val tagChoices = tags.filter { !it.deleted && it.name != Tag.ARCHIVED_NAME && it.id in carried }
@@ -207,14 +198,13 @@ object PassageList {
             .sortedBy { it.name.lowercase() }
         val used = items.mapNotNullTo(HashSet()) { it.translationId } + filter.hiddenTranslationIds
         val shipped = ShippedTranslations.ALL.filter { it.id in used }.map { FilterChoice(it.id, it.name) }
-        val named = namedTranslations.filter { !it.deleted && it.id in used }.map { FilterChoice(it.id, it.name) }
         val (russian, others) = shipped.partition { ShippedTranslations.of(it.id)?.language == BookNameLanguage.RUSSIAN }
         return FilterChoices(
             archived = items.any { it.archived },
             tags = tagChoices,
             untagged = filter.hideUntagged ||
                 items.any { !it.archived && it.tagIds.isEmpty() } && items.any { it.archived || it.tagIds.isNotEmpty() },
-            translations = others + named + russian,
+            translations = others + russian,
         )
     }
 
@@ -284,14 +274,13 @@ object PassageList {
     fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage): SavedPassages {
         val trained = parts.history.lastTrainedAt()
         val tags = parts.tags.all()
-        val namedTranslations = parts.namedTranslations.all()
         val passages = items(
-            parts.passages.all(), tags, namedTranslations, interfaceLanguage, parts.passageTexts::get, trained::get,
+            parts.passages.all(), tags, interfaceLanguage, parts.passageTexts::get, trained::get,
         )
         val settings = parts.settings.read()
         val filter = settings.passageListFilter
         return SavedPassages(
-            passages, settings.passageListOrder, filter, choices(passages, filter, tags, namedTranslations),
+            passages, settings.passageListOrder, filter, choices(passages, filter, tags),
             swipeTag(tags, settings.swipeTagId),
         )
     }

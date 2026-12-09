@@ -195,6 +195,19 @@ object AppSchema {
         "ALTER TABLE passages ADD COLUMN own_text INTEGER NOT NULL DEFAULT 0 CHECK (own_text IN (0, 1))",
     )
 
+    /**
+     * A passage or train mode of a translation the person named becomes own text: no translation.
+     * The named translations stay as tombstones with their names. Each changed record is stamped
+     * with the time of the change.
+     */
+    private val namedTranslationsAsOwnText = Migration(
+        "UPDATE passages SET translation_id = NULL, updated_at = max(updated_at + 1, $NOW_MS) " +
+            "WHERE translation_id IN (SELECT id FROM named_translations)",
+        "UPDATE train_modes SET translation_id = NULL, updated_at = max(updated_at + 1, $NOW_MS) " +
+            "WHERE translation_id IN (SELECT id FROM named_translations)",
+        "UPDATE named_translations SET deleted = 1, updated_at = max(updated_at + 1, $NOW_MS) WHERE deleted = 0",
+    )
+
     val schema = Schema(
         listOf(
             parts,
@@ -205,6 +218,7 @@ object AppSchema {
             reportReplyEmail,
             deviceLog,
             esvOwnTextFlag,
+            namedTranslationsAsOwnText,
         ),
     )
 
@@ -213,6 +227,9 @@ object AppSchema {
 
     /** sqlite's message when a history row is changed. */
     const val APPEND_ONLY = "history rows are never changed"
+
+    /** sqlite's present time in epoch milliseconds. */
+    private const val NOW_MS = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)"
 
     private fun appendOnly(table: String) =
         "CREATE TRIGGER ${table}_append_only BEFORE UPDATE ON $table " +

@@ -64,7 +64,7 @@ data class FinishSummary(
             val summary = of(
                 history, sessionId, parts.passages.all(), streakAt(history, now),
                 textOf = textOf(parts),
-                nameOf = nameOf(parts, interfaceLanguage),
+                nameOf = nameOf(interfaceLanguage),
             )
             // Deleted passages count toward milestones too; when a stored passage cannot be read,
             // the milestone is left out rather than the summary.
@@ -110,11 +110,9 @@ data class FinishSummary(
             passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
         }
 
-        /** A passage's address as shown, named as [interfaceLanguage] says for own text. Disk work. */
-        internal fun nameOf(parts: Storage.Parts, interfaceLanguage: BookNameLanguage): (Passage) -> String {
-            val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
-            return { passage -> passage.address.format(PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage)) }
-        }
+        /** A passage's address as shown, named as [interfaceLanguage] says for own text. */
+        internal fun nameOf(interfaceLanguage: BookNameLanguage): (Passage) -> String =
+            { passage -> passage.address.format(PassageList.languageOf(passage.translationId, interfaceLanguage)) }
 
         /**
          * The summary of the session [sessionId] in [history], its passages among [passages], with

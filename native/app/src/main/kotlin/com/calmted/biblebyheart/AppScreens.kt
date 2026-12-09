@@ -14,6 +14,7 @@ import com.calmted.biblebyheart.account.RegisterScreen
 import com.calmted.biblebyheart.account.SignInScreen
 import com.calmted.biblebyheart.settings.UserScreen
 import com.calmted.biblebyheart.address.AddressPickerScreen
+import com.calmted.biblebyheart.address.PickerTranslations
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.LogEntry
@@ -74,10 +75,10 @@ import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.training.TrainingScreen
-import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -149,7 +150,6 @@ class AppScreens(
         translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
-    private val loadNamedTranslations: (onLoaded: (Result<Map<String, NamedTranslation>>) -> Unit) -> Unit,
     private val saveNewPassage: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
     private val saveChangedPassage: (
@@ -410,7 +410,6 @@ class AppScreens(
             tags,
             texts,
             loadTags,
-            loadNamedTranslations,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
                 { id, chosen, chosenTags, _, onSaved ->
@@ -463,7 +462,7 @@ class AppScreens(
      * becomes a new passage's editor, its field open at once for own text.
      */
     fun addressPicker(translationId: String? = null, pick: AddressPick = AddressPick()): Screen {
-        val id = translationId ?: defaultTranslation()
+        val id = orDefault(translationId)
         return AddressPickerScreen(
             ADDRESS_PICKER, theme, clock, translations, interfaceLanguage, id,
             pick.takeIf { it.fits(OwnText.numbering(id, interfaceLanguage)) } ?: AddressPick(),
@@ -473,22 +472,19 @@ class AppScreens(
                     editor.pick(pickedId, address)
                     navigator.pop()
                 } else {
-                    // Own text and a translation the person named are typed: the field opens empty.
-                    val edited = EditedText(editing = pickedId == OwnText.ID || translations.none { it.id == pickedId })
+                    // Own text is typed: the field opens empty.
+                    val edited = EditedText(editing = TranslationNames.typed(pickedId))
                     navigator.replace(navigator.screens.dropLast(1) + passageEditor(pickedId, address, edited))
                 }
             },
-            loadNamed = loadNamedTranslations,
             fallback = defaultTranslation(),
             report = reportFrom(ADDRESS_PICKER),
         )
     }
 
-    /**
-     * [translationId], or the default translation when null. Whether a picker or editor is at a
-     * translation the person named is only known once the named translations are read, so it is not checked here.
-     */
-    private fun orDefault(translationId: String?): String = translationId ?: defaultTranslation()
+    /** [translationId], or the default translation when null or not offered. */
+    private fun orDefault(translationId: String?): String =
+        translationId?.takeIf { PickerTranslations.offers(it, translations) } ?: defaultTranslation()
 
     /**
      * A training session, of the passages [passageIds] alone when any are given, or the [saved] one
@@ -618,7 +614,7 @@ class AppScreens(
     )
 
     fun trainModeEditor(id: String, restoredScrollY: Int = 0, changed: () -> Unit = {}): Screen = TrainModeEditorScreen(
-        TRAIN_MODE_EDITOR, theme, clock, id, translations, loadNamedTranslations, loadTrainMode, saveTrainMode, deleteTrainMode,
+        TRAIN_MODE_EDITOR, theme, clock, id, translations, loadTrainMode, saveTrainMode, deleteTrainMode,
         changed = changed,
         leave = { navigator.back() },
         restoredScrollY = restoredScrollY,

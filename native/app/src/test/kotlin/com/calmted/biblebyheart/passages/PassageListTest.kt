@@ -2,7 +2,6 @@ package com.calmted.biblebyheart.passages
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
-import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
@@ -42,11 +41,10 @@ class PassageListTest {
     private fun items(
         passages: List<Passage>,
         tags: List<Tag> = listOf(gospel, comfort),
-        named: List<NamedTranslation> = emptyList(),
         interfaceLanguage: BookNameLanguage = BookNameLanguage.ENGLISH,
         kept: Map<Pair<String, Address>, String> = emptyMap(),
         trained: Map<String, Long> = emptyMap(),
-    ) = PassageList.items(passages, tags, named, interfaceLanguage, { id, address -> kept[id to address] }, trained::get)
+    ) = PassageList.items(passages, tags, interfaceLanguage, { id, address -> kept[id to address] }, trained::get)
 
     private val romans828 = Address(44, 8, 28)
 
@@ -117,15 +115,14 @@ class PassageListTest {
             listOf(
                 passage("uk", john316, ShippedTranslations.TURKONIAK),
                 passage("en", john316, ShippedTranslations.KJV),
-                passage("own", john316, "named", text = "typed"),
+                passage("syn", john316, ShippedTranslations.SYNODAL),
                 passage("none", john316, null, text = "typed"),
             ),
-            named = listOf(NamedTranslation("named", 1L, name = "Mine", bookNames = BookNameLanguage.RUSSIAN)),
             interfaceLanguage = BookNameLanguage.UKRAINIAN,
         ).associate { it.id to it.title }
         assertEquals(john316.format(BookNameLanguage.UKRAINIAN), listOf(listed["uk"], listed["none"]).distinct().single())
         assertEquals(john316.format(BookNameLanguage.ENGLISH), listed["en"])
-        assertEquals(john316.format(BookNameLanguage.RUSSIAN), listed["own"])
+        assertEquals(john316.format(BookNameLanguage.RUSSIAN), listed["syn"])
     }
 
     @Test
@@ -245,30 +242,28 @@ class PassageListTest {
 
     @Test
     fun theFilterOffersWhatThePassagesHaveAndWhatItHides() {
-        val named = NamedTranslation("mine", 1L, name = "Mine", bookNames = BookNameLanguage.ENGLISH)
         val listed = filterable + items(
-            listOf(passage("syn", genesis11, ShippedTranslations.SYNODAL), passage("own", genesis11, "mine")),
-            named = listOf(named),
+            listOf(passage("syn", genesis11, ShippedTranslations.SYNODAL), passage("own", genesis11, null, text = "typed")),
         )
         val unused = Tag("t3", 1L, name = "Unused")
         val hiddenGone = Tag("t4", 1L, name = "Hidden")
         val choices = PassageList.choices(
-            listed, PassageFilter(hiddenTagIds = setOf("t4")), listOf(gospel, comfort, archive, unused, hiddenGone), listOf(named),
+            listed, PassageFilter(hiddenTagIds = setOf("t4")), listOf(gospel, comfort, archive, unused, hiddenGone),
         )
         assertTrue(choices.archived)
         assertEquals(listOf("Comfort", "Gospel", "Hidden"), choices.tags.map { it.name })
         assertTrue(choices.untagged)
-        assertEquals(listOf("ESV", "KJV", "Mine", "Синодальний"), choices.translations.map { it.name })
+        assertEquals(listOf("ESV", "KJV", "Синодальний"), choices.translations.map { it.name })
     }
 
     @Test
     fun noTagsIsOfferedOnlyWhereItSeparatesSomething() {
         val untagged = items(listOf(passage("a", genesis11), passage("b", john316)))
-        assertFalse(PassageList.choices(untagged, PassageFilter(), listOf(gospel), emptyList()).untagged)
-        assertTrue(PassageList.choices(untagged, PassageFilter(hideUntagged = true), listOf(gospel), emptyList()).untagged)
+        assertFalse(PassageList.choices(untagged, PassageFilter(), listOf(gospel)).untagged)
+        assertTrue(PassageList.choices(untagged, PassageFilter(hideUntagged = true), listOf(gospel)).untagged)
         val allTagged = items(listOf(passage("a", genesis11, tagIds = listOf("t1"))))
-        assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel), emptyList()).untagged)
-        assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel), emptyList()).archived)
+        assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel)).untagged)
+        assertFalse(PassageList.choices(allTagged, PassageFilter(), listOf(gospel)).archived)
     }
 
     @Test

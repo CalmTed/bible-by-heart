@@ -52,7 +52,7 @@ data class DaySummary(
             of(
                 parts.history.all(), parts.passages.allWithDeleted(), day, zone, now,
                 textOf = FinishSummary.textOf(parts),
-                nameOf = FinishSummary.nameOf(parts, interfaceLanguage),
+                nameOf = FinishSummary.nameOf(interfaceLanguage),
             )
 
         /**

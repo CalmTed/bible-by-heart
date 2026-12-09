@@ -3,7 +3,7 @@ package com.calmted.biblebyheart.data
 import android.content.ContentValues
 import com.calmted.biblebyheart.address.Address
 
-/** The rows of passages, tags, train modes and named translations, column by column as [AppSchema] makes them. */
+/** The rows of passages, tags and train modes, column by column as [AppSchema] makes them. */
 internal object PartRowShapes {
     val passages = PartRows<Passage>(
         id = { it.id },
@@ -116,28 +116,6 @@ internal object PartRowShapes {
                 excludeTagIds = IdList.split(row.string("exclude_tag_ids")),
                 testAsLevel = row.intOrNull("test_as_level")?.let { level(it, "test level of train mode $id") },
                 order = stored(PassageOrder.of(row.string("passage_order")), "order of train mode $id"),
-            )
-        },
-    )
-
-    val namedTranslations = PartRows<NamedTranslation>(
-        id = { it.id },
-        live = { translation, updatedAt -> translation.copy(updatedAt = updatedAt, deleted = false) },
-        write = { translation ->
-            ContentValues().apply {
-                putRecord(translation.id, translation.updatedAt, translation.deleted)
-                put("name", translation.name)
-                put("book_names", translation.bookNames.code)
-            }
-        },
-        read = { row ->
-            val id = row.string("id")
-            NamedTranslation(
-                id = id,
-                updatedAt = row.long("updated_at"),
-                deleted = row.boolean("deleted"),
-                name = row.string("name"),
-                bookNames = stored(BookNameLanguage.of(row.string("book_names")), "book names of translation $id"),
             )
         },
     )

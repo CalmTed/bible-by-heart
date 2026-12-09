@@ -70,7 +70,6 @@ class OldAppMoveTest {
         s.db.use {
             assertEquals(Outcome.Moved("data", null), move(s, oldFileWith("full")))
             val expected = OldStateConverter.convert(Json.decode(sampleState) as JsonObject, now, counter())
-            assertEquals(expected.namedTranslations, s.parts.namedTranslations.all())
             assertEquals(expected.tags, s.parts.tags.all())
             // The store stamps every record it saves with its clock.
             assertEquals(expected.passages.map { it.copy(updatedAt = now) }, s.parts.passages.all())
@@ -79,7 +78,7 @@ class OldAppMoveTest {
             assertEquals(expected.history.sortedBy { it.createdAt }, s.parts.history.all())
             assertEquals(expected.settings, s.parts.settings.read())
             assertEquals(now, s.parts.device.oldAppMovedAt())
-            assertEquals(listOf("Моя"), s.parts.namedTranslations.all().map { it.name })
+            assertEquals(1, s.parts.passages.all().count { it.translationId == null })
             assertEquals(2, s.parts.history.all().size)
         }
     }

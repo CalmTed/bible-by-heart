@@ -1,9 +1,7 @@
 package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
-import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
-import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -31,9 +29,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * every reference between them (a passage's tags, a test's passage and session, a train mode's
  * translation) points to the new ids.
  *
- * [namedTranslations] are the old translations with no text source: ones the person named, and
- * the old built-in name that had none. Passages and train modes refer to them by their new id.
  * A translation with a text source is referred to by that source's id (`esv`, `ukr-turk`, …).
+ * An old translation with none (one the person named, or the old built-in name that had none) is
+ * own text: its passages and train modes refer to no translation.
  *
  * An ESV passage keeps no text of its own: the old text is in [esvTexts], by passage id, for the
  * move to hand to the text cache as far as the ESV limit allows.
@@ -44,7 +42,6 @@ data class OldAppData(
     val trainModes: List<TrainMode>,
     val settings: Settings,
     val history: List<HistoryEntry>,
-    val namedTranslations: List<NamedTranslation>,
     val esvTexts: Map<String, String> = emptyMap(),
 )
 
@@ -61,7 +58,7 @@ class OldStateException(message: String) : IllegalStateException(message)
  * and sort, the stats range, reminder times, and fields the old app never read.
  */
 object OldStateConverter {
-    /** [now] stamps the records that hold no time of their own (tags, train modes, named translations, settings). */
+    /** [now] stamps the records that hold no time of their own (tags, train modes, settings). */
     fun convert(state: JsonObject, now: Long, newId: () -> String = RecordId::random): OldAppData =
         Conversion(OldStateUpgrade.toCurrent(state, now), now, newId).run()
 
@@ -70,8 +67,8 @@ object OldStateConverter {
         private val tagIds = LinkedHashMap<String, String>()
         private val passageIds = HashMap<Long, String>()
         private val sessionIds = HashMap<Long, String>()
-        private val translationIds = HashMap<Long, String>()
-        private val namedTranslations = mutableListOf<NamedTranslation>()
+        /** The text source of each old translation id; null for one with none, which is own text. */
+        private val translationIds = HashMap<Long, String?>()
         private val esvTexts = LinkedHashMap<String, String>()
 
         fun run(): OldAppData {
@@ -95,7 +92,7 @@ object OldStateConverter {
                 historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]")
             }
             val tags = tagIds.map { (name, id) -> Tag(id = id, updatedAt = now, name = name) }
-            return OldAppData(passages, tags, trainModes, settings, history, namedTranslations.toList(), esvTexts.toMap())
+            return OldAppData(passages, tags, trainModes, settings, history, esvTexts.toMap())
         }
 
         private fun readTranslations() {
@@ -103,27 +100,15 @@ object OldStateConverter {
                 val at = "translations[$i]"
                 val translation = t.obj(at)
                 val oldId = translation.long("id", at)
-                val sourceId = translation.stringOrNull("sourceId", at)
-                val id = sourceId ?: newId().also {
-                    namedTranslations += NamedTranslation(
-                        id = it,
-                        updatedAt = now,
-                        name = translation.string("name", at),
-                        bookNames = bookNames(translation.string("addressLanguage", at), "$at.addressLanguage"),
-                    )
-                }
-                if (translationIds.put(oldId, id) != null) throw OldStateException("$at: translation id $oldId appears twice")
+                if (oldId in translationIds) throw OldStateException("$at: translation id $oldId appears twice")
+                translationIds[oldId] = translation.stringOrNull("sourceId", at)
             }
         }
 
-        private fun bookNames(code: String, at: String): BookNameLanguage = when (code) {
-            "en" -> BookNameLanguage.ENGLISH
-            "ua" -> BookNameLanguage.UKRAINIAN
-            "ru" -> BookNameLanguage.RUSSIAN
-            else -> throw OldStateException("$at: unknown language $code")
-        }
-
-        /** The new id of an old translation id; null for none, and for one no longer listed, which the old app shows as none. */
+        /**
+         * The new id of an old translation id: its text source's; null for none, for one with no
+         * text source, and for one no longer listed, which the old app shows as none.
+         */
         private fun translationId(old: Long?): String? = old?.let { translationIds[it] }
 
         private fun tagId(name: String): String = tagIds.getOrPut(name) { newId() }
