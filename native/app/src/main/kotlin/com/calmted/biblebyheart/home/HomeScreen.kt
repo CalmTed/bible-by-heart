@@ -16,7 +16,6 @@ import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.ui.art.SettingsIcon
 import com.calmted.biblebyheart.ui.art.TapArtworkView
-import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Confetti
 import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.IconButton
@@ -73,7 +72,7 @@ class HomeScreen(
     private var days: Label? = null
     private var weekBars: WeekBars? = null
     private var weekLine: Label? = null
-    private var celebration: Button? = null
+    private var celebration: CelebrationLabel? = null
     private var confetti: Confetti? = null
     private var toolbar: HomeToolbar? = null
     private var root: FrameLayout? = null
@@ -264,7 +263,7 @@ class HomeScreen(
             visibility = View.INVISIBLE
         }
         this.weekLine = line
-        val celebration = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+        val celebration = CelebrationLabel(context, theme, clock).apply {
             visibility = View.GONE
             setOnClickListener { celebrate() }
         }

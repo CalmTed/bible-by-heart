@@ -127,6 +127,12 @@ class MilestoneTest {
     }
 
     @Test
+    fun aFirstTrainingHoweverLongIsNoRecord() {
+        val history = listOf(test(at("2026-12-07T10:00"), minutes = 90), test(at("2026-12-07T15:00"), minutes = 30))
+        assertNull(milestone(history))
+    }
+
+    @Test
     fun mostPassagesUpALevelInADayIsARecord() {
         val history = lastMonth + test(at("2026-12-07T10:00"), minutes = 1)
         val passages = listOf(

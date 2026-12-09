@@ -31,17 +31,18 @@
     <string name="copy_moved_report">Send a report</string>
     <string name="copy_moved_report_subject">Bible by Heart: only the daily copy was moved</string>
     <string name="copy_moved_report_intro">The latest data from the earlier version of the app could not be read, so its daily copy was moved. What the app found:</string>
-    <string name="welcome_title">Welcome</string>
-    <string name="welcome_greeting">Bible by Heart helps you learn Bible passages: the words, and where they are written.</string>
+    <string name="welcome_title">Hello</string>
+    <string name="welcome_greeting">Glad you are here.</string>
     <string name="welcome_for">What it is for</string>
-    <string name="welcome_for_address">First learn where a passage is written: book, chapter and verse.</string>
+    <string name="welcome_for_offline">Offline first: it works with no account; an account only adds syncing.</string>
+    <string name="welcome_for_address">First the address of a passage is learned: book, chapter and verse.</string>
     <string name="welcome_for_text">Then its text, step by step, from recognising its words to typing it from memory.</string>
-    <string name="welcome_for_daily">A few minutes a day. The app brings back what needs repeating.</string>
+    <string name="welcome_for_daily">A few minutes a day, and what slips from memory comes back.</string>
     <string name="welcome_next">Next</string>
     <string name="welcome_not">What it is not</string>
-    <string name="welcome_not_game">Not a game that only gives a feeling of learning: the app organises your practice so you really learn.</string>
-    <string name="welcome_not_reader">Not a Bible reader: it holds the passages you choose to learn.</string>
-    <string name="welcome_offline">Offline first: use it with no account. An account adds syncing between your devices.</string>
+    <string name="welcome_not_game">Not a game that only gives a feeling of learning.</string>
+    <string name="welcome_not_reader">Not a Bible reader: only the passages chosen to learn are kept here.</string>
+    <string name="welcome_not_motivation">No motivation here: the wish to learn has to come from within.</string>
     <string name="welcome_choose_passages">Choose passages</string>
     <string name="welcome_go_home">Go to home</string>
     <string name="home_train">Train</string>
@@ -117,8 +118,8 @@
     <string name="stats_time">Time</string>
     <string name="stats_day_time">Per day trained</string>
     <string name="stats_all_time">All together</string>
-    <string name="stats_minutes">%1$d min</string>
-    <string name="stats_hours_minutes">%1$d h %2$d min</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
     <string name="stats_time_spent">Time spent</string>
     <string name="stats_sessions">Sessions</string>
     <string name="stats_level">Level %1$d</string>
@@ -283,10 +284,6 @@
     <string name="finish_title">Well done</string>
     <string name="finish_continue">Continue</string>
     <string name="finish_time_and_passages">%1$s · %2$s</string>
-    <plurals name="finish_minutes">
-        <item quantity="one">%1$d minute</item>
-        <item quantity="other">%1$d minutes</item>
-    </plurals>
     <plurals name="finish_passages">
         <item quantity="one">%1$d passage</item>
         <item quantity="other">%1$d passages</item>
@@ -296,7 +293,6 @@
         <item quantity="other">%1$d days in a row</item>
     </plurals>
     <string name="finish_trained">Trained</string>
-    <string name="finish_row_minutes">%1$d min</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>
     <string name="finish_slipped_words">Look again at: %1$s</string>
     <string name="finish_repeat_one">Repeat %1$s again</string>

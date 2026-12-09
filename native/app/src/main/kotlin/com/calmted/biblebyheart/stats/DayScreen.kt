@@ -169,7 +169,7 @@ class DayScreen(
                 text = resources.getString(
                     R.string.calendar_test_detail,
                     level,
-                    resources.getString(R.string.stats_minutes, test.timeMs / MINUTE_MS),
+                    resources.duration(test.timeMs),
                 )
             })
             if (test.slipped) {
@@ -343,8 +343,6 @@ class DayScreen(
 
         /** The least sideways distance that counts as a swipe, in dp. */
         private const val SWIPE_LEAST = 48
-
-        private const val MINUTE_MS = 60_000L
 
         private fun partName(part: DayPart): Int = when (part) {
             DayPart.MORNING -> R.string.calendar_part_morning

@@ -153,12 +153,4 @@ class FinishSummaryTest {
         val fresh = john.copy(levelReachedAt = mapOf(PassageLevel.ONE to 2_000_000L))
         assertNull(summaryOf(fresh, test("john", at = 1_000_000)).passages.single { it.id == "john" }.newLevel)
     }
-
-    @Test
-    fun minutesAreRoundedAndNeverZero() {
-        assertEquals(1, FinishSummary.minutes(0))
-        assertEquals(1, FinishSummary.minutes(89_999))
-        assertEquals(2, FinishSummary.minutes(90_000))
-        assertEquals(12, FinishSummary.minutes(12 * 60_000L + 10_000))
-    }
 }

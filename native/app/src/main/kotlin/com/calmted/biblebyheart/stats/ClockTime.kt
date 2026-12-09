@@ -11,11 +11,3 @@ fun clockTime(ms: Long): String {
 /** A change shown beside its number: "+3" when it grew or stayed, "-2" when it fell. */
 fun signed(change: Int): String = if (change >= 0) "+$change" else change.toString()
 
-/** [ms] as whole hours and the minutes left over, to the nearest minute. */
-fun hoursAndMinutes(ms: Long): Pair<Long, Long> {
-    val minutes = (maxOf(0L, ms) + MS_PER_MINUTE / 2) / MS_PER_MINUTE
-    return minutes / MINUTES_PER_HOUR to minutes % MINUTES_PER_HOUR
-}
-
-private const val MS_PER_MINUTE = 60_000L
-private const val MINUTES_PER_HOUR = 60L

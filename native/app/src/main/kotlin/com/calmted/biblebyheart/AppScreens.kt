@@ -33,7 +33,10 @@ import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.PassagePicker
+import com.calmted.biblebyheart.onboarding.WelcomePoint
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.ui.art.CheckIcon
+import com.calmted.biblebyheart.ui.art.CloseIcon
 import com.calmted.biblebyheart.passages.EditedText
 import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageEditorScreen
@@ -233,7 +236,12 @@ class AppScreens(
         title = R.string.welcome_title,
         intro = R.string.welcome_greeting,
         heading = R.string.welcome_for,
-        points = listOf(R.string.welcome_for_address, R.string.welcome_for_text, R.string.welcome_for_daily),
+        points = listOf(
+            WelcomePoint(R.string.welcome_for_offline, CheckIcon::of),
+            WelcomePoint(R.string.welcome_for_address, CheckIcon::of),
+            WelcomePoint(R.string.welcome_for_text, CheckIcon::of),
+            WelcomePoint(R.string.welcome_for_daily, CheckIcon::of),
+        ),
         actions = listOf(Action(R.string.welcome_next) { navigator.push(welcomeNot()) }),
         report = reportFrom(WELCOME),
     )
@@ -243,7 +251,11 @@ class AppScreens(
         title = null,
         intro = null,
         heading = R.string.welcome_not,
-        points = listOf(R.string.welcome_not_game, R.string.welcome_not_reader, R.string.welcome_offline),
+        points = listOf(
+            WelcomePoint(R.string.welcome_not_game, CloseIcon::of),
+            WelcomePoint(R.string.welcome_not_reader, CloseIcon::of),
+            WelcomePoint(R.string.welcome_not_motivation, CloseIcon::of),
+        ),
         actions = listOf(
             Action(R.string.welcome_choose_passages) { navigator.push(onboarding()) },
             Action(R.string.welcome_go_home) { navigator.replace(listOf(home())) },
