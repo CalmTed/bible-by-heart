@@ -75,7 +75,12 @@ class TagScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        reload()
+        // Read each time the screen comes back into view, the first time too, so a train mode
+        // changed in its editor shows whether it still uses the tag.
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = reload()
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
         return root
     }
 

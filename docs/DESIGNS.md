@@ -300,3 +300,30 @@ form at the foot. Strings unchanged. Fields are centered in the space above the 
 than the middle, so they sit in thumb reach. Fedir's answer: the register form has the
 agreement switch, "I agree with the Privacy policy and the Terms of use" (links open the pages),
 and Create account stays off until it is on. Not built: the Google and Facebook buttons.
+
+## Look values — decided
+
+- **Colors, light:** white background, warm off-white cards #F8F3EA, gold→amber gradient
+  #FFD66E→#FFA94D on filled buttons and marks, dark-amber text marks #9A5A00, text #3A322A.
+  **Dark:** background #2A2622, cards #332E28, gradient #B07318→#B35A1C, text marks #E8A23A.
+  "Needs repeating" and danger are reds kept apart from the amber. Empty marks (untrained
+  days) are a light warm gray that stays visible on white.
+- From the old app: 2 px gradient outlines on secondary buttons and inputs, corners 20
+  (inputs 22), bold uppercase headings. One sans font.
+- **Springs:** quick (stiffness 700, damping 0.85) for small controls, move (380, 0.8) for
+  cards and screens, gentle (200, 1.0) for large settles. Reference Fedir likes: the Monobank
+  app's card flow (parts move one by one, a touched element grows into its details, a
+  horizontal swipe moves to the next item and past the last one to its settings).
+- **Home:** a floating bottom toolbar pill (Passages, a wide gradient Train, Stats); settings
+  and the report icon small at the top. With more than one train mode, Train grows into a
+  sheet of them. The toolbar rises on the move spring, its items sink on the quick spring. The
+  days-in-a-row line stays. This week's bars fill the room between the picture and the
+  toolbar, one bar a day with its number, today bold, a summary line under them; what they
+  count is set in settings (verses by default). A heatmap may later be the other choice,
+  never both.
+- **Seasons:** the manger at Christmas, the crown of thorns from several weeks before Easter
+  and the empty tomb until several days after (Western date), a sword the rest of the year;
+  our own drawings, approved by Fedir; an outline until today is trained, then in color. From
+  Good Friday to Easter Sunday the amber turns red.
+- Screens replicate the old app unless redesigned here. Login and the address picker's look
+  are kept.
