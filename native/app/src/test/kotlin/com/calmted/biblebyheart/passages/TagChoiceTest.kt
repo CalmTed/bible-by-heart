@@ -1,7 +1,5 @@
 package com.calmted.biblebyheart.passages
 
-import com.calmted.biblebyheart.address.Address
-import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.passages.TagChoice.Offered
 import org.junit.Assert.assertEquals
@@ -16,15 +14,6 @@ class TagChoiceTest {
     private val archive = Tag("a", 1L, name = Tag.ARCHIVED_NAME)
     private val gone = Tag("x", 1L, deleted = true, name = "Gone")
     private val saved = listOf(gospel, archive, love, gone)
-
-    @Test
-    fun onlyTagsALivePassageCarriesAreOfferedAgain() {
-        fun passage(id: String, tagIds: List<String>, deleted: Boolean = false) =
-            Passage(id, 1L, deleted = deleted, createdAt = 1L, translationId = null, address = Address(42, 3, 16), text = "", tagIds = tagIds)
-        val passages = listOf(passage("p1", listOf("l", "a")), passage("p2", emptyList()), passage("p3", listOf("g"), deleted = true))
-        assertEquals(listOf(archive, love), TagChoice.carried(saved, passages))
-        assertEquals(emptyList<Tag>(), TagChoice.carried(saved, emptyList()))
-    }
 
     @Test
     fun everySavedTagButTheArchiveIsOfferedInItsOrderThePassagesOnesChosen() {

@@ -41,7 +41,7 @@ data class HomeSummary(
             val modes = parts.trainModes.all().filter { it.enabled }
             val settings = parts.settings.read()
             // The passages are read whole only when there are modes to count them for.
-            val listed = if (modes.size > 1) HomeTrainMode.listOf(modes, parts.passages.all(), settings.developerMode) else emptyList()
+            val listed = if (modes.size > 1) HomeTrainMode.listOf(modes, TrainModePassages.unarchived(parts), settings.developerMode) else emptyList()
             val history = parts.history.all()
             // Deleted passages count too, as their tests still do; when a stored passage cannot be
             // read, what needs them is left out rather than home.

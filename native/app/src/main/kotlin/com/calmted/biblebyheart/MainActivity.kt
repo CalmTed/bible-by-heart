@@ -37,6 +37,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.SerialQueue
+import com.calmted.biblebyheart.data.LiveTags
 import com.calmted.biblebyheart.data.LogEntry
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
@@ -355,9 +356,9 @@ class MainActivity : Activity() {
         storage().run({ OnboardingStart.saveAll(it, translationId, chosen, added, now) }) { saved -> onSaved(saved.map {}) }
     }
 
-    /** Reads on a worker the saved tags some passage carries, then calls [onLoaded] on the main thread. */
+    /** Reads on a worker the live tags ([LiveTags]), then calls [onLoaded] on the main thread. */
     private fun loadTags(onLoaded: (Result<List<Tag>>) -> Unit) {
-        storage().runFor(Storage.PASSAGES_TAG, { TagChoice.carried(it) }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { LiveTags.of(it) }, onLoaded)
     }
 
     /**

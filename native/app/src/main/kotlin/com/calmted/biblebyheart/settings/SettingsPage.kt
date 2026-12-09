@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.settings
 
 import com.calmted.biblebyheart.account.AccountSummary
 
+import com.calmted.biblebyheart.data.LiveTags
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
@@ -19,7 +20,7 @@ data class SettingsPage(val settings: Settings, val swipeTags: List<Tag>, val ac
 
     companion object {
         /** Reads the page. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts): SettingsPage = of(parts.settings.read(), parts.tags.all())
+        fun load(parts: Storage.Parts): SettingsPage = of(parts.settings.read(), LiveTags.of(parts))
 
         /** The page of [settings], offering of [tags] those a swipe can put. */
         fun of(settings: Settings, tags: List<Tag>): SettingsPage =
