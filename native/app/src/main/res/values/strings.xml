@@ -87,6 +87,7 @@
         <item quantity="one">%1$d verse learned!</item>
         <item quantity="other">%1$d verses learned!</item>
     </plurals>
+    <string name="home_milestone_first_training">First exercise completed!</string>
     <string name="home_milestone_longest_month">Your longest training in a month!</string>
     <string name="home_milestone_longest_year">Your longest training in a year!</string>
     <string name="home_milestone_level_ups_month">Most passages up a level in a month!</string>
@@ -120,6 +121,7 @@
     <string name="stats_all_time">All together</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes_seconds">%1$d min %2$d s</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
     <string name="stats_time_spent">Time spent</string>
     <string name="stats_sessions">Sessions</string>
     <string name="stats_level">Level %1$d</string>

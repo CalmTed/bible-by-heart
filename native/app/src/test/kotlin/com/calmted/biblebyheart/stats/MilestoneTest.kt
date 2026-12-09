@@ -127,9 +127,16 @@ class MilestoneTest {
     }
 
     @Test
-    fun aFirstTrainingHoweverLongIsNoRecord() {
+    fun aFirstTrainingHoweverLongIsNoRecordButIsCelebratedAsTheFirst() {
         val history = listOf(test(at("2026-12-07T10:00"), minutes = 90), test(at("2026-12-07T15:00"), minutes = 30))
-        assertNull(milestone(history))
+        assertEquals(listOf(Milestone.FirstTraining), Milestone.allOf(history, emptyList(), streak(1), now, kyiv))
+    }
+
+    @Test
+    fun theFirstTrainingIsCelebratedOnlyOnItsDay() {
+        val history = listOf(test(at("2026-12-06T10:00")), test(at("2026-12-07T10:00")))
+        assertNull(milestone(history, streak = streak(2)))
+        assertNull(milestone(listOf(test(at("2026-12-06T10:00"))), streak = streak(1, today = false)))
     }
 
     @Test

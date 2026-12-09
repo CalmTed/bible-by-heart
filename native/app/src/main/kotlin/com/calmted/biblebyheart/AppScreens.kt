@@ -814,6 +814,7 @@ class AppScreens(
 
         /** One milestone of each kind, both spans, short and long streaks. */
         private val SAMPLE_MILESTONES = listOf(
+            Milestone.FirstTraining,
             Milestone.StreakMonths(1),
             Milestone.StreakMonths(12),
             Milestone.VersesLearned(100),

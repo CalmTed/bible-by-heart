@@ -12,6 +12,9 @@ import java.time.ZoneId
  * is gone. Error counts are never part of one.
  */
 sealed interface Milestone {
+    /** Today is the first day anything was trained. */
+    data object FirstTraining : Milestone
+
     /** Today the days trained in a row add up to [months] whole months; twelve of them are a year. */
     data class StreakMonths(val months: Int) : Milestone
 
@@ -34,7 +37,7 @@ sealed interface Milestone {
         /**
          * The milestone reached today, [now] in [zone], of [history] and [passages], deleted ones
          * too; [streak] is the days in a row as home counts them. When several are reached, the
-         * first in this order: the streak, the verses learned, the longest training, the most
+         * first in this order: the first training, the streak, the verses learned, the longest training, the most
          * level-ups, a year's record before a month's. Null when none is.
          */
         fun of(history: List<HistoryEntry>, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): Milestone? =
@@ -49,6 +52,7 @@ sealed interface Milestone {
             val days = history.groupBy { it.day(zone) }
             val firstDay = days.keys.minOrNull()
             return listOfNotNull(
+                FirstTraining.takeIf { firstDay == today },
                 streakMonths(streak, today),
                 versesLearned(passages, today.atStartOfDay(zone).toInstant().toEpochMilli(), now),
                 record(today, firstDay, days.mapValues { (_, tests) -> tests.sumOf { it.timeMs() } })?.let(::LongestTraining),
