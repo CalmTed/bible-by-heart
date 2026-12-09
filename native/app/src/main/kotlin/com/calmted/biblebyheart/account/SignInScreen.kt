@@ -48,10 +48,7 @@ class SignInScreen(
 
     override fun createView(context: Context): View {
         val theme = theme()
-        val column = ActionColumn(context, theme).apply {
-            id = SCROLL
-            hidePicture()
-        }
+        val column = ActionColumn(context, theme).apply { id = SCROLL }
         this.column = column
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.sign_in_title) })
         column.addContent(
@@ -59,7 +56,6 @@ class SignInScreen(
             Metrics.SPACE_S,
         )
         column.setBackdrop(AccountBackdrop.of(theme.palette))
-        column.centerContent()
         val identifier = Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
             id = IDENTIFIER
             inputType = InputType.TYPE_CLASS_TEXT

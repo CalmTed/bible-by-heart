@@ -3,14 +3,13 @@ package com.calmted.biblebyheart.ui.kit
 import android.view.View
 import android.view.View.MeasureSpec
 import com.calmted.biblebyheart.DeviceTestRunner
-import com.calmted.biblebyheart.ui.art.ReportWolf
-import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
-/** Where a screen's picture, content and buttons land in the column. */
+/** Where a screen's content and buttons land in the column. */
 class ActionColumnDeviceTest {
     private val context = DeviceTestRunner.appContext
     private val theme = Theme.of(context)
@@ -31,7 +30,20 @@ class ActionColumnDeviceTest {
     }
 
     @Test
-    fun thePictureSitsAboveTheContentAndTheShortContentLeavesSpaceAboveTheButtons() {
+    fun aColumnHasNoPictureOnlyTheContentAndTheButtons() {
+        val column = ActionColumn(context, theme)
+        val title = block(40)
+        val body = block(60)
+        val button = block(56)
+        column.addContent(title)
+        column.addContent(body)
+        column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
+
+        assertEquals(listOf(title, body, button), column.parts())
+    }
+
+    @Test
+    fun shortContentSitsLowerThanTheMiddleAndTheButtonsAtTheBottom() {
         val column = ActionColumn(context, theme)
         val title = block(40)
         val body = block(60)
@@ -41,44 +53,11 @@ class ActionColumnDeviceTest {
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
         laidOut(column)
 
-        val room = column.parts().first()
-        assertTrue(room is ArtRoom)
-        assertEquals(listOf(room, title, body, button), column.parts())
-        assertEquals(theme.dp(ArtRoom.HEIGHT), room.height)
-        assertEquals(theme.dp(ActionColumn.TOP), room.top)
-        assertTrue("the room left over sits above the buttons", button.top - body.bottom > theme.dp(200))
-    }
-
-    @Test
-    fun aPictureTakesTheHeightItIsGiven() {
-        val column = ActionColumn(context, theme)
-        val body = block(60)
-        val button = block(56)
-        column.setPicture(ReportWolf.artwork, theme.dp(400))
-        column.addContent(body)
-        column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
-        laidOut(column)
-
-        assertEquals(theme.dp(400), column.parts().first().height)
-    }
-
-    @Test
-    fun aHeaderSitsAboveThePicture() {
-        val column = ActionColumn(context, theme)
-        val header = block(40)
-        val body = block(60)
-        val button = block(56)
-        column.addHeader(header)
-        column.addContent(body)
-        column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
-        laidOut(column)
-
-        val parts = column.parts()
-        assertEquals(header, parts[0])
-        assertTrue(parts[1] is ArtRoom)
-        assertEquals(listOf(body, button), parts.drop(2))
-        assertEquals(theme.dp(ActionColumn.TOP), header.top)
-        assertEquals(theme.dp(Metrics.SPACE_L), parts[1].top - header.bottom)
+        val above = title.top - theme.dp(ActionColumn.TOP)
+        val below = button.top - theme.dp(ActionColumn.FIRST_ACTION_SPACE) - body.bottom
+        assertTrue("the content is not at the top", above > theme.dp(200))
+        assertTrue("the room above is twice the room below: $above against $below", abs(above - 2 * below) <= 2)
+        assertTrue("the button is at the bottom", button.bottom > theme.dp(800) - theme.dp(80))
     }
 
     @Test
@@ -89,11 +68,11 @@ class ActionColumnDeviceTest {
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
         column.addContent(note)
 
-        assertEquals(listOf(note, button), column.parts().drop(1))
+        assertEquals(listOf(note, button), column.parts())
     }
 
     @Test
-    fun clearingLeavesOnlyThePictureAndCountsButtonsAfresh() {
+    fun clearingTakesOutTheContentAndTheButtons() {
         val column = ActionColumn(context, theme)
         column.addContent(block(40))
         column.addAction(block(56), ActionColumn.FIRST_ACTION_SPACE)
@@ -103,7 +82,6 @@ class ActionColumnDeviceTest {
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
         column.addContent(title)
 
-        assertEquals(3, column.parts().size)
-        assertEquals(listOf(title, button), column.parts().drop(1))
+        assertEquals(listOf(title, button), column.parts())
     }
 }

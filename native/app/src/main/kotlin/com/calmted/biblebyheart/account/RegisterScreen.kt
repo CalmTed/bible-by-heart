@@ -48,13 +48,9 @@ class RegisterScreen(
 
     override fun createView(context: Context): View {
         val theme = theme()
-        val column = ActionColumn(context, theme).apply {
-            id = SCROLL
-            hidePicture()
-        }
+        val column = ActionColumn(context, theme).apply { id = SCROLL }
         this.column = column
         column.setBackdrop(AccountBackdrop.of(theme.palette))
-        column.centerContent()
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.register_title) })
         val userName = Input(context, theme, leadingIcon = FieldIcons.person(theme.palette.textSecond)).apply {
             id = USER_NAME

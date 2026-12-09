@@ -12,7 +12,6 @@ import android.view.View
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import com.calmted.biblebyheart.R
-import com.calmted.biblebyheart.ui.art.ReportWolf
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
@@ -117,10 +116,7 @@ class ReportScreen(
 
     override fun createView(context: Context): View {
         val theme = theme()
-        val scroll = ActionColumn(context, theme).apply {
-            id = SCROLL
-            setPicture(ReportWolf.artwork, context.resources.displayMetrics.heightPixels * 2 / 5)
-        }
+        val scroll = ActionColumn(context, theme).apply { id = SCROLL }
         this.scroll = scroll
         scrollPosition.attach(scroll)
         if (sent) showThanks(scroll) else showForm(scroll)

@@ -20,7 +20,6 @@ import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.stats.duration
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.FinishCup
-import com.calmted.biblebyheart.ui.kit.ArtRoom
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Confetti
@@ -160,8 +159,8 @@ class FinishScreen(
         }
         val top = ReportButton.titleRow(context, theme, clock, Space(context), report)
         body.addView(top)
-        val cup = ArtworkView(context, FinishCup.artwork, theme.dp(ArtRoom.HEIGHT))
-        body.addView(cup, LinearLayout.LayoutParams(theme.dp(ArtRoom.WIDTH), theme.dp(ArtRoom.HEIGHT)).apply {
+        val cup = ArtworkView(context, FinishCup.artwork, theme.dp(CUP_HEIGHT))
+        body.addView(cup, LinearLayout.LayoutParams(theme.dp(CUP_WIDTH), theme.dp(CUP_HEIGHT)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
         })
         val title = Label(context, theme, TextStyle.TITLE).apply {
@@ -572,6 +571,10 @@ class FinishScreen(
     companion object {
         private const val LOG_TAG = "Finish"
         private const val SESSION_ID = "sessionId"
+
+        /** The cup's width and height, in dp: big enough to anchor the eye, small enough to leave the content in sight. */
+        private const val CUP_WIDTH = 195
+        private const val CUP_HEIGHT = 187
         private const val DECLINED = "declined"
 
         /** Room above the top row for the status bar, in dp. */
