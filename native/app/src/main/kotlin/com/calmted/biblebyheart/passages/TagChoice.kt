@@ -39,11 +39,7 @@ data class TagChoice(
      * archive's changes nothing: archiving is not a tag the person picks.
      */
     fun typed(typed: String, tags: List<Tag>): TagChoice {
-        val trimmed = typed.trim()
-        // The cut never splits a character made of two UTF-16 units.
-        val end = if (trimmed.length > MAX_NAME && trimmed[MAX_NAME - 1].isHighSurrogate()) MAX_NAME - 1 else MAX_NAME
-        val name = trimmed.take(end).trim()
-        if (name.isEmpty() || name.equals(Tag.ARCHIVED_NAME, ignoreCase = true)) return this
+        val name = cleanName(typed) ?: return this
         val saved = offerable(tags).firstOrNull { it.name.equals(name, ignoreCase = true) }
         return when {
             saved != null -> if (saved.id in chosenIds) this else copy(chosenIds = chosenIds + saved.id)
@@ -79,6 +75,18 @@ data class TagChoice(
     companion object {
         /** The longest tag name, in characters. */
         const val MAX_NAME = 20
+
+        /**
+         * The name a typed tag gets: trimmed and cut to [MAX_NAME]; null when that leaves nothing or
+         * the archive's name, as the archive is not a tag the person names.
+         */
+        fun cleanName(typed: String): String? {
+            val trimmed = typed.trim()
+            // The cut never splits a character made of two UTF-16 units.
+            val end = if (trimmed.length > MAX_NAME && trimmed[MAX_NAME - 1].isHighSurrogate()) MAX_NAME - 1 else MAX_NAME
+            val name = trimmed.take(end).trim()
+            return name.takeUnless { it.isEmpty() || it.equals(Tag.ARCHIVED_NAME, ignoreCase = true) }
+        }
 
         /**
          * [tagIds] with the archive tag put on, made when there is none, or with every archive tag

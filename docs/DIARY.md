@@ -728,3 +728,9 @@ Tags task split in four. Done by reading: a tag comes off a passage in the edito
 
 ### 2026-12-09 00:52
 Report form: the email switches are gone. An optional email field («email (optional)») always shows; with a signed-in account a checkbox, unticked by default, replies to the account's email instead. Not done: the wolf picture's size (plan line waits: the plan says half the screen, the size rule says about 187 dp). Unit tests (1212) and lint green, debug build made. Review: one nit, not fixed (an account email the API refuses makes Send do nothing). Friction: the account path has no unit test (it needs views); not checked on the phone yet.
+
+### 2026-12-09 01:10
+Tags, all three (live request): settings swipe row gets «+ New tag» (name dialog; a saved tag of that name is reused). «Selected» is built in, made once on first start and set as the swipe tag where none is. Add button is a round gradient button in the bottom corner. Lint, unit tests, debug build green. Not done: no emulator or phone run; SelectedTag has no device test. Review: 6 nits, 1 fixed, 5 left (blank name silent, failed save silent, reload may drop a queued change, Selected on missed move). Friction: bbh-api has an uncommitted yarn.lock deletion, so the commit waits (QUESTION.md).
+
+### 2026-12-09 01:21
+Tags, committed with the existing changes as Fedir answered: «+ New tag» in the settings swipe row (a saved tag of that name is reused), a built-in «Selected» made on first start and set as swipe tag where none is, a round add button in the bottom corner. Review at low effort: no findings. Lint green; unit tests were up to date. Not run on the emulator or phone. bbh-api data/test.db goes in this commit as Fedir said. Friction: none.

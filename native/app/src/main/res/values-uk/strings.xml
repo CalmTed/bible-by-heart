@@ -417,6 +417,9 @@
     <string name="settings_translation_automatic_line">За мовою телефону</string>
     <string name="settings_swipe_tag">Свайп по уривку ставить тег</string>
     <string name="settings_swipe_tag_none">Без тегу</string>
+    <string name="tag_selected_name">Обрані</string>
+    <string name="settings_swipe_tag_new_title">Нова категорія</string>
+    <string name="settings_swipe_tag_add">Додати</string>
     <string name="settings_look">Вигляд</string>
     <string name="settings_backup">Резервна копія</string>
     <string name="settings_backup_save">Зберегти копію</string>

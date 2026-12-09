@@ -31,6 +31,11 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setNotificationsAskedAt(at: Long) = setTime(NOTIFICATIONS_ASKED_AT, at)
 
+    /** When the built-in «Selected» tag was made on this device; null until the first start made it. */
+    fun selectedTagMadeAt(): Long? = time(SELECTED_TAG_MADE_AT)
+
+    fun setSelectedTagMadeAt(at: Long) = setTime(SELECTED_TAG_MADE_AT, at)
+
     /** The signed-in session as the account's vault sealed it; null when signed out. */
     fun accountSession(): String? =
         db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(ACCOUNT_SESSION)).use { cursor ->
@@ -70,5 +75,6 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val COPY_NOTE_SEEN_AT = "copy-note-seen-at"
         const val NOTIFICATIONS_ASKED_AT = "notifications-asked-at"
         const val ACCOUNT_SESSION = "account-session"
+        const val SELECTED_TAG_MADE_AT = "selected-tag-made-at"
     }
 }

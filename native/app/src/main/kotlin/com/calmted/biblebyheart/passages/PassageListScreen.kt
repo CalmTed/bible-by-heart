@@ -30,6 +30,7 @@ import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.RoundButton
 import com.calmted.biblebyheart.ui.kit.SwipeRow
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -126,8 +127,7 @@ class PassageListScreen(
         }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.passage_list_title) }
-        val plus = IconButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add) { openAdd(root) }
-        val titleRow = ReportButton.titleRow(context, theme, clock, title, report, listOf(plus))
+        val titleRow = ReportButton.titleRow(context, theme, clock, title, report)
         column.addView(titleRow, edged(edge, 0))
 
         val search = Input(context, theme).apply {
@@ -159,7 +159,13 @@ class PassageListScreen(
 
         val adapter = CardAdapter(theme)
         this.adapter = adapter
-        val bottom = theme.dp(Metrics.SPACE_XXXL)
+        // The list scrolls under the add button, so its last card stays clear of the button.
+        val bottom = theme.dp(Metrics.SPACE_XXXL + RoundButton.SIZE + Metrics.SPACE_L)
+        val add = RoundButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add) { openAdd(root) }
+        root.addView(add, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.BOTTOM or Gravity.END
+            marginEnd = edge
+        })
         val hidden = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, theme.dp(Metrics.SPACE_S), 0, 0)
@@ -191,6 +197,8 @@ class PassageListScreen(
                 0
             }
             list.setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom + bar)
+            (add.layoutParams as FrameLayout.LayoutParams).bottomMargin = theme.dp(Metrics.SPACE_L) + bar
+            add.requestLayout()
             insets
         }
         // The navigator adds the screen after the window handed out its insets: ask for them again.

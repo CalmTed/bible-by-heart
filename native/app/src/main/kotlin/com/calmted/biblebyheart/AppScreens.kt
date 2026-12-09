@@ -179,6 +179,7 @@ class AppScreens(
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
+    private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
     private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
@@ -553,6 +554,7 @@ class AppScreens(
             saveBackup = saveBackup,
             pickBackup = pickBackup,
             restoreBackup = restoreBackup,
+            addSwipeTag = addSwipeTag,
             report = reportFrom(SETTINGS),
             restoredScrollY = restoredScrollY,
         )
