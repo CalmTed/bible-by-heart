@@ -64,6 +64,10 @@ place it names, through the one function that holds it.
   translation, Ukrainian for Турконяк and the other Ukrainian ones, and Ukrainian for the Synodal
   (no Russian interface).
 - **Error counts** are stored, never rendered.
+- **Durations:** under a minute shows seconds ("45 s"); a minute or more shows minutes and
+  seconds ("1 min 5 s"). Stats, finish and every other screen.
+- **Milestones and records** count whole things (days, months, verses, passages). Never "the
+  highest"; a record that can be beaten later is removed.
 - **Fresh data:** a screen showing stored data reads it again when it comes back into view, or
   the screen that changed it tells it. Nothing shows what was true before a change.
 - **Translations:** the Russian Synodal is last in every list. Default by phone language:
@@ -128,7 +132,9 @@ types; the native app mirrors them in its `api` package, both changed in the sam
 **Design is function:** the likely next action is already in front; no needless taps, menus or
 confirmations. **Motion explains structure**, follows the finger, is interruptible and
 settles on springs; every movement has a reason; nothing makes the person wait. **One hand
-first:** inputs and main buttons low, near the thumb. Warm "honey" colors, one sans font,
+first:** inputs and main buttons low, near the thumb; on screens with little content
+(sign-in, password reset) the inputs sit in the centre and the main button at the bottom, and
+the empty space carries the background image, never a placeholder picture. Warm "honey" colors, one sans font,
 scripture larger and airier. Screens replicate the old app unless Fedir approved a redesign
 (`DESIGNS.md`). Look and feel: the AI proposes, Fedir decides.
 

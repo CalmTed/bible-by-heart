@@ -786,3 +786,27 @@ Done (unattended): nothing built; queue blocked. 0.4.0 still not on production (
 
 ### 2026-12-09 09:45
 Done (unattended): bbh-api stops tracking data/test.db (git rm --cached), its .gitignore exception is gone, data/.gitkeep keeps the folder. Tests create the db on demand: 240 tests in 16 suites green with the file absent; lint green. Plan: the task moved to the top, above the three waiting lines (the commit script takes the first task line). Not done: "no test opens a socket" unchanged: jest.setup mocks SMTP and fetch, supertest binds a local port. Review: diff read by hand, code-review skill not run.
+
+### 2026-12-09 09:50
+Done (unattended): nothing built; queue blocked. 0.4.0 still not on production (prod is 0.1.0). Top three tasks wait for answers; the 0.4.0 milestone sits behind them, as "learning works end to end" comes first. Feedback: the day-screen swipe is a motion choice (the screen switches at once today, DayScreen.step), so one question added to QUESTION.md. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: VISION says motion follows the finger, but not how the day screen should move.
+
+### 2026-12-09 10:04
+Done (unattended): nothing built; queue blocked, as at 09:50. 0.4.0 still not on production (prod is 0.1.0). Top three tasks wait for answers; the 0.4.0 milestone waits behind them, since it needs their parity work. Feedback: all seven items still have an open question in QUESTION.md, none clear. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the queue rules have no case for a milestone that depends on waiting tasks; read as blocked.
+
+### 2026-12-09 10:34
+Done (unattended): nothing built; queue blocked, as at 10:04. 0.4.0 still not on production (prod is 0.1.0). Top three tasks and the 0.4.0 milestone still wait for answers; no QUESTION.md answer is in place; feedback items all have open questions. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: same as 10:04; the scheduled rule for a milestone behind waiting tasks is still unanswered.
+
+### 2026-12-09 11:03
+Done (unattended): nothing built; queue blocked, as at 10:34. 0.4.0 still not on production (prod is 0.1.0). Top three tasks wait for answers; the 0.4.0 milestone waits behind them. The seven feedback items all have open questions in QUESTION.md. No RUNNING lock was left, none created. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the same unanswered milestone rule.
+
+### 2026-12-09 11:49
+Done (unattended): nothing built; queue blocked, as at 11:03. No "Answer:" line in QUESTION.md, so nothing applied. Prod is still 0.1.0. Top task "Suggestions" and the next two wait; the MILESTONE 0.4.0 line is unmarked but has an open question (now or after the three tasks), so it is not clear. All seven feedback items have open questions. No RUNNING left by another session. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the same unanswered milestone question.
+
+### 2026-12-09 12:04
+Done (unattended): nothing built; queue blocked, as at 11:49. Prod is still 0.1.0. Top task "Suggestions" and the greeting and home-summary lines wait; the 0.4.0 milestone has an open question in QUESTION.md; all seven feedback items have open questions. No "Answer:" line, so nothing applied. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the same unanswered milestone question.
+
+### 2026-12-09 12:19
+Done (unattended): nothing built; queue blocked, as at 12:04. Prod is still 0.1.0, so the 0.4.0 rules do not apply yet. Top task "Suggestions" and the greeting and home-summary lines wait for Fedir; MILESTONE 0.4.0 has an open question in QUESTION.md; all seven feedback items have open questions. No "Answer:" line, so nothing applied. No other session was running: no repo file changed in 15 minutes except this diary. Not done: all tasks. Commit: none, docs edits left uncommitted for Fedir. Friction: the same unanswered milestone question.
+
+### 2026-12-09 13:20
+Done (unattended): "Suggestions" closed with no code: Fedir answered 1 (dataset unchanged). The picker rule is in 4b11790; AddressOverlapTest and PassagePickerTest green. Answers applied: home summary unmarked; milestone line in the plan; VISION sections 4 and 7 (durations, whole-number milestones, little-content screens). Feedback items decided. Greeting question asked again: its text has "..." lines. Not done: greeting, home summary, feedback items. Review: docs only, code-review not run. Friction: greeting answer unfinished.

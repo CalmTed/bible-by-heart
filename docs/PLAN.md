@@ -24,13 +24,13 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Suggestions: the dataset keeps one block per verse range, the longer passage and its learned-together links stay — waits for Fedir
-- do home's summary line for a newcomer: no "longest training" after the first one, the longest should be compared with something, and the label a bold line with a cup icon, not a button — waits for Fedir
+- do home's summary line for a newcomer: no "longest training" until a second training exists to compare with, and the label a bold line with a cup icon, not a button
 - finish the greeting screen: the sword (dagger) picture, «Привіт» and a short informal text with a few pretty icons — waits for Fedir
 - MILESTONE 0.4.0: native parity; Fedir tests on staging and publishes to production
 
 ## After the production release
 
+- Records and milestones: whole numbers only: 10 days, 1 month, 6 months, 1 year, 500 days, 2 years, 1000 days; verses and passages learned (levels 5, 20, 50, 100), total time, total repetitions; the longest-training record only once a second training exists; one shared function, unit tests, emulator check
 - Ask Fedir: delete the React Native app now or after 1.0? src/ is still the behaviour reference for ported rules, so the answer decides the next task
 - Delete the React Native app: src/, its configs and the Expo workflows go; CLAUDE.md and docs/FILEMAP.md drop the references — waits for Fedir
 - Ask Fedir how to rate-limit the unauthenticated text endpoints (per device id?)
