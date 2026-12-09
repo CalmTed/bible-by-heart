@@ -61,6 +61,10 @@
 - The emulator runs headless; input through `adb shell input`, screenshots through
   `adb exec-out screencap`. Never desktop screenshots, desktop control or windows on Fedir's
   desktop.
+- A screen that shows history is checked with sample data: `scripts/emulator.ps1 seed <months>`
+  replaces the debug app's data on the emulator with suggested passages and their history up to
+  now (`data.SampleSeed`, in the device tests only). One device test class runs with
+  `scripts/emulator.ps1 devicetest <full class name>`.
 
 ## 6. API (`bbh-api`)
 

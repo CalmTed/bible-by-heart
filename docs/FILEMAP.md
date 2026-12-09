@@ -36,7 +36,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `ui` | `kit` (our own widgets), `art` (vector pictures and icons as path data), `motion` (springs, frame clock, drag), `nav` (navigator, saved stack), `theme` (palette, text styles, metrics, motion values) |
 
 `scripts/`: `commit-task.ps1` (the only commit), `emulator.ps1` (emulator, screenshots, device
-tests, benchmark), `bundleSuggestionTexts.mjs` (offline suggestion texts; rerun when the dataset
+tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (offline suggestion texts; rerun when the dataset
 or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses across
 numberings), `playUpload.mjs` (CI upload to Play), `reportWolf.mjs` (draws `ReportWolf.kt`),
 `turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text).

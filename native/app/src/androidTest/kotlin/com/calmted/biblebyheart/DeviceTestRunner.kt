@@ -12,15 +12,19 @@ import java.io.PrintStream
 
 /**
  * Runs the device tests with plain JUnit, inside the app's process on a phone or emulator:
- * every class of the test APK under the app's package whose name ends in `Test`. The report is
- * JUnit's text report, ending in `OK (n tests)` or `FAILURES!!!`.
+ * every class of the test APK under the app's package whose name ends in `Test`, or only the
+ * class named by the argument `class` (`-e class <full name>`), whatever its name ends in. The
+ * report is JUnit's text report, ending in `OK (n tests)` or `FAILURES!!!`.
  *
- * Started by `am instrument -w <test package>/com.calmted.biblebyheart.DeviceTestRunner`
- * (`scripts/emulator.ps1 devicetest`).
+ * Started by `am instrument -w [-e name value]… <test package>/com.calmted.biblebyheart.DeviceTestRunner`
+ * (`scripts/emulator.ps1 devicetest [class]`, `scripts/emulator.ps1 seed`).
  */
 class DeviceTestRunner : Instrumentation() {
+    private var given = Bundle()
+
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        given = arguments ?: Bundle()
         start()
     }
 
@@ -28,12 +32,14 @@ class DeviceTestRunner : Instrumentation() {
     override fun onStart() {
         super.onStart()
         appContext = targetContext
+        runArguments = given
         val output = ByteArrayOutputStream()
         val report = PrintStream(output, true, "UTF-8")
-        val classes = testClasses()
+        val chosen = given.getString(CLASS_ARGUMENT)
+        val classes = if (chosen != null) listOfNotNull(runCatching { Class.forName(chosen, false, javaClass.classLoader) }.getOrNull()) else testClasses()
         report.println("Device test classes: ${classes.size}")
         val passed = if (classes.isEmpty()) {
-            report.println("FAILURES!!! No test classes found.")
+            report.println("FAILURES!!! No test classes found${chosen?.let { " named $it" }.orEmpty()}.")
             false
         } else {
             val junit = JUnitCore()
@@ -68,5 +74,12 @@ class DeviceTestRunner : Instrumentation() {
         /** The app's context, for the files a test creates. Set before any test runs. */
         lateinit var appContext: Context
             private set
+
+        private var runArguments = Bundle()
+
+        /** The value of the runner's argument [name] (`-e name value`), or null when not given. */
+        fun argument(name: String): String? = runArguments.getString(name)
+
+        private const val CLASS_ARGUMENT = "class"
     }
 }
