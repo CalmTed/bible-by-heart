@@ -752,3 +752,6 @@ Named translations: one TranslationNames rule (name, book-name language, typed t
 
 ### 2026-12-09 02:30
 Old app's named translations, emulator check, no code change. Restored an old backup with the named translation «Моя». Screenshots: passage list and editor show the «Моя» chip, «Буття 1:1», the typed text; edit and save keep it; the train mode editor shows «Моя», not the id. Nothing to fix. Answer 1 (address picker) added to PLAN. Not done: feedback.md, Fedir's loose notes, not in PLAN. Friction: the Files picker needs a search.
+
+### 2026-12-09 03:05
+Address picker for a named translation: the picker lists named translations after the shipped ones and opens at the one it was given; a named passage is no longer moved to the default. A new passage in a named translation opens typed, chip shown. A failed named read keeps the translation. Tests: AppScreensTest regression (fails without the fix), PickerTranslationsTest; unit, lint, debug green. Emulator: editor and new passage keep Моя, row order checked. Review low: 1 fixed. Not done: onboarding, suggestions and the training sheet do not offer named translations.

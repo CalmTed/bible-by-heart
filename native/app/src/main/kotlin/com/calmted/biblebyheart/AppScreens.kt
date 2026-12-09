@@ -392,7 +392,7 @@ class AppScreens(
         lateinit var editor: Screen
         editor = PassageEditorScreen(
             PASSAGE_EDITOR, theme, clock, interfaceLanguage,
-            pickable(translationId),
+            orDefault(translationId),
             address,
             edited,
             tags,
@@ -440,7 +440,7 @@ class AppScreens(
      * named or the default one, with the verse as the person's own text where the translation keeps one.
      */
     fun sharedPassage(shared: SharedPassage): Screen {
-        val id = pickable(shared.translationId)
+        val id = orDefault(shared.translationId)
         return passageEditor(id, shared.address, EditedText(own = sharedOwnText(id, shared.passageText)))
     }
 
@@ -451,7 +451,7 @@ class AppScreens(
      * becomes a new passage's editor, its field open at once for own text.
      */
     fun addressPicker(translationId: String? = null, pick: AddressPick = AddressPick()): Screen {
-        val id = pickable(translationId)
+        val id = translationId ?: defaultTranslation()
         return AddressPickerScreen(
             ADDRESS_PICKER, theme, clock, translations, interfaceLanguage, id,
             pick.takeIf { it.fits(OwnText.numbering(id, interfaceLanguage)) } ?: AddressPick(),
@@ -461,17 +461,22 @@ class AppScreens(
                     editor.pick(pickedId, address)
                     navigator.pop()
                 } else {
-                    val edited = EditedText(editing = pickedId == OwnText.ID)
+                    // Own text and a translation the person named are typed: the field opens empty.
+                    val edited = EditedText(editing = pickedId == OwnText.ID || translations.none { it.id == pickedId })
                     navigator.replace(navigator.screens.dropLast(1) + passageEditor(pickedId, address, edited))
                 }
             },
+            loadNamed = loadNamedTranslations,
+            fallback = defaultTranslation(),
             report = reportFrom(ADDRESS_PICKER),
         )
     }
 
-    /** [translationId] when the address picker offers it, else the default translation. */
-    private fun pickable(translationId: String?): String =
-        translationId?.takeIf { id -> id == OwnText.ID || translations.any { it.id == id } } ?: defaultTranslation()
+    /**
+     * [translationId], or the default translation when null. Whether a picker or editor is at a
+     * translation the person named is only known once the named translations are read, so it is not checked here.
+     */
+    private fun orDefault(translationId: String?): String = translationId ?: defaultTranslation()
 
     /**
      * A training session, of the passages [passageIds] alone when any are given, or the [saved] one

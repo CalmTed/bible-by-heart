@@ -3,10 +3,12 @@ package com.calmted.biblebyheart.address
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.WindowInsets
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
@@ -31,6 +33,10 @@ class AddressPickerScreen(
     translationId: String,
     pick: AddressPick,
     private val picked: (translationId: String, address: Address) -> Unit,
+    /** Reads the translations the person named, then calls back on the main thread. */
+    private val loadNamed: ((Result<Map<String, NamedTranslation>>) -> Unit) -> Unit,
+    /** The translation a picker goes back to when [translationId] is neither offered nor named. */
+    private val fallback: String,
     val report: () -> Unit,
 ) : Screen() {
     private var startTranslationId = translationId
@@ -64,12 +70,20 @@ class AddressPickerScreen(
             buttonText = { address -> context.getString(R.string.address_picker_add, address) },
             heading = { title -> ReportButton.titleRow(context, theme, clock, title, report) },
             picked = picked,
+            fallback = fallback,
         ).apply {
             setBackgroundColor(theme.palette.background)
             setPadding(0, theme.dp(TOP), 0, 0)
         }
         this.view = view
         parts = view.parts
+        // A failed read keeps the translation as it is: resolving it to the default would move the passage.
+        loadNamed { result ->
+            result.fold(
+                onSuccess = { view.offerNamed(it) },
+                onFailure = { error -> Log.e(LOG_TAG, "Named translations not loaded", error) },
+            )
+        }
         // The window reaches under the navigation bar from Android 15 on: the steps and the button sit above it.
         view.setOnApplyWindowInsetsListener { _, insets ->
             view.bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -102,6 +116,7 @@ class AddressPickerScreen(
 
     companion object {
         private const val TOP = 48
+        private const val LOG_TAG = "AddressPicker"
         private const val TRANSLATION = "translation"
         private const val BOOK = "book"
         private const val CHAPTER = "chapter"

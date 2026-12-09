@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Address picker for a named translation: the picker offers that translation after the shipped ones, so picking an address keeps the passage in its translation instead of moving it to the default; a test shows the move no longer happens
 - Passage list reads its passages again when it comes back into view (after training from the editor or from stats, levels and last-trained are fresh), keeping its scroll, filter and queued swipe changes
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Report screen: the wolf picture takes half the screen height

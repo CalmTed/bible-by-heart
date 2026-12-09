@@ -30,6 +30,7 @@ class AddressSheet(
         buttonText = { address -> context.getString(R.string.training_check, address) },
         heading = { title -> title },
         picked = { _, address -> check(address) },
+        fallback = place.translationId,
     )
 
     init {
