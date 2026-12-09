@@ -63,7 +63,12 @@ class TagsScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        reload()
+        // Read each time the page comes back into view, the first time too, so a tag changed on
+        // its own screen shows its new count, or is gone once no passage carries it.
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = reload()
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
         return root
     }
 

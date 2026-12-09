@@ -528,8 +528,24 @@ class SettingsScreen(
 
     /** The tags a swipe can put, none, and a new tag typed by hand, which becomes the swipe tag. */
     fun chooseSwipeTag() {
-        val shown = page ?: return
-        val host = root ?: return
+        if (page == null) return
+        // Read again first: the tags may have changed on another screen since the page was built,
+        // and a tag no passage carries any longer must not be offered.
+        loadSettings { loaded ->
+            loaded.fold(
+                onSuccess = { next ->
+                    page = next
+                    shows.forEach { redo -> redo(next) }
+                    askSwipeTag(next)
+                },
+                onFailure = { error -> Log.e(LOG_TAG, "Settings not loaded", error) },
+            )
+        }
+    }
+
+    /** The dialog of [chooseSwipeTag], offering what [shown] holds. */
+    private fun askSwipeTag(shown: SettingsPage) {
+        val host = root?.takeIf { it.isAttachedToWindow } ?: return
         val context = host.context
         val options = listOf(context.getString(R.string.settings_swipe_tag_none)) +
             shown.swipeTags.map { it.name } + context.getString(R.string.passage_editor_new_tag)
