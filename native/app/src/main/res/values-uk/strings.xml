@@ -103,6 +103,7 @@
         <item quantity="many">%1$d віршів вивчено!</item>
         <item quantity="other">%1$d вірша вивчено!</item>
     </plurals>
+    <string name="home_milestone_first_training">Першу вправу виконано!</string>
     <string name="home_milestone_longest_month">Найдовше тренування за місяць!</string>
     <string name="home_milestone_longest_year">Найдовше тренування за рік!</string>
     <string name="home_milestone_level_ups_month">Найбільше уривків на новий рівень за місяць!</string>
@@ -140,6 +141,7 @@
     <string name="stats_all_time">Разом</string>
     <string name="duration_seconds">%1$d с</string>
     <string name="duration_minutes_seconds">%1$d хв %2$d с</string>
+    <string name="duration_hours_minutes">%1$d год %2$d хв</string>
     <string name="stats_time_spent">Часу витрачено</string>
     <string name="stats_sessions">Кількість підходів</string>
     <string name="stats_level">Рівень %1$d</string>

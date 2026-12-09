@@ -77,6 +77,13 @@ class FinishMilestoneTest {
     }
 
     @Test
+    fun aNewcomersFirstSessionIsCelebratedAndTheSecondOfThatDayIsNot() {
+        val history = listOf(test("morning", morning), test("evening", evening))
+        assertEquals(Milestone.FirstTraining, milestone(history, emptyList(), session = "morning"))
+        assertNull(milestone(history, emptyList(), session = "evening"))
+    }
+
+    @Test
     fun aSessionNotInTheHistoryReachedNothing() {
         val history = listOf(test("last week", lastWeek), test("evening", evening))
         assertNull(milestone(history, emptyList(), session = "gone"))

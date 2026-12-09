@@ -9,6 +9,7 @@ object MilestoneText {
 
     /** [milestone] in words of [resources]: a streak of twelve months and its multiples in years. */
     fun of(resources: Resources, milestone: Milestone): String = when (milestone) {
+        Milestone.FirstTraining -> resources.getString(R.string.home_milestone_first_training)
         is Milestone.StreakMonths -> if (milestone.months % MONTHS_IN_YEAR == 0) {
             val years = milestone.months / MONTHS_IN_YEAR
             resources.getQuantityString(R.plurals.home_milestone_years, years, years)
