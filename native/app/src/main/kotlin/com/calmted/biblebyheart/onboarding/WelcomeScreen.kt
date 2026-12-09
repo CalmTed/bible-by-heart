@@ -20,13 +20,16 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
-/** One line of a welcome step: its [text] and the [icon] drawn in the accent color. */
+/** One line of the welcome: its [text] and the [icon] drawn in the accent color. */
 class WelcomePoint(val text: Int, val icon: (Int) -> Artwork)
 
+/** A group of the welcome's lines under its [heading]. */
+class WelcomeSection(val heading: Int, val points: List<WelcomePoint>)
+
 /**
- * One step of the welcome a person with no passages sees: the sword in color, on the screen's own
+ * The welcome a person with no passages sees: the sword in color, on the screen's own
  * background, over at most [PICTURE_SHARE] of the screen's height, then an optional [title] and
- * [intro], a [heading] with its [points], and the ways on at the bottom. The first action is the
+ * [intro], the [sections], each a heading with its lines, and the ways on at the bottom. The first action is the
  * likely one and gets the filled button. The bug in the picture's corner runs [report].
  */
 class WelcomeScreen(
@@ -35,8 +38,7 @@ class WelcomeScreen(
     private val clock: FrameClock,
     private val title: Int?,
     private val intro: Int?,
-    private val heading: Int,
-    private val points: List<WelcomePoint>,
+    private val sections: List<WelcomeSection>,
     val actions: List<Action>,
     val report: () -> Unit,
 ) : Screen() {
@@ -66,11 +68,13 @@ class WelcomeScreen(
         intro?.let {
             column.addView(Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(it) }, spaced(theme, Metrics.SPACE_S))
         }
-        column.addView(
-            Label(context, theme, TextStyle.OVERLINE, p.accent).apply { setText(heading) },
-            spaced(theme, if (title == null) Metrics.SPACE_XXL else Metrics.SPACE_XL),
-        )
-        for (item in points) column.addView(point(context, theme, item), spaced(theme, Metrics.SPACE_M))
+        sections.forEachIndexed { i, section ->
+            column.addView(
+                Label(context, theme, TextStyle.OVERLINE, p.accent).apply { setText(section.heading) },
+                spaced(theme, if (i == 0 && title == null) Metrics.SPACE_XXL else Metrics.SPACE_XL),
+            )
+            for (item in section.points) column.addView(point(context, theme, item), spaced(theme, Metrics.SPACE_M))
+        }
         // The room the words leave goes above the buttons, so they stay low, near the thumb.
         column.addView(Space(context), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         actions.forEachIndexed { i, action ->

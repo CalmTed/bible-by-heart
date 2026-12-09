@@ -266,19 +266,17 @@ class AppScreensTest {
     }
 
     @Test
-    fun welcomeStepsLeadToChoosingPassagesAndBack() {
+    fun theWelcomeLeadsToChoosingPassagesAndBack() {
         val navigator = start(screens.welcome())
-        navigator.pressWelcome(R.string.welcome_next)
         navigator.pressWelcome(R.string.welcome_choose_passages)
-        assertEquals(listOf(AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING), navigator.kinds())
+        assertEquals(listOf(AppScreens.WELCOME, AppScreens.ONBOARDING), navigator.kinds())
         navigator.back()
-        assertEquals(listOf(AppScreens.WELCOME, AppScreens.WELCOME_NOT), navigator.kinds())
+        assertEquals(listOf(AppScreens.WELCOME), navigator.kinds())
     }
 
     @Test
     fun welcomeGoesHomeForGood() {
         val navigator = start(screens.welcome())
-        navigator.pressWelcome(R.string.welcome_next)
         navigator.pressWelcome(R.string.welcome_go_home)
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
         assertFalse(navigator.canGoBack)
@@ -766,7 +764,7 @@ class AppScreensTest {
     @Test
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
-            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.WELCOME_NOT, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
+            AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
             AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.LOG, AppScreens.REPORT, AppScreens.TRY_MOVE_MISSED, AppScreens.TRY_COPY_MOVED,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
@@ -783,14 +781,10 @@ class AppScreensTest {
     }
 
     @Test
-    fun theWelcomeStepsAndOnboardingHaveTheBugToo() {
+    fun theWelcomeAndOnboardingHaveTheBugToo() {
         val navigator = start(screens.welcome())
         (navigator.top as WelcomeScreen).report()
         assertEquals(AppScreens.WELCOME, (navigator.top as ReportScreen).from)
-        navigator.back()
-        navigator.pressWelcome(R.string.welcome_next)
-        (navigator.top as WelcomeScreen).report()
-        assertEquals(AppScreens.WELCOME_NOT, (navigator.top as ReportScreen).from)
         navigator.back()
         navigator.pressWelcome(R.string.welcome_choose_passages)
         (navigator.top as OnboardingScreen).report()

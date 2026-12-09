@@ -34,15 +34,12 @@
     <string name="welcome_title">Hello</string>
     <string name="welcome_greeting">Glad you are here.</string>
     <string name="welcome_for">What it is for</string>
-    <string name="welcome_for_offline">Offline first: it works with no account; an account only adds syncing.</string>
-    <string name="welcome_for_address">First the address of a passage is learned: book, chapter and verse.</string>
-    <string name="welcome_for_text">Then its text, step by step, from recognising its words to typing it from memory.</string>
+    <string name="welcome_for_offline">Offline first: it works with no account; an account is only for syncing.</string>
+    <string name="welcome_for_gradual">Gradual learning: from the address to every word.</string>
     <string name="welcome_for_daily">A few minutes a day, and what slips from memory comes back.</string>
-    <string name="welcome_next">Next</string>
     <string name="welcome_not">What it is not</string>
     <string name="welcome_not_game">Not a game that only gives a feeling of learning.</string>
     <string name="welcome_not_reader">Not a Bible reader: only the passages chosen to learn are kept here.</string>
-    <string name="welcome_not_motivation">No motivation here: the wish to learn has to come from within.</string>
     <string name="welcome_choose_passages">Choose passages</string>
     <string name="welcome_go_home">Go to home</string>
     <string name="home_train">Train</string>
