@@ -24,7 +24,6 @@
 ## Until Wednesday: learning works end to end, then stop
 
 
-- Passage list reads its passages again when it comes back into view (after training from the editor or from stats, levels and last-trained are fresh), keeping its scroll, filter and queued swipe changes
 - Suggestions: a Ukrainian phone starts on Турконяк, not ESV; topic names follow the translation's language; overlapping suggested passages are merged or split sensibly (a passage learned as one block, such as Ephesians 5:10–…, stays whole)
 - Report screen: the wolf picture takes half the screen height
 - Sign-in: no "after several wrong tries" line, the wait is told only when the limit is reached; on register, the prefilled email no longer overwrites the user name

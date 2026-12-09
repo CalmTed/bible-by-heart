@@ -755,3 +755,6 @@ Old app's named translations, emulator check, no code change. Restored an old ba
 
 ### 2026-12-09 03:05
 Address picker for a named translation: the picker lists named translations after the shipped ones and opens at the one it was given; a named passage is no longer moved to the default. A new passage in a named translation opens typed, chip shown. A failed named read keeps the translation. Tests: AppScreensTest regression (fails without the fix), PickerTranslationsTest; unit, lint, debug green. Emulator: editor and new passage keep Моя, row order checked. Review low: 1 fixed. Not done: onboarding, suggestions and the training sheet do not offer named translations.
+
+### 2026-12-09 03:30
+Passage list reads its passages again each time it comes into view, keeping filter, search, order and swipes not yet stored; a change not yet stored is made again on a fresh read (PassageList.refreshed, 5 unit tests). Emulator: archive in the editor, save, back: the list hides it at once. Lint, unit tests green. Review: 1 nit, not fixed. Not done: training from the editor then back, not driven. Friction: back from the editor asks to discard unsaved changes.
