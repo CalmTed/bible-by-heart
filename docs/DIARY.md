@@ -771,3 +771,6 @@ Done: a suggestion sharing verses with a saved or chosen passage leaves the pick
 
 ### 2026-12-09 08:20
 Done (unattended): topic names follow the translation's language, one function SuggestionTheme.titleIn (English for English books, Ukrainian otherwise). Emulator: Турконяк shows «ОСНОВИ ВІРИ», ESV shows «FOUNDATIONS OF FAITH», interface English. Device test (123 green), unit, lint green; review: none. Not done: Synodal topic names are Ukrainian by my choice, asked in QUESTION.md. Dataset overlap question still waits. Friction: none.
+
+### 2026-12-09 08:45
+Done (unattended): sign-in names the wait only on a 429 (AccountForm.signInRefusal); the 401 text lost the wait line; register fields carry autofill hints. Unit, lint, 124 device tests green; review: none. Not done: emulator look at the sign-in notice (not reached). Found: bbh-api's login route has no rate limit, so no 429 comes today. Not confirmed: no code prefills the register form; the autofill hints are a guess, unchecked with a password manager. Friction: none.
