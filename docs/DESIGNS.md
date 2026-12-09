@@ -26,7 +26,9 @@ Fedir: the report screen's wolf goes (the greeting task removes it with `scripts
 
 **Greeting picture:** decided by Fedir. The whole sword in color (as home's trained-today one),
 on the screen's own background with no card behind it, taking at most 40% of the screen's height
-from the top; the buttons stay at the bottom.
+from the top; the buttons stay at the bottom. One greeting screen, no second step: "What it is
+for" (offline first, an account only for syncing; gradual learning from the address to every
+word; a few minutes a day) and "What it is not" (not a game, not a Bible reader).
 
 ## Onboarding picker — build from these notes (`picker-views`)
 

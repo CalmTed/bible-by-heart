@@ -34,16 +34,12 @@
     <string name="welcome_title">Привіт</string>
     <string name="welcome_greeting">Радий, що ти тут.</string>
     <string name="welcome_for">Для чого це</string>
-    <string name="welcome_for_offline">Насамперед офлайн: працює без акаунта, а акаунт лише додає синхронізацію.</string>
-    <string name="welcome_for_address">Спершу вчиться адреса уривку: книга, розділ і вірш.</string>
-    <string name="welcome_for_text">Далі текст, крок за кроком: від упізнавання слів до набору напам\'ять.</string>
+    <string name="welcome_for_offline">Насамперед офлайн: працює без акаунта, а акаунт лише для синхронізації.</string>
+    <string name="welcome_for_gradual">Поступове вивчення: від адреси до кожного слова.</string>
     <string name="welcome_for_daily">Кілька хвилин на день, а те, що забувається, повертається.</string>
-    <string name="welcome_next">Далі</string>
     <string name="welcome_not">Чим це не є</string>
     <string name="welcome_not_game">Не гра, що лише створює відчуття навчання.</string>
-    <string name="welcome_not_reader">Не читалка Біблії: тут лише обрані для вивчення уривки.</string>
-    <string name="welcome_not_motivation">Мотивації тут немає: бажання вчити приходить зсередини.</string>
-    <string name="welcome_choose_passages">Обрати уривки</string>
+    <string name="welcome_not_reader">Не читалка Біблії: тут лише обрані для вивчення уривки.</string>    <string name="welcome_choose_passages">Обрати уривки</string>
     <string name="welcome_go_home">На головну</string>
     <string name="home_train">Тренувати</string>
     <string name="home_passages">Уривки</string>

@@ -855,3 +855,6 @@ Done (unattended): durations from an hour read "2 h 5 min" (one shared function,
 
 ### 2026-12-09 23:43
 Done (live, Fedir): greeting picture is the whole sword in color, no card, at most 40% of the screen's height; spare room now sits above the buttons. Light and dark emulator screenshots of both steps. DESIGNS notes it.
+
+### 2026-12-09 23:52
+Done (live, Fedir): the welcome is one screen; "no motivation" line gone; address and text lines united as gradual learning; account "only for syncing"; en + uk; unit tests and lint green; emulator en light and uk dark. Not done: "less known first" is not how training orders today, so it went to PLAN with a question instead of a greeting line.

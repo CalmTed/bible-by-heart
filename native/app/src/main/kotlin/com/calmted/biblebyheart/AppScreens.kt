@@ -35,6 +35,7 @@ import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingScreen
 import com.calmted.biblebyheart.onboarding.PassagePicker
 import com.calmted.biblebyheart.onboarding.WelcomePoint
+import com.calmted.biblebyheart.onboarding.WelcomeSection
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.art.CloseIcon
@@ -91,8 +92,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The app's screens and the ways between them: each screen is built here, knows where its
  * actions lead, and is built again here from its kind when the stack is restored.
  *
- * A first start greets in two welcome steps, what the app is for and then what it is not; the
- * second leads to choosing passages or straight home. A start whose old app data could not be
+ * A first start greets with the welcome, what the app is for and what it is not, which leads to
+ * choosing passages or straight home. A start whose old app data could not be
  * moved says so first; one that moved only the old app's daily copy says from when it is. Onboarding hands over to a first training session with home below it.
  * A finished session hands over to its summary, which goes back to wherever the session was
  * started from.
@@ -235,32 +236,28 @@ class AppScreens(
         WELCOME, theme, clock,
         title = R.string.welcome_title,
         intro = R.string.welcome_greeting,
-        heading = R.string.welcome_for,
-        points = listOf(
-            WelcomePoint(R.string.welcome_for_offline, CheckIcon::of),
-            WelcomePoint(R.string.welcome_for_address, CheckIcon::of),
-            WelcomePoint(R.string.welcome_for_text, CheckIcon::of),
-            WelcomePoint(R.string.welcome_for_daily, CheckIcon::of),
-        ),
-        actions = listOf(Action(R.string.welcome_next) { navigator.push(welcomeNot()) }),
-        report = reportFrom(WELCOME),
-    )
-
-    fun welcomeNot(): Screen = WelcomeScreen(
-        WELCOME_NOT, theme, clock,
-        title = null,
-        intro = null,
-        heading = R.string.welcome_not,
-        points = listOf(
-            WelcomePoint(R.string.welcome_not_game, CloseIcon::of),
-            WelcomePoint(R.string.welcome_not_reader, CloseIcon::of),
-            WelcomePoint(R.string.welcome_not_motivation, CloseIcon::of),
+        sections = listOf(
+            WelcomeSection(
+                R.string.welcome_for,
+                listOf(
+                    WelcomePoint(R.string.welcome_for_offline, CheckIcon::of),
+                    WelcomePoint(R.string.welcome_for_gradual, CheckIcon::of),
+                    WelcomePoint(R.string.welcome_for_daily, CheckIcon::of),
+                ),
+            ),
+            WelcomeSection(
+                R.string.welcome_not,
+                listOf(
+                    WelcomePoint(R.string.welcome_not_game, CloseIcon::of),
+                    WelcomePoint(R.string.welcome_not_reader, CloseIcon::of),
+                ),
+            ),
         ),
         actions = listOf(
             Action(R.string.welcome_choose_passages) { navigator.push(onboarding()) },
             Action(R.string.welcome_go_home) { navigator.replace(listOf(home())) },
         ),
-        report = reportFrom(WELCOME_NOT),
+        report = reportFrom(WELCOME),
     )
 
     /**
@@ -746,7 +743,6 @@ class AppScreens(
         MOVE_MISSED -> moveMissed("")
         COPY_MOVED -> copyMoved(null, "")
         WELCOME -> welcome()
-        WELCOME_NOT -> welcomeNot()
         ONBOARDING -> onboarding()
         SUGGESTED -> suggested()
         HOME -> home()
@@ -778,7 +774,6 @@ class AppScreens(
         const val MOVE_MISSED = "move_missed"
         const val COPY_MOVED = "copy_moved"
         const val WELCOME = "welcome"
-        const val WELCOME_NOT = "welcome_not"
         const val ONBOARDING = "onboarding"
         const val SUGGESTED = "suggested"
         const val HOME = "home"
