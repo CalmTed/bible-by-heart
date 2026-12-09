@@ -17,9 +17,18 @@
     type <text>                Type text into the focused field (ASCII only: `adb input` limit).
     key <name>                 Press a key: BACK, HOME, ENTER, DEL, TAB, or any KEYCODE_ name.
     shot <name>                Save a screenshot to native/build/screenshots/<name>.png.
-    devicetest                 Build and install the debug app and its device tests
+    devicetest [class]         Build and install the debug app and its device tests
                                (native/app/src/androidTest), run them on the emulator and
                                print JUnit's report; exit code 1 unless every test passed.
+                               Given a class's full name, runs only that class, also one whose
+                               name does not end in Test (data.LongUseSimulation).
+    seed <months> [translation]
+                               Replace the debug app's data on the emulator with sample use:
+                               suggested passages and their history over the last <months>
+                               months up to now, in a translation with bundled text (ukr-turk
+                               unless given; eng-kjv, ukr-ogi, ukr-hom, ukr-kul, rus-syn).
+                               Written by data.SampleSeed of the device tests, so no release
+                               build carries it. Then restarts the app.
     bench [runs]               Build and install the release-like `benchmark` build. Swipe up,
                                down, left and right in the Settings app as the reference, then
                                cold-start the app 10 times unless given (after one uncounted
@@ -283,7 +292,9 @@ function Invoke-Benchmark([int]$runs) {
 
 # Device tests need the phone's own sqlite and Android classes, so they run on the emulator
 # through the app's DeviceTestRunner instead of on the JVM.
-function Invoke-DeviceTests {
+# Builds and installs the debug app and its device tests, then runs the runner with the
+# arguments given as name, value pairs (-e name value); prints and returns JUnit's report.
+function Invoke-DeviceRunner([string[]]$runnerArguments = @()) {
   Assert-Running
   Push-Location $nativeDir
   try {
@@ -293,9 +304,39 @@ function Invoke-DeviceTests {
   $apkDir = Join-Path $nativeDir 'app\build\outputs\apk'
   Invoke-Adb install -r (Join-Path $apkDir 'debug\app-debug.apk') | Out-Null
   Invoke-Adb install -r (Join-Path $apkDir 'androidTest\debug\app-debug-androidTest.apk') | Out-Null
-  $report = @(Invoke-DeviceShell "am instrument -w $(Get-ApplicationId).test/com.calmted.biblebyheart.DeviceTestRunner")
+  $extras = ''
+  for ($i = 0; $i + 1 -lt $runnerArguments.Count; $i += 2) {
+    $extras += " -e $($runnerArguments[$i]) $(ConvertTo-DeviceQuoted $runnerArguments[$i + 1])"
+  }
+  $report = @(Invoke-DeviceShell "am instrument -w$extras $(Get-ApplicationId).test/com.calmted.biblebyheart.DeviceTestRunner")
   $report | Out-Host
-  if (-not ($report | Where-Object { $_ -match '^OK \(\d+ tests?\)' })) { Fail 'device tests failed' }
+  $report
+}
+
+function Test-ReportPassed([string[]]$report) {
+  [bool]($report | Where-Object { $_ -match '^OK \(\d+ tests?\)' })
+}
+
+function Invoke-DeviceTests([string[]]$values) {
+  $runnerArguments = @()
+  if ($values.Count -ge 1) {
+    if ($values[0] -notmatch '^[\w.]+$') { Fail 'usage: devicetest [class], a full class name' }
+    $runnerArguments = @('class', $values[0])
+  }
+  $report = Invoke-DeviceRunner $runnerArguments
+  if (-not (Test-ReportPassed $report)) { Fail 'device tests failed' }
+}
+
+function Invoke-Seed([string[]]$values) {
+  Assert-Integers @($values | Select-Object -First 1) 1 'seed <months> [translation]'
+  $runnerArguments = @('class', 'com.calmted.biblebyheart.data.SampleSeed', 'months', $values[0])
+  if ($values.Count -ge 2) {
+    if ($values[1] -notmatch '^[a-z-]+$') { Fail 'usage: seed <months> [translation], a translation id' }
+    $runnerArguments += @('translation', $values[1])
+  }
+  $report = Invoke-DeviceRunner $runnerArguments
+  if (-not (Test-ReportPassed $report)) { Fail 'seeding failed' }
+  Start-App
 }
 
 function Save-Screenshot([string]$name) {
@@ -347,7 +388,8 @@ switch ($Command) {
     if ($Arguments.Count -lt 1) { Fail 'usage: shot <name>' }
     Save-Screenshot $Arguments[0]
   }
-  'devicetest' { Invoke-DeviceTests }
+  'devicetest' { Invoke-DeviceTests $Arguments }
+  'seed' { Invoke-Seed $Arguments }
   'bench' {
     $runs = 10
     if ($Arguments.Count -ge 1) {

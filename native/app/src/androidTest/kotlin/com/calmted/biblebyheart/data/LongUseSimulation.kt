@@ -23,7 +23,8 @@ import org.junit.Test
  * Years of daily use written into a real database, and how long each screen's loading takes
  * at every checkpoint. A measurement, not a check: the numbers go to logcat (tag LongUse) and
  * to the app's cache as long-use-<profile>.txt. Its name does not end in `Test`, so the device
- * suite leaves it out; it runs alone (about five minutes) once the runner takes a class name.
+ * suite leaves it out; it runs alone (about five minutes) through
+ * `scripts/emulator.ps1 devicetest com.calmted.biblebyheart.data.LongUseSimulation`.
  */
 class LongUseSimulation {
     private val zone = ZoneId.of("Europe/Kyiv")
@@ -63,71 +64,15 @@ class LongUseSimulation {
         val db = Database.open(file, AppSchema.schema)
         var clock = 0L
         val parts = Storage.Parts(db) { clock }
-        val passages = mutableListOf<Passage>()
-        val trainedCount = HashMap<String, Int>()
-        var entries = 0
-        var lastSession = ""
+        val life = SampleHistory(
+            parts, SampleHistory.Profile(sessionsPerDay, testsPerSession, trainChance, newPassageEveryDays = 5, maxPassages = 400),
+            zone, random, "kjv", { i -> address(i) to words.shuffled(random).joinToString(" ") }, { clock = it },
+        )
         say("== $profile: $years years, $sessionsPerDay sessions a day, $testsPerSession tests each, trains on ${(trainChance * 100).toInt()}% of days")
         say("year | passages | tests | db KB | KB/1000 tests | all() ms | home | stats | day | calendar | plan | finish | list | reminder")
         db.use {
             for (day in 0 until years * 365) {
-                val date = start.plusDays(day.toLong())
-                val dayStart = date.atTime(7, 0).atZone(zone).toInstant().toEpochMilli()
-                clock = dayStart
-                // A new passage every five days, up to 400.
-                if ((day % 5 == 0 || passages.size < 3) && passages.size < 400) {
-                    val p = Passage(
-                        id = RecordId.random(), updatedAt = dayStart, createdAt = dayStart, translationId = "kjv",
-                        address = address(passages.size), text = words.shuffled(random).joinToString(" "),
-                    )
-                    parts.passages.save(p)
-                    passages += p
-                }
-                if (random.nextDouble() < trainChance) {
-                    parts.inTransaction {
-                        var t = dayStart + random.nextLong(0, 3_600_000)
-                        repeat(random.nextInt(sessionsPerDay.first, sessionsPerDay.last + 1)) {
-                            val sessionId = RecordId.random()
-                            lastSession = sessionId
-                            repeat(testsPerSession) {
-                                val p = passages[random.nextInt(passages.size)]
-                                val n = (trainedCount[p.id] ?: 0) + 1
-                                trainedCount[p.id] = n
-                                val level = when (minOf(n / 10, 6)) {
-                                    0 -> if (n % 2 == 0) TestLevel.L10 else TestLevel.L11
-                                    1 -> TestLevel.L20
-                                    2 -> TestLevel.L21
-                                    3 -> TestLevel.L30
-                                    4 -> TestLevel.L40
-                                    else -> TestLevel.L50
-                                }
-                                val took = random.nextLong(20_000, 120_000)
-                                val slipped = random.nextDouble() < 0.2
-                                val wrong = if (slipped) List(random.nextInt(1, 4)) { WrongWord(random.nextInt(words.size), words.random(random)) } else emptyList()
-                                val question = when (level) {
-                                    TestLevel.L10 -> TestQuestion(addressOptions = List(4) { address(random.nextInt(400)) })
-                                    TestLevel.L11 -> TestQuestion(passageOptionIds = List(4) { passages[random.nextInt(passages.size)].id })
-                                    TestLevel.L20, TestLevel.L21 -> TestQuestion(showsAddress = random.nextBoolean())
-                                    TestLevel.L30 -> TestQuestion(missingWords = List(8) { random.nextInt(words.size) }.distinct().sorted())
-                                    TestLevel.L40 -> TestQuestion(showsAddress = true, sentences = 0..1)
-                                    TestLevel.L50 -> TestQuestion(showsAddress = true)
-                                }
-                                parts.history.append(
-                                    HistoryEntry(
-                                        id = RecordId.random().also { entries++ }, createdAt = t + took, sessionId = sessionId, passageId = p.id,
-                                        level = level,
-                                        tries = if (slipped) listOf(TestTry(t, t + took / 2), TestTry(t + took / 2, t + took)) else listOf(TestTry(t, t + took)),
-                                        question = question, errorCount = wrong.size,
-                                        errorKinds = if (slipped) listOf(TestErrorKind.WRONG_WORD) else emptyList(),
-                                        wrongWords = wrong,
-                                    ),
-                                )
-                                t += took + 2_000
-                            }
-                            t += random.nextLong(3_600_000, 6 * 3_600_000)
-                        }
-                    }
-                }
+                life.live(start.plusDays(day.toLong()), day)
                 val year = (day + 1) / 365
                 if ((day + 1) % 365 == 0 && (year in setOf(1, 2, 3, 5) || year == years)) {
                     val now = start.plusDays(day.toLong()).atTime(21, 0).atZone(zone).toInstant().toEpochMilli()
@@ -140,10 +85,10 @@ class LongUseSimulation {
                     val dayMs = timed { DaySummary.load(parts, start.plusDays(day.toLong()), BookNameLanguage.ENGLISH, zone, now) }
                     val calendarMs = timed { TrainedTime.of(parts.history.all(), zone) }
                     val planMs = timed { TrainingPlan.load(parts, BookNameLanguage.ENGLISH, now, random = Random(1)) }
-                    val finishMs = timed { FinishSummary.load(parts, lastSession, BookNameLanguage.ENGLISH, now, zone) }
+                    val finishMs = timed { FinishSummary.load(parts, life.lastSession.orEmpty(), BookNameLanguage.ENGLISH, now, zone) }
                     val listMs = timed { PassageList.load(parts, BookNameLanguage.ENGLISH) }
                     val reminderMs = timed { ReminderPlan.next(parts.settings.read(), parts.history.all(), Instant.ofEpochMilli(now), zone) }
-                    say("$year | ${passages.size} | $entries | $kb | ${kb * 1000 / entries.coerceAtLeast(1)} | $allMs | $homeMs | $statsMs | $dayMs | $calendarMs | $planMs | $finishMs | $listMs | $reminderMs")
+                    say("$year | ${life.passageCount} | ${life.entries} | $kb | ${kb * 1000 / life.entries.coerceAtLeast(1)} | $allMs | $homeMs | $statsMs | $dayMs | $calendarMs | $planMs | $finishMs | $listMs | $reminderMs")
                 }
             }
             db.rawQuery(
