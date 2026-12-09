@@ -253,6 +253,31 @@ object PassageList {
     }
 
     /**
+     * The passages the list shows after a fresh read [fresh], as stored: the [pending] changes
+     * not stored yet are made again on top, in order, and a whole-text choice still being stored
+     * (in [storingWholeText]) keeps the one [shown] now.
+     */
+    fun refreshed(
+        fresh: List<ListedPassage>,
+        shown: List<ListedPassage>,
+        pending: List<Pair<String, PassageChange>>,
+        storingWholeText: Set<String>,
+        tag: Tag?,
+    ): List<ListedPassage> {
+        val wholeNow = shown.associate { it.id to it.wholeText }
+        val stored = fresh.map { item ->
+            if (item.id in storingWholeText) item.copy(wholeText = wholeNow[item.id] ?: item.wholeText) else item
+        }
+        return pending.fold(stored) { passages, (id, change) ->
+            if (change == PassageChange.Removed) {
+                passages.filter { it.id != id }
+            } else {
+                passages.map { if (it.id == id) changed(it, change, tag) else it }
+            }
+        }
+    }
+
+    /**
      * Reads the saved passages from [parts] as [items] lists them, with the list order from the
      * settings. Disk work: run it through [Storage].
      */

@@ -39,7 +39,8 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * The person's saved passages, which [loadPassages] hands over with the chosen order, as cards
+ * The person's saved passages, which [loadPassages] hands over with the chosen order each time the
+ * list comes into view (see [PassageList.refreshed]), as cards
  * (see [PassageList]), with a search field above them and a button beside it that opens the
  * choice of order; [chooseOrder] stores a new order and calls back on the main thread once it is
  * stored. A tap on a card runs [open] with its passage's id; a long
@@ -106,9 +107,15 @@ class PassageListScreen(
     /** The tag a swipe puts on a passage; null for the archive. */
     private var swipeTag: Tag? = null
 
-    /** Changes made and not yet handed to [change], oldest first; one is stored at a time, so they land in order. */
+    /** Changes shown and not yet confirmed stored, oldest first; one is stored at a time, so they land in order. */
     private val pendingChanges = ArrayDeque<Pair<String, PassageChange>>()
     private var storingChange = false
+
+    /** Whether the order and the filter were read from the store; they are read once. */
+    private var settingsRead = false
+
+    /** How many reads were started; a read that is not the latest one is dropped. */
+    private var loads = 0
 
     private var root: FrameLayout? = null
 
@@ -207,22 +214,44 @@ class PassageListScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
+        // Read each time the list comes back into view, the first time too, so a passage trained or
+        // changed on another screen shows its new level and last training.
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = reload()
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
+        return root
+    }
+
+    /**
+     * Reads the passages again. The order and the filter come from the store only the first time;
+     * after that the filter, the search and the order the person chose stay as they are. A read
+     * that is overtaken by a later one is dropped.
+     */
+    private fun reload() {
+        val attempt = ++loads
         loadPassages { loaded ->
+            if (attempt != loads) return@loadPassages
             loaded.fold(
                 onSuccess = {
-                    order = it.order
-                    if (!filterHandedOver) filter = levels?.let { range -> it.filter.copy(levels = range) } ?: it.filter
+                    if (!settingsRead) {
+                        order = it.order
+                        if (!filterHandedOver) filter = levels?.let { range -> it.filter.copy(levels = range) } ?: it.filter
+                        settingsRead = true
+                    }
                     swipeTag = it.swipeTag
-                    all = PassageList.sorted(it.passages, order)
+                    all = PassageList.sorted(
+                        PassageList.refreshed(it.passages, all.orEmpty(), pendingChanges.toList(), storing.toSet(), swipeTag),
+                        order,
+                    )
                 },
                 onFailure = { error ->
                     Log.e(LOG_TAG, "Passages not loaded", error)
-                    all = emptyList()
+                    if (all == null) all = emptyList()
                 },
             )
             showFound()
         }
-        return root
     }
 
     /**
@@ -361,12 +390,13 @@ class PassageListScreen(
         storeChanges()
     }
 
-    /** Stores the oldest change not yet stored, then the next one. */
+    /** Stores the oldest change not yet stored, then the next one. A change stays pending until it is stored. */
     private fun storeChanges() {
         if (storingChange) return
-        val (id, next) = pendingChanges.removeFirstOrNull() ?: return
+        val (id, next) = pendingChanges.firstOrNull() ?: return
         storingChange = true
         change(id, next) {
+            pendingChanges.removeFirstOrNull()
             storingChange = false
             storeChanges()
         }
