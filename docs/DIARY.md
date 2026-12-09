@@ -846,3 +846,6 @@ Done (unattended, partial): checked the durations task (top of PLAN) against its
 
 ### 2026-12-09 18:45
 Review (live, Fedir). Newcomer run on emulator: durations read "31 s"/"13 s"; home has no first-training line yet. LongUseSimulation: each history screen ~0.5 s at 3 steady years, ~4 s at 5 heavy; db ~390 KB per 1000 tests, VACUUM saves nothing. Removed 4 scripts and coverage; docs made consistent; 8 plan lines, 12 questions. Found: the 84-passage question and Турконяк info line had been lost; every build uses the production API. Device suite 124/124. Friction: deleting memory files and an old task folder was refused.
+
+### 2026-12-09 23:32
+Done (unattended): 17 answers applied, feedback folded. Old-app translations with no text source are own text: converter, migration 9 (named rows tombstoned), named-translation code removed. Unit, lint, device 125/125 green; emulator: a planted v8 "OTHER" passage opens as "My own text". Found: a mode limited to a named translation now trains any translation; a filter hiding one shows those passages again. Friction: "OTHER(NULL)" needed reading old-app docs; BLOCKED rule added to CLAUDE.md.

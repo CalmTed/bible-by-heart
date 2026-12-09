@@ -27,7 +27,6 @@ import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.text.Typeable
-import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -89,7 +88,6 @@ class PassageEditorScreen(
     tags: TagChoice,
     private val texts: TextRequests,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
-    private val loadNamed: (onLoaded: (Result<Map<String, NamedTranslation>>) -> Unit) -> Unit,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
     private val save: (
         translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, onSaved: (Result<Unit>) -> Unit,
@@ -174,15 +172,12 @@ class PassageEditorScreen(
     private var deleteButton: Button? = null
     private var deleteDialog: ConfirmDialog? = null
 
-    /** The translations the person named, by id; the saved passage's one is among them once they are read. */
-    private var named: Map<String, NamedTranslation> = emptyMap()
-
     private val language: BookNameLanguage
-        get() = TranslationNames.language(translationId, named, interfaceLanguage)
+        get() = TranslationNames.language(translationId, interfaceLanguage)
 
-    /** The text is typed, never fetched: own text, or a translation the person named. */
+    /** The text is typed, never fetched: own text. */
     private val typed: Boolean
-        get() = TranslationNames.typed(translationId, named)
+        get() = TranslationNames.typed(translationId)
 
     private val ownText: Boolean
         get() = translationId == OwnText.ID
@@ -337,17 +332,9 @@ class PassageEditorScreen(
             refreshArchive()
         }
         scrollPosition.restoreAfterRows()
-        // The named translations come first: a translation's name, whether its text is typed and so whether
-        // its text is asked for all depend on them. A saved passage is read once they are.
-        loadNamed { result ->
-            named = result.getOrElse { error ->
-                Log.e(LOG_TAG, "Named translations not loaded", error)
-                emptyMap()
-            }
-            refresh()
-            askText()
-            if (passageId != null) load(::opened)
-        }
+        refresh()
+        askText()
+        if (passageId != null) load(::opened)
         return root
     }
 
@@ -928,7 +915,7 @@ class PassageEditorScreen(
         // A saved passage on its way has an address, so its title does not ask for one meanwhile.
         title.text = address?.format(language) ?: if (passageId != null) "" else context.getString(R.string.passage_choose_address)
         title.contentDescription = address?.let { context.getString(R.string.passage_editor_change_address, it.format(language)) }
-        chip?.text = if (ownText) context.getString(R.string.own_text) else TranslationNames.of(translationId, named).orEmpty()
+        chip?.text = if (ownText) context.getString(R.string.own_text) else TranslationNames.of(translationId).orEmpty()
         val edited = edited
         val text = edited.text?.takeIf { edited.ready }
         scripture?.let { label ->
@@ -949,7 +936,7 @@ class PassageEditorScreen(
         editLink?.visibility = if (editable && (edited.fetched != null || missing || typed)) View.VISIBLE else View.GONE
         putBack?.let { chip ->
             chip.visibility = if (edited.canPutBack) View.VISIBLE else View.GONE
-            chip.text = context.getString(R.string.passage_editor_put_back, TranslationNames.of(translationId, named).orEmpty())
+            chip.text = context.getString(R.string.passage_editor_put_back, TranslationNames.of(translationId).orEmpty())
         }
         // Own text has no translation's text it was changed from; a saved text is known to be changed
         // only once the translation's has come.

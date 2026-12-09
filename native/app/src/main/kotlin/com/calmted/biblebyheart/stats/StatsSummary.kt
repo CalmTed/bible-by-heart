@@ -55,7 +55,7 @@ data class StatsSummary(
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
             val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
-            return of(history, passages, kept, now, zone, FinishSummary.textOf(parts), FinishSummary.nameOf(parts, interfaceLanguage))
+            return of(history, passages, kept, now, zone, FinishSummary.textOf(parts), FinishSummary.nameOf(interfaceLanguage))
         }
 
         /**

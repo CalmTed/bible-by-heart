@@ -30,8 +30,13 @@ the script, write the diary, end.
 7. Take the **top task**, which must be doable. One that waits for Fedir, for an answer or
    for another session, or that this session cannot finish, never stays on top: move it below
    the first task that neither waits nor depends on it (marked ` — waits for Fedir` when it
-   needs him), and move the task you will finish to the top. All waiting: delete `RUNNING`,
-   report the queue is blocked, end.
+   needs him), and move the task you will finish to the top. All waiting: write
+   `.claude/state/BLOCKED` (contents: the current time), delete `RUNNING`, report the queue is
+   blocked, end.
+
+Before step 1: if `.claude/state/BLOCKED` exists and neither `QUESTION.md` nor `feedback.md`
+changed after it was written, end at once with "queue blocked" and change nothing. Otherwise
+delete `BLOCKED` and go on.
 
 ## During the task
 

@@ -59,7 +59,7 @@ class OldBackupImportDeviceTest {
 
         assertEquals(oldTexts, texts(storage))
         read(storage) { parts ->
-            assertEquals(listOf("Моя"), parts.namedTranslations.all().map { it.name })
+            assertEquals(1, parts.passages.all().count { it.translationId == null })
             assertEquals(2, parts.history.all().size)
             // The old app's own data is marked as moved, so a start does not move it over this state.
             assertEquals(now, parts.device.oldAppMovedAt())

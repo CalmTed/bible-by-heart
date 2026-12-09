@@ -44,6 +44,33 @@ class AppSchemaTest {
     }
 
     @Test
+    fun throughTheNinthVersionANamedTranslationsPassagesAndModesBecomeOwnText() {
+        MigrationHarness.migrateOneStep(newFile("app-v8-to-v9"), AppSchema.schema, from = 8) { db ->
+            insertEveryPart(db)
+            db.execSQL(
+                "INSERT INTO passages (id, updated_at, created_at, translation_id, book, start_chapter, " +
+                    "start_verse, text, level, max_level, level_up_available, repeat_reminder_on, collapsed) " +
+                    "VALUES ('p2', 1, 1, 'n1', 19, 23, 1, 'Господь мій пастир', 1, 1, 0, 0, 0)",
+            )
+            db.execSQL(
+                "INSERT INTO train_modes (id, updated_at, name, built_in, enabled, session_length, translation_id, passage_order) " +
+                    "VALUES ('m2', 1, 'Mine', 0, 1, 10, 'n1', 'oldest-trained')",
+            )
+        }.use { db ->
+            assertEquals(9, db.version)
+            assertEquals(
+                listOf(listOf("p1", "ukr-turk", "1", "Бо так полюбив Бог світ"), listOf("p2", null, "changed", "Господь мій пастир")),
+                rows(db, "SELECT id, translation_id, CASE WHEN updated_at > 1000 THEN 'changed' ELSE updated_at END, text FROM passages ORDER BY id"),
+            )
+            assertEquals(
+                listOf(listOf("m1", null, "1"), listOf("m2", null, "changed")),
+                rows(db, "SELECT id, translation_id, CASE WHEN updated_at > 1000 THEN 'changed' ELSE updated_at END FROM train_modes ORDER BY id"),
+            )
+            assertEquals(listOf(listOf("n1", "1", "Моя")), rows(db, "SELECT id, deleted, name FROM named_translations"))
+        }
+    }
+
+    @Test
     fun aRowOfEveryPartIsStoredAndReadBack() {
         fresh("app-rows").use { db ->
             insertEveryPart(db)

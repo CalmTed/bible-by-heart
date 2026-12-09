@@ -65,7 +65,10 @@ place it names, through the one function that holds it.
   (no Russian interface).
 - **Error counts** are stored, never rendered.
 - **Durations:** under a minute shows seconds ("45 s"); a minute or more shows minutes and
-  seconds ("1 min 5 s"). Stats, finish and every other screen.
+  seconds ("1 min 5 s"); an hour or more shows hours and minutes ("2 h 5 min"). Stats, finish
+  and every other screen.
+- **Translations a passage can have:** a shipped translation, or "My own text" (no
+  translation). There is no other kind; the old app's named translations are own text.
 - **Milestones and records** count whole things (days, months, verses, passages). Never "the
   highest"; a record that can be beaten later is removed.
 - **Fresh data:** a screen showing stored data reads it again when it comes back into view, or
@@ -137,7 +140,8 @@ confirmations. **Motion explains structure**, follows the finger, is interruptib
 settles on springs; every movement has a reason; nothing makes the person wait. **One hand
 first:** inputs and main buttons low, near the thumb; on screens with little content
 (sign-in, password reset) the inputs sit in the centre and the main button at the bottom, and
-the empty space carries the background image, never a placeholder picture. Warm "honey" colors, one sans font,
+the empty space carries the background image, never a placeholder picture. Every control has a
+TalkBack label, and every screen works at the largest system font. Warm "honey" colors, one sans font,
 scripture larger and airier. Screens replicate the old app unless Fedir approved a redesign
 (`DESIGNS.md`). Look and feel: the AI proposes, Fedir decides.
 

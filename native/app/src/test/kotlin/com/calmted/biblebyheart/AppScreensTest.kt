@@ -6,7 +6,6 @@ import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
-import com.calmted.biblebyheart.data.NamedTranslation
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.Report
@@ -55,9 +54,6 @@ class AppScreensTest {
     /** The translation onboarding starts from when it is built. */
     private var defaultTranslation = ShippedTranslations.TURKONIAK
 
-    /** The translations the person named, as the screens read them. */
-    private var named = emptyMap<String, NamedTranslation>()
-
     private val screens = AppScreens(
         { error("no views in these tests") }, FrameClock({}, { 0L }),
         findRoute = { retry = it },
@@ -69,7 +65,6 @@ class AppScreensTest {
         texts = TextRequests { _, _, _ -> },
         savePassages = { _, _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
-        loadNamedTranslations = { onLoaded -> onLoaded(Result.success(named)) },
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         loadPassage = { _, _ -> },
         saveChangedPassage = { _, _, _, _, _, _ -> },
@@ -325,15 +320,20 @@ class AppScreensTest {
     }
 
     @Test
-    fun aPickedAddressStaysInTheNamedTranslationItWasPickedIn() {
-        val mine = NamedTranslation("named-1", 1L, name = "Моя", bookNames = BookNameLanguage.UKRAINIAN)
-        named = mapOf(mine.id to mine)
+    fun aPickerOrEditorAtATranslationNotOfferedOpensAtTheDefaultOne() {
         val navigator = start(screens.home())
-        navigator.push(screens.addressPicker(mine.id, AddressPick().withBook(JOHN).withChapter(3).tap(16)))
-        assertEquals(mine.id, (navigator.top as AddressPickerScreen).translationId)
+        navigator.push(screens.addressPicker("named-1", AddressPick().withBook(JOHN).withChapter(3).tap(16)))
+        assertEquals(ShippedTranslations.TURKONIAK, (navigator.top as AddressPickerScreen).translationId)
+        navigator.push(screens.passageEditor("named-1", Address(JOHN, 3, 16)))
+        assertEquals(ShippedTranslations.TURKONIAK, (navigator.top as PassageEditorScreen).translationId)
+    }
 
+    @Test
+    fun aPickedAddressInOwnTextOpensTheEditorInOwnText() {
+        val navigator = start(screens.home())
+        navigator.push(screens.addressPicker(OwnText.ID, AddressPick().withBook(JOHN).withChapter(3).tap(16)))
         (navigator.top as AddressPickerScreen).add()
-        assertEquals(mine.id, (navigator.top as PassageEditorScreen).translationId)
+        assertEquals(OwnText.ID, (navigator.top as PassageEditorScreen).translationId)
     }
 
     @Test

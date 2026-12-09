@@ -161,11 +161,10 @@ object TrainingPlan {
         saved: SavedTraining? = null,
         random: Random = Random.Default,
     ): Session {
-        val namedLanguages = parts.namedTranslations.all().associate { it.id to it.bookNames }
         val textOf = { passage: Passage ->
             passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
         }
-        val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, namedLanguages, interfaceLanguage) }
+        val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, interfaceLanguage) }
         val passages = parts.passages.all()
         val history = parts.history.all()
         if (saved != null) {
