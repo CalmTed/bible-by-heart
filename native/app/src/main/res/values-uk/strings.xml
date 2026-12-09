@@ -534,7 +534,8 @@
     <string name="sign_in_password_hint">Пароль</string>
     <string name="sign_in_button">Увійти</string>
     <string name="sign_in_create">Створити акаунт ›</string>
-    <string name="sign_in_wrong">Неправильні email, ім\'я користувача або пароль. Після кількох невдалих спроб зачекай годину.</string>
+    <string name="sign_in_wrong">Неправильні email, ім\'я користувача або пароль.</string>
+    <string name="sign_in_limited">Забагато спроб. Зачекай годину, перш ніж спробувати знову.</string>
     <string name="sign_in_done">Ти увійшов.</string>
     <string name="register_title">Новий акаунт</string>
     <string name="register_user_name_hint">Ім\'я користувача</string>

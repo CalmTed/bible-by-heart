@@ -59,6 +59,8 @@ class RegisterScreen(
         val userName = Input(context, theme, leadingIcon = FieldIcons.person(theme.palette.textSecond)).apply {
             id = USER_NAME
             inputType = InputType.TYPE_CLASS_TEXT
+            // The autofill hints say which field takes which value, so a saved email never lands in the user name.
+            setAutofillHints(View.AUTOFILL_HINT_USERNAME)
             setHint(R.string.register_user_name_hint)
             onTextEdited { updateCreate() }
         }
@@ -68,6 +70,7 @@ class RegisterScreen(
             id = EMAIL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
+            setAutofillHints(View.AUTOFILL_HINT_EMAIL_ADDRESS)
             setHint(R.string.register_email_hint)
             onTextEdited { updateCreate() }
         }
@@ -77,6 +80,7 @@ class RegisterScreen(
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             // The platform sets a monospace face for passwords; the app keeps its one sans.
             theme.style(this, TextStyle.BODY)
+            setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
             setHint(R.string.register_password_hint)
             onTextEdited { updateCreate() }
         }
@@ -85,6 +89,7 @@ class RegisterScreen(
         val passwordAgain = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             theme.style(this, TextStyle.BODY)
+            setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
             setHint(R.string.register_password_again_hint)
             onTextEdited { updateCreate() }
         }

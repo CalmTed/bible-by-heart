@@ -128,12 +128,17 @@ class SignInScreen(
                     column?.let { Toast.makeText(it.context, R.string.sign_in_done, Toast.LENGTH_SHORT).show() }
                     done()
                 }
-                is AccountResult.Refused ->
-                    showNotice(if (outcome.status == UNAUTHORIZED) R.string.sign_in_wrong else R.string.account_check_input)
+                is AccountResult.Refused -> showNotice(refusalText(AccountForm.signInRefusal(outcome.status)))
                 is AccountResult.Unavailable -> showNotice(R.string.account_no_answer)
             }
             updateSignIn()
         }
+    }
+
+    private fun refusalText(refusal: SignInRefusal): Int = when (refusal) {
+        SignInRefusal.WRONG -> R.string.sign_in_wrong
+        SignInRefusal.LIMITED -> R.string.sign_in_limited
+        SignInRefusal.CHECK_INPUT -> R.string.account_check_input
     }
 
     private fun showNotice(text: Int) {
@@ -150,8 +155,5 @@ class SignInScreen(
     private companion object {
         const val SCROLL = 1
         const val IDENTIFIER = 2
-
-        /** The status the API answers a wrong email, user name or password with. */
-        const val UNAUTHORIZED = 401
     }
 }

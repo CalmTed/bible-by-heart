@@ -499,7 +499,8 @@
     <string name="sign_in_password_hint">Password</string>
     <string name="sign_in_button">Sign in</string>
     <string name="sign_in_create">Create an account ›</string>
-    <string name="sign_in_wrong">Wrong email, user name or password. After several wrong tries, wait an hour before you try again.</string>
+    <string name="sign_in_wrong">Wrong email, user name or password.</string>
+    <string name="sign_in_limited">Too many tries. Wait an hour before you try again.</string>
     <string name="sign_in_done">You are signed in.</string>
     <string name="register_title">Create an account</string>
     <string name="register_user_name_hint">User name</string>

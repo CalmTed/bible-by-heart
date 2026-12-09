@@ -14,6 +14,8 @@ object AccountForm {
     private const val PASSWORD_SYMBOLS = "@.#\$!%*?&"
     private const val CODE_PARAMETER = "code="
     private const val RESET_LINK_PATH = "/api/user/requestPaswordResetForm"
+    private const val UNAUTHORIZED = 401
+    private const val TOO_MANY_REQUESTS = 429
 
     /**
      * The code of a reset link the app was opened with: the link's path and its `code` parameter.
@@ -37,6 +39,16 @@ object AccountForm {
         val start = text.indexOf(CODE_PARAMETER)
         if (start < 0) return text
         return text.substring(start + CODE_PARAMETER.length).takeWhile { it != '&' && !it.isWhitespace() }
+    }
+
+    /**
+     * What a refused sign-in is told: a wrong email, user name or password; a wait, only once the
+     * server has limited the tries; or a check of what was typed.
+     */
+    fun signInRefusal(status: Int): SignInRefusal = when (status) {
+        UNAUTHORIZED -> SignInRefusal.WRONG
+        TOO_MANY_REQUESTS -> SignInRefusal.LIMITED
+        else -> SignInRefusal.CHECK_INPUT
     }
 
     /** 8 to 40 characters, with a lowercase letter, an uppercase letter, a digit and one of [PASSWORD_SYMBOLS]. */

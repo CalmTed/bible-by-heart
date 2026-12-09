@@ -24,6 +24,14 @@ class AccountFormTest {
     }
 
     @Test
+    fun aRefusedSignInNamesTheWaitOnlyWhenTheServerLimitedTheTries() {
+        assertEquals(SignInRefusal.WRONG, AccountForm.signInRefusal(401))
+        assertEquals(SignInRefusal.LIMITED, AccountForm.signInRefusal(429))
+        assertEquals(SignInRefusal.CHECK_INPUT, AccountForm.signInRefusal(400))
+        assertEquals(SignInRefusal.CHECK_INPUT, AccountForm.signInRefusal(500))
+    }
+
+    @Test
     fun newPasswordNeedsEveryKindOfCharacter() {
         assertEquals(true, AccountForm.isNewPassword("Secret1!"))
         assertEquals(false, AccountForm.isNewPassword("Secret1"))
