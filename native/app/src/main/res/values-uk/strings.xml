@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Біблія напам\'ять</string>
 
     <string name="onboarding_title">Обери уривки</string>
@@ -46,7 +46,6 @@
     <string name="home_settings">Налаштування</string>
     <string name="home_stats">Статистика</string>
     <string name="home_add_passages">Додати уривки</string>
-    <string name="home_days_in_a_row">Днів поспіль: %1$d</string>
     <string name="home_train_modes">Як тренуватися</string>
     <plurals name="home_train_mode_passages">
         <item quantity="one">%1$d уривок</item>
@@ -126,7 +125,6 @@
         <item quantity="other">%1$d уривка на 5 рівні</item>
     </plurals>
     <string name="stats_days">Дні</string>
-    <string name="stats_in_a_row">днів поспіль</string>
     <string name="stats_best_streak">найдовша серія</string>
     <string name="stats_days_trained">днів тренувань</string>
     <string name="stats_heatmap">Дні тренувань за останні тижні, темніші — більше віршів</string>
@@ -167,7 +165,6 @@
     <string name="calendar_trained_on">%1$s, тренування: %2$s</string>
     <string name="calendar_nothing_trained">%1$s, тренувань немає</string>
     <string name="calendar_day_title">Статистика дня</string>
-    <string name="calendar_day_in_a_row">Днів поспіль: %1$d</string>
     <string name="calendar_day_nothing">Цього дня тренувань не було.</string>
     <string name="calendar_day_not_loaded">Цього разу день не вдалося прочитати.</string>
     <string name="calendar_session">%1$s · %2$s – %3$s</string>
@@ -340,11 +337,18 @@
         <item quantity="many">%1$d уривків</item>
         <item quantity="other">%1$d уривка</item>
     </plurals>
-    <plurals name="finish_days_in_a_row">
+    <plurals name="days_in_a_row">
         <item quantity="one">%1$d день поспіль</item>
         <item quantity="few">%1$d дні поспіль</item>
         <item quantity="many">%1$d днів поспіль</item>
         <item quantity="other">%1$d дня поспіль</item>
+    </plurals>
+    <!-- The words under a number shown apart: "день поспіль" is right for 21 and 31 as for 1. -->
+    <plurals name="days_in_a_row_caption" tools:ignore="ImpliedQuantity">
+        <item quantity="one">день поспіль</item>
+        <item quantity="few">дні поспіль</item>
+        <item quantity="many">днів поспіль</item>
+        <item quantity="other">дня поспіль</item>
     </plurals>
     <string name="finish_trained">Повторено</string>
     <string name="finish_worth_repeating">Варто скоро повторити</string>

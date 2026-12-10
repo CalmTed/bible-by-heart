@@ -18,15 +18,17 @@ import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationNames
-import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.BottomBackdrop
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PageSwitch
 import com.calmted.biblebyheart.ui.kit.Pages
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
+import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -162,7 +164,6 @@ class OnboardingScreen(
         val startRoom = theme.dp(Metrics.BUTTON_HEIGHT + Metrics.SCREEN_EDGE) + gap
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, theme.dp(TOP), 0, 0)
         }
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.onboarding_title) }
         column.addView(ReportButton.titleRow(context, theme, clock, title, report), edged(theme, 0))
@@ -229,8 +230,10 @@ class OnboardingScreen(
             addView(backdrop, backdrop.frameParams())
             addView(startButton, startParams)
         }
-        // The window reaches under the navigation bar from Android 15 on: the button sits above it.
-        BottomInset.follow(root) { bar, _ ->
+        // The window reaches under the system bars from Android 15 on: the button sits above the navigation
+        // bar, the title below the status bar.
+        SystemBars.follow(root) { top, bar, _ ->
+            column.setPadding(0, top + theme.dp(TopInset.GAP), 0, 0)
             startParams.bottomMargin = gap + bar
             startButton.layoutParams = startParams
             backdrop.fit(startParams.bottomMargin)
@@ -609,9 +612,6 @@ class OnboardingScreen(
         const val TOPICS = 1
         const val ALL = 2
         private const val PAGES = 3
-
-        /** Below the status bar, as on the other screens. */
-        private const val TOP = 48
 
         /** How many cards or headings of Topics and All are built in one frame. */
         private const val STEPS_PER_FRAME = 8

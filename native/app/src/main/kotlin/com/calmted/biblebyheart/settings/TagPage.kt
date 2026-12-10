@@ -18,6 +18,6 @@ data class TagsPage(val tags: List<Line>) {
         )
 
         /** Reads the page. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts): TagsPage = of(LiveTags.of(parts), parts.passages.all())
+        fun load(parts: Storage.Parts, selectedName: String): TagsPage = of(LiveTags.of(parts, selectedName), parts.passages.all())
     }
 }

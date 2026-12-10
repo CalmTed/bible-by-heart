@@ -11,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class TrainingRunTest {
     private fun asked(id: String, right: Int = 1) =
@@ -28,6 +29,12 @@ class TrainingRunTest {
     }
 
     private fun ids(run: TrainingRun) = run.tests.map { it.planned.passageId }
+
+    /** Picks the right option of the test being asked, wherever it stands now. */
+    private fun TrainingRun.pickRight() = pick(test?.right ?: -1)
+
+    /** Picks a wrong option of the test being asked, the first that is not right. */
+    private fun TrainingRun.pickWrong() = pick(if (test?.right == 0) 1 else 0)
 
     private val four = TrainingRun(listOf(asked("a"), asked("b"), asked("c"), asked("d")))
 
@@ -65,17 +72,61 @@ class TrainingRunTest {
         val moved = four.pick(0).next(tries, spent = 3_000L)
         val back = moved.pick(1).next().pick(1).next()
         assertEquals("a", back.test?.planned?.passageId)
-        assertEquals(listOf(Answer.Option(0)), back.wrongs)
+        assertEquals(listOf("A"), back.wrongs.map { back.test?.options?.get((it as Answer.Option).index) })
         assertEquals(tries, back.waiting[back.current]?.tries)
         assertEquals(3_000L, back.waiting[back.current]?.spent)
-        val againLater = back.pick(2).next(tries + TestTry(30L, 40L), spent = 5_000L)
+        val secondWrong = back.test?.options?.indexOf("C") ?: -1
+        val againLater = back.pick(secondWrong).next(tries + TestTry(30L, 40L), spent = 5_000L)
         assertEquals(listOf("b", "c", "d", "a"), ids(againLater))
-        assertEquals(listOf(Answer.Option(0), Answer.Option(2)), againLater.waiting[3]?.wrongs)
+        val waitingA = againLater.tests[3]
+        assertEquals(listOf("A", "C"), againLater.waiting[3]?.wrongs?.map { waitingA.options[(it as Answer.Option).index] })
         assertEquals(2, againLater.waiting[3]?.tries?.size)
-        val done = back.pick(1).next()
+        val done = back.pickRight().next()
         assertEquals("d", done.test?.planned?.passageId)
         assertEquals(0, done.missed)
         assertTrue(done.waiting.isEmpty())
+    }
+
+    @Test
+    fun aMissedTestComesBackWithItsOptionsInANewOrderAndTheRightOneElsewhere() {
+        repeat(50) { seed ->
+            val moved = four.pick(0).next(random = Random(seed))
+            val a = moved.tests[2]
+            assertEquals("B", a.rightOption)
+            assertTrue(a.right != 1)
+            assertEquals(setOf("A", "B", "C", "D"), a.options.toSet())
+            assertEquals("A", a.options[(moved.waiting[2]?.wrongs?.single() as Answer.Option).index])
+        }
+    }
+
+    @Test
+    fun theLastTestAskedAgainHasItsOptionsInANewOrder() {
+        val again = second.pickWrong().next(random = Random(3))
+        assertEquals("B", again.test?.rightOption)
+        assertTrue(again.test?.right != 1)
+        assertTrue(again.test?.options != listOf("A", "B", "C", "D"))
+        assertEquals(1, again.missed)
+        assertFalse(again.test?.isRight(again.wrongs.single()) ?: true)
+    }
+
+    @Test
+    fun aReorderedTestPlansItsQuestionInTheSameOrder() {
+        val addresses = listOf(Address(43, 3, 16), Address(1, 1, 1), Address(19, 23, 1))
+        val test = AskedTest(PlannedTest("a", TestLevel.L10, TestQuestion(addressOptions = addresses)), "", listOf("J", "G", "P"), 0, LevelStanding(GeneratorFixtures.passage("a", addresses[0]), perfectRun = 0))
+        val reordered = test.reordered(listOf(2, 0, 1))
+        assertEquals(listOf("P", "J", "G"), reordered.options)
+        assertEquals(1, reordered.right)
+        assertEquals(listOf(addresses[2], addresses[0], addresses[1]), reordered.planned.question.addressOptions)
+    }
+
+    @Test
+    fun aNewOrderIsNeverTheOldOne() {
+        val test = asked("a")
+        repeat(100) { seed ->
+            val order = TrainingRun.newOrder(test, Random(seed))
+            assertTrue(order != listOf(0, 1, 2, 3))
+            assertTrue(order.indexOf(test.right) != test.right)
+        }
     }
 
     @Test
@@ -230,7 +281,7 @@ class TrainingRunTest {
 
     @Test
     fun aRightAnswerStartsTheNextTestWithNoMisses() {
-        val missed = four.pick(0).next().pick(1).next().pick(1).next().pick(1)
+        val missed = four.pick(0).next().pick(1).next().pick(1).next().pickRight()
         assertEquals(1, missed.missed)
         assertEquals(0, missed.next().missed)
     }
@@ -278,6 +329,17 @@ class TrainingRunGapsTest {
         assertFalse(second.filling)
         assertTrue(second.pick(Answer.At(john316)).pickedRight)
         assertTrue(second.pick(Answer.At(john316)).next().finished)
+    }
+
+    @Test
+    fun aMissedWordBringsTheBankBackInANewOrderWithTheWordsPutBack() {
+        val missed = run.pick(Answer.Word(0, 0)).pick(Answer.Word(1, 4)).next(random = Random(5))
+        assertEquals(listOf(0), missed.putBack)
+        val test = missed.test
+        assertTrue(test?.gaps?.missing != listOf(0, 2, 4))
+        assertEquals(setOf(0, 2, 4), test?.gaps?.missing?.toSet())
+        assertEquals(test?.gaps?.missing, test?.planned?.question?.missingWords)
+        assertTrue(missed.pick(Answer.Word(1, 2)).pick(Answer.Word(2, 4)).pick(Answer.At(john316)).pickedRight)
     }
 
     @Test

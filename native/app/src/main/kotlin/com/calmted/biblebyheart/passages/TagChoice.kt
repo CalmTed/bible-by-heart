@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.passages
 import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TagNames
 
 /**
  * The tags the passage editor puts on its passage: the saved tags [chosenIds] and the tags
@@ -58,13 +59,14 @@ data class TagChoice(
     /**
      * The ids of the tags to put on the passage, the new ones saved now, as part of saving the
      * passage. A tag of the same name made meanwhile is taken instead of a second one; the archive
-     * is put on or taken off as [archive] says. Disk work: run it through [Storage], inside the
+     * is put on or taken off as [archive] says. A name is matched as [TagNames] shows it, the
+     * built-in tag named [selectedName]. Disk work: run it through [Storage], inside the
      * passage's transaction.
      */
-    fun save(parts: Storage.Parts, newId: () -> String = RecordId::random): List<String> {
-        val tags = parts.tags.all()
+    fun save(parts: Storage.Parts, selectedName: String, newId: () -> String = RecordId::random): List<String> {
+        val tags = TagNames.shown(parts.tags.all(), selectedName)
         val kept = chosenIds.filter { id -> tags.any { it.id == id } }
-        val made = newNames.map { name ->
+        val made = newNames.map { TagNames.typed(it, selectedName) }.map { name ->
             tags.firstOrNull { it.name.equals(name, ignoreCase = true) && it.name != Tag.ARCHIVED_NAME }?.id
                 ?: parts.tags.save(Tag(newId(), 0, name = name)).id
         }

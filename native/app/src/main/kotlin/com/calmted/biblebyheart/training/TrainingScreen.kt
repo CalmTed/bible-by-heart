@@ -40,13 +40,15 @@ import com.calmted.biblebyheart.ui.art.CloseIcon
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
-import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
+import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.Sheet
+import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.DragGesture
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -222,7 +224,9 @@ class TrainingScreen(
         column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // The window reaches under the system bars and the keyboard from Android 15 on: the answers stay above both.
-        BottomInset.follow(root) { bar, keyboard -> column.setPadding(0, theme.dp(TOP), 0, theme.dp(BottomInset.GAP) + maxOf(bar, keyboard)) }
+        SystemBars.follow(root) { top, bar, keyboard ->
+            column.setPadding(0, top + theme.dp(TopInset.GAP), 0, theme.dp(BottomInset.GAP) + maxOf(bar, keyboard))
+        }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
                 // A right answer left in sight when the person went to another screen moves on once they are back.
@@ -474,7 +478,8 @@ class TrainingScreen(
         val next = run.next(tries, spent())
         if (next == run) return
         this.run = next
-        val another = next.current != run.current || next.test !== run.test
+        // The last test left, missed, is the same test asked again: its tries and time go on.
+        val another = next.current != run.current || run.current < run.tests.lastIndex
         if (another) {
             // A test coming back takes up the tries and time it had before it was moved later.
             val back = next.waiting[next.current]
@@ -1301,9 +1306,6 @@ class TrainingScreen(
                 null
             }
         }
-
-        /** Room above the top row for the status bar, in dp. */
-        private const val TOP = 48
 
         /** How far ahead a sideways drag's release looks along the finger's speed, in seconds. */
         private const val FLING_SECONDS = 0.25f

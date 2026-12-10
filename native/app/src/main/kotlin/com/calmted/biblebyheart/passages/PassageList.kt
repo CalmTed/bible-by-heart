@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TagNames
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationNames
 
@@ -262,11 +263,11 @@ object PassageList {
 
     /**
      * Reads the saved passages from [parts] as [items] lists them, with the list order from the
-     * settings. Disk work: run it through [Storage].
+     * settings and the built-in tag named [selectedName]. Disk work: run it through [Storage].
      */
-    fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage): SavedPassages {
+    fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, selectedName: String): SavedPassages {
         val trained = parts.history.lastTrainedAt()
-        val tags = parts.tags.all()
+        val tags = TagNames.shown(parts.tags.all(), selectedName)
         val passages = items(
             parts.passages.all(), tags, interfaceLanguage, parts.passageTexts::get, trained::get,
         )

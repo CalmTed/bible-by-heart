@@ -5,7 +5,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Space
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkDrawable
@@ -16,13 +15,13 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * A screen's scrolling column with no picture: the content sits lower than the middle, where a
  * thumb reaches it, and the action buttons at the bottom, also when the content is short. A long
  * content pushes the buttons down and scrolls. The column ends above the navigation bar and the
- * keyboard, both of which the window reaches under.
+ * keyboard, both of which the window reaches under, and scrolls out of sight at the status bar.
  */
-class ActionColumn(context: Context, private val theme: Theme) : ScrollView(context) {
+class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(context) {
     private val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         val edge = theme.dp(Metrics.SCREEN_EDGE)
-        setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
+        setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
     }
 
     /** The room above the content: twice the room below it, so the content sits lower than the middle. */
@@ -35,13 +34,13 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
     init {
         setBackgroundColor(theme.palette.background)
         isFillViewport = true
-        clipToPadding = false
         addView(column)
         clear()
-        BottomInset.follow(this) { bar, keyboard ->
+        SystemBars.follow(this) { top, bar, keyboard ->
             val bottom = maxOf(bar, keyboard)
+            if (top != paddingTop) setPadding(0, top, 0, paddingBottom)
             if (bottom != paddingBottom) {
-                setPadding(0, 0, 0, bottom)
+                setPadding(0, paddingTop, 0, bottom)
                 onBottomChanged?.invoke()
             }
         }
@@ -77,9 +76,6 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
     ).apply { topMargin = theme.dp(topDp) }
 
     companion object {
-        /** Below the status bar, as on the other screens. */
-        const val TOP = 48
-
         /** Above the first action button. */
         const val FIRST_ACTION_SPACE = Metrics.SPACE_XL
 

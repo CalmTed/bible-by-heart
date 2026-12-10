@@ -5,7 +5,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Space
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.Action
@@ -15,6 +14,8 @@ import com.calmted.biblebyheart.ui.art.Sword
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.ScreenScroll
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -51,9 +52,9 @@ class WelcomeScreen(
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val edge = theme.dp(Metrics.SCREEN_EDGE)
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
-        val pictureHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
+        val pictureHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TopInset.GAP)
         val picture = FrameLayout(context).apply {
             addView(
                 ArtworkView(context, Sword.of(true, p.accent), pictureHeight),
@@ -89,12 +90,12 @@ class WelcomeScreen(
             )
         }
         parts = (0 until column.childCount).map(column::getChildAt)
-        return ScrollView(context).apply {
+        return ScreenScroll(context).apply {
             setBackgroundColor(p.background)
             isFillViewport = true
-            clipToPadding = false
             addView(column)
-            // The window reaches under the navigation bar from Android 15 on: the buttons stay above it.
+            // The window reaches under the system bars from Android 15 on: the buttons stay above the
+            // navigation bar, and the content scrolls out of sight at the status bar.
             BottomInset.scrollClear(this)
         }
     }
@@ -123,8 +124,6 @@ class WelcomeScreen(
     ).apply { topMargin = theme.dp(topDp) }
 
     private companion object {
-        /** Below the status bar, as on the other screens. */
-        const val TOP = 48
         const val ICON_SIZE = 24
 
         /** The share of the screen's height the picture takes at most, counted from the top. */

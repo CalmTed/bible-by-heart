@@ -42,7 +42,7 @@ class OnboardingStartDeviceTest {
             )
             val chosen = listOf(ChosenPassage(john316, "For God so loved"), ChosenPassage(romans828, "And we know"))
 
-            OnboardingStart.saveAll(parts, "eng-kjv", chosen, added, now = 5L)
+            OnboardingStart.saveAll(parts, "eng-kjv", chosen, added, now = 5L, selectedName = "Selected")
 
             val saved = parts.passages.all().map { Triple(it.translationId, it.address, it.text) }
             assertEquals(

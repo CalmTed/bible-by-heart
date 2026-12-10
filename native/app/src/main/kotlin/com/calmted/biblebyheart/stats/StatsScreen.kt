@@ -22,6 +22,7 @@ import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.NoteDialog
 import com.calmted.biblebyheart.ui.kit.RowGroup
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -79,6 +80,7 @@ class StatsScreen(
         val topLine: Label,
         val notLoaded: Label,
         val inARow: Label,
+        val inARowCaption: Label,
         val best: Label,
         val trained: Label,
         val heatmap: Heatmap,
@@ -138,6 +140,7 @@ class StatsScreen(
         built.scoreChange.visibility = if (totals.scoreChange == 0) View.GONE else View.VISIBLE
         val locale = resources.configuration.locales[0]
         built.inARow.text = String.format(locale, "%d", summary.days.inARow)
+        built.inARowCaption.text = DaysInARow.caption(resources, summary.days.inARow)
         built.best.text = String.format(locale, "%d", summary.days.best)
         built.trained.text = String.format(locale, "%d", summary.days.trained)
         built.heatmap.show(summary.days.recent)
@@ -212,7 +215,7 @@ class StatsScreen(
 
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.stats_title) }
         val top = ReportButton.titleRow(context, theme, clock, heading, report, emptyList())
@@ -278,9 +281,9 @@ class StatsScreen(
             setOnClickListener { calendar() }
         }
         val tiles = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        val inARow = dayTile(context, theme, tiles, R.string.stats_in_a_row)
-        val best = dayTile(context, theme, tiles, R.string.stats_best_streak)
-        val trained = dayTile(context, theme, tiles, R.string.stats_days_trained)
+        val (inARow, inARowCaption) = dayTile(context, theme, tiles, DaysInARow.caption(context.resources, 0))
+        val best = dayTile(context, theme, tiles, context.getString(R.string.stats_best_streak)).first
+        val trained = dayTile(context, theme, tiles, context.getString(R.string.stats_days_trained)).first
         daysCard.addView(tiles)
         val heatmap = Heatmap(context, theme, clock)
         daysCard.addView(heatmap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(HEATMAP)).apply {
@@ -334,8 +337,7 @@ class StatsScreen(
             if (canStepBack) return@setOnClickListener
             explanation = NoteDialog(context, theme, clock, R.string.stats_score_hint_title, R.string.stats_score_hint).also { it.showIn(root) }
         }
-        // The window reaches under the navigation bar: the last numbers scroll up above it.
-        BottomInset.follow(root) { bar, _ -> body.setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP) + bar) }
+        BottomInset.scrollClear(scroll)
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = reload()
 
@@ -343,7 +345,7 @@ class StatsScreen(
         })
 
         val built = Built(
-            theme, score, scoreChange, topLine, notLoaded, inARow, best, trained, heatmap, levelBars, records, levelUps,
+            theme, score, scoreChange, topLine, notLoaded, inARow, inARowCaption, best, trained, heatmap, levelBars, records, levelUps,
             repeatSection, dayTime, allTime, sessions, listOf(scoreRow, days, levels, records, levelUps, time),
         )
         view = built
@@ -504,19 +506,20 @@ class StatsScreen(
         visibility = View.INVISIBLE
     }
 
-    /** A number of the days card, large in the accent over its [caption], in a third of [row]; returns the number. */
-    private fun dayTile(context: Context, theme: Theme, row: LinearLayout, caption: Int): Label {
+    /** A number of the days card, large in the accent over its [caption], in a third of [row]; returns the number and the caption. */
+    private fun dayTile(context: Context, theme: Theme, row: LinearLayout, caption: String): Pair<Label, Label> {
         val number = Label(context, theme, TextStyle.DISPLAY, theme.palette.accent).apply { gravity = Gravity.CENTER }
+        val words = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            text = caption
+            gravity = Gravity.CENTER
+        }
         row.addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             addView(number)
-            addView(Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
-                setText(caption)
-                gravity = Gravity.CENTER
-            })
+            addView(words)
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        return number
+        return number to words
     }
 
     /** A row's value at its end, with [changePercent] beside it when it moved. */
@@ -542,9 +545,6 @@ class StatsScreen(
 
     private companion object {
         const val LOG_TAG = "Stats"
-
-        /** Room above the title for the status bar, in dp. */
-        const val TOP = 48
 
         /** The height of the next verse step's bar, in dp. */
         const val GOAL_HEIGHT = 10

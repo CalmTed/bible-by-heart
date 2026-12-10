@@ -47,7 +47,6 @@
     <string name="home_settings">Settings</string>
     <string name="home_stats">Stats</string>
     <string name="home_add_passages">Add passages</string>
-    <string name="home_days_in_a_row">Days in a row: %1$d</string>
     <string name="home_train_modes">How to train</string>
     <plurals name="home_train_mode_passages">
         <item quantity="one">%1$d passage</item>
@@ -107,7 +106,6 @@
         <item quantity="other">%1$d passages at level 5</item>
     </plurals>
     <string name="stats_days">Days</string>
-    <string name="stats_in_a_row">days in a row</string>
     <string name="stats_best_streak">best streak</string>
     <string name="stats_days_trained">days trained</string>
     <string name="stats_heatmap">Days trained in the recent weeks, deeper for more verses</string>
@@ -146,7 +144,6 @@
     <string name="calendar_trained_on">%1$s, trained on: %2$s</string>
     <string name="calendar_nothing_trained">%1$s, no days trained</string>
     <string name="calendar_day_title">Day statistics</string>
-    <string name="calendar_day_in_a_row">Day %1$d in a row</string>
     <string name="calendar_day_nothing">Nothing was trained this day.</string>
     <string name="calendar_day_not_loaded">This day could not be read this time.</string>
     <string name="calendar_session">%1$s · %2$s – %3$s</string>
@@ -309,9 +306,13 @@
         <item quantity="one">%1$d passage</item>
         <item quantity="other">%1$d passages</item>
     </plurals>
-    <plurals name="finish_days_in_a_row">
+    <plurals name="days_in_a_row">
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <plurals name="days_in_a_row_caption">
+        <item quantity="one">day in a row</item>
+        <item quantity="other">days in a row</item>
     </plurals>
     <string name="finish_trained">Trained</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>

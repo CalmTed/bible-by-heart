@@ -75,6 +75,38 @@ data class AskedTest(
     val level: PassageLevel
         get() = planned.level.passageLevel
 
+    /**
+     * The test with what it offers in a new [order] (each new place gives the index it had): its
+     * options, or the bank of its missing words. The planned question follows, so a saved session
+     * is built again in the same order.
+     */
+    fun reordered(order: List<Int>): AskedTest {
+        val question = planned.question
+        fun <T> List<T>.inOrder(): List<T> = if (size == order.size) order.map { this[it] } else this
+        val gaps = gaps
+        return if (gaps != null) {
+            copy(
+                planned = planned.copy(question = question.copy(missingWords = question.missingWords.inOrder())),
+                gaps = gaps.copy(missing = gaps.missing.inOrder()),
+            )
+        } else {
+            copy(
+                planned = planned.copy(
+                    question = question.copy(
+                        addressOptions = question.addressOptions.inOrder(),
+                        passageOptionIds = question.passageOptionIds.inOrder(),
+                    ),
+                ),
+                options = options.inOrder(),
+                right = if (options.size == order.size) order.indexOf(right) else right,
+            )
+        }
+    }
+
+    /** How many things [reordered] puts in a new order: the bank's words, else the options. */
+    val offered: Int
+        get() = gaps?.missing?.size ?: options.size
+
     companion object {
         /**
          * Level 1's first kind for [passage], whose text is [text] and level [standing]: the asked

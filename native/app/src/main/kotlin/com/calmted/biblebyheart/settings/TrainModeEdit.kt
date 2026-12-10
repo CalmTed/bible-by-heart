@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.data.LiveTags
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TagNames
 import com.calmted.biblebyheart.data.TrainMode
 
 /** What the train mode editor stores, and the rules its choices follow. */
@@ -66,10 +67,13 @@ object TrainModeEdit {
         }
     }
 
-    /** The mode [id] as stored, with the tags a person can pick from; null when there is none. Disk work: run it through [Storage]. */
-    fun load(parts: Storage.Parts, id: String): Loaded? {
+    /**
+     * The mode [id] as stored, with the tags a person can pick from, the built-in one named
+     * [selectedName]; null when there is none. Disk work: run it through [Storage].
+     */
+    fun load(parts: Storage.Parts, id: String, selectedName: String): Loaded? {
         val mode = parts.trainModes.get(id) ?: return null
-        return Loaded(mode, offered(mode, parts.tags.all(), LiveTags.of(parts)))
+        return Loaded(mode, offered(mode, TagNames.shown(parts.tags.all(), selectedName), LiveTags.of(parts, selectedName)))
     }
 
     /** Stores [mode] with its change. Disk work: run it through [Storage]. */

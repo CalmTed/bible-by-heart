@@ -73,14 +73,15 @@ object OnboardingStart {
      * Saves a passage made in the passage editor with its tags, its new tags made with it, whole or
      * not at all. A passage already saved is not added again, and its new tags are not made either.
      * Own text is saved with no translation, and at a saved address it is another wording, so it is
-     * always added. Disk work: run it through [Storage].
+     * always added. Typed tag names match as [com.calmted.biblebyheart.data.TagNames] shows them, the
+     * built-in tag named [selectedName]. Disk work: run it through [Storage].
      */
-    fun saveAdded(parts: Storage.Parts, added: AddedPassage, now: Long) {
+    fun saveAdded(parts: Storage.Parts, added: AddedPassage, now: Long, selectedName: String) {
         val stored = OwnText.storedId(added.translationId)
         parts.inTransaction {
             val saved = stored != null && parts.passages.all().any { it.translationId == stored && it.address == added.passage.address }
             if (!saved) {
-                val tagIds = added.tags.save(parts)
+                val tagIds = added.tags.save(parts, selectedName)
                 if (stored == TranslationText.ESV) saveTypedEsv(parts, added.passage, now, tagIds)
                 else save(parts, stored, listOf(added.passage), now, tagIds)
             }
@@ -111,12 +112,12 @@ object OnboardingStart {
     /**
      * Saves the passages [added] by hand and still chosen, then those chosen among the suggestions in
      * [translationId], all of them or none. A suggestion at the address of one added by hand is that
-     * passage already, so the text and tags given by hand are the ones kept. Disk work: run it
-     * through [Storage].
+     * passage already, so the text and tags given by hand are the ones kept; the built-in tag is
+     * named [selectedName]. Disk work: run it through [Storage].
      */
-    fun saveAll(parts: Storage.Parts, translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, now: Long) {
+    fun saveAll(parts: Storage.Parts, translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, now: Long, selectedName: String) {
         parts.inTransaction {
-            added.filter { it.chosen }.forEach { saveAdded(parts, it, now) }
+            added.filter { it.chosen }.forEach { saveAdded(parts, it, now, selectedName) }
             save(parts, translationId, chosen, now)
         }
     }

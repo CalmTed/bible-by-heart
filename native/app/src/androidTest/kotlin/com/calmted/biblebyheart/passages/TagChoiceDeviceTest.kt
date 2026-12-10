@@ -22,7 +22,7 @@ class TagChoiceDeviceTest {
             val choice = TagChoice(chosenIds = listOf("l", "missing"), newNames = listOf("hope", "Prayer"))
 
             val added = parts.inTransaction {
-                OnboardingStart.save(parts, "eng-kjv", listOf(ChosenPassage(Address(42, 3, 16), "For God so loved")), 5L, choice.save(parts))
+                OnboardingStart.save(parts, "eng-kjv", listOf(ChosenPassage(Address(42, 3, 16), "For God so loved")), 5L, choice.save(parts, "Selected"))
             }
 
             val prayer = parts.tags.all().single { it.name == "Prayer" }
@@ -37,15 +37,15 @@ class TagChoiceDeviceTest {
             val parts = Storage.Parts(db) { 5L }
             parts.tags.save(Tag("l", 0, name = "Love"))
 
-            val archived = parts.inTransaction { TagChoice(chosenIds = listOf("l"), archive = true).save(parts) { "made" } }
+            val archived = parts.inTransaction { TagChoice(chosenIds = listOf("l"), archive = true).save(parts, "Selected") { "made" } }
             assertEquals(listOf("l", "made"), archived)
             assertEquals(Tag.ARCHIVED_NAME, parts.tags.get("made")?.name)
-            assertEquals(archived, parts.inTransaction { TagChoice(chosenIds = archived, archive = true).save(parts) { "second" } })
+            assertEquals(archived, parts.inTransaction { TagChoice(chosenIds = archived, archive = true).save(parts, "Selected") { "second" } })
 
             parts.tags.save(Tag("other", 0, name = Tag.ARCHIVED_NAME))
-            val out = parts.inTransaction { TagChoice(chosenIds = listOf("l", "made", "other"), archive = false).save(parts) }
+            val out = parts.inTransaction { TagChoice(chosenIds = listOf("l", "made", "other"), archive = false).save(parts, "Selected") }
             assertEquals(listOf("l"), out)
-            assertEquals(listOf("l", "made"), parts.inTransaction { TagChoice(chosenIds = listOf("l", "made")).save(parts) })
+            assertEquals(listOf("l", "made"), parts.inTransaction { TagChoice(chosenIds = listOf("l", "made")).save(parts, "Selected") })
         }
     }
 }

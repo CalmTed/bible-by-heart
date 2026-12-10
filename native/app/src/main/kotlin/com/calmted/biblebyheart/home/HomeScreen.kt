@@ -10,6 +10,7 @@ import android.widget.Space
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.stats.DaysInARow
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.ui.art.SettingsIcon
@@ -19,7 +20,9 @@ import com.calmted.biblebyheart.ui.kit.Confetti
 import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TapTick
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -114,7 +117,7 @@ class HomeScreen(
         this.summary = summary
         showPicture(summary.streak.today)
         days?.let { line ->
-            line.text = line.resources.getString(R.string.home_days_in_a_row, summary.streak.days)
+            line.text = DaysInARow.text(line.resources, summary.streak.days)
             line.visibility = View.VISIBLE
         }
         toolbar?.showTrain(summary.hasPassages)
@@ -326,10 +329,10 @@ class HomeScreen(
         root.addView(confetti, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         // The window reaches under the system bars from Android 15 on: the toolbar sits above the navigation bar.
-        BottomInset.follow(root) { bar, _ ->
+        SystemBars.follow(root) { top, bar, _ ->
             toolbarParams.bottomMargin = theme.dp(BottomInset.GAP) + bar
             toolbar.layoutParams = toolbarParams
-            column.setPadding(0, theme.dp(TOP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
+            column.setPadding(0, top + theme.dp(TopInset.GAP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
         }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = load()
@@ -358,9 +361,6 @@ class HomeScreen(
 
     companion object {
         private const val LOG_TAG = "Home"
-
-        /** Room above the top row for the status bar, in dp. */
-        private const val TOP = 48
 
         /** The room left over goes a quarter above the picture and the rest to this week below it. */
         private const val ABOVE = 1f

@@ -12,10 +12,10 @@ data class LevelTotal(val tests: Int, val timeMs: Long)
 
 /**
  * An average over the days trained, never over the ones skipped. [changePercent] says how
- * far this month moved it: how much higher the average is now than it was before this month, as a
- * share of the average now (100 when nothing was trained before this month, 0 when nothing at all).
+ * far this month moved it: (now − before) / before, the average before this month as the base;
+ * null when nothing was trained before this month, so a first month never reads as a change.
  */
-data class Average(val ms: Long, val changePercent: Int)
+data class Average(val ms: Long, val changePercent: Int?)
 
 /**
  * The totals of all training, for the stats screen. Error counts are never part of them.
@@ -55,10 +55,10 @@ data class AppTotals(
 
         private fun average(totals: Map<LocalDate, Long>, beforeThisMonth: (LocalDate) -> Boolean): Average {
             val now = average(totals.values.sum(), totals.size)
-            if (now == 0L) return Average(0, 0)
             val before = totals.filterKeys(beforeThisMonth).values
             val then = average(before.sum(), before.size)
-            return Average(now, 100 - (100.0 * then / now).roundToInt())
+            if (then == 0L) return Average(now, null)
+            return Average(now, (100.0 * (now - then) / then).roundToInt())
         }
 
         private fun average(sum: Long, count: Int): Long = if (count == 0) 0 else sum / count
