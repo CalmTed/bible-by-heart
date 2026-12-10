@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.theme.Motion
@@ -124,7 +125,7 @@ class LevelBars(context: Context, private val theme: Theme, clock: FrameClock) :
             fill.color = p.background
             canvas.drawRoundRect(track, half, half, fill)
             if (entry.verses == 0 || most == 0) return@forEachIndexed
-            val own = (shown * Motion.GROW_SPAN - i * Motion.GROW_STAGGER).coerceIn(0f, 1f)
+            val own = Entrance.grown(shown, i, rows.size)
             val length = maxOf(half * 2, barMax * entry.verses / most) * own
             if (length <= 0f) return@forEachIndexed
             bar.set(labelWidth, track.top, labelWidth + length, track.bottom)

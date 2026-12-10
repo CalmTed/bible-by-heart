@@ -42,6 +42,7 @@ import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
+import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
@@ -281,7 +282,13 @@ class TrainingScreen(
                 } else {
                     startTry()
                 }
-                if (run.finished) showMessage(R.string.training_nothing) else show(run, slideFrom = 0)
+                if (run.finished) {
+                    showMessage(R.string.training_nothing)
+                } else {
+                    show(run, slideFrom = 0)
+                    // The session's first test is read before it is answered: its answers arrive a moment after it.
+                    if (saved == null) page?.let { Entrance.inTurn(it.answering(), clock, theme(), Motion.ANSWERS_AFTER_MS) }
+                }
                 if (saved != null) {
                     page?.takeIf { it.index == run.current }?.firstWordsTyped = saved.firstWords
                     // A right answer saved on its way to the next test moves on, as it would have.
@@ -777,6 +784,12 @@ class TrainingScreen(
                 }
             }
 
+        /** How many of the page's parts, from the top, ask the test; the rest answer it. */
+        private var asked = 0
+
+        /** The parts in sight that answer the test, below the ones that ask it, from the top. */
+        fun answering(): List<View> = (asked until childCount).map(::getChildAt).filter { it.visibility == View.VISIBLE }
+
         /** Whether the field is open for typing: the keyboard belongs to this page. */
         val typing: Boolean
             get() = wordsField?.visibility == View.VISIBLE || typingField?.visibility == View.VISIBLE
@@ -813,6 +826,7 @@ class TrainingScreen(
             } else {
                 addRoom()
             }
+            asked = childCount
             addView(line, below(Metrics.SPACE_L))
             val choosing = test.choosing
             options = test.options.mapIndexed { i, text ->

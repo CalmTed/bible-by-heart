@@ -23,9 +23,11 @@ import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TapTick
 import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.time.LocalDate
@@ -198,7 +200,19 @@ class HomeScreen(
             pictureKind = kind
             pictureTrained = trainedToday
         }
+        if (holder.visibility != View.VISIBLE) settleIn(holder)
         holder.visibility = View.VISIBLE
+    }
+
+    /** Lets the picture, shown for the first time, settle from a little larger to its size. */
+    private fun settleIn(picture: View) {
+        AnimatedValue(clock, 1f, threshold = 0.001f) { scale ->
+            picture.scaleX = scale
+            picture.scaleY = scale
+        }.apply {
+            snapTo(Motion.PICTURE_START_SCALE)
+            animateTo(1f, Motion.GENTLE)
+        }
     }
 
     override fun createView(context: Context): View {
@@ -252,7 +266,11 @@ class HomeScreen(
         root.setBackgroundColor(theme.palette.background)
         this.root = root
 
-        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        // The picture settling from a little larger draws past its own room.
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+        }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         val sliders = IconButton(context, theme, clock, SettingsIcon.of(theme.palette.textSecond), R.string.home_settings, settings)
@@ -274,6 +292,7 @@ class HomeScreen(
         this.days = days
         val block = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false
             gravity = Gravity.CENTER_HORIZONTAL
             addView(picture, LinearLayout.LayoutParams(0, 0))
             addView(name, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -287,7 +306,7 @@ class HomeScreen(
             marginStart = edge
             marginEnd = edge
         })
-        val bars = WeekBars(context, theme) { day -> openDay(day.date) }.apply { visibility = View.INVISIBLE }
+        val bars = WeekBars(context, theme, clock) { day -> openDay(day.date) }.apply { visibility = View.INVISIBLE }
         this.weekBars = bars
         val line = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
             gravity = Gravity.CENTER
