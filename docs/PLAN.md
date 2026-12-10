@@ -22,7 +22,6 @@
 >   commit message. Never delete or edit the top task by hand after finishing it.
 
 ---
-- Builds and servers: every build talks to biblebyheart.app today, so emulator and debug checks create accounts and reports on production; debug builds and the staging workflow's build talk to staging.biblebyheart.app (accounts, reports, texts), the production workflow's build to biblebyheart.app, from one Gradle value the workflows set; a report says which build sent it; unit test for the choice
 - Celebration (Fedir): the cup on home's milestone line is minimal, filled, yellow (no brown, no gradient), the same icon on finish; the confetti flies out from where the finger tapped; emulator check, light and dark
 - First-open motion (Fedir): on the very first screen the sword starts in the centre as on the loading screen and moves gradually to its place while the text and then the buttons appear one after another, brave and worth the wait but not long, showing the order of things; every other screen hardly noticeable: the passage list adds passages one by one as the recommendations do, training shows its buttons a moment later (only the session's first test), home's graph grows, the picture scales down to its place, the bottom menu moves up; all through the motion engine's one set of values; DESIGNS gets the values; emulator recordings for Fedir
 

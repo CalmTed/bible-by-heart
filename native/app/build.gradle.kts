@@ -35,6 +35,13 @@ if (uploadKey.isNotEmpty() && uploadKey.size < uploadKeyVariables.size) {
     error("Release signing: missing ${(uploadKeyVariables - uploadKey.keys).joinToString()}")
 }
 
+// The bbh-api server release and benchmark builds talk to: `-Pbbh.server=production` only in the
+// production workflow, staging everywhere else. Debug builds always use staging, so checks on
+// the emulator and the developer's phone never create accounts or reports on production.
+val apiServers = listOf("staging", "production")
+val releaseApiServer: String = providers.gradleProperty("bbh.server").orNull ?: "staging"
+require(releaseApiServer in apiServers) { "bbh.server is one of ${apiServers.joinToString()}, not $releaseApiServer" }
+
 plugins {
     id("com.android.application")
 }
@@ -70,10 +77,12 @@ android {
         // touches the store build's data. Its name says "debug" (src/debug/res).
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("String", "API_SERVER", "\"staging\"")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            buildConfigField("String", "API_SERVER", "\"$releaseApiServer\"")
             if (uploadKey.isNotEmpty()) signingConfig = signingConfigs.getByName("upload")
         }
         // A release build signed with the debug key, so speed is measured on the emulator
@@ -83,6 +92,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

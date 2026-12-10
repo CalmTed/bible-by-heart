@@ -51,7 +51,7 @@ jobs:
           BBH_UPLOAD_STORE_PASSWORD: ${{ secrets.BBH_UPLOAD_STORE_PASSWORD }}
           BBH_UPLOAD_KEY_ALIAS: ${{ secrets.BBH_UPLOAD_KEY_ALIAS }}
           BBH_UPLOAD_KEY_PASSWORD: ${{ secrets.BBH_UPLOAD_KEY_PASSWORD }}
-        run: bash ./gradlew bundleRelease
+        run: bash ./gradlew bundleRelease -Pbbh.server=production
 
       - name: Release on the production track
         env:

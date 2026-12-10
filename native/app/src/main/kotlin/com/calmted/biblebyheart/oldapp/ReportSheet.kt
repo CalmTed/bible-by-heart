@@ -11,7 +11,7 @@ object ReportSheet {
         val text = MoveReport.text(
             intro = intro,
             reason = reason,
-            appVersion = AppVersion.of(context),
+            appVersion = AppVersion.build(context),
             androidVersion = AppVersion.android(),
         )
         val send = Intent(Intent.ACTION_SEND)

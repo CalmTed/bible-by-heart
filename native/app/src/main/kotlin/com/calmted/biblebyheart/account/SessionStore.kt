@@ -1,7 +1,11 @@
 package com.calmted.biblebyheart.account
 
+import com.calmted.biblebyheart.api.ApiHost
 import com.calmted.biblebyheart.data.DeviceStore
 import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.json.JsonObject
+import com.calmted.biblebyheart.json.JsonString
+import com.calmted.biblebyheart.json.JsonValue
 
 /**
  * Keeps the signed-in session on this device, sealed by [TokenVault]. Disk work: run it on the
@@ -11,18 +15,37 @@ class SessionStore(private val device: DeviceStore) {
     /**
      * The saved session, or null when signed out. A stored session that cannot be opened counts
      * as signed out: the person signs in again, and the unreadable text is left for [save] to
-     * replace.
+     * replace. A session another server issued counts as signed out too, so its tokens are never
+     * sent to the server this build talks to.
      */
     fun load(): Session? {
         val sealed = device.accountSession() ?: return null
         return try {
-            Session.from(Json.decode(TokenVault.open(sealed)))
+            opened(Json.decode(TokenVault.open(sealed)), ApiHost.SERVER)
         } catch (unreadable: Exception) {
             null
         }
     }
 
-    fun save(session: Session) = device.setAccountSession(TokenVault.seal(Json.encode(session.toJson())))
+    fun save(session: Session) = device.setAccountSession(TokenVault.seal(Json.encode(sealedJson(session, ApiHost.SERVER))))
 
     fun clear() = device.setAccountSession(null)
+
+    companion object {
+        private const val SERVER = "server"
+
+        /** What [save] seals: [session] and the [server] that issued it. */
+        fun sealedJson(session: Session, server: ApiHost.Server): JsonObject =
+            JsonObject(session.toJson().members + (SERVER to JsonString(server.label)))
+
+        /**
+         * The session in [json] when [server] issued it, else null. A session sealed without a
+         * server is production's, the only server every build talked to then.
+         */
+        fun opened(json: JsonValue, server: ApiHost.Server): Session? {
+            val issuer = ((json as? JsonObject)?.members?.get(SERVER) as? JsonString)?.value
+                ?: ApiHost.Server.PRODUCTION.label
+            return if (issuer == server.label) Session.from(json) else null
+        }
+    }
 }

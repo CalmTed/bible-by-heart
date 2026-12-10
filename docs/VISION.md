@@ -156,7 +156,9 @@ scripture larger and airier. Screens replicate the old app unless Fedir approved
 ## 8. Delivery
 
 `staging` is where work happens; `production` is the store. Nothing is pushed by the AI; Fedir
-pushes. A push to `staging` builds and uploads to the Play internal track. The keystore never
+pushes. A push to `staging` builds and uploads to the Play internal track. Debug builds and the
+staging build talk to staging.biblebyheart.app; only the production build talks to
+biblebyheart.app (one Gradle value, `bbh.server`); a report names the build that sent it. The keystore never
 enters git. Versions continue the existing line (0.3.x); milestones in the plan carry the
 version.
 
