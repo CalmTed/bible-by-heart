@@ -18,7 +18,7 @@ import com.calmted.biblebyheart.stats.DaysInARow
 import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.stats.duration
 import com.calmted.biblebyheart.ui.art.ArtworkView
-import com.calmted.biblebyheart.ui.art.FinishCup
+import com.calmted.biblebyheart.ui.art.TrophyCup
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
@@ -28,6 +28,7 @@ import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.kit.TouchPoint
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -91,6 +92,7 @@ class FinishScreen(
     private var days: Label? = null
     private var celebration: Button? = null
     private var confetti: Confetti? = null
+    private var celebrationTouch = TouchPoint()
     private var trained: LinearLayout? = null
     private var levels: LinearLayout? = null
     private var repeatButton: Button? = null
@@ -160,8 +162,8 @@ class FinishScreen(
         }
         val top = ReportButton.titleRow(context, theme, clock, Space(context), report)
         body.addView(top)
-        val cup = ArtworkView(context, FinishCup.artwork, theme.dp(CUP_HEIGHT))
-        body.addView(cup, LinearLayout.LayoutParams(theme.dp(CUP_WIDTH), theme.dp(CUP_HEIGHT)).apply {
+        val cup = ArtworkView(context, TrophyCup.of(p.trophy), theme.dp(CUP_SIZE))
+        body.addView(cup, LinearLayout.LayoutParams(theme.dp(CUP_SIZE), theme.dp(CUP_SIZE)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
         })
         val title = Label(context, theme, TextStyle.TITLE).apply {
@@ -186,6 +188,7 @@ class FinishScreen(
             visibility = View.GONE
             setOnClickListener { celebrate() }
         }
+        celebrationTouch = TouchPoint.of(celebration)
         this.celebration = celebration
         body.addView(celebration, spaced(theme, Metrics.SPACE_L))
         val levels = LinearLayout(context).apply {
@@ -253,7 +256,7 @@ class FinishScreen(
     fun celebrate() {
         val block = celebration ?: return
         val confetti = confetti ?: return
-        confetti.burstFrom(block)
+        confetti.burstFrom(block, celebrationTouch)
         if (summary?.haptics != false) HappyVibration.play(block.context)
     }
 
@@ -560,9 +563,8 @@ class FinishScreen(
         private const val LOG_TAG = "Finish"
         private const val SESSION_ID = "sessionId"
 
-        /** The cup's width and height, in dp: big enough to anchor the eye, small enough to leave the content in sight. */
-        private const val CUP_WIDTH = 195
-        private const val CUP_HEIGHT = 187
+        /** The cup's side, in dp: big enough to anchor the eye, small enough to leave the content in sight. */
+        private const val CUP_SIZE = 140
         private const val DECLINED = "declined"
 
         /** The heading's size, larger than a screen title's: the session is done. */

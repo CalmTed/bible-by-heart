@@ -143,7 +143,7 @@ class HomeScreen(
     fun celebrate() {
         val block = celebration ?: return
         val confetti = confetti ?: return
-        confetti.burstFrom(block)
+        confetti.burstFrom(block, block.touch)
         if (summary?.haptics != false) HappyVibration.play(block.context)
     }
 

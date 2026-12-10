@@ -25,6 +25,8 @@ data class Palette(
     val dangerBottom: Int,
     /** A mark that is not filled yet, such as an untrained day or an unreached level. */
     val emptyMark: Int,
+    /** The yellow of the milestone cup. */
+    val trophy: Int,
 ) {
     companion object {
         /** The gradient is deep enough for the light text on filled buttons. */
@@ -41,6 +43,7 @@ data class Palette(
             dangerTop = 0xFFE53B3B.toInt(),
             dangerBottom = 0xFFC8383F.toInt(),
             emptyMark = 0xFF4A433B.toInt(),
+            trophy = 0xFFFFC814.toInt(),
         )
 
         /** Text colors are darker than the gradient, so they read on the white background. */
@@ -57,6 +60,7 @@ data class Palette(
             dangerTop = 0xFFE77D7B.toInt(),
             dangerBottom = 0xFFE49278.toInt(),
             emptyMark = 0xFFDDD2C1.toInt(),
+            trophy = 0xFFF0B400.toInt(),
         )
     }
 }

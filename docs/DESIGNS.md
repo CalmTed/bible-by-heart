@@ -194,8 +194,9 @@ Same frame and same calm wrong answer (no "Have another look." anywhere in train
 
 - Top: "WELL DONE", one line "12 min 5 s · 3 passages" (durations as VISION says), the days in
   a row in amber.
-- Decided by Fedir: **the old app's cup** (`src/svg/finishCup.tsx`), ported as it is, sits above
-  "WELL DONE" at about its old size (195 × 187 dp). The room above the buttons keeps no picture.
+- Decided by Fedir: **the milestone cup** (`ui.art.TrophyCup`), minimal and filled in one flat
+  yellow (`Palette.trophy`: light #F0B400, dark #FFC814; no brown, no gradient), sits above
+  "WELL DONE" at 140 × 140 dp. The room above the buttons keeps no picture.
   The confetti still bursts only on a tap on the celebration block.
 - A level earned is offered at once in a gradient-outlined card: the five round steps, one line
   why (counts clean runs, never slips), **Train at level 3** / **Not yet**. Several at once: one
@@ -267,7 +268,10 @@ anywhere.
 
 - On a day a milestone is reached, home's summary line under the week bars becomes a
   **celebration block** naming it ("100 verses learned!"); the next day the usual summary is back.
-- **A tap on it bursts confetti with a happy vibration**, again on every tap that day.
+- **A tap on it bursts confetti with a happy vibration**, again on every tap that day. The confetti
+  flies out from where the finger touched (the block's middle when no finger did: keyboard,
+  TalkBack), on home and on the finish screen.
+- The block's icon is the same milestone cup as on the finish screen, 28 dp high.
 - **The finish screen celebrates it too**, when the training reached it.
 - Milestones count whole things only (VISION, "Milestones and records"): days in a row (10 days,
   1 month, 6 months, 1 year, 500 days, 2 years, 1000 days), verses and passages learned, total
