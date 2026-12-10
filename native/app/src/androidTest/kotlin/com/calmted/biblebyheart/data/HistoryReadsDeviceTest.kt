@@ -1,0 +1,140 @@
+package com.calmted.biblebyheart.data
+
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.MigrationHarness.newFile
+import com.calmted.biblebyheart.home.HomeSummary
+import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.stats.DaySummary
+import com.calmted.biblebyheart.stats.HistoryDays
+import com.calmted.biblebyheart.training.ErrorWords
+import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.PerfectRun
+import com.calmted.biblebyheart.training.SessionLevels
+import com.calmted.biblebyheart.training.TestedElsewhere
+import com.calmted.biblebyheart.training.TrainingPlan
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The history store's narrow reads, and the screens that load through them, against the same
+ * rules given every entry: reading only the rows a screen needs changes nothing it shows.
+ */
+class HistoryReadsDeviceTest {
+    private val zone = ZoneId.of("Europe/Kyiv")
+    private val start = LocalDate.of(2026, 1, 1)
+    private val days = 75
+    private val words = "In the beginning was the Word and the Word was with God and the Word was God".split(' ')
+
+    /** [days] days of sample use, several sessions a day, a fifth of the tests with a slip; the time is the last day's evening. */
+    private class Lived(val parts: Storage.Parts, val now: Long)
+
+    private fun lived(name: String): Lived {
+        val random = Random(11)
+        var clock = 0L
+        val parts = Storage.Parts(Database.open(newFile(name), AppSchema.schema)) { clock }
+        val life = SampleHistory(
+            parts, SampleHistory.Profile(sessionsPerDay = 1..3, testsPerSession = 8, trainChance = 0.8, newPassageEveryDays = 4, maxPassages = 30),
+            zone, random, "kjv", { i -> Address(43, 1 + i, 1) to words.shuffled(random).joinToString(" ") }, { clock = it },
+        )
+        for (day in 0 until days) life.live(start.plusDays(day.toLong()), day)
+        clock = start.plusDays(days - 1L).atTime(23, 0).atZone(zone).toInstant().toEpochMilli()
+        return Lived(parts, clock)
+    }
+
+    private fun elsewhere(all: List<HistoryEntry>): TestedElsewhere = { passageId, sessionId, from, until ->
+        all.any { it.passageId == passageId && it.sessionId != sessionId && it.createdAt in from..until }
+    }
+
+    private fun sessionOf(all: List<HistoryEntry>) = { id: String -> all.filter { it.sessionId == id } }
+
+    @Test
+    fun eachNarrowReadGivesTheEntriesReadingEveryOneWouldPick() {
+        val parts = lived("reads-narrow").parts
+        val all = parts.history.all()
+        val random = Random(3)
+        repeat(20) {
+            val entry = all[random.nextInt(all.size)]
+            assertEquals(all.filter { it.sessionId == entry.sessionId }, parts.history.session(entry.sessionId))
+            val until = entry.createdAt + random.nextLong(1, 3 * 86_400_000L)
+            assertEquals(all.filter { it.createdAt >= entry.createdAt && it.createdAt < until }, parts.history.between(entry.createdAt, until))
+            val other = all[random.nextInt(all.size)]
+            val (from, to) = listOf(entry.createdAt, other.createdAt).sorted()
+            assertEquals(elsewhere(all)(entry.passageId, entry.sessionId, from, to), parts.history.testedInOtherSession(entry.passageId, entry.sessionId, from, to))
+        }
+        val ids = all.map { it.passageId }.distinct()
+        val wrong = all.filter { it.passageId in ids.take(5) && (it.wrongWords.isNotEmpty() || it.wrongAddresses.isNotEmpty()) }
+        assertTrue("the sample has tests with wrong words", wrong.isNotEmpty())
+        assertEquals(wrong, parts.history.withWrongAnswers(ids.take(5)))
+    }
+
+    @Test
+    fun whatTrainingLearnsFromIsTheSameAsFromEveryEntry() {
+        val parts = lived("reads-training").parts
+        val all = parts.history.all()
+        for (passage in parts.passages.all()) {
+            val read = TrainingPlan.historyOf(parts.history, listOf(passage))
+            assertEquals(passage.id, PerfectRun.of(all, passage), PerfectRun.of(read, passage))
+            assertEquals(passage.id, ErrorWords.of(all, passage.id), ErrorWords.of(read, passage.id))
+            assertEquals(passage.id, all.filter { it.passageId == passage.id }.flatMap { it.wrongAddresses }, read.flatMap { it.wrongAddresses })
+            assertEquals(passage.id, SessionLevels.afterSession(passage, all, autoLevelUp = false, now = 1L), SessionLevels.afterSession(passage, read, autoLevelUp = false, now = 1L))
+        }
+    }
+
+    @Test
+    fun theTrainingPlanIsTheSameAsFromEveryEntry() {
+        val lived = lived("reads-plan")
+        val parts = lived.parts
+        val textOf = FinishSummary.textOf(parts)
+        val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, BookNameLanguage.ENGLISH) }
+        val planned = TrainingPlan.load(parts, BookNameLanguage.ENGLISH, lived.now, random = Random(5)).tests
+        val all = parts.history.all()
+        val expected = TrainingPlan.session(
+            parts.passages.all(), emptySet(), { all }, textOf, languageOf, Random(5), TrainingPlan.EVERY_PASSAGE,
+            lastTrainedAt = parts.history.lastTrainedAt(), now = lived.now,
+        ).tests
+        assertTrue(planned.isNotEmpty())
+        assertEquals(expected, planned)
+    }
+
+    @Test
+    fun theFinishScreenOfEachRecentSessionIsTheSameAsFromEveryEntry() {
+        val lived = lived("reads-finish")
+        val parts = lived.parts
+        val all = parts.history.all()
+        val passages = parts.passages.all()
+        val withDeleted = parts.passages.allWithDeleted()
+        val streakAt = { tested: HistoryDays, at: Long -> HomeSummary.of(tested, true, null, null, at, zone).streak }
+        val everyDay = HistoryDays.of(all, zone)
+        val recent = all.filter { it.createdAt > lived.now - 4 * 86_400_000L }.map { it.sessionId }.distinct()
+        assertTrue(recent.size > 3)
+        for (sessionId in recent) {
+            val session = all.filter { it.sessionId == sessionId }
+            val expected = FinishSummary.of(
+                session, passages, streakAt(everyDay, lived.now), elsewhere(all),
+                FinishSummary.textOf(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
+            ).copy(milestone = FinishSummary.milestoneOf(everyDay, session, all, sessionOf(all), withDeleted, streakAt, lived.now, zone))
+            val loaded = FinishSummary.load(parts, sessionId, BookNameLanguage.ENGLISH, lived.now, zone)
+            assertEquals(sessionId, expected, loaded.copy(haptics = expected.haptics, askNotifications = expected.askNotifications))
+        }
+    }
+
+    @Test
+    fun eachDaysSummaryIsTheSameAsFromEveryEntry() {
+        val lived = lived("reads-day")
+        val parts = lived.parts
+        val all = parts.history.all()
+        val everyDay = HistoryDays.of(all, zone)
+        val loaded = (0 until days step 2).map { start.plusDays(it.toLong()) }.map { day ->
+            val expected = DaySummary.of(
+                everyDay, all, sessionOf(all), elsewhere(all), parts.passages.allWithDeleted(), day, zone, lived.now,
+                FinishSummary.textOf(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
+            )
+            DaySummary.load(parts, day, BookNameLanguage.ENGLISH, zone, lived.now).also { assertEquals(day.toString(), expected, it) }
+        }
+        assertTrue("some day has a level risen", loaded.any { it.rose })
+    }
+}

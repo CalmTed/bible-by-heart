@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.WrongWord
+import com.calmted.biblebyheart.training.GeneratorFixtures.testedElsewhere
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -55,7 +56,10 @@ class DaySummaryTest {
     }
 
     private fun summary(history: List<HistoryEntry>, passages: List<Passage>, day: LocalDate = this.day) =
-        DaySummary.of(history, passages, day, kyiv, now = at("2026-12-31T00:00"), textOf = { it.text }, nameOf = { it.id })
+        DaySummary.of(
+            HistoryDays.of(history, kyiv), history, { id -> history.filter { it.sessionId == id } }, testedElsewhere(history),
+            passages, day, kyiv, now = at("2026-12-31T00:00"), textOf = { it.text }, nameOf = { it.id },
+        )
 
     @Test
     fun theDaysNumbersCountItsOwnTestsOnly() {

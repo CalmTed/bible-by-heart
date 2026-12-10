@@ -13,6 +13,11 @@ import kotlin.random.Random
 
 /** Passages, history and inputs the generator tests share. */
 object GeneratorFixtures {
+    /** Tells a passage's tests in other sessions from [history], as the history store does. */
+    fun testedElsewhere(history: List<HistoryEntry>): TestedElsewhere = { passageId, sessionId, from, until ->
+        history.any { it.passageId == passageId && it.sessionId != sessionId && it.createdAt in from..until }
+    }
+
     /** Enough seeds that every branch a generator takes by chance is taken. */
     val seeds = 0 until 300
 

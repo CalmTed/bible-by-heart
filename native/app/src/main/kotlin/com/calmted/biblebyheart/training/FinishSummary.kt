@@ -11,9 +11,16 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
+import com.calmted.biblebyheart.stats.day
 import com.calmted.biblebyheart.stats.timeMs
 import com.calmted.biblebyheart.text.PassageText
 import java.time.ZoneId
+
+/**
+ * Whether the passage [passageId] has a test of a session other than [sessionId] from [from] to
+ * [until], both included.
+ */
+typealias TestedElsewhere = (passageId: String, sessionId: String, from: Long, until: Long) -> Boolean
 
 /**
  * What the finish screen shows of one training session: how long its tests took, the days
@@ -58,12 +65,15 @@ data class FinishSummary(
             now: Long,
             zone: ZoneId,
         ): FinishSummary {
-            val history = parts.history.all()
+            val session = parts.history.session(sessionId)
+            // The tests from the session's first on, which its milestone is told apart by.
+            val later = session.firstOrNull()?.let { parts.history.since(it.createdAt) }.orEmpty()
+            val days = parts.history.days(zone, testsFrom = later.minOfOrNull { it.day(zone) })
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
-            val streakAt = { tests: List<HistoryEntry>, at: Long -> HomeSummary.of(HistoryDays.of(tests, zone), true, copiedAt, movedAt, at, zone).streak }
+            val streakAt = { tested: HistoryDays, at: Long -> HomeSummary.of(tested, true, copiedAt, movedAt, at, zone).streak }
             val summary = of(
-                history, sessionId, parts.passages.all(), streakAt(history, now),
+                session, parts.passages.all(), streakAt(days, now), parts.history::testedInOtherSession,
                 textOf = textOf(parts),
                 nameOf = nameOf(interfaceLanguage),
             )
@@ -76,34 +86,36 @@ data class FinishSummary(
             }
             val settings = parts.settings.read()
             return summary.copy(
-                milestone = passages?.let { milestoneOf(history, sessionId, it, streakAt, now, zone) },
+                milestone = passages?.let { milestoneOf(days, session, later, parts.history::session, it, streakAt, now, zone) },
                 haptics = settings.haptics,
                 askNotifications = settings.reminders && parts.device.notificationsAskedAt() == null,
             )
         }
 
         /**
-         * The milestone the session [sessionId] reached, as of [now] in [zone]: the first of
-         * today's, in [Milestone.allOf]'s order, that was not reached yet before the session's
-         * first test. Tests after its last one are left out, so a later session's milestone is
-         * not this one's. [streakAt] gives the days in a row of some tests as of a time. Null when
-         * the session reached none.
+         * The milestone the tests [session] reached, as of [now] in [zone]: the first of today's,
+         * in [Milestone.allOf]'s order, that was not reached yet before the session's first test.
+         * Tests after its last one are left out, so a later session's milestone is not this one's.
+         * [days] are the days of every test, [later] holds every test from the session's first on
+         * and [sessionOf] gives a session's tests; [streakAt] gives the days in a row of some days
+         * as of a time. Null when the session reached none.
          */
         internal fun milestoneOf(
-            history: List<HistoryEntry>,
-            sessionId: String,
+            days: HistoryDays,
+            session: List<HistoryEntry>,
+            later: List<HistoryEntry>,
+            sessionOf: (String) -> List<HistoryEntry>,
             passages: List<Passage>,
-            streakAt: (List<HistoryEntry>, Long) -> Streak,
+            streakAt: (HistoryDays, Long) -> Streak,
             now: Long,
             zone: ZoneId,
         ): Milestone? {
-            val session = history.filter { it.sessionId == sessionId }
             val start = session.minOfOrNull { it.createdAt } ?: return null
             val end = session.maxOf { it.createdAt }
-            val earlier = history.filter { it.createdAt < start }
-            val until = history.filter { it.createdAt <= end }
-            val before = Milestone.allOf(HistoryDays.of(earlier, zone), passages, streakAt(earlier, start - 1), start - 1, zone)
-            return Milestone.allOf(HistoryDays.of(until, zone), passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
+            val earlier = days.without(later.filter { it.createdAt >= start }, zone, sessionOf)
+            val until = days.without(later.filter { it.createdAt > end }, zone, sessionOf)
+            val before = Milestone.allOf(earlier, passages, streakAt(earlier, start - 1), start - 1, zone)
+            return Milestone.allOf(until, passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
         }
 
         /** A passage's text: its own, or the translation's stored for its address. Disk work. */
@@ -116,21 +128,21 @@ data class FinishSummary(
             { passage -> passage.address.format(PassageList.languageOf(passage.translationId, interfaceLanguage)) }
 
         /**
-         * The summary of the session [sessionId] in [history], its passages among [passages], with
-         * [streak]; [textOf] gives a passage's text for the words that slipped, [nameOf] its address
-         * as shown. A passage no longer there is left out, its time with it.
+         * The summary of the tests of one [session], its passages among [passages], with [streak];
+         * [testedElsewhere] tells a passage's tests in other sessions, [textOf] gives a passage's
+         * text for the words that slipped, [nameOf] its address as shown. A passage no longer there
+         * is left out, its time with it.
          */
         fun of(
-            history: List<HistoryEntry>,
-            sessionId: String,
+            session: List<HistoryEntry>,
             passages: List<Passage>,
             streak: Streak,
+            testedElsewhere: TestedElsewhere,
             textOf: (Passage) -> String,
             nameOf: (Passage) -> String,
         ): FinishSummary {
             val byId = passages.associateBy { it.id }
-            val trained = history.filter { it.sessionId == sessionId }.sortedBy { it.createdAt }.groupBy { it.passageId }
-            val elsewhere = history.filter { it.sessionId != sessionId }.groupBy { it.passageId }
+            val trained = session.sortedBy { it.createdAt }.groupBy { it.passageId }
             val finished = trained.mapNotNull { (id, tests) ->
                 val passage = byId[id] ?: return@mapNotNull null
                 val words = PassageText.words(textOf(passage))
@@ -139,7 +151,7 @@ data class FinishSummary(
                     address = nameOf(passage),
                     level = passage.level.number,
                     maxLevel = passage.maxLevel.number,
-                    newLevel = newLevel(passage, tests.first().createdAt, elsewhere[id].orEmpty()),
+                    newLevel = newLevel(passage, tests.first(), testedElsewhere),
                     timeMs = tests.sumOf { it.timeMs() },
                     worthRepeating = tests.any { it.errorCount > 0 },
                     slippedWords = slippedWords(tests, words),
@@ -149,14 +161,12 @@ data class FinishSummary(
         }
 
         /**
-         * Whether [passage] earned its highest level in the session whose first test of it ended
-         * at [firstTestAt], and whether it took it: earned there when it was reached after that
-         * test with none of [otherTests], its tests in other sessions, in between. Null when the
-         * session earned no level.
+         * Whether [passage] earned its highest level in the session of [firstTest], its first test
+         * there, and whether it took it, as [reachedIn] tells. Null when the session earned no level.
          */
-        private fun newLevel(passage: Passage, firstTestAt: Long, otherTests: List<HistoryEntry>): NewLevel? {
+        private fun newLevel(passage: Passage, firstTest: HistoryEntry, testedElsewhere: TestedElsewhere): NewLevel? {
             if (passage.maxLevel == PassageLevel.entries.first()) return null
-            if (!reachedIn(passage, passage.maxLevel, firstTestAt, otherTests)) return null
+            if (!reachedIn(passage, passage.maxLevel, firstTest, testedElsewhere)) return null
             return when {
                 passage.level == passage.maxLevel -> NewLevel.TAKEN
                 passage.levelUpAvailable -> NewLevel.OFFERED
@@ -165,13 +175,14 @@ data class FinishSummary(
         }
 
         /**
-         * Whether [passage] reached [level] in the session whose first test of it ended at
-         * [firstTestAt]: after that test, with none of [otherTests], its tests in other sessions,
-         * in between.
+         * Whether [passage] reached [level] in the session of [firstTest], its first test there:
+         * after that test, with no test of it in another session, as [testedElsewhere] tells, in
+         * between.
          */
-        internal fun reachedIn(passage: Passage, level: PassageLevel, firstTestAt: Long, otherTests: List<HistoryEntry>): Boolean {
+        internal fun reachedIn(passage: Passage, level: PassageLevel, firstTest: HistoryEntry, testedElsewhere: TestedElsewhere): Boolean {
             val reachedAt = passage.levelReachedAt[level] ?: return false
-            return reachedAt >= firstTestAt && otherTests.none { it.createdAt in firstTestAt..reachedAt }
+            val from = firstTest.createdAt
+            return reachedAt >= from && !testedElsewhere(passage.id, firstTest.sessionId, from, reachedAt)
         }
 
         /**

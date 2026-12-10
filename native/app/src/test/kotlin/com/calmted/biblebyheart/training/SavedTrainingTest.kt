@@ -18,11 +18,11 @@ class SavedTrainingTest {
     } + (5..9).map { passage("p$it", Address(43, 4, it)) }
 
     private fun planned(seed: Int, passages: List<Passage> = library) = TrainingPlan.session(
-        passages, emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE,
+        passages, emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE,
     )
 
     private fun restored(saved: SavedTraining, passages: List<Passage> = library) =
-        TrainingPlan.restored(saved, passages, emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(12345))
+        TrainingPlan.restored(saved, passages, { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(12345))
 
     private fun saved(session: TrainingPlan.Session, run: TrainingRun = TrainingRun(session.tests)) =
         SavedTraining.of(session.id, run, listOf(TestTry(1L, 2L)), tryStartedAt = 3L, spent = 4L, firstWords = "For Go")

@@ -84,6 +84,20 @@ class AppSchemaTest {
     }
 
     @Test
+    fun theHistoryIsIndexedBySessionAtTheEleventhVersionAndKeepsItsEntries() {
+        MigrationHarness.migrateOneStep(newFile("app-v10-to-v11"), AppSchema.schema, from = 10) { db ->
+            insertEveryPart(db)
+        }.use { db ->
+            assertEquals(11, db.version)
+            assertEquals(listOf(listOf("h1")), rows(db, "SELECT id FROM history"))
+            assertEquals(
+                listOf(listOf("history_session")),
+                rows(db, "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'history_session'"),
+            )
+        }
+    }
+
+    @Test
     fun aRowOfEveryPartIsStoredAndReadBack() {
         fresh("app-rows").use { db ->
             insertEveryPart(db)

@@ -13,6 +13,9 @@ object PerfectRun {
         history.asSequence()
             .filter { it.passageId == passage.id }
             .sortedByDescending { it.createdAt }
-            .takeWhile { it.level.passageLevel >= passage.maxLevel && it.errorCount == 0 }
+            .takeWhile { counts(it, passage) }
             .count()
+
+    /** Whether [test] keeps the perfect run of [passage]: passed with no error at its highest level or above. */
+    fun counts(test: HistoryEntry, passage: Passage): Boolean = test.level.passageLevel >= passage.maxLevel && test.errorCount == 0
 }

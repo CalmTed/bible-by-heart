@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.HistoryStore
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.RecordId
@@ -40,9 +41,13 @@ object TrainingPlan {
         fun steppedBack(passage: Passage): AskedTest = maker.at(passage, passage.level, LevelStanding(passage, perfectRun = 0))
     }
 
-    /** Makes a passage's test at a level from the library, text and history a session draws on. */
+    /**
+     * Makes a passage's test at a level from the library, text and history a session draws on:
+     * [passages] and those of them [withText], as [withText] gives them.
+     */
     class Maker(
         passages: List<Passage>,
+        withText: List<Passage>,
         history: List<HistoryEntry>,
         private val textOf: (Passage) -> String,
         private val languageOf: (Passage) -> BookNameLanguage,
@@ -51,7 +56,7 @@ object TrainingPlan {
         private val input = TestInput(passages, history, textOf, random)
 
         // Level 1's and level 2's second kinds offer passages by their text: only passages with text are offered there.
-        val withText = TestInput(input.passages.filter { textOf(it).isNotEmpty() }, history, textOf, random)
+        val withText = TestInput(withText, history, textOf, random)
 
         fun at(passage: Passage, level: PassageLevel, standing: LevelStanding): AskedTest {
             val asked = minOf(level, HIGHEST_ASKED)
@@ -81,15 +86,30 @@ object TrainingPlan {
         }
     }
 
+    /** The live ones of [passages] with text, as [textOf] gives it: the passages a session can ask. */
+    fun withText(passages: List<Passage>, textOf: (Passage) -> String): List<Passage> =
+        passages.filter { !it.deleted && textOf(it).isNotEmpty() }
+
+    /**
+     * The tests a session of [passages] learns from, oldest first, read from [history]: of each
+     * passage its newest tests down to the first that breaks its [PerfectRun], and every test with
+     * a wrong word or address. Disk work: run it through [Storage].
+     */
+    fun historyOf(history: HistoryStore, passages: List<Passage>): List<HistoryEntry> {
+        val newest = passages.flatMap { passage -> history.newestUntil(passage.id) { !PerfectRun.counts(it, passage) } }
+        return (newest + history.withWrongAnswers(passages.map { it.id })).distinctBy { it.id }.sortedBy { it.createdAt }
+    }
+
     /**
      * The session of [mode] for [passages], whose text [textOf] gives, the archive tags
-     * [archiveTagIds] and the [history] they draw on, with the books named as [languageOf] says;
-     * the passages due by [lastTrainedAt] at [now] first, as the mode orders them.
+     * [archiveTagIds] and the tests [historyOf] gives for the passages asked, with the books
+     * named as [languageOf] says; the passages due by [lastTrainedAt] at [now] first, as the mode
+     * orders them.
      */
     fun session(
         passages: List<Passage>,
         archiveTagIds: Set<String>,
-        history: List<HistoryEntry>,
+        historyOf: (List<Passage>) -> List<HistoryEntry>,
         textOf: (Passage) -> String,
         languageOf: (Passage) -> BookNameLanguage,
         random: Random,
@@ -98,29 +118,35 @@ object TrainingPlan {
         now: Long = 0L,
         developerMode: Boolean = false,
     ): Session {
-        val maker = Maker(passages, history, textOf, languageOf, random)
-        val trainable = maker.withText.passages.filter { passage -> passage.tagIds.none { it in archiveTagIds } }
-        val tests = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random)
-            .map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history)) }
+        val withText = withText(passages, textOf)
+        val trainable = withText.filter { passage -> passage.tagIds.none { it in archiveTagIds } }
+        val picked = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random)
+        val history = historyOf(picked)
+        val maker = Maker(passages, withText, history, textOf, languageOf, random)
+        val tests = picked.map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history)) }
         return Session(RecordId.random(), tests, maker)
     }
 
     /**
      * The session of the passages [passageIds] alone, archived or not, each at its level: asked in
      * rounds in the order given, one test each a round, until at least [FEWEST_CHOSEN_TESTS] are
-     * asked. A passage gone or without text is left out; none left, no tests.
+     * asked. A passage gone or without text is left out; none left, no tests. [historyOf] gives
+     * the tests the passages asked learn from.
      */
     fun these(
         passageIds: List<String>,
         passages: List<Passage>,
-        history: List<HistoryEntry>,
+        historyOf: (List<Passage>) -> List<HistoryEntry>,
         textOf: (Passage) -> String,
         languageOf: (Passage) -> BookNameLanguage,
         random: Random,
     ): Session {
-        val maker = Maker(passages, history, textOf, languageOf, random)
-        val byId = maker.withText.passages.associateBy { it.id }
-        val chosen = passageIds.distinct().mapNotNull { byId[it] }.map { it to LevelStanding.of(it, history) }
+        val withText = withText(passages, textOf)
+        val byId = withText.associateBy { it.id }
+        val picked = passageIds.distinct().mapNotNull { byId[it] }
+        val history = historyOf(picked)
+        val maker = Maker(passages, withText, history, textOf, languageOf, random)
+        val chosen = picked.map { it to LevelStanding.of(it, history) }
         val rounds = if (chosen.isEmpty()) 0 else (FEWEST_CHOSEN_TESTS + chosen.size - 1) / chosen.size
         val tests = (1..rounds).flatMap { chosen.map { (passage, standing) -> maker.at(passage, passage.level, standing) } }
         return Session(RecordId.random(), tests, maker)
@@ -129,21 +155,23 @@ object TrainingPlan {
     /**
      * The session [saved] again, each test asked as it was planned, for the passages as they are
      * now. A test whose passage is gone or has no text fails it with an [IllegalArgumentException].
+     * [historyOf] gives the tests the passages asked learn from.
      */
     fun restored(
         saved: SavedTraining,
         passages: List<Passage>,
-        history: List<HistoryEntry>,
+        historyOf: (List<Passage>) -> List<HistoryEntry>,
         textOf: (Passage) -> String,
         languageOf: (Passage) -> BookNameLanguage,
         random: Random,
     ): Session {
-        val maker = Maker(passages, history, textOf, languageOf, random)
-        val byId = maker.withText.passages.associateBy { it.id }
-        val tests = saved.tests.map { test ->
-            val passage = requireNotNull(byId[test.planned.passageId]) { "A saved test's passage is gone or has no text" }
-            maker.ask(test.planned, passage, LevelStanding(passage, test.perfectRun))
+        val withText = withText(passages, textOf)
+        val byId = withText.associateBy { it.id }
+        val asked = saved.tests.map { test ->
+            test to requireNotNull(byId[test.planned.passageId]) { "A saved test's passage is gone or has no text" }
         }
+        val maker = Maker(passages, withText, historyOf(asked.map { it.second }.distinct()), textOf, languageOf, random)
+        val tests = asked.map { (test, passage) -> maker.ask(test.planned, passage, LevelStanding(passage, test.perfectRun)) }
         return Session(saved.sessionId, tests, maker)
     }
 
@@ -166,7 +194,7 @@ object TrainingPlan {
         }
         val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, interfaceLanguage) }
         val passages = parts.passages.all()
-        val history = parts.history.all()
+        val history = { asked: List<Passage> -> historyOf(parts.history, asked) }
         if (saved != null) {
             // A session whose passages changed under it is planned anew; the screen sees the new id.
             try {
