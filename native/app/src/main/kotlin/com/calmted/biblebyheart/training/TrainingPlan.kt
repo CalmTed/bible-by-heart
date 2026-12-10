@@ -10,7 +10,7 @@ import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TrainMode
-import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.translations.TranslationNames
 import kotlin.random.Random
 
 /**
@@ -192,7 +192,7 @@ object TrainingPlan {
         val textOf = { passage: Passage ->
             passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
         }
-        val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, interfaceLanguage) }
+        val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, interfaceLanguage) }
         val passages = parts.passages.all()
         val history = { asked: List<Passage> -> historyOf(parts.history, asked) }
         if (saved != null) {

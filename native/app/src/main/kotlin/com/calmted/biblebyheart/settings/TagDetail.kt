@@ -11,7 +11,7 @@ import com.calmted.biblebyheart.data.TrainMode
  * the train modes that include or leave out the tag, so the person sees where it is used.
  */
 data class TagDetail(val tag: Tag, val passages: List<Line>, val modes: List<ModeUse>) {
-    data class Line(val id: String, val address: Address, val tagged: Boolean)
+    data class Line(val id: String, val address: Address, val translationId: String?, val tagged: Boolean)
 
     /** A train mode [id] named [name] that uses the tag: it [include]s the tag, or leaves it out. */
     data class ModeUse(val id: String, val name: String, val include: Boolean)
@@ -22,7 +22,7 @@ data class TagDetail(val tag: Tag, val passages: List<Line>, val modes: List<Mod
             tag = tag,
             passages = passages.filter { !it.deleted }
                 .sortedWith(compareBy({ tag.id !in it.tagIds }, { it.address.book }, { it.address.startChapter }, { it.address.startVerse }))
-                .map { Line(it.id, it.address, tag.id in it.tagIds) },
+                .map { Line(it.id, it.address, it.translationId, tag.id in it.tagIds) },
             modes = modes.filter { !it.deleted && (tag.id in it.includeTagIds || tag.id in it.excludeTagIds) }
                 .map { ModeUse(it.id, it.name, include = tag.id in it.includeTagIds) },
         )

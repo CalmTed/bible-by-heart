@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TranslationNames
 
 /** A saved passage as the passage list shows it and searches it. */
 data class ListedPassage(
@@ -98,11 +99,10 @@ object PassageList {
         val archiveTagIds = tags.filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
         return passages.sortedBy { it.address }.map { passage ->
             val translationId = passage.translationId
-            val language = languageOf(translationId, interfaceLanguage)
             ListedPassage(
                 id = passage.id,
                 address = passage.address,
-                title = passage.address.format(language),
+                title = TranslationNames.title(passage.address, translationId, interfaceLanguage),
                 interfaceTitle = passage.address.format(interfaceLanguage),
                 text = passage.text.ifEmpty { translationId?.let { keptText(it, passage.address) }.orEmpty() },
                 tagNames = passage.tagIds.mapNotNull(tagNames::get),
@@ -117,13 +117,6 @@ object PassageList {
             )
         }
     }
-
-    /**
-     * The language a passage in the translation [translationId] names its books in: a shipped
-     * translation's, or [interfaceLanguage] for own text.
-     */
-    fun languageOf(translationId: String?, interfaceLanguage: BookNameLanguage): BookNameLanguage =
-        translationId?.let { ShippedTranslations.of(it)?.language } ?: interfaceLanguage
 
     /**
      * [items] in [order]: by address from the start of the Bible to its end; by level or

@@ -3,7 +3,6 @@ package com.calmted.biblebyheart.data
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.home.HomeSummary
-import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.training.ErrorWords
@@ -12,6 +11,7 @@ import com.calmted.biblebyheart.training.PerfectRun
 import com.calmted.biblebyheart.training.SessionLevels
 import com.calmted.biblebyheart.training.TestedElsewhere
 import com.calmted.biblebyheart.training.TrainingPlan
+import com.calmted.biblebyheart.translations.TranslationNames
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
@@ -89,7 +89,7 @@ class HistoryReadsDeviceTest {
         val lived = lived("reads-plan")
         val parts = lived.parts
         val textOf = FinishSummary.textOf(parts)
-        val languageOf = { passage: Passage -> PassageList.languageOf(passage.translationId, BookNameLanguage.ENGLISH) }
+        val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, BookNameLanguage.ENGLISH) }
         val planned = TrainingPlan.load(parts, BookNameLanguage.ENGLISH, lived.now, random = Random(5)).tests
         val all = parts.history.all()
         val expected = TrainingPlan.session(

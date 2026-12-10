@@ -7,13 +7,13 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.home.HomeSummary
-import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.day
 import com.calmted.biblebyheart.stats.timeMs
 import com.calmted.biblebyheart.text.PassageText
+import com.calmted.biblebyheart.translations.TranslationNames
 import java.time.ZoneId
 
 /**
@@ -125,7 +125,7 @@ data class FinishSummary(
 
         /** A passage's address as shown, named as [interfaceLanguage] says for own text. */
         internal fun nameOf(interfaceLanguage: BookNameLanguage): (Passage) -> String =
-            { passage -> passage.address.format(PassageList.languageOf(passage.translationId, interfaceLanguage)) }
+            { passage -> TranslationNames.title(passage.address, passage.translationId, interfaceLanguage) }
 
         /**
          * The summary of the tests of one [session], its passages among [passages], with [streak];

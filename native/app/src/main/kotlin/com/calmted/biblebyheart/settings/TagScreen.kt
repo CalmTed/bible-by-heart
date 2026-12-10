@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.art.MinusIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
 import com.calmted.biblebyheart.ui.kit.IconButton
@@ -32,7 +33,7 @@ class TagScreen(
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val tagId: String,
-    private val language: BookNameLanguage,
+    private val interfaceLanguage: BookNameLanguage,
     private val loadTag: (id: String, onLoaded: (Result<TagDetail?>) -> Unit) -> Unit,
     private val setTagged: (tagId: String, passageId: String, on: Boolean, onStored: () -> Unit) -> Unit,
     private val openMode: (id: String) -> Unit,
@@ -124,7 +125,7 @@ class TagScreen(
 
     /** A passage's row: its address, and the round button that puts the tag on it or takes it off. */
     private fun passageRow(context: Context, theme: Theme, line: TagDetail.Line): ListRow = ListRow(context, theme).apply {
-        title = line.address.format(language)
+        title = TranslationNames.title(line.address, line.translationId, interfaceLanguage)
         val button = if (line.tagged) {
             IconButton(context, theme, clock, MinusIcon.of(theme.palette.accent), R.string.tag_passage_remove) { change(line) }
         } else {

@@ -234,6 +234,7 @@
     <string name="passage_editor_add">Додати %1$s</string>
     <string name="passage_editor_not_saved">Не вдалося зберегти уривок. Спробуй ще раз.</string>
     <string name="passage_editor_edit">Змінити</string>
+    <string name="passage_editor_whole_text">Показати весь текст</string>
     <string name="passage_editor_done">Готово</string>
     <string name="passage_editor_text_hint">Набери або встав текст уривка</string>
     <string name="passage_editor_put_back">Повернути текст %1$s</string>
