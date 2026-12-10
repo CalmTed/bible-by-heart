@@ -87,14 +87,13 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
         }
         val column = (width - paddingLeft - paddingRight) / week.days.size.toFloat()
         val barWidth = minOf(column - theme.dp(Metrics.SPACE_S.toFloat()), theme.dp(BAR_WIDTH))
-        val nameRoom = namePaint.textHeight() + theme.dp(Metrics.SPACE_XS.toFloat())
-        val bottom = height - paddingBottom - nameRoom
+        val bottom = height - paddingBottom - nameRoom()
         val tallest = minOf(bottom - paddingTop, theme.dp(BAR_MAX))
         if (tallest <= 0f) {
             bars = emptyList()
             return
         }
-        val lowest = minOf(tallest, numberPaint.textHeight() + 2 * theme.dp(NUMBER_PAD))
+        val lowest = minOf(tallest, lowestBar())
         val most = week.days.maxOf { it.total }
         val radius = minOf(barWidth / 2, theme.dp(BAR_CORNER))
         bars = week.days.mapIndexed { i, day ->
@@ -139,6 +138,16 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
             this.color = color
         }
 
+    /** Under the bars: a day's name and the room above it. */
+    private fun nameRoom(): Float = namePaint.textHeight() + theme.dp(Metrics.SPACE_XS.toFloat())
+
+    /** An empty day's bar: its number and the room around it. */
+    private fun lowestBar(): Float = numberPaint.textHeight() + 2 * theme.dp(NUMBER_PAD)
+
+    /** The least height, in pixels, that shows every name and number with bars that still differ by [BAR_SPREAD] dp. */
+    val leastHeight: Int
+        get() = (paddingTop + paddingBottom + nameRoom() + lowestBar() + theme.dp(BAR_SPREAD)).toInt()
+
     private fun Paint.textHeight(): Float = fontMetrics.let { it.descent - it.ascent }
 
     companion object {
@@ -149,6 +158,9 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
         private const val BAR_WIDTH = 32f
 
         private const val BAR_CORNER = 10f
+
+        /** The least a full bar stands above an empty one, in dp, so a small screen still shows which days were bigger. */
+        private const val BAR_SPREAD = 40f
 
         /** Room around the number inside its bar, in dp. */
         private const val NUMBER_PAD = 4f

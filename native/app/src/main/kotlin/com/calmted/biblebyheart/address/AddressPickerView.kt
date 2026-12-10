@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TranslationNames
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -64,7 +65,7 @@ class AddressPickerView(
         set(value) {
             if (field == value) return
             field = value
-            addParams.bottomMargin = edge + value
+            addParams.bottomMargin = theme.dp(BottomInset.GAP) + value
             addButton.layoutParams = addParams
             backdrop.fit(addParams.bottomMargin)
             shown?.let { padBottom(it, shownStep) }
@@ -89,7 +90,7 @@ class AddressPickerView(
         setOnClickListener { add() }
     }
     private val addParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
-        setMargins(edge, 0, edge, edge)
+        setMargins(edge, 0, edge, theme.dp(BottomInset.GAP))
     }
 
     // Down is the button's height and margins below the view's edge, and out of the way of touches.
@@ -206,7 +207,8 @@ class AddressPickerView(
 
     /** Keeps the bottom of [step]'s view clear of [bottomInset], and in the verses of the button. */
     private fun padBottom(view: View, step: Step?) {
-        val bottom = if (step == Step.VERSE) theme.dp(Metrics.BUTTON_HEIGHT) + 2 * edge else edge
+        val gap = theme.dp(BottomInset.GAP)
+        val bottom = if (step == Step.VERSE) theme.dp(Metrics.BUTTON_HEIGHT) + edge + gap else gap
         view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom + bottomInset)
     }
 

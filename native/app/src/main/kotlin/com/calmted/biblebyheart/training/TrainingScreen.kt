@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.Paint
 import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -21,7 +22,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
@@ -37,6 +37,7 @@ import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.training.AnswerOption.Mark
 import com.calmted.biblebyheart.ui.art.CloseIcon
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.IconButton
@@ -221,19 +222,9 @@ class TrainingScreen(
         column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // The window reaches under the system bars and the keyboard from Android 15 on: the answers stay above both.
-        root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.ime()).bottom
-            } else {
-                0
-            }
-            column.setPadding(0, theme.dp(TOP), 0, theme.dp(Metrics.SPACE_XXL) + bar)
-            insets
-        }
+        BottomInset.follow(root) { bar, keyboard -> column.setPadding(0, theme.dp(TOP), 0, theme.dp(BottomInset.GAP) + maxOf(bar, keyboard)) }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
-                // The navigator adds the screen after the window handed out its insets: ask for them again.
-                view.requestApplyInsets()
                 // A right answer left in sight when the person went to another screen moves on once they are back.
                 if (this@TrainingScreen.run?.pickedRight == true) view.postDelayed(moveOn, RIGHT_PAUSE_MS)
             }
@@ -631,6 +622,13 @@ class TrainingScreen(
             setText(R.string.training_pick_address)
             setOnClickListener { place?.let(::pickPlace) }
         }
+        /** The answers to choose from in their scroll, and the most they may take, set while measuring. */
+        private var answers: ScrollView? = null
+        private var answersCap = Int.MAX_VALUE
+
+        /** The room the prompt takes above the answers. */
+        private var promptRoom: View? = null
+
         private val wrongPick = AnswerOption(context, theme, clock, "", answerStyle, answerGravity).apply { isEnabled = false }
         private val pageTheme = theme
 
@@ -815,8 +813,14 @@ class TrainingScreen(
             options = test.options.mapIndexed { i, text ->
                 AnswerOption(context, theme, clock, text, answerStyle, answerGravity).apply { if (choosing) setOnClickListener { pick(Answer.Option(i)) } }
             }
-            options.forEachIndexed { i, option -> addView(option, below(if (i == 0) Metrics.SPACE_M else Metrics.SPACE_S)) }
-            if (!choosing) addView(wrongPick, below(Metrics.SPACE_S))
+            if (options.isEmpty()) {
+                if (!choosing) addView(wrongPick, below(Metrics.SPACE_S))
+            } else {
+                val answers = LinearLayout(context).apply { orientation = VERTICAL }
+                options.forEachIndexed { i, option -> answers.addView(option, below(if (i == 0) 0 else Metrics.SPACE_S)) }
+                if (!choosing) answers.addView(wrongPick, below(Metrics.SPACE_S))
+                addView(answersScroll(answers), below(Metrics.SPACE_M))
+            }
             if (gaps != null) addView(bankScroll, below(Metrics.SPACE_M))
             if (place != null) addView(pickPlace, below(Metrics.SPACE_M))
             wordsField?.let { addView(it, below(Metrics.SPACE_L)) }
@@ -824,6 +828,44 @@ class TrainingScreen(
             if (passageTyping?.checked == true) addView(checkText, below(Metrics.SPACE_M))
             addView(next, below(Metrics.SPACE_L))
             addView(stepBack, below(0))
+        }
+
+        /**
+         * The answers to choose from, scrolling within their share of the screen when they are
+         * many or long on a short screen, so the prompt above them keeps at least [PROMPT_LEAST] dp.
+         */
+        private fun answersScroll(answers: View) = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val cap = minOf((resources.displayMetrics.heightPixels * ANSWERS_SHARE).toInt(), answersCap)
+                val most = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) cap else minOf(cap, MeasureSpec.getSize(heightMeasureSpec))
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST))
+            }
+        }.apply {
+            isVerticalScrollBarEnabled = false
+            addView(answers)
+            this@TestPage.answers = this
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            // The answers are measured before the prompt's room, which takes what is left: when
+            // that is under its least, the answers give up the difference and scroll.
+            val scroll = answers
+            val room = promptRoom
+            answersCap = Int.MAX_VALUE
+            scroll?.forceLayout()
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            if (scroll == null || room == null) return
+            val lacking = pageTheme.dp(PROMPT_LEAST) - room.measuredHeight
+            if (lacking <= 0 || scroll.measuredHeight == 0) return
+            answersCap = maxOf(0, scroll.measuredHeight - lacking)
+            scroll.forceLayout()
+            room.forceLayout()
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+
+        /** Scrolls the answers so [option] is in sight, after the next layout. */
+        private fun bringIntoSight(option: View) {
+            option.post { option.requestRectangleOnScreen(Rect(0, 0, option.width, option.height), false) }
         }
 
         private fun below(gap: Int, height: Int = LayoutParams.WRAP_CONTENT) =
@@ -853,6 +895,7 @@ class TrainingScreen(
                 }
             }
             addView(room, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = pageTheme.dp(Metrics.SPACE_S) })
+            promptRoom = room
         }
 
         /**
@@ -896,6 +939,8 @@ class TrainingScreen(
                     option.show(markOf(i, shownPick, test.right))
                     option.isEnabled = shownPick == null
                 }
+                // On a short screen the answers scroll: the right one is brought into sight once marked.
+                if (shownPick != null) options.getOrNull(test.right)?.let(::bringIntoSight)
             } else {
                 // A wrong word, put in a gap or taken while typing, is shown before the address is asked.
                 val answered = (shown != null && !(wrong && shown.fills)) || lookingBack
@@ -1284,6 +1329,12 @@ class TrainingScreen(
 
         /** The most of the screen's height the bank of missing words takes before it scrolls. */
         private const val BANK_SHARE = 0.4f
+
+        /** The most of the screen's height the answers to choose from take before they scroll. */
+        private const val ANSWERS_SHARE = 0.5f
+
+        /** The least room, in dp, the prompt keeps above the answers to choose from: an address in its card. */
+        private const val PROMPT_LEAST = 96
 
         /** How the answer [option] is marked when [picked] is the one chosen, or null for none, and [right] the right one. */
         fun markOf(option: Int, picked: Int?, right: Int): Mark = when {

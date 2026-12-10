@@ -80,6 +80,9 @@ place it names, through the one function that holds it.
   passive or impersonal in form: no «давай», «покажу», «спробуй», «тобі варто», no "let me" or
   "you should" in either language. The app states what happens; it does not speak of its own acts.
   No Russian interface; a Russian phone opens in Ukrainian.
+- **Bottom room:** content and buttons at a screen's bottom end one gap above the navigation bar
+  (and the open keyboard where a screen types), read through one function. On a short screen the
+  big picture shrinks first; answers that do not fit scroll, the prompt above them keeps its room.
 - **Offline:** nothing in learning, history, stats or backup needs the network or an account.
 
 ## 5. Where we are going (priority order)

@@ -16,6 +16,7 @@ import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.passages.PassageOrders
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TranslationNames
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
@@ -94,7 +95,7 @@ class TrainModeEditorScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         this.column = column
         scrollPosition.attach(scroll)
@@ -164,10 +165,7 @@ class TrainModeEditorScreen(
         parts = (0 until column.childCount).map(column::getChildAt)
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         loadMode(modeId) { loaded ->
             loaded.fold(

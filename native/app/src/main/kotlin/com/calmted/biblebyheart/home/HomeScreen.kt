@@ -1,11 +1,9 @@
 package com.calmted.biblebyheart.home
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
@@ -16,6 +14,7 @@ import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.ui.art.SettingsIcon
 import com.calmted.biblebyheart.ui.art.TapArtworkView
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Confetti
 import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.IconButton
@@ -210,12 +209,41 @@ class HomeScreen(
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 // The picture is a share of the screen, so it is a picture on a small phone and
                 // not a stamp on a tablet; its size follows the screen's, before anything is measured.
-                val height = logoHeight(
+                var height = logoHeight(
                     MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec), theme.dp(1f),
                 )
+                sizePicture(height)
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                // On a short screen the picture gives up room first, so the week's bars still fit
+                // above the toolbar. The room it frees is shared with the space above it, so the
+                // measure is repeated a few times.
+                val bars = weekBars ?: return
+                repeat(SHRINK_TRIES) {
+                    val shrunk = shrunkLogo(height, bars.measuredHeight, bars.leastHeight, theme.dp(LOGO_GONE).toInt())
+                    if (shrunk == height) return
+                    height = shrunk
+                    sizePicture(height)
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
+            }
+
+            /** Gives the picture [height] for the next measure. */
+            private fun sizePicture(height: Int) {
                 picture.layoutParams.height = height
                 picture.layoutParams.width = (height * HomePicture.RATIO).toInt()
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                // A view asked for a size it was measured at before answers from its cache and
+                // leaves its children as they were: the bars are read right after, so the picture
+                // and the bars, and the views around them, are measured afresh.
+                weekBars?.let(::measureAfresh)
+                measureAfresh(picture)
+            }
+
+            private fun measureAfresh(view: View) {
+                var next: View? = view
+                while (next != null && next !== this) {
+                    next.forceLayout()
+                    next = next.parent as? View
+                }
             }
         }
         root.setBackgroundColor(theme.palette.background)
@@ -298,23 +326,13 @@ class HomeScreen(
         root.addView(confetti, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         // The window reaches under the system bars from Android 15 on: the toolbar sits above the navigation bar.
-        root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            toolbarParams.bottomMargin = theme.dp(Metrics.SPACE_M) + bar
+        BottomInset.follow(root) { bar, _ ->
+            toolbarParams.bottomMargin = theme.dp(BottomInset.GAP) + bar
             toolbar.layoutParams = toolbarParams
             column.setPadding(0, theme.dp(TOP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
-            insets
         }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                // The navigator adds the screen after the window handed out its insets: ask for them again.
-                view.requestApplyInsets()
-                load()
-            }
+            override fun onViewAttachedToWindow(view: View) = load()
 
             override fun onViewDetachedFromWindow(view: View) {}
         })
@@ -367,6 +385,22 @@ class HomeScreen(
         fun logoHeight(width: Int, height: Int, density: Float): Int {
             val byWidth = (minOf(width.toFloat(), CONTENT_MAX * density) - LOGO_SIDE * 2 * density) / HomePicture.RATIO
             return maxOf(LOGO_MIN * density, minOf(height * LOGO_SHARE, byWidth)).toInt()
+        }
+
+        /** Below this height, in dp, the picture would be a stamp: it is left out instead. */
+        private const val LOGO_GONE = 48f
+
+        /** How many times the picture is shrunk and the screen measured again, at most. */
+        private const val SHRINK_TRIES = 4
+
+        /**
+         * The picture's height when the week's bars measured [bars] pixels and need [least]: the
+         * picture [logo] high gives up what the bars lack, and is left out (0) once under [gone].
+         */
+        fun shrunkLogo(logo: Int, bars: Int, least: Int, gone: Int): Int {
+            if (bars >= least || logo == 0) return logo
+            val shrunk = logo - (least - bars)
+            return if (shrunk < gone) 0 else shrunk
         }
     }
 }

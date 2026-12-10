@@ -1,11 +1,9 @@
 package com.calmted.biblebyheart.passages
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
@@ -13,6 +11,7 @@ import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.Label
@@ -75,7 +74,7 @@ class PassageFilterScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -88,20 +87,7 @@ class PassageFilterScreen(
         parts = listOf(column.getChildAt(0), column.getChildAt(1))
 
         // The window reaches under the navigation bar from Android 15 on: the last chips scroll clear of it.
-        scroll.setOnApplyWindowInsetsListener { view, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            view.setPadding(0, 0, 0, bar)
-            insets
-        }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         loadPassages { loaded ->
             loaded.fold(

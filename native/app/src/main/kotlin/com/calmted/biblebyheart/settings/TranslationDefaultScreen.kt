@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.CheckIcon
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -61,7 +62,7 @@ class TranslationDefaultScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -77,10 +78,7 @@ class TranslationDefaultScreen(
         scrollPosition.restoreAfterRows()
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         loadSettings { loaded ->
             loaded.fold(

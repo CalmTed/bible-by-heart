@@ -1,15 +1,14 @@
 package com.calmted.biblebyheart.address
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowInsets
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
@@ -74,19 +73,7 @@ class AddressPickerScreen(
         this.view = view
         parts = view.parts
         // The window reaches under the navigation bar from Android 15 on: the steps and the button sit above it.
-        view.setOnApplyWindowInsetsListener { _, insets ->
-            view.bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            insets
-        }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
-        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.follow(view) { bar, _ -> view.bottomInset = bar }
         return view
     }
 

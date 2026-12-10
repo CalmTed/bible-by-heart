@@ -3,12 +3,10 @@ package com.calmted.biblebyheart.stats
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -16,6 +14,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.RowIcons
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
@@ -336,22 +335,9 @@ class StatsScreen(
             explanation = NoteDialog(context, theme, clock, R.string.stats_score_hint_title, R.string.stats_score_hint).also { it.showIn(root) }
         }
         // The window reaches under the navigation bar: the last numbers scroll up above it.
-        val bottom = theme.dp(Metrics.SPACE_XXXL)
-        root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            body.setPadding(edge, theme.dp(TOP), edge, bottom + bar)
-            insets
-        }
+        BottomInset.follow(root) { bar, _ -> body.setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP) + bar) }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                // The navigator adds the screen after the window handed out its insets: ask for them again.
-                view.requestApplyInsets()
-                reload()
-            }
+            override fun onViewAttachedToWindow(view: View) = reload()
 
             override fun onViewDetachedFromWindow(view: View) {}
         })
