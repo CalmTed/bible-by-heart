@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.Sword
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -50,7 +51,7 @@ class WelcomeScreen(
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val edge = theme.dp(Metrics.SCREEN_EDGE)
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         val pictureHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TOP)
         val picture = FrameLayout(context).apply {
@@ -91,7 +92,10 @@ class WelcomeScreen(
         return ScrollView(context).apply {
             setBackgroundColor(p.background)
             isFillViewport = true
+            clipToPadding = false
             addView(column)
+            // The window reaches under the navigation bar from Android 15 on: the buttons stay above it.
+            BottomInset.scrollClear(this)
         }
     }
 

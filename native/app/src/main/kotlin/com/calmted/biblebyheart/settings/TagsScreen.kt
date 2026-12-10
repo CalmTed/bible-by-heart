@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -46,7 +47,7 @@ class TagsScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -58,10 +59,7 @@ class TagsScreen(
         parts = (0 until column.childCount).map(column::getChildAt)
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         // Read each time the page comes back into view, the first time too, so a tag changed on
         // its own screen shows its new count, or is gone once no passage carries it.

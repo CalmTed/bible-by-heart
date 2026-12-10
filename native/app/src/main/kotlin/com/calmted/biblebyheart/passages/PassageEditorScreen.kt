@@ -2,7 +2,6 @@ package com.calmted.biblebyheart.passages
 
 import android.content.Context
 import android.graphics.Rect
-import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputFilter
@@ -15,7 +14,6 @@ import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
@@ -42,6 +40,7 @@ import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.art.MinusIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
@@ -346,7 +345,7 @@ class PassageEditorScreen(
         this.addButton = addButton
         val addParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
-        ).apply { setMargins(edge, 0, edge, edge) }
+        ).apply { setMargins(edge, 0, edge, theme.dp(BottomInset.GAP)) }
         val backdrop = BottomBackdrop(context, theme)
         this.backdrop = backdrop
         val root = FrameLayout(context)
@@ -362,17 +361,9 @@ class PassageEditorScreen(
         // sits above the bar, and the end of the screen scrolls clear of the button. With the keyboard
         // up, the button stays under it and the scroll ends above it, so the focused field is scrolled
         // into sight as in a window the keyboard resizes.
-        root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar: Int
-            val keyboard: Int
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                bar = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
-            } else {
-                bar = 0
-                keyboard = 0
-            }
-            addParams.bottomMargin = edge + bar
+        val gap = theme.dp(BottomInset.GAP)
+        BottomInset.follow(root) { bar, keyboard ->
+            addParams.bottomMargin = gap + bar
             addButton.layoutParams = addParams
             backdrop.fit(addParams.bottomMargin)
             if (scrollParams.bottomMargin != keyboard) {
@@ -380,17 +371,12 @@ class PassageEditorScreen(
                 scroll.layoutParams = scrollParams
                 if (keyboard > 0) scroll.post { showTagField() }
             }
-            val end = if (keyboard > 0) edge else edge + bar + theme.dp(Metrics.BUTTON_HEIGHT) + edge
+            val end = if (keyboard > 0) gap else gap + bar + theme.dp(Metrics.BUTTON_HEIGHT) + edge
             column.setPadding(edge, theme.dp(TOP), edge, end)
-            insets
         }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
         // Training it from here and coming back changes what its history tells: read it each time the screen is shown.
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                view.requestApplyInsets()
-                reloadAbout()
-            }
+            override fun onViewAttachedToWindow(view: View) = reloadAbout()
             override fun onViewDetachedFromWindow(view: View) {}
         })
         refresh()

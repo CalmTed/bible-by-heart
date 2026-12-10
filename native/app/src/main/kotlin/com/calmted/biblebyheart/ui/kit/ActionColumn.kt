@@ -3,9 +3,7 @@ package com.calmted.biblebyheart.ui.kit
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.view.View
-import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Space
@@ -24,7 +22,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
     private val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         val edge = theme.dp(Metrics.SCREEN_EDGE)
-        setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+        setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
     }
 
     /** The room above the content: twice the room below it, so the content sits lower than the middle. */
@@ -40,23 +38,13 @@ class ActionColumn(context: Context, private val theme: Theme) : ScrollView(cont
         clipToPadding = false
         addView(column)
         clear()
-        setOnApplyWindowInsetsListener { view, insets ->
-            val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            if (bottom != view.paddingBottom) {
-                view.setPadding(0, 0, 0, bottom)
+        BottomInset.follow(this) { bar, keyboard ->
+            val bottom = maxOf(bar, keyboard)
+            if (bottom != paddingBottom) {
+                setPadding(0, 0, 0, bottom)
                 onBottomChanged?.invoke()
             }
-            insets
         }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
-        addOnAttachStateChangeListener(object : OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
     }
 
     /** Paints [backdrop] behind the whole column, over the background color. It does not scroll. */

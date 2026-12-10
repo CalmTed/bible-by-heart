@@ -13,6 +13,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.LogEntry
 import com.calmted.biblebyheart.data.LogKind
 import com.calmted.biblebyheart.feedback.AppVersion
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -60,7 +61,7 @@ class LogScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -83,10 +84,7 @@ class LogScreen(
         parts = (0 until column.childCount).map(column::getChildAt)
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         reload()
         return root

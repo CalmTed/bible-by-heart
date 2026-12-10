@@ -26,4 +26,25 @@ class HomeScreenTest {
     fun onATinyScreenThePictureKeepsItsSmallestSize() {
         assertEquals(96, HomeScreen.logoHeight(320, 300, 1f))
     }
+
+    @Test
+    fun barsWithRoomEnoughLeaveThePictureAsItIs() {
+        assertEquals(240, HomeScreen.shrunkLogo(logo = 240, bars = 200, least = 120, gone = 96))
+    }
+
+    @Test
+    fun barsShortOfRoomTakeItFromThePicture() {
+        // The bars lack 70 pixels: the picture gives them up.
+        assertEquals(170, HomeScreen.shrunkLogo(logo = 240, bars = 50, least = 120, gone = 96))
+    }
+
+    @Test
+    fun aPictureThatWouldBeAStampIsLeftOut() {
+        assertEquals(0, HomeScreen.shrunkLogo(logo = 140, bars = 50, least = 120, gone = 96))
+    }
+
+    @Test
+    fun aPictureLeftOutStaysOut() {
+        assertEquals(0, HomeScreen.shrunkLogo(logo = 0, bars = 10, least = 120, gone = 96))
+    }
 }

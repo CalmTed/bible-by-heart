@@ -5,12 +5,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -35,6 +33,7 @@ import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.BugIcon
 import com.calmted.biblebyheart.ui.art.ChevronIcon
 import com.calmted.biblebyheart.ui.art.RowIcons
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
@@ -121,7 +120,7 @@ class SettingsScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -131,20 +130,7 @@ class SettingsScreen(
         parts = listOf(column.getChildAt(0))
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
-        scroll.setOnApplyWindowInsetsListener { view, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            view.setPadding(0, 0, 0, bar)
-            insets
-        }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         loadSettings { loaded ->
             loaded.fold(

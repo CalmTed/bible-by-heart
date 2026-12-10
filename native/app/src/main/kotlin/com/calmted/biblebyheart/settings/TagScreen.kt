@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.art.MinusIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
@@ -60,7 +61,7 @@ class TagScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -71,10 +72,7 @@ class TagScreen(
         parts = (0 until column.childCount).map(column::getChildAt)
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
-        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        BottomInset.scrollClear(scroll)
 
         // Read each time the screen comes back into view, the first time too, so a train mode
         // changed in its editor shows whether it still uses the tag.

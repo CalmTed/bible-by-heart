@@ -1,12 +1,10 @@
 package com.calmted.biblebyheart.onboarding
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -20,6 +18,7 @@ import com.calmted.biblebyheart.suggestions.SuggestionData
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationNames
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -159,7 +158,8 @@ class OnboardingScreen(
     override fun createView(context: Context): View {
         val theme = theme()
         val edge = theme.dp(Metrics.SCREEN_EDGE)
-        val startRoom = theme.dp(Metrics.BUTTON_HEIGHT + 2 * Metrics.SCREEN_EDGE)
+        val gap = theme.dp(BottomInset.GAP)
+        val startRoom = theme.dp(Metrics.BUTTON_HEIGHT + Metrics.SCREEN_EDGE) + gap
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, theme.dp(TOP), 0, 0)
@@ -221,7 +221,7 @@ class OnboardingScreen(
         this.startButton = startButton
         val startParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
-        ).apply { setMargins(edge, 0, edge, edge) }
+        ).apply { setMargins(edge, 0, edge, gap) }
         val backdrop = BottomBackdrop(context, theme).apply { visibility = View.INVISIBLE }
         val root = FrameLayout(context).apply {
             setBackgroundColor(theme.palette.background)
@@ -230,24 +230,14 @@ class OnboardingScreen(
             addView(startButton, startParams)
         }
         // The window reaches under the navigation bar from Android 15 on: the button sits above it.
-        root.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
-            startParams.bottomMargin = edge + bar
+        BottomInset.follow(root) { bar, _ ->
+            startParams.bottomMargin = gap + bar
             startButton.layoutParams = startParams
             backdrop.fit(startParams.bottomMargin)
             columns.forEach { it.setPadding(edge, 0, edge, startRoom + bar) }
-            insets
         }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                view.requestApplyInsets()
-                startBuilding()
-            }
+            override fun onViewAttachedToWindow(view: View) = startBuilding()
 
             override fun onViewDetachedFromWindow(view: View) = stopBuilding()
         })

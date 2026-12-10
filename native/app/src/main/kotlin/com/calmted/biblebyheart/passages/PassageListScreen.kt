@@ -3,14 +3,12 @@ package com.calmted.biblebyheart.passages
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -24,6 +22,7 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.FilterIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
 import com.calmted.biblebyheart.ui.art.SortIcon
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
@@ -167,7 +166,7 @@ class PassageListScreen(
         val adapter = CardAdapter(theme)
         this.adapter = adapter
         // The list scrolls under the add button, so its last card stays clear of the button.
-        val bottom = theme.dp(Metrics.SPACE_XXXL + RoundButton.SIZE + Metrics.SPACE_L)
+        val bottom = theme.dp(Metrics.SPACE_XXXL + RoundButton.SIZE + BottomInset.GAP)
         val add = RoundButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add) { openAdd(root) }
         root.addView(add, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM or Gravity.END
@@ -197,22 +196,11 @@ class PassageListScreen(
         parts = listOf(titleRow, searchRow, list)
 
         // The window reaches under the navigation bar from Android 15 on: the last card scrolls clear of it.
-        column.setOnApplyWindowInsetsListener { _, insets ->
-            val bar = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            } else {
-                0
-            }
+        BottomInset.follow(column) { bar, _ ->
             list.setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom + bar)
-            (add.layoutParams as FrameLayout.LayoutParams).bottomMargin = theme.dp(Metrics.SPACE_L) + bar
+            (add.layoutParams as FrameLayout.LayoutParams).bottomMargin = theme.dp(BottomInset.GAP) + bar
             add.requestLayout()
-            insets
         }
-        // The navigator adds the screen after the window handed out its insets: ask for them again.
-        column.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
 
         // Read each time the list comes back into view, the first time too, so a passage trained or
         // changed on another screen shows its new level and last training.

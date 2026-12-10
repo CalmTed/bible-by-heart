@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.ui.art.RowIcons
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -49,9 +50,11 @@ class UserScreen(
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(ActionColumn.TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(ActionColumn.TOP), edge, theme.dp(BottomInset.GAP))
         }
         scroll.addView(column)
+        // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
+        BottomInset.scrollClear(scroll)
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         column.addView(Label(context, theme, TextStyle.TITLE).apply { text = account.userName }, spaced(0))
         column.addView(
