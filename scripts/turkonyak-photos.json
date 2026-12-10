@@ -15,14 +15,26 @@
   {
     "index": 2,
     "file": "PXL_20261207_185011105.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Lev",
+        "from": "11:44",
+        "to": "11:44"
+      }
+    ],
     "differences": 1,
     "done": true
   },
   {
     "index": 3,
     "file": "PXL_20261207_185039322.jpg",
-    "passages": [],
+    "passages": [
+      {
+        "book": "Num",
+        "from": "23:19",
+        "to": "23:19"
+      }
+    ],
     "differences": 1,
     "done": true
   },
@@ -80,6 +92,18 @@
   },
   {
     "index": 8,
+    "file": "PXL_20261207_185402262.jpg",
+    "passages": [
+      {
+        "book": "1Kin",
+        "from": "2:2",
+        "to": "2:4"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 9,
     "file": "PXL_20261207_185415808.jpg",
     "passages": [
       {
@@ -92,7 +116,7 @@
     "done": true
   },
   {
-    "index": 9,
+    "index": 10,
     "file": "PXL_20261207_185508031.jpg",
     "passages": [
       {
@@ -105,7 +129,7 @@
     "done": true
   },
   {
-    "index": 10,
+    "index": 11,
     "file": "PXL_20261207_185534560.jpg",
     "passages": [
       {
@@ -123,7 +147,7 @@
     "done": true
   },
   {
-    "index": 11,
+    "index": 12,
     "file": "PXL_20261207_185559106.jpg",
     "passages": [
       {
@@ -146,7 +170,7 @@
     "done": true
   },
   {
-    "index": 12,
+    "index": 13,
     "file": "PXL_20261207_185604373.jpg",
     "passages": [
       {
@@ -159,7 +183,7 @@
     "done": true
   },
   {
-    "index": 13,
+    "index": 14,
     "file": "PXL_20261207_185621111.jpg",
     "passages": [
       {
@@ -172,7 +196,7 @@
     "done": true
   },
   {
-    "index": 14,
+    "index": 15,
     "file": "PXL_20261207_185632232.jpg",
     "passages": [
       {
@@ -185,7 +209,7 @@
     "done": true
   },
   {
-    "index": 15,
+    "index": 16,
     "file": "PXL_20261207_185700010.jpg",
     "passages": [
       {
@@ -198,7 +222,31 @@
     "done": true
   },
   {
-    "index": 16,
+    "index": 17,
+    "file": "PXL_20261207_185706391.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "29:12",
+        "to": "29:12"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 18,
+    "file": "PXL_20261207_185716884.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "31:1",
+        "to": "31:1"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 19,
     "file": "PXL_20261207_185738766.jpg",
     "passages": [
       {
@@ -211,7 +259,7 @@
     "done": true
   },
   {
-    "index": 17,
+    "index": 20,
     "file": "PXL_20261207_185802042.jpg",
     "passages": [
       {
@@ -224,7 +272,7 @@
     "done": true
   },
   {
-    "index": 18,
+    "index": 22,
     "file": "PXL_20261207_185810178.jpg",
     "passages": [
       {
@@ -237,7 +285,7 @@
     "done": true
   },
   {
-    "index": 19,
+    "index": 23,
     "file": "PXL_20261207_185817404.jpg",
     "passages": [
       {
@@ -250,7 +298,7 @@
     "done": true
   },
   {
-    "index": 20,
+    "index": 24,
     "file": "PXL_20261207_185820430.jpg",
     "passages": [
       {
@@ -263,7 +311,7 @@
     "done": true
   },
   {
-    "index": 21,
+    "index": 25,
     "file": "PXL_20261207_185831838.jpg",
     "passages": [
       {
@@ -276,7 +324,7 @@
     "done": true
   },
   {
-    "index": 22,
+    "index": 26,
     "file": "PXL_20261207_185835739.jpg",
     "passages": [
       {
@@ -289,7 +337,7 @@
     "done": true
   },
   {
-    "index": 23,
+    "index": 27,
     "file": "PXL_20261207_185846700.jpg",
     "passages": [
       {
@@ -302,7 +350,7 @@
     "done": true
   },
   {
-    "index": 24,
+    "index": 28,
     "file": "PXL_20261207_185852680.jpg",
     "passages": [
       {
@@ -315,7 +363,7 @@
     "done": true
   },
   {
-    "index": 25,
+    "index": 29,
     "file": "PXL_20261207_185905666.jpg",
     "passages": [
       {
@@ -328,7 +376,7 @@
     "done": true
   },
   {
-    "index": 26,
+    "index": 30,
     "file": "PXL_20261207_185911647.jpg",
     "passages": [
       {
@@ -341,7 +389,7 @@
     "done": true
   },
   {
-    "index": 27,
+    "index": 31,
     "file": "PXL_20261207_185918505.jpg",
     "passages": [
       {
@@ -354,7 +402,24 @@
     "done": true
   },
   {
-    "index": 28,
+    "index": 32,
+    "file": "PXL_20261207_185922240.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "31:3",
+        "to": "31:11"
+      },
+      {
+        "book": "Ps",
+        "from": "33:2",
+        "to": "33:2"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 33,
     "file": "PXL_20261207_185929476.jpg",
     "passages": [
       {
@@ -367,7 +432,7 @@
     "done": true
   },
   {
-    "index": 29,
+    "index": 34,
     "file": "PXL_20261207_185932797.jpg",
     "passages": [
       {
@@ -380,7 +445,7 @@
     "done": true
   },
   {
-    "index": 30,
+    "index": 35,
     "file": "PXL_20261207_185939752.jpg",
     "passages": [
       {
@@ -393,7 +458,7 @@
     "done": true
   },
   {
-    "index": 31,
+    "index": 36,
     "file": "PXL_20261207_185943020.jpg",
     "passages": [
       {
@@ -406,7 +471,19 @@
     "done": true
   },
   {
-    "index": 32,
+    "index": 37,
+    "file": "PXL_20261207_185951489.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "41:2",
+        "to": "41:12"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 38,
     "file": "PXL_20261207_185955929.jpg",
     "passages": [
       {
@@ -419,7 +496,7 @@
     "done": true
   },
   {
-    "index": 33,
+    "index": 39,
     "file": "PXL_20261207_190002542.jpg",
     "passages": [
       {
@@ -432,7 +509,7 @@
     "done": true
   },
   {
-    "index": 34,
+    "index": 40,
     "file": "PXL_20261207_190007267.jpg",
     "passages": [
       {
@@ -445,7 +522,7 @@
     "done": true
   },
   {
-    "index": 35,
+    "index": 41,
     "file": "PXL_20261207_190017624.jpg",
     "passages": [
       {
@@ -458,7 +535,7 @@
     "done": true
   },
   {
-    "index": 36,
+    "index": 42,
     "file": "PXL_20261207_190021721.jpg",
     "passages": [
       {
@@ -471,7 +548,7 @@
     "done": true
   },
   {
-    "index": 37,
+    "index": 43,
     "file": "PXL_20261207_190028418.jpg",
     "passages": [
       {
@@ -484,7 +561,7 @@
     "done": true
   },
   {
-    "index": 38,
+    "index": 44,
     "file": "PXL_20261207_190031227.jpg",
     "passages": [
       {
@@ -497,7 +574,7 @@
     "done": true
   },
   {
-    "index": 39,
+    "index": 45,
     "file": "PXL_20261207_190044527.jpg",
     "passages": [
       {
@@ -510,7 +587,7 @@
     "done": true
   },
   {
-    "index": 40,
+    "index": 46,
     "file": "PXL_20261207_190048836.jpg",
     "passages": [
       {
@@ -523,7 +600,19 @@
     "done": true
   },
   {
-    "index": 41,
+    "index": 48,
+    "file": "PXL_20261207_190149374.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "72:1",
+        "to": "72:28"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 50,
     "file": "PXL_20261207_190230813.jpg",
     "passages": [
       {
@@ -536,7 +625,7 @@
     "done": true
   },
   {
-    "index": 42,
+    "index": 52,
     "file": "PXL_20261207_190310357.jpg",
     "passages": [
       {
@@ -549,7 +638,19 @@
     "done": true
   },
   {
-    "index": 43,
+    "index": 53,
+    "file": "PXL_20261207_190313599.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "90:6",
+        "to": "90:16"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 54,
     "file": "PXL_20261207_190345623.jpg",
     "passages": [
       {
@@ -562,7 +663,19 @@
     "done": true
   },
   {
-    "index": 44,
+    "index": 55,
+    "file": "PXL_20261207_190408309.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "102:1",
+        "to": "102:5"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 56,
     "file": "PXL_20261207_190419753.jpg",
     "passages": [
       {
@@ -575,7 +688,7 @@
     "done": true
   },
   {
-    "index": 45,
+    "index": 57,
     "file": "PXL_20261207_190440763.jpg",
     "passages": [
       {
@@ -588,7 +701,7 @@
     "done": true
   },
   {
-    "index": 46,
+    "index": 58,
     "file": "PXL_20261207_190449649.jpg",
     "passages": [
       {
@@ -601,7 +714,7 @@
     "done": true
   },
   {
-    "index": 47,
+    "index": 59,
     "file": "PXL_20261207_190456387.jpg",
     "passages": [
       {
@@ -614,7 +727,29 @@
     "done": true
   },
   {
-    "index": 48,
+    "index": 60,
+    "file": "PXL_20261207_190501282.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "117:9",
+        "to": "117:9"
+      },
+      {
+        "book": "Ps",
+        "from": "117:24",
+        "to": "117:24"
+      },
+      {
+        "book": "Ps",
+        "from": "118:11",
+        "to": "118:11"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 61,
     "file": "PXL_20261207_190504817.jpg",
     "passages": [
       {
@@ -627,7 +762,7 @@
     "done": true
   },
   {
-    "index": 49,
+    "index": 62,
     "file": "PXL_20261207_190510314.jpg",
     "passages": [
       {
@@ -640,7 +775,7 @@
     "done": true
   },
   {
-    "index": 50,
+    "index": 63,
     "file": "PXL_20261207_190513807.jpg",
     "passages": [
       {
@@ -653,7 +788,7 @@
     "done": true
   },
   {
-    "index": 51,
+    "index": 64,
     "file": "PXL_20261207_190524253.jpg",
     "passages": [
       {
@@ -666,7 +801,19 @@
     "done": true
   },
   {
-    "index": 52,
+    "index": 65,
+    "file": "PXL_20261207_190527228.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "120:1",
+        "to": "120:8"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 66,
     "file": "PXL_20261207_190551803.jpg",
     "passages": [
       {
@@ -679,7 +826,7 @@
     "done": true
   },
   {
-    "index": 53,
+    "index": 67,
     "file": "PXL_20261207_190554553.jpg",
     "passages": [
       {
@@ -692,7 +839,7 @@
     "done": true
   },
   {
-    "index": 54,
+    "index": 68,
     "file": "PXL_20261207_190632401.jpg",
     "passages": [
       {
@@ -705,7 +852,7 @@
     "done": true
   },
   {
-    "index": 55,
+    "index": 69,
     "file": "PXL_20261207_190635370.jpg",
     "passages": [
       {
@@ -718,7 +865,7 @@
     "done": true
   },
   {
-    "index": 56,
+    "index": 70,
     "file": "PXL_20261207_190646143.jpg",
     "passages": [
       {
@@ -731,7 +878,7 @@
     "done": true
   },
   {
-    "index": 57,
+    "index": 71,
     "file": "PXL_20261207_190646288.jpg",
     "passages": [
       {
@@ -744,7 +891,7 @@
     "done": true
   },
   {
-    "index": 58,
+    "index": 72,
     "file": "PXL_20261207_190650357.jpg",
     "passages": [
       {
@@ -757,7 +904,19 @@
     "done": true
   },
   {
-    "index": 59,
+    "index": 73,
+    "file": "PXL_20261207_190707612.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "144:18",
+        "to": "144:18"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 75,
     "file": "PXL_20261207_190717832.jpg",
     "passages": [
       {
@@ -775,7 +934,7 @@
     "done": true
   },
   {
-    "index": 60,
+    "index": 76,
     "file": "PXL_20261207_190733073.jpg",
     "passages": [
       {
@@ -788,7 +947,7 @@
     "done": true
   },
   {
-    "index": 61,
+    "index": 77,
     "file": "PXL_20261207_190737632.jpg",
     "passages": [
       {
@@ -801,7 +960,7 @@
     "done": true
   },
   {
-    "index": 62,
+    "index": 78,
     "file": "PXL_20261207_190740563.jpg",
     "passages": [
       {
@@ -814,7 +973,7 @@
     "done": true
   },
   {
-    "index": 63,
+    "index": 79,
     "file": "PXL_20261207_190746256.jpg",
     "passages": [
       {
@@ -827,7 +986,7 @@
     "done": true
   },
   {
-    "index": 64,
+    "index": 80,
     "file": "PXL_20261207_190748762.jpg",
     "passages": [
       {
@@ -840,7 +999,7 @@
     "done": true
   },
   {
-    "index": 65,
+    "index": 81,
     "file": "PXL_20261207_190753405.jpg",
     "passages": [
       {
@@ -853,7 +1012,7 @@
     "done": true
   },
   {
-    "index": 66,
+    "index": 82,
     "file": "PXL_20261207_190756826.jpg",
     "passages": [
       {
@@ -866,7 +1025,41 @@
     "done": true
   },
   {
-    "index": 67,
+    "index": 83,
+    "file": "PXL_20261207_190802721.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "12:9",
+        "to": "12:9"
+      },
+      {
+        "book": "Prov",
+        "from": "12:15",
+        "to": "12:15"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 84,
+    "file": "PXL_20261207_190805947.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "13:10",
+        "to": "13:10"
+      },
+      {
+        "book": "Prov",
+        "from": "13:20",
+        "to": "13:20"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 85,
     "file": "PXL_20261207_190812769.jpg",
     "passages": [
       {
@@ -879,7 +1072,7 @@
     "done": true
   },
   {
-    "index": 68,
+    "index": 86,
     "file": "PXL_20261207_190814907.jpg",
     "passages": [
       {
@@ -892,7 +1085,7 @@
     "done": true
   },
   {
-    "index": 69,
+    "index": 87,
     "file": "PXL_20261207_190819774.jpg",
     "passages": [
       {
@@ -905,7 +1098,7 @@
     "done": true
   },
   {
-    "index": 70,
+    "index": 88,
     "file": "PXL_20261207_190821805.jpg",
     "passages": [
       {
@@ -918,7 +1111,29 @@
     "done": true
   },
   {
-    "index": 71,
+    "index": 89,
+    "file": "PXL_20261207_190825994.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "19:14",
+        "to": "19:14"
+      },
+      {
+        "book": "Prov",
+        "from": "20:3",
+        "to": "20:3"
+      },
+      {
+        "book": "Prov",
+        "from": "20:13",
+        "to": "20:13"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 90,
     "file": "PXL_20261207_190827554.jpg",
     "passages": [
       {
@@ -931,7 +1146,7 @@
     "done": true
   },
   {
-    "index": 72,
+    "index": 91,
     "file": "PXL_20261207_190831579.jpg",
     "passages": [
       {
@@ -944,7 +1159,7 @@
     "done": true
   },
   {
-    "index": 73,
+    "index": 92,
     "file": "PXL_20261207_190834124.jpg",
     "passages": [
       {
@@ -957,7 +1172,7 @@
     "done": true
   },
   {
-    "index": 74,
+    "index": 93,
     "file": "PXL_20261207_190838654.jpg",
     "passages": [
       {
@@ -970,7 +1185,7 @@
     "done": true
   },
   {
-    "index": 75,
+    "index": 95,
     "file": "PXL_20261207_190841267.jpg",
     "passages": [
       {
@@ -983,7 +1198,7 @@
     "done": true
   },
   {
-    "index": 76,
+    "index": 96,
     "file": "PXL_20261207_190847009.jpg",
     "passages": [
       {
@@ -996,7 +1211,7 @@
     "done": true
   },
   {
-    "index": 77,
+    "index": 97,
     "file": "PXL_20261207_190849390.jpg",
     "passages": [
       {
@@ -1009,7 +1224,7 @@
     "done": true
   },
   {
-    "index": 78,
+    "index": 98,
     "file": "PXL_20261207_190854627.jpg",
     "passages": [
       {
@@ -1022,7 +1237,7 @@
     "done": true
   },
   {
-    "index": 79,
+    "index": 101,
     "file": "PXL_20261207_190910370.jpg",
     "passages": [
       {
@@ -1035,7 +1250,7 @@
     "done": true
   },
   {
-    "index": 80,
+    "index": 102,
     "file": "PXL_20261207_190931247.jpg",
     "passages": [
       {
@@ -1048,7 +1263,7 @@
     "done": true
   },
   {
-    "index": 81,
+    "index": 103,
     "file": "PXL_20261207_190934749.jpg",
     "passages": [
       {
@@ -1061,7 +1276,7 @@
     "done": true
   },
   {
-    "index": 82,
+    "index": 104,
     "file": "PXL_20261207_190951806.jpg",
     "passages": [
       {
@@ -1074,7 +1289,19 @@
     "done": true
   },
   {
-    "index": 83,
+    "index": 105,
+    "file": "PXL_20261207_191008178.jpg",
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "11:9",
+        "to": "11:9"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 106,
     "file": "PXL_20261207_191043656.jpg",
     "passages": [
       {
@@ -1087,7 +1314,7 @@
     "done": true
   },
   {
-    "index": 84,
+    "index": 107,
     "file": "PXL_20261207_191113308.jpg",
     "passages": [
       {
@@ -1100,7 +1327,7 @@
     "done": true
   },
   {
-    "index": 85,
+    "index": 108,
     "file": "PXL_20261207_191116940.jpg",
     "passages": [
       {
@@ -1113,7 +1340,7 @@
     "done": true
   },
   {
-    "index": 86,
+    "index": 109,
     "file": "PXL_20261207_191155213.jpg",
     "passages": [
       {
@@ -1126,7 +1353,7 @@
     "done": true
   },
   {
-    "index": 87,
+    "index": 110,
     "file": "PXL_20261207_191158917.jpg",
     "passages": [
       {
@@ -1139,7 +1366,19 @@
     "done": true
   },
   {
-    "index": 88,
+    "index": 111,
+    "file": "PXL_20261207_191203897.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "58:5",
+        "to": "58:13"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 112,
     "file": "PXL_20261207_191210025.jpg",
     "passages": [
       {
@@ -1152,7 +1391,7 @@
     "done": true
   },
   {
-    "index": 89,
+    "index": 113,
     "file": "PXL_20261207_191249813.jpg",
     "passages": [
       {
@@ -1165,7 +1404,19 @@
     "done": true
   },
   {
-    "index": 90,
+    "index": 114,
+    "file": "PXL_20261207_191315073.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "6:16",
+        "to": "6:16"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 115,
     "file": "PXL_20261207_191336932.jpg",
     "passages": [
       {
@@ -1178,7 +1429,7 @@
     "done": true
   },
   {
-    "index": 91,
+    "index": 116,
     "file": "PXL_20261207_191357995.jpg",
     "passages": [
       {
@@ -1191,7 +1442,7 @@
     "done": true
   },
   {
-    "index": 92,
+    "index": 117,
     "file": "PXL_20261207_191415615.jpg",
     "passages": [
       {
@@ -1204,7 +1455,7 @@
     "done": true
   },
   {
-    "index": 93,
+    "index": 118,
     "file": "PXL_20261207_191438763.jpg",
     "passages": [
       {
@@ -1222,7 +1473,7 @@
     "done": true
   },
   {
-    "index": 94,
+    "index": 119,
     "file": "PXL_20261207_191457766.jpg",
     "passages": [
       {
@@ -1235,7 +1486,7 @@
     "done": true
   },
   {
-    "index": 95,
+    "index": 120,
     "file": "PXL_20261207_191505238.jpg",
     "passages": [
       {
@@ -1248,7 +1499,36 @@
     "done": true
   },
   {
-    "index": 96,
+    "index": 122,
+    "file": "PXL_20261207_191546939.jpg",
+    "passages": [
+      {
+        "book": "Ezek",
+        "from": "13:10",
+        "to": "13:10"
+      },
+      {
+        "book": "Ezek",
+        "from": "14:3",
+        "to": "14:3"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 123,
+    "file": "PXL_20261207_191557473.jpg",
+    "passages": [
+      {
+        "book": "Ezek",
+        "from": "14:6",
+        "to": "14:6"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 124,
     "file": "PXL_20261207_191628079.jpg",
     "passages": [
       {
@@ -1261,7 +1541,7 @@
     "done": true
   },
   {
-    "index": 97,
+    "index": 125,
     "file": "PXL_20261207_191644291.jpg",
     "passages": [
       {
@@ -1274,7 +1554,7 @@
     "done": true
   },
   {
-    "index": 98,
+    "index": 126,
     "file": "PXL_20261207_191704851.jpg",
     "passages": [
       {
@@ -1287,7 +1567,7 @@
     "done": true
   },
   {
-    "index": 99,
+    "index": 127,
     "file": "PXL_20261207_191723328.jpg",
     "passages": [
       {
@@ -1300,7 +1580,7 @@
     "done": true
   },
   {
-    "index": 100,
+    "index": 128,
     "file": "PXL_20261207_191732027.jpg",
     "passages": [
       {
@@ -1313,7 +1593,7 @@
     "done": true
   },
   {
-    "index": 101,
+    "index": 129,
     "file": "PXL_20261207_191740534.jpg",
     "passages": [
       {
@@ -1326,7 +1606,7 @@
     "done": true
   },
   {
-    "index": 102,
+    "index": 131,
     "file": "PXL_20261207_191754160.jpg",
     "passages": [
       {
@@ -1339,7 +1619,7 @@
     "done": true
   },
   {
-    "index": 103,
+    "index": 132,
     "file": "PXL_20261207_191813876.jpg",
     "passages": [
       {
@@ -1352,7 +1632,7 @@
     "done": true
   },
   {
-    "index": 104,
+    "index": 134,
     "file": "PXL_20261207_191836407.jpg",
     "passages": [
       {
@@ -1365,7 +1645,7 @@
     "done": true
   },
   {
-    "index": 105,
+    "index": 135,
     "file": "PXL_20261207_191853487.jpg",
     "passages": [
       {
@@ -1378,7 +1658,7 @@
     "done": true
   },
   {
-    "index": 106,
+    "index": 136,
     "file": "PXL_20261207_191906760.jpg",
     "passages": [
       {
@@ -1391,7 +1671,7 @@
     "done": true
   },
   {
-    "index": 107,
+    "index": 137,
     "file": "PXL_20261207_191920067.jpg",
     "passages": [
       {
@@ -1404,7 +1684,7 @@
     "done": true
   },
   {
-    "index": 108,
+    "index": 139,
     "file": "PXL_20261207_191950793.jpg",
     "passages": [
       {
@@ -1417,7 +1697,7 @@
     "done": true
   },
   {
-    "index": 109,
+    "index": 140,
     "file": "PXL_20261207_192003928.jpg",
     "passages": [
       {
@@ -1430,7 +1710,7 @@
     "done": true
   },
   {
-    "index": 110,
+    "index": 141,
     "file": "PXL_20261207_192008259.jpg",
     "passages": [
       {
@@ -1443,7 +1723,7 @@
     "done": true
   },
   {
-    "index": 111,
+    "index": 142,
     "file": "PXL_20261207_192022938.jpg",
     "passages": [
       {
@@ -1456,7 +1736,7 @@
     "done": true
   },
   {
-    "index": 112,
+    "index": 143,
     "file": "PXL_20261207_192025854.jpg",
     "passages": [
       {
@@ -1469,7 +1749,7 @@
     "done": true
   },
   {
-    "index": 113,
+    "index": 146,
     "file": "PXL_20261207_192127457.jpg",
     "passages": [
       {
@@ -1482,7 +1762,7 @@
     "done": true
   },
   {
-    "index": 114,
+    "index": 147,
     "file": "PXL_20261207_192139776.jpg",
     "passages": [
       {
@@ -1495,7 +1775,7 @@
     "done": true
   },
   {
-    "index": 115,
+    "index": 148,
     "file": "PXL_20261207_192148455.jpg",
     "passages": [
       {
@@ -1508,7 +1788,7 @@
     "done": true
   },
   {
-    "index": 116,
+    "index": 149,
     "file": "PXL_20261207_192154531.jpg",
     "passages": [
       {
@@ -1521,7 +1801,7 @@
     "done": true
   },
   {
-    "index": 117,
+    "index": 150,
     "file": "PXL_20261207_192221343.jpg",
     "passages": [
       {
@@ -1534,7 +1814,7 @@
     "done": true
   },
   {
-    "index": 118,
+    "index": 151,
     "file": "PXL_20261207_192226560.jpg",
     "passages": [
       {
@@ -1547,7 +1827,7 @@
     "done": true
   },
   {
-    "index": 119,
+    "index": 152,
     "file": "PXL_20261207_192240541.jpg",
     "passages": [
       {
@@ -1560,7 +1840,7 @@
     "done": true
   },
   {
-    "index": 120,
+    "index": 154,
     "file": "PXL_20261207_192250994.jpg",
     "passages": [
       {
@@ -1573,7 +1853,7 @@
     "done": true
   },
   {
-    "index": 121,
+    "index": 155,
     "file": "PXL_20261207_192314913.jpg",
     "passages": [
       {
@@ -1586,7 +1866,7 @@
     "done": true
   },
   {
-    "index": 122,
+    "index": 157,
     "file": "PXL_20261207_192322510.jpg",
     "passages": [
       {
@@ -1599,7 +1879,7 @@
     "done": true
   },
   {
-    "index": 123,
+    "index": 158,
     "file": "PXL_20261207_192333401.jpg",
     "passages": [
       {
@@ -1612,7 +1892,7 @@
     "done": true
   },
   {
-    "index": 124,
+    "index": 160,
     "file": "PXL_20261207_192347434.jpg",
     "passages": [
       {
@@ -1625,7 +1905,7 @@
     "done": true
   },
   {
-    "index": 125,
+    "index": 161,
     "file": "PXL_20261207_192357905.jpg",
     "passages": [
       {
@@ -1638,7 +1918,7 @@
     "done": true
   },
   {
-    "index": 126,
+    "index": 162,
     "file": "PXL_20261207_192403498.jpg",
     "passages": [
       {
@@ -1651,7 +1931,7 @@
     "done": true
   },
   {
-    "index": 127,
+    "index": 163,
     "file": "PXL_20261207_192405808.jpg",
     "passages": [
       {
@@ -1664,7 +1944,7 @@
     "done": true
   },
   {
-    "index": 128,
+    "index": 164,
     "file": "PXL_20261207_192414396.jpg",
     "passages": [
       {
@@ -1677,7 +1957,7 @@
     "done": true
   },
   {
-    "index": 129,
+    "index": 165,
     "file": "PXL_20261207_192416693.jpg",
     "passages": [
       {
@@ -1690,7 +1970,7 @@
     "done": true
   },
   {
-    "index": 130,
+    "index": 166,
     "file": "PXL_20261207_192428151.jpg",
     "passages": [
       {
@@ -1703,7 +1983,7 @@
     "done": true
   },
   {
-    "index": 131,
+    "index": 167,
     "file": "PXL_20261207_192431740.jpg",
     "passages": [
       {
@@ -1716,7 +1996,7 @@
     "done": true
   },
   {
-    "index": 132,
+    "index": 169,
     "file": "PXL_20261207_192452894.jpg",
     "passages": [
       {
@@ -1729,7 +2009,7 @@
     "done": true
   },
   {
-    "index": 133,
+    "index": 170,
     "file": "PXL_20261207_192504439.jpg",
     "passages": [
       {
@@ -1742,7 +2022,7 @@
     "done": true
   },
   {
-    "index": 134,
+    "index": 171,
     "file": "PXL_20261207_192518723.jpg",
     "passages": [
       {
@@ -1755,7 +2035,7 @@
     "done": true
   },
   {
-    "index": 135,
+    "index": 173,
     "file": "PXL_20261207_192551630.jpg",
     "passages": [
       {
@@ -1768,7 +2048,7 @@
     "done": true
   },
   {
-    "index": 136,
+    "index": 174,
     "file": "PXL_20261207_192602869.jpg",
     "passages": [
       {
@@ -1781,7 +2061,7 @@
     "done": true
   },
   {
-    "index": 137,
+    "index": 175,
     "file": "PXL_20261207_192606671.jpg",
     "passages": [
       {
@@ -1794,7 +2074,7 @@
     "done": true
   },
   {
-    "index": 138,
+    "index": 176,
     "file": "PXL_20261207_192620455.jpg",
     "passages": [
       {
@@ -1807,7 +2087,7 @@
     "done": true
   },
   {
-    "index": 139,
+    "index": 177,
     "file": "PXL_20261207_192624378.jpg",
     "passages": [
       {
@@ -1820,7 +2100,7 @@
     "done": true
   },
   {
-    "index": 140,
+    "index": 178,
     "file": "PXL_20261207_192628282.jpg",
     "passages": [
       {
@@ -1833,7 +2113,7 @@
     "done": true
   },
   {
-    "index": 141,
+    "index": 179,
     "file": "PXL_20261207_192639827.jpg",
     "passages": [
       {
@@ -1846,7 +2126,7 @@
     "done": true
   },
   {
-    "index": 142,
+    "index": 180,
     "file": "PXL_20261207_192642901.jpg",
     "passages": [
       {
@@ -1859,7 +2139,7 @@
     "done": true
   },
   {
-    "index": 143,
+    "index": 183,
     "file": "PXL_20261207_192723483.jpg",
     "passages": [
       {
@@ -1872,7 +2152,7 @@
     "done": true
   },
   {
-    "index": 144,
+    "index": 184,
     "file": "PXL_20261207_192727512.jpg",
     "passages": [
       {
@@ -1885,7 +2165,7 @@
     "done": true
   },
   {
-    "index": 145,
+    "index": 185,
     "file": "PXL_20261207_192745156.jpg",
     "passages": [
       {
@@ -1903,7 +2183,7 @@
     "done": true
   },
   {
-    "index": 146,
+    "index": 186,
     "file": "PXL_20261207_192748280.jpg",
     "passages": [
       {
@@ -1916,7 +2196,7 @@
     "done": true
   },
   {
-    "index": 147,
+    "index": 187,
     "file": "PXL_20261207_192752659.jpg",
     "passages": [
       {
@@ -1929,7 +2209,7 @@
     "done": true
   },
   {
-    "index": 148,
+    "index": 188,
     "file": "PXL_20261207_192754989.jpg",
     "passages": [
       {
@@ -1942,7 +2222,7 @@
     "done": true
   },
   {
-    "index": 149,
+    "index": 190,
     "file": "PXL_20261207_192807885.jpg",
     "passages": [
       {
@@ -1955,7 +2235,7 @@
     "done": true
   },
   {
-    "index": 150,
+    "index": 191,
     "file": "PXL_20261207_192822763.jpg",
     "passages": [
       {
@@ -1968,7 +2248,7 @@
     "done": true
   },
   {
-    "index": 151,
+    "index": 192,
     "file": "PXL_20261207_192825220.jpg",
     "passages": [
       {
@@ -1981,7 +2261,7 @@
     "done": true
   },
   {
-    "index": 152,
+    "index": 193,
     "file": "PXL_20261207_192840341.jpg",
     "passages": [
       {
@@ -1994,7 +2274,7 @@
     "done": true
   },
   {
-    "index": 153,
+    "index": 194,
     "file": "PXL_20261207_192843468.jpg",
     "passages": [
       {
@@ -2007,7 +2287,7 @@
     "done": true
   },
   {
-    "index": 154,
+    "index": 196,
     "file": "PXL_20261207_192855898.jpg",
     "passages": [
       {
@@ -2020,7 +2300,7 @@
     "done": true
   },
   {
-    "index": 155,
+    "index": 197,
     "file": "PXL_20261207_192900255.jpg",
     "passages": [
       {
@@ -2033,7 +2313,7 @@
     "done": true
   },
   {
-    "index": 156,
+    "index": 199,
     "file": "PXL_20261207_192925547.jpg",
     "passages": [
       {
@@ -2046,7 +2326,7 @@
     "done": true
   },
   {
-    "index": 157,
+    "index": 201,
     "file": "PXL_20261207_192947683.jpg",
     "passages": [
       {
@@ -2059,7 +2339,7 @@
     "done": true
   },
   {
-    "index": 158,
+    "index": 202,
     "file": "PXL_20261207_192949679.jpg",
     "passages": [
       {
@@ -2072,7 +2352,7 @@
     "done": true
   },
   {
-    "index": 159,
+    "index": 203,
     "file": "PXL_20261207_192953172.jpg",
     "passages": [
       {
@@ -2085,7 +2365,7 @@
     "done": true
   },
   {
-    "index": 160,
+    "index": 207,
     "file": "PXL_20261207_193016653.jpg",
     "passages": [
       {
@@ -2098,7 +2378,7 @@
     "done": true
   },
   {
-    "index": 161,
+    "index": 208,
     "file": "PXL_20261207_193031082.jpg",
     "passages": [
       {
@@ -2111,7 +2391,7 @@
     "done": true
   },
   {
-    "index": 162,
+    "index": 209,
     "file": "PXL_20261207_193041660.jpg",
     "passages": [
       {
@@ -2124,7 +2404,7 @@
     "done": true
   },
   {
-    "index": 163,
+    "index": 210,
     "file": "PXL_20261207_193050967.jpg",
     "passages": [
       {
@@ -2137,7 +2417,7 @@
     "done": true
   },
   {
-    "index": 164,
+    "index": 211,
     "file": "PXL_20261207_193053078.jpg",
     "passages": [
       {
@@ -2150,7 +2430,7 @@
     "done": true
   },
   {
-    "index": 165,
+    "index": 212,
     "file": "PXL_20261207_193101533.jpg",
     "passages": [
       {
@@ -2163,7 +2443,7 @@
     "done": true
   },
   {
-    "index": 166,
+    "index": 213,
     "file": "PXL_20261207_193109241.jpg",
     "passages": [
       {
@@ -2181,7 +2461,7 @@
     "done": true
   },
   {
-    "index": 167,
+    "index": 215,
     "file": "PXL_20261207_193138170.jpg",
     "passages": [
       {
@@ -2194,7 +2474,7 @@
     "done": true
   },
   {
-    "index": 168,
+    "index": 216,
     "file": "PXL_20261207_193154304.jpg",
     "passages": [
       {
@@ -2207,7 +2487,7 @@
     "done": true
   },
   {
-    "index": 169,
+    "index": 217,
     "file": "PXL_20261207_193201647.jpg",
     "passages": [
       {
@@ -2220,7 +2500,7 @@
     "done": true
   },
   {
-    "index": 170,
+    "index": 218,
     "file": "PXL_20261207_193205275.jpg",
     "passages": [
       {
@@ -2243,7 +2523,7 @@
     "done": true
   },
   {
-    "index": 171,
+    "index": 219,
     "file": "PXL_20261207_193218962.jpg",
     "passages": [
       {
@@ -2256,7 +2536,7 @@
     "done": true
   },
   {
-    "index": 172,
+    "index": 220,
     "file": "PXL_20261207_193227964.jpg",
     "passages": [
       {
@@ -2269,7 +2549,7 @@
     "done": true
   },
   {
-    "index": 173,
+    "index": 221,
     "file": "PXL_20261207_193230788.jpg",
     "passages": [
       {
@@ -2287,7 +2567,7 @@
     "done": true
   },
   {
-    "index": 174,
+    "index": 222,
     "file": "PXL_20261207_193242880.jpg",
     "passages": [
       {
@@ -2310,7 +2590,7 @@
     "done": true
   },
   {
-    "index": 175,
+    "index": 223,
     "file": "PXL_20261207_193244937.jpg",
     "passages": [
       {
@@ -2328,7 +2608,7 @@
     "done": true
   },
   {
-    "index": 176,
+    "index": 224,
     "file": "PXL_20261207_193257900.jpg",
     "passages": [
       {
@@ -2346,7 +2626,7 @@
     "done": true
   },
   {
-    "index": 177,
+    "index": 225,
     "file": "PXL_20261207_193310902.jpg",
     "passages": [
       {
@@ -2359,7 +2639,7 @@
     "done": true
   },
   {
-    "index": 178,
+    "index": 226,
     "file": "PXL_20261207_193326878.jpg",
     "passages": [
       {
@@ -2372,7 +2652,7 @@
     "done": true
   },
   {
-    "index": 179,
+    "index": 227,
     "file": "PXL_20261207_193340709.jpg",
     "passages": [
       {
@@ -2385,7 +2665,7 @@
     "done": true
   },
   {
-    "index": 180,
+    "index": 228,
     "file": "PXL_20261207_193351205.jpg",
     "passages": [
       {
@@ -2403,7 +2683,7 @@
     "done": true
   },
   {
-    "index": 181,
+    "index": 229,
     "file": "PXL_20261207_193401433.jpg",
     "passages": [
       {
@@ -2416,7 +2696,7 @@
     "done": true
   },
   {
-    "index": 182,
+    "index": 230,
     "file": "PXL_20261207_193414141.jpg",
     "passages": [
       {
@@ -2434,7 +2714,7 @@
     "done": true
   },
   {
-    "index": 183,
+    "index": 231,
     "file": "PXL_20261207_193423104.jpg",
     "passages": [
       {
@@ -2452,7 +2732,7 @@
     "done": true
   },
   {
-    "index": 184,
+    "index": 232,
     "file": "PXL_20261207_193436280.jpg",
     "passages": [
       {
@@ -2465,7 +2745,7 @@
     "done": true
   },
   {
-    "index": 185,
+    "index": 233,
     "file": "PXL_20261207_193456879.jpg",
     "passages": [
       {
@@ -2478,7 +2758,7 @@
     "done": true
   },
   {
-    "index": 186,
+    "index": 235,
     "file": "PXL_20261207_193514511.jpg",
     "passages": [
       {
@@ -2491,7 +2771,7 @@
     "done": true
   },
   {
-    "index": 187,
+    "index": 236,
     "file": "PXL_20261207_193519780.jpg",
     "passages": [
       {
@@ -2509,7 +2789,7 @@
     "done": true
   },
   {
-    "index": 188,
+    "index": 238,
     "file": "PXL_20261207_193534711.jpg",
     "passages": [
       {
@@ -2527,7 +2807,7 @@
     "done": true
   },
   {
-    "index": 189,
+    "index": 240,
     "file": "PXL_20261207_193553058.jpg",
     "passages": [
       {
@@ -2550,7 +2830,7 @@
     "done": true
   },
   {
-    "index": 190,
+    "index": 241,
     "file": "PXL_20261207_193612535.jpg",
     "passages": [
       {
@@ -2563,7 +2843,7 @@
     "done": true
   },
   {
-    "index": 191,
+    "index": 242,
     "file": "PXL_20261207_193632465.jpg",
     "passages": [
       {
@@ -2576,7 +2856,7 @@
     "done": true
   },
   {
-    "index": 192,
+    "index": 243,
     "file": "PXL_20261207_193643421.jpg",
     "passages": [
       {
@@ -2589,7 +2869,7 @@
     "done": true
   },
   {
-    "index": 193,
+    "index": 244,
     "file": "PXL_20261207_193657562.jpg",
     "passages": [
       {
@@ -2607,7 +2887,7 @@
     "done": true
   },
   {
-    "index": 194,
+    "index": 246,
     "file": "PXL_20261207_193710369.jpg",
     "passages": [
       {
@@ -2630,7 +2910,7 @@
     "done": true
   },
   {
-    "index": 195,
+    "index": 247,
     "file": "PXL_20261207_193723745.jpg",
     "passages": [
       {
@@ -2643,7 +2923,7 @@
     "done": true
   },
   {
-    "index": 196,
+    "index": 248,
     "file": "PXL_20261207_193727230.jpg",
     "passages": [
       {
@@ -2656,7 +2936,7 @@
     "done": true
   },
   {
-    "index": 197,
+    "index": 249,
     "file": "PXL_20261207_193732809.jpg",
     "passages": [
       {
@@ -2674,7 +2954,7 @@
     "done": true
   },
   {
-    "index": 198,
+    "index": 250,
     "file": "PXL_20261207_193748965.jpg",
     "passages": [
       {
@@ -2687,7 +2967,7 @@
     "done": true
   },
   {
-    "index": 199,
+    "index": 252,
     "file": "PXL_20261207_193758178.jpg",
     "passages": [
       {
@@ -2705,7 +2985,7 @@
     "done": true
   },
   {
-    "index": 200,
+    "index": 253,
     "file": "PXL_20261207_193824783.jpg",
     "passages": [
       {
@@ -2718,7 +2998,7 @@
     "done": true
   },
   {
-    "index": 201,
+    "index": 254,
     "file": "PXL_20261207_193843862.jpg",
     "passages": [
       {
@@ -2736,7 +3016,7 @@
     "done": true
   },
   {
-    "index": 202,
+    "index": 255,
     "file": "PXL_20261207_193845803.jpg",
     "passages": [
       {
@@ -2749,7 +3029,7 @@
     "done": true
   },
   {
-    "index": 203,
+    "index": 256,
     "file": "PXL_20261207_193859703.jpg",
     "passages": [
       {

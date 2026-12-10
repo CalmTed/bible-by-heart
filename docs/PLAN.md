@@ -23,7 +23,8 @@
 
 ---
 
-- Турконяк: the 73 suggested passages on no photo (list in .claude/state/turkonyak-missing.md): Fedir copied the missing photos into C:\Users\fedir\Desktop\bible text (in page order); look only at the pages on that list, check those passages' Турконяк texts by eye (not OCR), fix what differs, rebundle the suggestion texts
+- Турконяк, New Testament: the suggested verses from Matthew to 1 John on the photos Fedir added (list in .claude/state/turkonyak-missing.md, about 180 verses) read by eye, fixed to the paper, their remembered parts rewritten, the suggestion texts rebundled
+- Турконяк, unphotographed pages: Ps 78, Ps 100, Jer 33:3, Matt 25:22-46, John 11:25-26, 2 Cor 4:1-5, Col 2:6-10, 1 Tim 3:1-13 set to the paper once Fedir photographs them — waits for Fedir
 - Propose the Easter home illustrations, our own drawings: the crown of thorns, and the dove in place of the empty tomb from Easter Sunday to Ascension (Fedir), light and dark demo in screenshots; Fedir decides
 - Level 32 "in order", approved by Fedir: the passage cut into phrases, put back in order, a step between picking words (level 3) and typing everything; generator with unit tests, the screen as the other levels look, demo screenshots for Fedir before it is offered by default; en + uk strings; emulator check
 - Google sign-in setup guide: a step-by-step instruction, with the why of each step, for Fedir to create the OAuth clients in Google Cloud (Android client per signing key with its SHA-1, the web client id the server checks as audience) and where each value goes; written as docs/GOOGLE_SIGNIN_SETUP.md
