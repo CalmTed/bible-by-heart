@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
 /**
  * The totals of all training, top to bottom: the score large with how much it grew this month
  * beside it and an "i" that explains how it is counted, and a line of the verses and passages at
- * the top level; the days card (days in a row, the best run, days trained, a heatmap of the recent
+ * the top level; the days card (days in a row, the longest run, days trained, a heatmap of the recent
  * weeks and a button to the calendar, which the whole card opens too); a bar per level of where
  * the passages stand; the records and the latest level-ups; the passages worth repeating soon; and
  * the time trained. No error counts.
@@ -81,7 +81,8 @@ class StatsScreen(
         val notLoaded: Label,
         val inARow: Label,
         val inARowCaption: Label,
-        val best: Label,
+        val longest: Label,
+        val longestCaption: Label,
         val trained: Label,
         val heatmap: Heatmap,
         val levelBars: LevelBars,
@@ -141,7 +142,8 @@ class StatsScreen(
         val locale = resources.configuration.locales[0]
         built.inARow.text = String.format(locale, "%d", summary.days.inARow)
         built.inARowCaption.text = DaysInARow.caption(resources, summary.days.inARow)
-        built.best.text = String.format(locale, "%d", summary.days.best)
+        built.longest.text = String.format(locale, "%d", summary.days.longest)
+        built.longestCaption.text = DaysInARow.longestCaption(resources, summary.days.longest)
         built.trained.text = String.format(locale, "%d", summary.days.trained)
         built.heatmap.show(summary.days.recent)
         built.levelBars.show(summary.byLevel)
@@ -282,7 +284,7 @@ class StatsScreen(
         }
         val tiles = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (inARow, inARowCaption) = dayTile(context, theme, tiles, DaysInARow.caption(context.resources, 0))
-        val best = dayTile(context, theme, tiles, context.getString(R.string.stats_best_streak)).first
+        val (longest, longestCaption) = dayTile(context, theme, tiles, DaysInARow.longestCaption(context.resources, 0))
         val trained = dayTile(context, theme, tiles, context.getString(R.string.stats_days_trained)).first
         daysCard.addView(tiles)
         val heatmap = Heatmap(context, theme, clock)
@@ -345,7 +347,7 @@ class StatsScreen(
         })
 
         val built = Built(
-            theme, score, scoreChange, topLine, notLoaded, inARow, inARowCaption, best, trained, heatmap, levelBars, records, levelUps,
+            theme, score, scoreChange, topLine, notLoaded, inARow, inARowCaption, longest, longestCaption, trained, heatmap, levelBars, records, levelUps,
             repeatSection, dayTime, allTime, sessions, listOf(scoreRow, days, levels, records, levelUps, time),
         )
         view = built

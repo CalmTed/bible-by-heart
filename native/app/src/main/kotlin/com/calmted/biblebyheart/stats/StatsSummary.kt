@@ -22,10 +22,10 @@ data class PassageCount(val passages: Int, val verses: Int) {
 
 /**
  * The days trained, for the stats screen's days card: the days [inARow] as home counts them, the
- * [best] run ever, how many days were [trained] in all, and the verses of the [recent] days, the
+ * [longest] run ever, how many days were [trained] in all, and the verses of the [recent] days, the
  * oldest first and today last, for the heatmap.
  */
-data class StatsDays(val inARow: Int, val best: Int, val trained: Int, val recent: List<DayTotal>)
+data class StatsDays(val inARow: Int, val longest: Int, val trained: Int, val recent: List<DayTotal>)
 
 /**
  * What the stats screen shows: the [totals] of all training, the [days] trained, and the passages

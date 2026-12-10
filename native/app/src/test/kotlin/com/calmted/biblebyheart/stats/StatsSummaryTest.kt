@@ -61,14 +61,14 @@ class StatsSummaryTest {
     }
 
     @Test
-    fun theDaysCountTheRunTheBestRunAndEveryDayTrained() {
+    fun theDaysCountTheRunTheLongestRunAndEveryDayTrained() {
         val history = listOf(
             "2026-11-01T09:00", "2026-11-02T09:00", "2026-11-03T09:00",
             "2026-12-07T09:00", "2026-12-08T09:00", "2026-12-08T10:00",
         ).map { test("john", at(it)) }
         val days = summary(history).days
         assertEquals(2, days.inARow)
-        assertEquals(3, days.best)
+        assertEquals(3, days.longest)
         assertEquals(5, days.trained)
     }
 

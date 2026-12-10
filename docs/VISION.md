@@ -70,7 +70,8 @@ place it names, through the one function that holds it.
 - **Translations a passage can have:** a shipped translation, or "My own text" (no
   translation). There is no other kind; the old app's named translations are own text.
 - **Milestones and records** count whole things (days, months, verses, passages). Never "the
-  highest"; a record that can be beaten later is removed.
+  highest"; a record that can be beaten later is removed. One exception: the longest streak, in
+  days, on the stats screen only; home and finish show the current days in a row.
 - **Fresh data:** a screen showing stored data reads it again when it comes back into view, or
   the screen that changed it tells it. Nothing shows what was true before a change.
 - **Translations:** the Russian Synodal is last in every list. Default by phone language:

@@ -119,7 +119,10 @@
         <item quantity="other">%1$d passages at level 5</item>
     </plurals>
     <string name="stats_days">Days</string>
-    <string name="stats_best_streak">best streak</string>
+    <plurals name="longest_streak_caption">
+        <item quantity="one">day in the longest streak</item>
+        <item quantity="other">days in the longest streak</item>
+    </plurals>
     <string name="stats_days_trained">days trained</string>
     <string name="stats_heatmap">Days trained in the recent weeks, deeper for more verses</string>
     <string name="stats_levels">Where your passages are</string>
