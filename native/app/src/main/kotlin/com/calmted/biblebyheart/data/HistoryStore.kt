@@ -13,7 +13,9 @@ import java.util.TreeMap
 /**
  * The history of finished tests. Entries are only appended: sqlite refuses changing or
  * deleting one. Beside the entries it keeps each day's totals, counted in one time zone, so a
- * screen that counts days reads a row a day instead of every entry. Disk work: run it on the
+ * screen that counts days reads a row a day instead of every entry, and each passage's newest
+ * entry's session and time, so a screen asking when a passage was last trained or what its last
+ * session was reads a row a passage. Disk work: run it on the
  * [TaskExecutor], through [Storage].
  */
 class HistoryStore internal constructor(private val db: SQLiteDatabase, private val device: DeviceStore) {
@@ -51,6 +53,15 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
             )
             db.execSQL("INSERT OR IGNORE INTO history_day_sessions (day, session_id) VALUES (?, ?)", arrayOf<Any>(day, entry.sessionId))
         }
+        // An entry made at the same time as the newest one was added after it, so it is newer.
+        db.execSQL(
+            "UPDATE history_latest SET session_id = ?, created_at = ? WHERE passage_id = ? AND created_at <= ?",
+            arrayOf<Any>(entry.sessionId, entry.createdAt, entry.passageId, entry.createdAt),
+        )
+        db.execSQL(
+            "INSERT OR IGNORE INTO history_latest (passage_id, session_id, created_at) VALUES (?, ?, ?)",
+            arrayOf<Any>(entry.passageId, entry.sessionId, entry.createdAt),
+        )
     }
 
     /** Every entry, oldest first; entries made in the same millisecond in the order added. */
@@ -91,7 +102,7 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
 
     /** When each passage with any history was last trained: the time of its latest entry, by passage id. */
     fun lastTrainedAt(): Map<String, Long> =
-        db.rawQuery("SELECT passage_id, MAX(created_at) FROM history GROUP BY passage_id", null).use { cursor ->
+        db.rawQuery("SELECT passage_id, created_at FROM history_latest", null).use { cursor ->
             buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
         }
 
@@ -125,16 +136,18 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
 
     /**
      * The entries of each of [passageIds] in the session it was last trained in, oldest first, by
-     * passage id; a passage with no history is left out. A session trains a passage in one run, so
-     * its entries are the passage's newest ones up to the first of another session.
+     * passage id; a passage with no history is left out. The session is that of the passage's
+     * newest entry.
      */
-    fun latestSessions(passageIds: Collection<String>): Map<String, List<HistoryEntry>> = buildMap {
-        for (id in passageIds) {
-            var session: String? = null
-            val newestFirst = newestUntil(id) { entry -> (session ?: entry.sessionId.also { session = it }) != entry.sessionId }
-            if (newestFirst.isNotEmpty()) put(id, newestFirst.filter { it.sessionId == session }.asReversed())
-        }
-    }
+    fun latestSessions(passageIds: Collection<String>): Map<String, List<HistoryEntry>> =
+        passageIds.distinct().chunked(IDS_AT_ONCE).flatMap { ids ->
+            // The unary plus keeps sqlite on the session index: a passage's index reads its every entry.
+            entries(
+                "SELECT h.* FROM history_latest l JOIN history h ON h.session_id = l.session_id AND +h.passage_id = l.passage_id " +
+                    "WHERE l.passage_id IN (${ids.joinToString { "?" }}) ORDER BY h.created_at, h.rowid",
+                *ids.toTypedArray(),
+            )
+        }.groupBy { it.passageId }
 
     /**
      * The days trained in [zone], with each passage's tests on the days from [testsFrom] on (on

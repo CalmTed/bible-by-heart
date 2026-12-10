@@ -238,6 +238,28 @@ object AppSchema {
     /** A session's tests are read together: the finish screen and the day's level-ups read them by session. */
     private val historyBySession = Migration("CREATE INDEX history_session ON history (session_id)")
 
+    /**
+     * Each passage's newest test, kept beside the history so the screens that ask when a passage
+     * was last trained, or what its last session was, read a row a passage: its session and time.
+     * Filled from the history as it is; never synced: any device fills it again.
+     */
+    private val historyLatest = Migration(
+        """
+        CREATE TABLE history_latest (
+            passage_id TEXT PRIMARY KEY NOT NULL,
+            session_id TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        ) WITHOUT ROWID
+        """,
+        FILL_HISTORY_LATEST,
+    )
+
+    /** Fills the empty `history_latest` from the history as it is. */
+    internal const val FILL_HISTORY_LATEST =
+        "INSERT INTO history_latest (passage_id, session_id, created_at) " +
+            "SELECT h.passage_id, h.session_id, h.created_at FROM (SELECT DISTINCT passage_id FROM history) p " +
+            "JOIN history h ON h.rowid = (SELECT rowid FROM history WHERE passage_id = p.passage_id ORDER BY created_at DESC, rowid DESC LIMIT 1)"
+
     val schema = Schema(
         listOf(
             parts,
@@ -251,6 +273,7 @@ object AppSchema {
             namedTranslationsAsOwnText,
             historyDayTotals,
             historyBySession,
+            historyLatest,
         ),
     )
 

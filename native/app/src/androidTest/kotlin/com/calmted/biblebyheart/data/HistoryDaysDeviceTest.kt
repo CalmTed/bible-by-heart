@@ -113,6 +113,29 @@ class HistoryDaysDeviceTest {
     }
 
     @Test
+    fun anOlderEntryAddedLaterLeavesTheLatestSessionAndTheLastTrainedTime() {
+        val parts = open("days-latest-shuffled")
+        val entries = history(Random(8), 30)
+        entries.shuffled(Random(9)).forEach(parts.history::append)
+        val sorted = entries.sortedBy { it.createdAt }
+        val expected = sorted.groupBy { it.passageId }.mapValues { (_, tests) ->
+            tests.filter { it.sessionId == tests.maxBy { test -> test.createdAt }.sessionId }
+        }
+        assertEquals(expected, parts.history.latestSessions(listOf("p0", "p1", "p2", "p3", "p4")))
+        assertEquals(sorted.groupBy { it.passageId }.mapValues { (_, tests) -> tests.maxOf { it.createdAt } }, parts.history.lastTrainedAt())
+    }
+
+    @Test
+    fun ofTestsMadeAtTheSameTimeTheOneAddedLastIsTheNewest() {
+        val parts = open("days-latest-same-time")
+        val at = start + 60_000L
+        parts.history.append(HistoryEntry("a", at, "s1", "p", TestLevel.L10, listOf(TestTry(at - 1_000, at)), TestQuestion(), 0))
+        val later = HistoryEntry("b", at, "s2", "p", TestLevel.L10, listOf(TestTry(at - 1_000, at)), TestQuestion(), 0)
+        parts.history.append(later)
+        assertEquals(mapOf("p" to listOf(later)), parts.history.latestSessions(listOf("p")))
+    }
+
+    @Test
     fun theEntriesSinceATimeAreTheLatestOnes() {
         val parts = open("days-since")
         val entries = history(Random(7), 20)
