@@ -56,6 +56,7 @@ import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
 import com.calmted.biblebyheart.passages.PassageAbout
 import com.calmted.biblebyheart.passages.PassageChange
+import com.calmted.biblebyheart.passages.PassageJoin
 import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
@@ -222,6 +223,7 @@ class MainActivity : Activity() {
             ::logOut,
             ::deleteAccount,
             ::resetPhone,
+            ::joinPassages,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -673,6 +675,17 @@ class MainActivity : Activity() {
             stored.onFailure { Log.w(LOG_TAG, "Passage change not stored", it) }
             stored.onSuccess { storage().logEvent(Storage.PASSAGES_TAG, "passage changed") }
             onStored()
+        }
+    }
+
+    /**
+     * Joins on a worker the passage [otherId] into the passage [firstId] ([PassageJoin]), then calls
+     * [onJoined] on the main thread with the first as stored, or null when either is gone.
+     */
+    private fun joinPassages(firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) {
+        storage().runFor(Storage.PASSAGES_TAG, { PassageJoin.join(it, firstId, otherId) }) { joined ->
+            joined.onSuccess { if (it != null) storage().logEvent(Storage.PASSAGES_TAG, "passages joined") }
+            onJoined(joined)
         }
     }
 

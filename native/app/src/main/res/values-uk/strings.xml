@@ -293,6 +293,15 @@
     </plurals>
     <string name="passage_editor_level_reached">Рівень %1$d: %2$s</string>
     <string name="passage_editor_mixed_up">Часто плутається з %1$s</string>
+    <string name="passage_join">Об\'єднати з…</string>
+    <string name="passage_join_title">Об\'єднати %1$s з</string>
+    <string name="passage_join_question">Об\'єднати з %1$s?</string>
+    <string name="passage_join_keeps">%1$s зберігає адресу, текст і рівень.</string>
+    <string name="passage_join_tags">До нього переходять категорії %1$s.</string>
+    <string name="passage_join_archived">%1$s переходить в архів разом зі своєю історією.</string>
+    <string name="passage_join_confirm">Об\'єднати</string>
+    <string name="passage_joined">%1$s приєднано й архівовано.</string>
+    <string name="passage_join_failed">Не вдалося об\'єднати уривки. Можна спробувати ще раз.</string>
     <string name="own_text">Власний текст</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>

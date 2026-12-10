@@ -18,7 +18,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `training` | the session plan (`TrainingPlan`), one generator per test level (`Level10Generator` … `Level50Generator`), the training screen and its parts, results and level changes, the finish screen and `FinishSummary` |
 | `stats` | stats screen, calendar and day screen, and the pure rules behind them: streak, heatmap, records, milestones, durations (`Duration`), totals |
 | `home` | home screen: picture of the season, week bars, summary line, celebration, toolbar, train-mode sheet |
-| `passages` | passage list, filter, orders, passage editor, tag choice |
+| `passages` | passage list, filter, orders, passage editor, tag choice, joining two passages (`PassageJoin`, `JoinSheet`) |
 | `address` | `Address`, book names and aliases, numbering tables, the address picker |
 | `onboarding` | welcome, the suggestions picker, remembered parts |
 | `suggestions` | the bundled dataset (`assets/suggestions.json`), its order and topics; their text and remembered part fetched from bbh-api (`SuggestionTexts`) |

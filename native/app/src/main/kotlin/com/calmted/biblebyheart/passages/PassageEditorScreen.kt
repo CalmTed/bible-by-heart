@@ -98,6 +98,9 @@ import java.time.ZoneId
  * At the end, Archive puts it in the archive, or takes it out, kept by Save like the other
  * changes; while it is archived, Delete asks first and then hands it to [delete], and [done] runs
  * once it is deleted.
+ * Above them, "Join with…" opens a [JoinSheet] over the other passages [loadJoinChoices] hands over,
+ * read again each time the editor is shown; the one picked is joined in through [join], which hands
+ * back the passage as stored, and the editor puts the tags it took on its own choice.
  */
 class PassageEditorScreen(
     override val kind: String,
@@ -129,6 +132,8 @@ class PassageEditorScreen(
     private val saveLevel: (level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit = { _, onSaved -> onSaved(Result.success(Unit)) },
     private val leave: () -> Unit = {},
     private val delete: (onDeleted: () -> Unit) -> Unit = {},
+    private val loadJoinChoices: (onLoaded: (Result<List<ListedPassage>>) -> Unit) -> Unit = {},
+    private val join: (otherId: String, onJoined: (Result<Passage?>) -> Unit) -> Unit = { _, _ -> },
     restoredScrollY: Int = 0,
 ) : Screen() {
     private val scrollPosition = ScrollPosition(restoredScrollY)
@@ -220,6 +225,12 @@ class PassageEditorScreen(
     private var archiveButton: Button? = null
     private var deleteButton: Button? = null
     private var deleteDialog: ConfirmDialog? = null
+    private var joinButton: Button? = null
+    private var joinSheet: JoinSheet? = null
+
+    /** The passages this one can be joined with, null until they are read. */
+    private var joinChoices: List<ListedPassage>? = null
+    private var joinLoads = 0
 
     private val language: BookNameLanguage
         get() = TranslationNames.language(translationId, interfaceLanguage)
@@ -383,7 +394,10 @@ class PassageEditorScreen(
         }
         // Training it from here and coming back changes what its history tells: read it each time the screen is shown.
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reloadAbout()
+            override fun onViewAttachedToWindow(view: View) {
+                reloadAbout()
+                reloadJoinChoices()
+            }
             override fun onViewDetachedFromWindow(view: View) {}
         })
         refresh()
@@ -443,13 +457,18 @@ class PassageEditorScreen(
     private val dialogs: List<ConfirmDialog>
         get() = listOfNotNull(putBackDialog, dropDialog, discardDialog, deleteDialog).filter { it.isAttachedToWindow && !it.isClosing }
 
-    /** Back closes a question that is open, and asks before changes to a saved passage are lost. */
+    /** The join sheet while it is open. */
+    private val openJoinSheet: JoinSheet?
+        get() = joinSheet?.takeIf { it.isAttachedToWindow && !it.isClosing }
+
+    /** Back closes a question or the join sheet that is open, and asks before changes to a saved passage are lost. */
     override val canStepBack: Boolean
-        get() = !saving && (dialogs.isNotEmpty() || (changed && root != null))
+        get() = !saving && (dialogs.isNotEmpty() || openJoinSheet != null || (changed && root != null))
 
     override fun stepBack() {
         val open = dialogs.lastOrNull()
         if (open != null) return open.close()
+        openJoinSheet?.let { return it.stepBack() }
         val root = root ?: return
         discardDialog = ConfirmDialog(
             root.context, theme(), clock, R.string.passage_editor_discard_title, R.string.passage_editor_discard_text,
@@ -667,12 +686,86 @@ class PassageEditorScreen(
             setOnClickListener { askDelete() }
         }
         deleteButton = delete
-        return LinearLayout(context).apply {
+        val join = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
+            setText(R.string.passage_join)
+            setOnClickListener { openJoin() }
+        }
+        joinButton = join
+        val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(archive, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(delete, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = theme.dp(Metrics.SPACE_M)
             })
+        }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(join, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_M)
+            })
+        }
+    }
+
+    /** Reads again the passages this one can be joined with. */
+    private fun reloadJoinChoices() {
+        if (passageId == null) return
+        val load = ++joinLoads
+        loadJoinChoices { loaded ->
+            if (load != joinLoads) return@loadJoinChoices
+            joinChoices = loaded.getOrElse { error ->
+                Log.e(LOG_TAG, "Passages to join with not read", error)
+                null
+            }
+            refreshArchive()
+        }
+    }
+
+    /** Opens the join sheet over the passages this one can be joined with; one at a time. */
+    fun openJoin() {
+        val root = root ?: return
+        val saved = saved ?: return
+        val choices = joinChoices?.takeIf { it.isNotEmpty() } ?: return
+        if (saving || openJoinSheet != null) return
+        val names = savedTags.orEmpty().associate { it.id to it.name }
+        val first = TranslationNames.title(saved.address, saved.translationId, interfaceLanguage)
+        joinSheet = JoinSheet(
+            root.context, theme(), clock, first,
+            choices.map { other ->
+                JoinSheet.Choice(
+                    other.id, other.title, JoinSheet.preview(other.text),
+                    other.tagIds.filter { it !in tags.chosenIds }.mapNotNull(names::get),
+                )
+            },
+        ) { otherId -> joinNow(otherId) }.also { it.showIn(root) }
+    }
+
+    /**
+     * Joins the passage [otherId] into this one through [join]; the tags it brings are put on the
+     * editor's choice too, so the changes not yet saved stay as they are.
+     */
+    fun joinNow(otherId: String) {
+        val other = joinChoices?.firstOrNull { it.id == otherId } ?: return
+        if (saving || saved == null) return
+        saving = true
+        refresh()
+        join(otherId) { result ->
+            saving = false
+            val joined = result.getOrElse { error ->
+                Log.e(LOG_TAG, "Passages not joined", error)
+                null
+            }
+            if (joined == null) {
+                addButton?.let { Toast.makeText(it.context, R.string.passage_join_failed, Toast.LENGTH_LONG).show() }
+            } else {
+                saved = joined
+                tags = tags.copy(chosenIds = PassageJoin.tagIds(tags.chosenIds, other.tagIds, emptySet()))
+                joinChoices = joinChoices?.filter { it.id != otherId }
+                renderTags()
+                addButton?.let { Toast.makeText(it.context, it.context.getString(R.string.passage_joined, other.title), Toast.LENGTH_LONG).show() }
+            }
+            refresh()
+            reloadJoinChoices()
         }
     }
 
@@ -751,6 +844,10 @@ class PassageEditorScreen(
         deleteButton?.apply {
             // Delete keeps its room while hidden, so Archive stays where the finger is.
             visibility = if (archived) View.VISIBLE else View.INVISIBLE
+            isEnabled = !saving
+        }
+        joinButton?.apply {
+            visibility = if (joinChoices.isNullOrEmpty()) View.GONE else View.VISIBLE
             isEnabled = !saving
         }
     }
