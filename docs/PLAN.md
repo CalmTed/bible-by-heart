@@ -23,8 +23,7 @@
 
 ---
 
-- Турконяк: Fedir photographed every suggested address, in C:\Users\fedir\Desktop\bible text: check the suggested passages' Турконяк texts against those photos by eye (not OCR), fix what differs, list which texts are still missing; the suggested passages first, whole chapters where the photos allow
-- Ukrainian says «категорії» everywhere (Fedir): settings, the swipe, the tag page, restore («мітки») and every other uk string that says «теги» or «мітки» for a tag; one pass over strings.xml with a unit test that no uk string says «тег» or «мітк»; emulator check uk
+- Турконяк: the 73 suggested passages on no photo (list in .claude/state/turkonyak-missing.md): check their Турконяк texts against Fedir's new photos of those pages in C:\Users\fedir\Desktop\bible text by eye (not OCR), fix what differs, rebundle the suggestion texts — waits for Fedir
 - Motion and little-content screens: on the day screen the day's card follows the finger and settles on a spring, the strip moving with it, and a swipe with no day before or after bounces back; the month calendar moves between months gradually under the finger the same way (the next month slides in as it is dragged, settles on a spring, no jump); screens with little content (sign-in, register, password reset and alike) put the inputs in the centre, the main button at the bottom and the background image in the empty space; emulator check
 - Calendar month stats (Fedir): the free space under the month calendar shows the stats of the month shown (time, verses, sessions, days trained, counted from the stored day totals through the shared function home's week uses); en + uk strings; unit tests, emulator check with sample data
 - Stats Days card: the "best streak" number replaced, kept or dropped as Fedir answers; unit tests, emulator check — waits for Fedir

@@ -448,8 +448,8 @@
     <string name="settings_translation_automatic">Автоматично</string>
     <string name="settings_translation_automatic_line">За мовою телефону</string>
     <string name="translation_turkonyak_source">Переглянуте друковане видання, де з ним звірено, деінде — bible.com</string>
-    <string name="settings_swipe_tag">Свайп по уривку ставить тег</string>
-    <string name="settings_swipe_tag_none">Без тегу</string>
+    <string name="settings_swipe_tag">Свайп по уривку додає категорію</string>
+    <string name="settings_swipe_tag_none">Без категорії</string>
     <string name="tag_selected_name">Обрані</string>
     <string name="settings_swipe_tag_new_title">Нова категорія</string>
     <string name="settings_swipe_tag_add">Додати</string>
@@ -461,7 +461,7 @@
     <string name="settings_restore">Відновити з копії</string>
     <string name="settings_restore_line">Файл цього застосунку або старого</string>
     <string name="settings_restore_title">Відновити з цієї копії?</string>
-    <string name="settings_restore_text">Твої вірші, мітки й тренування буде замінено копією. Це не можна скасувати.</string>
+    <string name="settings_restore_text">Твої вірші, категорії й тренування буде замінено копією. Це не можна скасувати.</string>
     <string name="settings_restore_confirm">Відновити</string>
     <string name="settings_restore_failed">Копію не вдалося відновити. Твої дані лишилися як були.</string>
     <string name="settings_language">Мова</string>
@@ -637,20 +637,20 @@
     <string name="delete_account_and_phone">Видалити акаунт і дані телефона</string>
     <string name="register_agree">Я погоджуюся з %1$s і %2$s</string>
     <string name="settings_account_login">Увійти</string>
-    <string name="settings_tags">Теги</string>
-    <string name="settings_tags_heading">Теги</string>
-    <string name="settings_tags_empty">Тегів ще немає.</string>
+    <string name="settings_tags">Категорії</string>
+    <string name="settings_tags_heading">Твої категорії</string>
+    <string name="settings_tags_empty">Категорій ще немає.</string>
     <plurals name="tag_passages_count">
         <item quantity="one">%1$d уривок</item>
         <item quantity="few">%1$d уривки</item>
         <item quantity="many">%1$d уривків</item>
         <item quantity="other">%1$d уривка</item>
     </plurals>
-    <string name="tag_modes_heading">Режими тренування з цим тегом</string>
-    <string name="tag_mode_includes">Включає цей тег</string>
-    <string name="tag_mode_leaves_out">Виключає цей тег</string>
+    <string name="tag_modes_heading">Режими тренування з цією категорією</string>
+    <string name="tag_mode_includes">Включає цю категорію</string>
+    <string name="tag_mode_leaves_out">Виключає цю категорію</string>
     <string name="tag_passages_heading">Уривки</string>
-    <string name="tag_passages_empty">У цьому тегу ще немає уривків.</string>
-    <string name="tag_passage_add">Додати уривок до тегу</string>
-    <string name="tag_passage_remove">Прибрати уривок з тегу</string>
+    <string name="tag_passages_empty">У цій категорії ще немає уривків.</string>
+    <string name="tag_passage_add">Додати уривок до категорії</string>
+    <string name="tag_passage_remove">Прибрати уривок з категорії</string>
 </resources>
