@@ -14,6 +14,7 @@ import android.widget.Space
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.stats.DaysInARow
 import com.calmted.biblebyheart.stats.MilestoneText
 import com.calmted.biblebyheart.stats.duration
 import com.calmted.biblebyheart.ui.art.ArtworkView
@@ -26,6 +27,7 @@ import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -123,7 +125,7 @@ class FinishScreen(
             it.visibility = if (summary.passages.isEmpty()) View.INVISIBLE else View.VISIBLE
         }
         days?.let {
-            it.text = resources.getQuantityString(R.plurals.finish_days_in_a_row, summary.streak.days, summary.streak.days)
+            it.text = DaysInARow.text(resources, summary.streak.days)
             it.visibility = if (summary.streak.days > 0) View.VISIBLE else View.GONE
         }
         celebration?.let { block ->
@@ -154,7 +156,7 @@ class FinishScreen(
 
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XL))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(Metrics.SPACE_XL))
         }
         val top = ReportButton.titleRow(context, theme, clock, Space(context), report)
         body.addView(top)
@@ -202,6 +204,7 @@ class FinishScreen(
             addView(body)
         }
         scrollPosition.attach(scroll)
+        TopInset.scrollClear(scroll)
         val repeatButton = Button(context, theme, clock, Button.Kind.SECONDARY).apply {
             visibility = View.GONE
             setOnClickListener { summary?.let { shown -> repeat(shown.toRepeat.map { it.id }) } }
@@ -561,9 +564,6 @@ class FinishScreen(
         private const val CUP_WIDTH = 195
         private const val CUP_HEIGHT = 187
         private const val DECLINED = "declined"
-
-        /** Room above the top row for the status bar, in dp. */
-        private const val TOP = 48
 
         /** The heading's size, larger than a screen title's: the session is done. */
         private const val TITLE_SIZE = 32f

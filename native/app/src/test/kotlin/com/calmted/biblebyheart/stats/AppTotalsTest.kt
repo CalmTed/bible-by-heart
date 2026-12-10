@@ -63,7 +63,7 @@ class AppTotalsTest {
         val totals = totals()
         assertEquals(0L, totals.timeMs)
         assertEquals(0, totals.sessions)
-        assertEquals(Average(0, 0), totals.dayAverage)
+        assertEquals(Average(0, null), totals.dayAverage)
         assertEquals(0, totals.score)
         assertEquals(0, totals.scoreChange)
     }
@@ -92,24 +92,24 @@ class AppTotalsTest {
 
     @Test
     fun theChangeComparesTheAverageNowWithTheAverageBeforeThisMonth() {
-        // Before December: 10 a day; now (10 + 10 + 40) / 3 = 20 a day, so half of today's average is this month's.
+        // Before December: 10 a day; now (10 + 10 + 40) / 3 = 20 a day: (20 − 10) / 10, twice as much.
         val totals = totals(
             test(at("2026-11-20T09:00"), 10), test(at("2026-11-21T09:00"), 10),
             test(at("2026-12-02T09:00"), 40),
         )
-        assertEquals(Average(20 * minute, 50), totals.dayAverage)
+        assertEquals(Average(20 * minute, 100), totals.dayAverage)
     }
 
     @Test
     fun aMonthBelowTheAverageGivesANegativeChange() {
         val totals = totals(test(at("2026-11-20T09:00"), 30), test(at("2026-12-02T09:00"), 10))
-        assertEquals(Average(20 * minute, -50), totals.dayAverage)
+        assertEquals(Average(20 * minute, -33), totals.dayAverage)
     }
 
     @Test
-    fun withNothingBeforeThisMonthTheWholeAverageIsTheChange() {
+    fun withNothingBeforeThisMonthNoChangeShows() {
         val totals = totals(test(at("2026-12-02T09:00"), 10))
-        assertEquals(100, totals.dayAverage.changePercent)
+        assertEquals(null, totals.dayAverage.changePercent)
     }
 
     @Test
@@ -124,7 +124,7 @@ class AppTotalsTest {
     fun aTestCountsForTheDayItsLastTryFinished() {
         // Started on 30 November, finished just after midnight on 1 December: it is this month's.
         val late = test(at("2026-11-30T23:50"), 5, "s", TestLevel.L10, 20)
-        assertEquals(100, totals(late).dayAverage.changePercent)
+        assertEquals(null, totals(late).dayAverage.changePercent)
     }
 
     @Test

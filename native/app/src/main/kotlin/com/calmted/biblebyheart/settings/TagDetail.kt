@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TagNames
 import com.calmted.biblebyheart.data.TrainMode
 
 /**
@@ -27,9 +28,12 @@ data class TagDetail(val tag: Tag, val passages: List<Line>, val modes: List<Mod
                 .map { ModeUse(it.id, it.name, include = tag.id in it.includeTagIds) },
         )
 
-        /** Reads the screen for the tag [id]; null when there is no such tag. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts, id: String): TagDetail? =
-            parts.tags.get(id)?.let { of(it, parts.passages.all(), parts.trainModes.all()) }
+        /**
+         * Reads the screen for the tag [id], the built-in one named [selectedName]; null when there
+         * is no such tag. Disk work: run it through [Storage].
+         */
+        fun load(parts: Storage.Parts, id: String, selectedName: String): TagDetail? =
+            parts.tags.get(id)?.let { of(TagNames.shown(it, selectedName), parts.passages.all(), parts.trainModes.all()) }
 
         /**
          * Puts the tag [tagId] on the passage [passageId] when [on], or takes it off; returns whether the

@@ -9,7 +9,6 @@ import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TrainMode
@@ -26,8 +25,10 @@ import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScreenScroll
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.Toggle
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -89,13 +90,12 @@ class TrainModeEditorScreen(
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
         this.root = root
-        val scroll = ScrollView(context).apply {
-            clipToPadding = false
+        val scroll = ScreenScroll(context).apply {
             isVerticalScrollBarEnabled = false
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         this.column = column
         scrollPosition.attach(scroll)
@@ -340,8 +340,6 @@ class TrainModeEditorScreen(
     companion object {
         private const val MODE_ID = "modeId"
 
-        /** Below the status bar, as on the other screens. */
-        private const val TOP = 48
         private const val LOG_TAG = "TrainModeEditor"
 
         /** The id of the mode a saved editor was open on. */

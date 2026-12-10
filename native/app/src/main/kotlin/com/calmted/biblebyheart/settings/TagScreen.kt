@@ -6,7 +6,6 @@ import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.translations.TranslationNames
@@ -17,7 +16,9 @@ import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScreenScroll
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -55,13 +56,12 @@ class TagScreen(
         val theme = theme()
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
-        val scroll = ScrollView(context).apply {
-            clipToPadding = false
+        val scroll = ScreenScroll(context).apply {
             isVerticalScrollBarEnabled = false
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -138,8 +138,6 @@ class TagScreen(
     }
 
     companion object {
-        /** Below the status bar, as on the other screens. */
-        private const val TOP = 48
         private const val TAG_ID = "tagId"
         private const val LOG_TAG = "TagScreen"
 

@@ -1,8 +1,6 @@
 package com.calmted.biblebyheart.ui.kit
 
-import android.os.Build
 import android.view.View
-import android.view.WindowInsets
 import com.calmted.biblebyheart.ui.theme.Metrics
 
 /**
@@ -20,26 +18,14 @@ object BottomInset {
      * is attached: the navigator adds a screen after the window handed them out.
      */
     fun follow(view: View, apply: (bar: Int, keyboard: Int) -> Unit) {
-        view.setOnApplyWindowInsetsListener { _, insets ->
-            // Before Android 11 the window stops above the system bars: nothing is under them.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                apply(
-                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom,
-                    insets.getInsets(WindowInsets.Type.ime()).bottom,
-                )
-            } else {
-                apply(0, 0)
-            }
-            insets
-        }
-        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        SystemBars.follow(view) { _, bar, keyboard -> apply(bar, keyboard) }
     }
 
-    /** Ends [scroll]'s content above the navigation bar: the scroll's own bottom padding is the bar. */
+    /**
+     * Ends [scroll]'s content at both system bars: the scroll's own padding is the navigation bar at
+     * the bottom and the status bar at the top ([TopInset]), so nothing scrolls under either.
+     */
     fun scrollClear(scroll: View) {
-        follow(scroll) { bar, _ -> scroll.setPadding(scroll.paddingLeft, scroll.paddingTop, scroll.paddingRight, bar) }
+        SystemBars.follow(scroll) { top, bar, _ -> scroll.setPadding(scroll.paddingLeft, top, scroll.paddingRight, bar) }
     }
 }

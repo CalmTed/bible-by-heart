@@ -7,7 +7,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.CheckIcon
@@ -15,8 +14,10 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScreenScroll
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TextLink
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -59,13 +60,12 @@ class TrainModesScreen(
         val theme = theme()
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
-        val scroll = ScrollView(context).apply {
-            clipToPadding = false
+        val scroll = ScreenScroll(context).apply {
             isVerticalScrollBarEnabled = false
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -162,8 +162,6 @@ class TrainModesScreen(
     }
 
     private companion object {
-        /** Below the status bar, as on the other screens. */
-        const val TOP = 48
         const val CHECK = 20
         const val LOG_TAG = "TrainModesScreen"
     }

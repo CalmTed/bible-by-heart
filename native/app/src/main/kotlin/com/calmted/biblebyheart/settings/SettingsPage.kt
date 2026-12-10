@@ -19,8 +19,8 @@ data class SettingsPage(val settings: Settings, val swipeTags: List<Tag>, val ac
         get() = PassageList.swipeTag(swipeTags, settings.swipeTagId)
 
     companion object {
-        /** Reads the page. Disk work: run it through [Storage]. */
-        fun load(parts: Storage.Parts): SettingsPage = of(parts.settings.read(), LiveTags.of(parts))
+        /** Reads the page, the built-in tag named [selectedName]. Disk work: run it through [Storage]. */
+        fun load(parts: Storage.Parts, selectedName: String): SettingsPage = of(parts.settings.read(), LiveTags.of(parts, selectedName))
 
         /** The page of [settings], offering of [tags] those a swipe can put. */
         fun of(settings: Settings, tags: List<Tag>): SettingsPage =

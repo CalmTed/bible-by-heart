@@ -12,7 +12,6 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.account.AccountResult
@@ -39,12 +38,14 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Label
-import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.LegalLinks
-import com.calmted.biblebyheart.ui.kit.openWebLink
+import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScreenScroll
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.Toggle
+import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.kit.openWebLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -113,14 +114,13 @@ class SettingsScreen(
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
         this.root = root
-        val scroll = ScrollView(context).apply {
+        val scroll = ScreenScroll(context).apply {
             id = SCROLL
-            clipToPadding = false
             isVerticalScrollBarEnabled = false
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         scrollPosition.attach(scroll)
         scroll.addView(column)
@@ -613,8 +613,6 @@ class SettingsScreen(
     ).apply { topMargin = theme.dp(topDp) }
 
     private companion object {
-        /** Below the status bar, as on the other screens. */
-        const val TOP = 48
         const val SCROLL = 1
         const val CHEVRON = 20
         const val LOG_TAG = "Settings"

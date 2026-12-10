@@ -49,7 +49,7 @@ class PassageListDeviceTest {
             parts.passages.delete("gone")
             parts.passageTexts.keep(TranslationText.ESV, john316, "For God so loved the world")
 
-            val listed = PassageList.load(parts, BookNameLanguage.ENGLISH).passages
+            val listed = PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected").passages
 
             assertEquals(listOf("genesis", "john"), listed.map { it.id })
             assertEquals("For God so loved the world", listed[1].text)
@@ -74,13 +74,13 @@ class PassageListDeviceTest {
             trained("h2", 900)
             trained("h3", 700)
 
-            val first = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            val first = PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected")
             assertEquals(PassageOrder.ADDRESS, first.order)
             assertEquals(900L, first.passages.single { it.id == "genesis" }.trainedAt)
             assertNull(first.passages.single { it.id == "john" }.trainedAt)
 
             PassageList.chooseOrder(parts, PassageOrder.OLDEST_TRAINED)
-            assertEquals(PassageOrder.OLDEST_TRAINED, PassageList.load(parts, BookNameLanguage.ENGLISH).order)
+            assertEquals(PassageOrder.OLDEST_TRAINED, PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected").order)
         }
     }
 
@@ -114,14 +114,14 @@ class PassageListDeviceTest {
             parts.passages.save(
                 Passage(id = "old", updatedAt = 0, createdAt = 0, translationId = "eng-kjv", address = genesis11, text = "x", tagIds = listOf("archive")),
             )
-            val first = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            val first = PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected")
             assertEquals(PassageFilter(), first.filter)
             assertTrue(first.choices.archived)
             assertTrue(PassageList.show(first.passages, first.filter, "").shown.isEmpty())
 
             val shown = PassageFilter(hideArchived = false, levels = LevelRange(PassageLevel.ONE, PassageLevel.THREE))
             PassageList.chooseFilter(parts, shown)
-            val again = PassageList.load(parts, BookNameLanguage.ENGLISH)
+            val again = PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected")
             assertEquals(shown, again.filter)
             assertEquals(listOf("old"), PassageList.show(again.passages, again.filter, "").shown.map { it.id })
         }
@@ -164,7 +164,7 @@ class PassageListDeviceTest {
             assertEquals(Tag.ARCHIVED_NAME, archive.name)
             assertEquals(listOf(archive.id), parts.passages.get("john")?.tagIds)
             assertEquals(listOf(archive.id), parts.passages.get("genesis")?.tagIds)
-            assertTrue(PassageList.load(parts, BookNameLanguage.ENGLISH).passages.all { it.archived })
+            assertTrue(PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected").passages.all { it.archived })
 
             parts.tags.save(Tag("second", 0, name = Tag.ARCHIVED_NAME))
             parts.passages.save(checkNotNull(parts.passages.get("john")).copy(tagIds = listOf(archive.id, "second")))
@@ -182,7 +182,7 @@ class PassageListDeviceTest {
             )
             PassageList.change(parts, "john", PassageChange.Removed)
             assertNull(parts.passages.get("john"))
-            assertTrue(PassageList.load(parts, BookNameLanguage.ENGLISH).passages.isEmpty())
+            assertTrue(PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected").passages.isEmpty())
             PassageList.change(parts, "john", PassageChange.Archived(on = true))
             assertNull(parts.passages.get("john"))
             assertTrue(parts.tags.all().isEmpty())
@@ -194,9 +194,9 @@ class PassageListDeviceTest {
         Database.open(newFile("passage-list-swipe-tag"), AppSchema.schema).use { db ->
             val parts = Storage.Parts(db) { now }
             parts.tags.save(Tag("hope", 0, name = "Hope"))
-            assertNull(PassageList.load(parts, BookNameLanguage.ENGLISH).swipeTag)
+            assertNull(PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected").swipeTag)
             parts.settings.save(parts.settings.read().copy(swipeTagId = "hope"))
-            assertEquals("Hope", PassageList.load(parts, BookNameLanguage.ENGLISH).swipeTag?.name)
+            assertEquals("Hope", PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected").swipeTag?.name)
         }
     }
 }

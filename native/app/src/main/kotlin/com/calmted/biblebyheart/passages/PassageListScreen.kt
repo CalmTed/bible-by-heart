@@ -31,6 +31,8 @@ import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.RoundButton
 import com.calmted.biblebyheart.ui.kit.SwipeRow
+import com.calmted.biblebyheart.ui.kit.SystemBars
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -129,7 +131,6 @@ class PassageListScreen(
         this.root = root
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, theme.dp(TOP), 0, 0)
         }
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.passage_list_title) }
@@ -195,8 +196,10 @@ class PassageListScreen(
         column.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         parts = listOf(titleRow, searchRow, list)
 
-        // The window reaches under the navigation bar from Android 15 on: the last card scrolls clear of it.
-        BottomInset.follow(column) { bar, _ ->
+        // The window reaches under the system bars from Android 15 on: the last card scrolls clear of the
+        // navigation bar, the title sits below the status bar.
+        SystemBars.follow(column) { top, bar, _ ->
+            column.setPadding(0, top + theme.dp(TopInset.GAP), 0, 0)
             list.setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom + bar)
             (add.layoutParams as FrameLayout.LayoutParams).bottomMargin = theme.dp(BottomInset.GAP) + bar
             add.requestLayout()
@@ -455,9 +458,6 @@ class PassageListScreen(
             HideReason.LEVEL to R.string.passage_list_hidden_level,
             HideReason.TRANSLATION to R.string.passage_list_hidden_translation,
         )
-
-        /** Below the status bar, as on the other screens. */
-        const val TOP = 48
         const val SEARCH = 1
         const val LIST = 2
 

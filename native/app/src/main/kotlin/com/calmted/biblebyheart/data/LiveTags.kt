@@ -16,7 +16,7 @@ object LiveTags {
         return tags.filter { !it.deleted && (it.id in carried || it.id == swipeTagId) }
     }
 
-    /** [of] for what [parts] hold. Disk work: run it through [Storage]. */
-    fun of(parts: Storage.Parts): List<Tag> =
-        of(parts.tags.all(), parts.passages.all(), parts.settings.read().swipeTagId)
+    /** [of] for what [parts] hold, named as [TagNames] shows them with the built-in tag's [selectedName]. Disk work: run it through [Storage]. */
+    fun of(parts: Storage.Parts, selectedName: String): List<Tag> =
+        TagNames.shown(of(parts.tags.all(), parts.passages.all(), parts.settings.read().swipeTagId), selectedName)
 }

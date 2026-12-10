@@ -14,7 +14,12 @@ above them. That room carries the background image or stays empty, never a place
 (changed by Fedir: no placeholder pictures anywhere). Repeated
 by Fedir many times: everything the person touches (inputs too, not only buttons) sits low, near
 the thumb; when a screen has little text, the text stands in the middle of the screen, not at the
-top. This holds for the API's web pages (the password reset) as well.
+top. This holds for the API's web pages (the password reset) as well. **The one exception:** the
+passage list keeps its search, sort and filter at the top, above the list (decided by Fedir:
+search is not a priority there); its add button stays at the bottom.
+
+**The top of every screen:** the first content starts one gap (24 dp) below the status bar, and
+content that scrolls goes out of sight at the status bar's lower edge, never under it.
 
 **Big pictures sit above the content:** decided by Fedir. A screen's big picture (the finish
 screen's cup, any later illustration) goes at the top, above the title and the content, as the
@@ -235,6 +240,8 @@ anywhere.
 - **The level filter is a range, from … to**, instead of tapping each level on and off.
 - Decided by Fedir: **one range picker only**, for the level; the highest-level filter goes.
 - **A long press that expands a passage is animated a little**, not instant.
+- Search, sort and filter stay at the top, the exception to "low near the thumb" (see the top of
+  this file).
 
 ## Report form — changed by Fedir after trying 0.3.20
 

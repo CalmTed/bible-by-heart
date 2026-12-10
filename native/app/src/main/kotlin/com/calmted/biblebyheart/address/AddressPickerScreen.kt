@@ -9,6 +9,8 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.ui.kit.BottomInset
+import com.calmted.biblebyheart.ui.kit.SystemBars
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Theme
@@ -68,12 +70,15 @@ class AddressPickerScreen(
             fallback = fallback,
         ).apply {
             setBackgroundColor(theme.palette.background)
-            setPadding(0, theme.dp(TOP), 0, 0)
         }
         this.view = view
         parts = view.parts
-        // The window reaches under the navigation bar from Android 15 on: the steps and the button sit above it.
-        BottomInset.follow(view) { bar, _ -> view.bottomInset = bar }
+        // The window reaches under the system bars from Android 15 on: the steps and the button sit above the
+        // navigation bar, the title below the status bar.
+        SystemBars.follow(view) { top, bar, _ ->
+            view.setPadding(0, top + theme.dp(TopInset.GAP), 0, 0)
+            view.bottomInset = bar
+        }
         return view
     }
 
@@ -91,7 +96,6 @@ class AddressPickerScreen(
     }
 
     companion object {
-        private const val TOP = 48
         private const val TRANSLATION = "translation"
         private const val BOOK = "book"
         private const val CHAPTER = "chapter"

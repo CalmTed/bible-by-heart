@@ -18,6 +18,7 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -107,7 +108,7 @@ class DayScreen(
         strip?.show(summary.day, summary.trainedWeek)
         inARow?.let { line ->
             line.visibility = if (summary.inARow > 0) View.VISIBLE else View.GONE
-            line.text = line.resources.getString(R.string.calendar_day_in_a_row, summary.inARow)
+            line.text = DaysInARow.text(line.resources, summary.inARow)
         }
         overview.removeAllViews()
         sessions.removeAllViews()
@@ -219,7 +220,7 @@ class DayScreen(
 
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, theme.dp(Metrics.SPACE_XXXL))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.calendar_day_title) }
         val top = ReportButton.titleRow(context, theme, clock, heading, report)
@@ -283,8 +284,7 @@ class DayScreen(
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
-        // The window reaches under the navigation bar: the last tests scroll up above it.
-        BottomInset.follow(root) { bar, _ -> body.setPadding(edge, theme.dp(TOP), edge, theme.dp(BottomInset.GAP) + bar) }
+        BottomInset.scrollClear(scroll)
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = reload()
 
@@ -323,9 +323,6 @@ class DayScreen(
     companion object {
         private const val LOG_TAG = "CalendarDay"
         private const val DAY = "day"
-
-        /** Room above the title for the status bar, in dp. */
-        private const val TOP = 48
 
         /** The least sideways distance that counts as a swipe, in dp. */
         private const val SWIPE_LEAST = 48

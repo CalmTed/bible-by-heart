@@ -8,9 +8,9 @@ import android.text.InputFilter
 import android.text.InputType
 import android.text.SpannableString
 import android.text.Spanned
-import android.text.style.BackgroundColorSpan
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.text.style.BackgroundColorSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -40,8 +40,8 @@ import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.art.MinusIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
-import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.BottomBackdrop
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -51,7 +51,9 @@ import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
+import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -297,7 +299,7 @@ class PassageEditorScreen(
 
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(TOP), edge, 0)
+            setPadding(edge, theme.dp(TopInset.GAP), edge, 0)
             addView(titleRow)
             addView(chip, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -360,9 +362,13 @@ class PassageEditorScreen(
         // The window reaches under the navigation bar and the keyboard from Android 15 on: the button
         // sits above the bar, and the end of the screen scrolls clear of the button. With the keyboard
         // up, the button stays under it and the scroll ends above it, so the focused field is scrolled
-        // into sight as in a window the keyboard resizes.
+        // into sight as in a window the keyboard resizes. The scroll starts below the status bar.
         val gap = theme.dp(BottomInset.GAP)
-        BottomInset.follow(root) { bar, keyboard ->
+        SystemBars.follow(root) { top, bar, keyboard ->
+            if (scrollParams.topMargin != top) {
+                scrollParams.topMargin = top
+                scroll.layoutParams = scrollParams
+            }
             addParams.bottomMargin = gap + bar
             addButton.layoutParams = addParams
             backdrop.fit(addParams.bottomMargin)
@@ -372,7 +378,7 @@ class PassageEditorScreen(
                 if (keyboard > 0) scroll.post { showTagField() }
             }
             val end = if (keyboard > 0) gap else gap + bar + theme.dp(Metrics.BUTTON_HEIGHT) + edge
-            column.setPadding(edge, theme.dp(TOP), edge, end)
+            column.setPadding(edge, theme.dp(TopInset.GAP), edge, end)
         }
         // Training it from here and coming back changes what its history tells: read it each time the screen is shown.
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -1213,7 +1219,6 @@ class PassageEditorScreen(
 
     companion object {
         private const val LOG_TAG = "PassageEditor"
-        private const val TOP = 48
         private const val SCROLL_ID = 1
 
         private const val PASSAGE_ID = "passageId"

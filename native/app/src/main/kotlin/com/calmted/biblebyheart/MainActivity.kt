@@ -194,7 +194,7 @@ class MainActivity : Activity() {
             ::loadCalendar,
             { day, onLoaded -> loadDay(interfaceLanguage, day, onLoaded) },
             { LocalDate.now() },
-            { onLoaded -> storage().runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it).copy(account = SessionStore(it.device).load()?.summary()) }, onLoaded) },
+            { onLoaded -> storage().runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it, selectedTagName()).copy(account = SessionStore(it.device).load()?.summary()) }, onLoaded) },
             ::changeSettings,
             // The activity that built the screens may have been replaced while the change was stored.
             { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
@@ -323,9 +323,12 @@ class MainActivity : Activity() {
     /** Where the app opens, on a worker: the old app's data is moved, and «Selected» is made on the first start. */
     private fun startRoute(parts: Storage.Parts, oldFile: File, now: Long): StartRoute.Route {
         val route = StartRoute.find(parts, oldFile, now)
-        SelectedTag.ensure(parts, getString(R.string.tag_selected_name), now)
+        SelectedTag.ensure(parts, selectedTagName(), now)
         return route
     }
+
+    /** The built-in tag's name in the interface's language, as [com.calmted.biblebyheart.data.TagNames] shows it. */
+    private fun selectedTagName(): String = getString(R.string.tag_selected_name)
 
     /** Moves the old app data on a worker, then hands [onFound] what it found, on the main thread. */
     private fun findRoute(onFound: (Result<StartRoute.Route>) -> Unit) {
@@ -355,12 +358,12 @@ class MainActivity : Activity() {
         translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
     ) {
         val now = System.currentTimeMillis()
-        storage().run({ OnboardingStart.saveAll(it, translationId, chosen, added, now) }) { saved -> onSaved(saved.map {}) }
+        storage().run({ OnboardingStart.saveAll(it, translationId, chosen, added, now, selectedTagName()) }) { saved -> onSaved(saved.map {}) }
     }
 
     /** Reads on a worker the live tags ([LiveTags]), then calls [onLoaded] on the main thread. */
     private fun loadTags(onLoaded: (Result<List<Tag>>) -> Unit) {
-        storage().runFor(Storage.PASSAGES_TAG, { LiveTags.of(it) }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { LiveTags.of(it, selectedTagName()) }, onLoaded)
     }
 
     /**
@@ -369,7 +372,7 @@ class MainActivity : Activity() {
      */
     private fun saveNewPassage(translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) {
         val now = System.currentTimeMillis()
-        storage().runFor(Storage.PASSAGES_TAG, { OnboardingStart.saveAdded(it, AddedPassage(translationId, chosen, tags), now) }) { saved ->
+        storage().runFor(Storage.PASSAGES_TAG, { OnboardingStart.saveAdded(it, AddedPassage(translationId, chosen, tags), now, selectedTagName()) }) { saved ->
             saved.onSuccess { storage().logEvent(Storage.PASSAGES_TAG, "passage added") }
             onSaved(saved.map {})
         }
@@ -402,7 +405,7 @@ class MainActivity : Activity() {
                 val text = chosen.text.orEmpty()
                 val ownText = translationId == TranslationText.ESV && text.isNotEmpty() &&
                     PassageTextCache(parts).keepOwnText(id, chosen.address)
-                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level, repeatEveryDays, ownText))
+                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts, selectedTagName()), level, repeatEveryDays, ownText))
                 true
             }
         }) { saved ->
@@ -427,7 +430,7 @@ class MainActivity : Activity() {
 
     /** Reads the saved passages as the passage list shows them on a worker, then calls [onLoaded] on the main thread. */
     private fun loadPassages(interfaceLanguage: BookNameLanguage, onLoaded: (Result<SavedPassages>) -> Unit) {
-        storage().runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage) }, onLoaded)
+        storage().runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage, selectedTagName()) }, onLoaded)
     }
 
     /** Reads what home shows on a worker, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
@@ -554,7 +557,7 @@ class MainActivity : Activity() {
 
     /** Makes the tag [name] on a worker, or finds the saved one of that name, and sets it as the swipe tag; calls [onStored] on the main thread. */
     private fun addSwipeTag(name: String, onStored: () -> Unit) {
-        storage().runFor(Storage.SETTINGS_TAG, { SwipeTagAdd.add(it, name) }) { stored ->
+        storage().runFor(Storage.SETTINGS_TAG, { SwipeTagAdd.add(it, name, selectedTagName()) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Swipe tag not added", it) }
             stored.onSuccess { storage().logEvent(Storage.SETTINGS_TAG, "swipe tag added") }
             onStored()
@@ -563,12 +566,12 @@ class MainActivity : Activity() {
 
     /** Reads the tags page on a worker, then calls [onLoaded] on the main thread. */
     private fun loadTagPage(onLoaded: (Result<TagsPage>) -> Unit) {
-        storage().runFor(Storage.SETTINGS_TAG, { TagsPage.load(it) }, onLoaded)
+        storage().runFor(Storage.SETTINGS_TAG, { TagsPage.load(it, selectedTagName()) }, onLoaded)
     }
 
     /** Reads one tag's screen on a worker, then calls [onLoaded] on the main thread; null when the tag is gone. */
     private fun loadTagDetail(id: String, onLoaded: (Result<TagDetail?>) -> Unit) {
-        storage().runFor(Storage.SETTINGS_TAG, { TagDetail.load(it, id) }, onLoaded)
+        storage().runFor(Storage.SETTINGS_TAG, { TagDetail.load(it, id, selectedTagName()) }, onLoaded)
     }
 
     /** Puts the tag on the passage, or takes it off, on a worker; calls [onStored] on the main thread. */
@@ -597,7 +600,7 @@ class MainActivity : Activity() {
     /** Reads the train mode [id] on a worker, then calls [onLoaded] on the main thread. */
     private fun loadTrainMode(id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) {
         trainModeEdits.add { onDone ->
-            storage().runFor(Storage.SETTINGS_TAG, { TrainModeEdit.load(it, id) }) { loaded ->
+            storage().runFor(Storage.SETTINGS_TAG, { TrainModeEdit.load(it, id, selectedTagName()) }) { loaded ->
                 onLoaded(loaded)
                 onDone()
             }

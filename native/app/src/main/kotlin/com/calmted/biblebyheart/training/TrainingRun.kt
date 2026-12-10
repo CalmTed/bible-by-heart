@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestTry
+import kotlin.random.Random
 
 /**
  * Where a training session stands: its [tests], the one being asked, the answer [picked] in it,
@@ -10,7 +11,8 @@ import com.calmted.biblebyheart.data.TestTry
  * the passage [typed] in it so far, null for where its typing starts.
  * A right answer moves on to the next test. A wrong one moves the test [MISSED_MOVES_AHEAD] tests
  * later, or to the end when fewer are left, and the next test is asked in its place; the last test
- * left is asked again at once. A test moved later is [waiting] with its misses, tries and time, and
+ * left is asked again at once. A missed test comes back with what it offers in a new order, the
+ * right option in another place, so it is answered by reading, not by where the answer stood. A test moved later is [waiting] with its misses, tries and time, and
  * comes back where its wrong answer left it. A right word only fills its gap: the test is
  * answered by the address once every gap is filled, and the words put back stay through a wrong
  * answer. A right word taken while typing only goes into the text;
@@ -182,17 +184,26 @@ data class TrainingRun(
     /**
      * After a right answer the next test; after a wrong one the next test with the missed one moved
      * later, taking the [tries] at it and the milliseconds [spent] on it along, or the same test
-     * again when it is the last; else no change.
+     * again when it is the last, what it offers reordered by [random]; else no change.
      */
-    fun next(tries: List<TestTry> = emptyList(), spent: Long = 0L): TrainingRun {
+    fun next(tries: List<TestTry> = emptyList(), spent: Long = 0L, random: Random = Random.Default): TrainingRun {
         if (looking != null) return this
         if (pickedRight) return asking(current + 1, tests, waiting - current)
         if (!pickedWrong) return this
+        val missedTest = test ?: return this
+        val order = newOrder(missedTest, random)
+        val reordered = tests.toMutableList().also { it[current] = missedTest.reordered(order) }
+        // Options picked wrong keep pointing at the same options in their new places.
+        val wrongsNow = wrongs.map { if (it is Answer.Option) Answer.Option(order.indexOf(it.index)) else it }
         // A wrong word starts the typing again; a wrong address keeps the text.
-        val again = if (picked is Answer.At) copy(picked = null) else copy(picked = null, typed = null, cuts = 0, hint = null)
+        val again = if (picked is Answer.At) {
+            copy(tests = reordered, picked = null, wrongs = wrongsNow)
+        } else {
+            copy(tests = reordered, picked = null, wrongs = wrongsNow, typed = null, cuts = 0, hint = null)
+        }
         val later = minOf(current + MISSED_MOVES_AHEAD, tests.size - 1)
         if (later == current) return again
-        val moved = tests.toMutableList().apply { add(later, removeAt(current)) }
+        val moved = reordered.apply { add(later, removeAt(current)) }
         val shifted = (waiting - current).mapKeys { (i, _) -> if (i in current + 1..later) i - 1 else i }
         val left = Waiting(again.wrongs, again.putBack, again.typed, again.cuts, again.textChecked, again.warned, tries, spent)
         return asking(current, moved, shifted + (later to left))
@@ -248,6 +259,22 @@ data class TrainingRun(
             PassageLevel.FOUR -> 5 * MINUTE_MS
             PassageLevel.FIVE -> 10 * MINUTE_MS
             else -> null
+        }
+
+        /**
+         * A new order for what [test] offers, drawn by [random]: never the order it had, and the
+         * right option never where it stood, when there is more than one thing to move.
+         */
+        fun newOrder(test: AskedTest, random: Random): List<Int> {
+            val count = test.offered
+            val same = List(count) { it }
+            if (count < 2) return same
+            while (true) {
+                val order = same.shuffled(random)
+                if (order == same) continue
+                if (test.gaps == null && order.indexOf(test.right) == test.right) continue
+                return order
+            }
         }
 
         /** How many characters [after] holds that [before] did not, where the two differ. */

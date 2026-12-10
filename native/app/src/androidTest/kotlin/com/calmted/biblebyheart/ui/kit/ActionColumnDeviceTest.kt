@@ -53,7 +53,7 @@ class ActionColumnDeviceTest {
         column.addAction(button, ActionColumn.FIRST_ACTION_SPACE)
         laidOut(column)
 
-        val above = title.top - theme.dp(ActionColumn.TOP)
+        val above = title.top - theme.dp(TopInset.GAP)
         val below = button.top - theme.dp(ActionColumn.FIRST_ACTION_SPACE) - body.bottom
         assertTrue("the content is not at the top", above > theme.dp(200))
         assertTrue("the room above is twice the room below: $above against $below", abs(above - 2 * below) <= 2)

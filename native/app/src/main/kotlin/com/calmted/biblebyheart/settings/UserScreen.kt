@@ -4,16 +4,17 @@ import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.ui.art.RowIcons
-import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.ActionColumn
+import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.RowGroup
+import com.calmted.biblebyheart.ui.kit.ScreenScroll
+import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -44,13 +45,12 @@ class UserScreen(
         val edge = theme.dp(Metrics.SCREEN_EDGE)
         val root = FrameLayout(context).apply { setBackgroundColor(theme.palette.background) }
         this.root = root
-        val scroll = ScrollView(context).apply {
-            clipToPadding = false
+        val scroll = ScreenScroll(context).apply {
             isVerticalScrollBarEnabled = false
         }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(edge, theme.dp(ActionColumn.TOP), edge, theme.dp(BottomInset.GAP))
+            setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
         }
         scroll.addView(column)
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.

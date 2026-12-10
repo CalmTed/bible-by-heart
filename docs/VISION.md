@@ -83,6 +83,8 @@ place it names, through the one function that holds it.
 - **Bottom room:** content and buttons at a screen's bottom end one gap above the navigation bar
   (and the open keyboard where a screen types), read through one function. On a short screen the
   big picture shrinks first; answers that do not fit scroll, the prompt above them keeps its room.
+  At the top, content starts one gap below the status bar and scrolls out of sight at its lower
+  edge, never under it, read through one function too.
 - **Offline:** nothing in learning, history, stats or backup needs the network or an account.
 
 ## 5. Where we are going (priority order)
