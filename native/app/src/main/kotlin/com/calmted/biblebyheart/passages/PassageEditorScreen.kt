@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.BackgroundColorSpan
 import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
@@ -26,17 +29,24 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
+import com.calmted.biblebyheart.stats.dayLabel
+import com.calmted.biblebyheart.stats.duration
+import com.calmted.biblebyheart.text.PassageText
 import com.calmted.biblebyheart.text.Typeable
+import com.calmted.biblebyheart.training.RepeatEvery
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.translations.TranslationText
+import com.calmted.biblebyheart.ui.art.MinusIcon
+import com.calmted.biblebyheart.ui.art.PlusIcon
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
+import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
@@ -46,6 +56,10 @@ import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
+import com.calmted.biblebyheart.ui.theme.blend
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * A new passage before it is added: its [address] as the title, in the language of the
@@ -73,6 +87,10 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * too; with nothing changed, Save only leaves. While something is changed, back asks first whether
  * to discard it. Its bottom button runs [train], once a level picked and not yet saved is kept by
  * [saveLevel]; the other changes wait for Save.
+ * Above the levels, how many days it is repeated every, with − and +, and the day it comes next.
+ * What its history tells comes from [loadAbout], read again each time the editor is shown: the
+ * words that slip most softly marked in the text, the address it is often mixed up with under it,
+ * and "About this passage" after the levels. No count of errors is shown.
  * At the end, Archive puts it in the archive, or takes it out, kept by Save like the other
  * changes; while it is archived, Delete asks first and then hands it to [delete], and [done] runs
  * once it is deleted.
@@ -90,7 +108,8 @@ class PassageEditorScreen(
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
     private val save: (
-        translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, onSaved: (Result<Unit>) -> Unit,
+        translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
+        onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val done: () -> Unit,
     val report: () -> Unit,
@@ -98,7 +117,10 @@ class PassageEditorScreen(
     val passageId: String? = null,
     /** The level a saved passage's editor had picked when it is built again; null to take the saved one. */
     level: PassageLevel? = null,
+    /** How many days a saved passage's editor had it repeated every when it is built again with its changes; null for not repeated. */
+    repeatEveryDays: Int? = null,
     private val load: (onLoaded: (Result<Passage?>) -> Unit) -> Unit = {},
+    private val loadAbout: (onLoaded: (Result<PassageAbout?>) -> Unit) -> Unit = {},
     val train: () -> Unit = {},
     private val saveLevel: (level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit = { _, onSaved -> onSaved(Result.success(Unit)) },
     private val leave: () -> Unit = {},
@@ -129,8 +151,19 @@ class PassageEditorScreen(
     var level: PassageLevel? = level
         private set
 
+    /** How many days a saved passage is repeated every; null for not repeated. */
+    var repeatEveryDays: Int? = repeatEveryDays
+        private set
+
     /** The saved passage as it is stored, null until it is read and for a new passage. */
     private var saved: Passage? = null
+
+    /** What the saved passage's history tells, null until it is read. */
+    private var about: PassageAbout? = null
+    private var aboutLoads = 0
+
+    /** The history the About block was last built from. */
+    private var aboutShown: PassageAbout? = null
 
     /** The saved tags, null until they are read. */
     private var savedTags: List<Tag>? = null
@@ -164,6 +197,11 @@ class PassageEditorScreen(
     private var tagsBlock: View? = null
     private var tagFlow: ChipFlow? = null
     private var tagField: Input? = null
+    private var mixedUpNote: Label? = null
+    private var repeatBlock: View? = null
+    private var repeatShown: Label? = null
+    private var repeatNext: Label? = null
+    private var aboutBlock: LinearLayout? = null
     private var levelBlock: View? = null
     private var levelSteps: LevelSteps? = null
     private var readyChip: Chip? = null
@@ -228,6 +266,8 @@ class PassageEditorScreen(
             addView(scripture)
         }
         this.card = card
+        val mixedUpNote = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply { visibility = View.GONE }
+        this.mixedUpNote = mixedUpNote
         val fieldBlock = fieldBlock(context, theme)
         this.fieldBlock = fieldBlock
         // A screen built again with its field open shows the text it had; own text is typed at once.
@@ -247,6 +287,9 @@ class PassageEditorScreen(
             addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
+            addView(mixedUpNote, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
             addView(fieldBlock, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
@@ -256,17 +299,20 @@ class PassageEditorScreen(
         column.addView(tagsBlock, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
+        val repeatBlock = repeatBlock(context, theme)
+        this.repeatBlock = repeatBlock
         val levelBlock = levelBlock(context, theme)
         this.levelBlock = levelBlock
-        column.addView(levelBlock, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
+        val aboutBlock = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        this.aboutBlock = aboutBlock
         val archiveBlock = archiveBlock(context, theme)
         this.archiveBlock = archiveBlock
-        column.addView(archiveBlock, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        parts = listOf(titleRow, chip, card, fieldBlock, tagsBlock, levelBlock, archiveBlock)
+        for (block in listOf(repeatBlock, levelBlock, aboutBlock, archiveBlock)) {
+            column.addView(block, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
+        }
+        parts = listOf(titleRow, chip, card, mixedUpNote, fieldBlock, tagsBlock, repeatBlock, levelBlock, aboutBlock, archiveBlock)
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -316,8 +362,12 @@ class PassageEditorScreen(
             insets
         }
         // The navigator adds the screen after the window handed out its insets: ask for them again.
+        // Training it from here and coming back changes what its history tells: read it each time the screen is shown.
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = view.requestApplyInsets()
+            override fun onViewAttachedToWindow(view: View) {
+                view.requestApplyInsets()
+                reloadAbout()
+            }
             override fun onViewDetachedFromWindow(view: View) {}
         })
         refresh()
@@ -357,6 +407,7 @@ class PassageEditorScreen(
             address = edit.address
             edited = edit.edited
             tags = edit.tags
+            repeatEveryDays = edit.repeatEveryDays
             askText()
             renderTags()
         }
@@ -369,7 +420,7 @@ class PassageEditorScreen(
             val saved = saved ?: return false
             val address = address ?: return false
             val typingTag = tagField?.let { it.visibility == View.VISIBLE && !it.text.isNullOrBlank() } == true
-            return typingTag || SavedPassageEdit(translationId, address, edited, tags, level ?: saved.level).differsFrom(saved)
+            return typingTag || SavedPassageEdit(translationId, address, edited, tags, level ?: saved.level, repeatEveryDays).differsFrom(saved)
         }
 
     /** The dialogs the editor may show, the last one on top. */
@@ -443,6 +494,151 @@ class PassageEditorScreen(
             }
         }
     }
+
+    /** The heading, the repeat between − and +, and the day it comes next under it. */
+    private fun repeatBlock(context: Context, theme: Theme): View {
+        val heading = Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply {
+            setText(R.string.passage_editor_repeat)
+        }
+        val shown = Label(context, theme, TextStyle.BODY_STRONG).apply { gravity = Gravity.CENTER }
+        repeatShown = shown
+        val accent = theme.palette.accent
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(IconButton(context, theme, clock, MinusIcon.of(accent), R.string.passage_editor_repeat_fewer) {
+                changeRepeat(RepeatEvery.fewer(repeatEveryDays))
+            })
+            addView(shown, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(IconButton(context, theme, clock, PlusIcon.of(accent), R.string.passage_editor_repeat_more) {
+                changeRepeat(RepeatEvery.more(repeatEveryDays))
+            })
+        }
+        val next = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { gravity = Gravity.CENTER }
+        repeatNext = next
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(heading)
+            addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            addView(next, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ))
+        }
+    }
+
+    /** Repeats the saved passage every [days] days once it is saved, or not at all when null. */
+    fun changeRepeat(days: Int?) {
+        if (saving || saved == null) return
+        repeatEveryDays = days
+        refreshRepeat()
+    }
+
+    /** The repeat as the editor has it, and the day it comes next once the history is read. */
+    private fun refreshRepeat() {
+        val block = repeatBlock ?: return
+        val context = block.context
+        block.visibility = if (saved != null && address != null) View.VISIBLE else View.GONE
+        val days = repeatEveryDays
+        repeatShown?.text = when (days) {
+            null -> context.getString(R.string.passage_editor_repeat_off)
+            1 -> context.getString(R.string.passage_editor_repeat_daily)
+            else -> context.resources.getQuantityString(R.plurals.passage_editor_repeat_every, days, days)
+        }
+        val about = about
+        val next = repeatNext ?: return
+        next.visibility = if (days != null && about != null) View.VISIBLE else View.GONE
+        if (days == null || about == null) return
+        val today = LocalDate.now()
+        val day = RepeatEvery.nextDay(days, about.lastTrainedAt, today)
+        val shown = if (day == today) context.getString(R.string.passage_editor_repeat_today) else dayLabel(day, today, locale(context))
+        next.text = context.getString(R.string.passage_editor_repeat_next, shown)
+    }
+
+    /** Reads again what the saved passage's history tells; an answer to an earlier read is dropped. */
+    private fun reloadAbout() {
+        if (passageId == null) return
+        val load = ++aboutLoads
+        loadAbout { loaded ->
+            if (load != aboutLoads) return@loadAbout
+            about = loaded.getOrElse { error ->
+                Log.e(LOG_TAG, "History of the passage not read", error)
+                null
+            }
+            refresh()
+        }
+    }
+
+    /**
+     * Whether [text] is the one the history's word marks count in: the saved passage's address and
+     * translation, and its stored text unchanged (an ESV passage stores none).
+     */
+    private fun showsSavedText(text: String): Boolean {
+        val saved = saved ?: return false
+        return address == saved.address && OwnText.storedId(translationId) == saved.translationId &&
+            (saved.text.isEmpty() || text == saved.text)
+    }
+
+    /** [text] with the words that slip most softly marked, while it is the text they slipped in. */
+    private fun marked(text: String): CharSequence {
+        val slipping = about?.slipping.orEmpty()
+        if (slipping.isEmpty() || !showsSavedText(text)) return text
+        val p = theme().palette
+        val spanned = SpannableString(text)
+        PassageText.wordRanges(text).forEachIndexed { index, range ->
+            if (index in slipping) {
+                spanned.setSpan(
+                    BackgroundColorSpan(blend(p.background, p.accent, MARK)), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+        }
+        return spanned
+    }
+
+    /** "Often mixed up with …" under the card, while it shows the saved passage's address. */
+    private fun refreshMixedUp() {
+        val note = mixedUpNote ?: return
+        val other = about?.oftenMixedUpWith?.takeIf { saved?.address == address && !edited.editing }
+        note.visibility = if (other != null) View.VISIBLE else View.GONE
+        if (other != null) note.text = note.context.getString(R.string.passage_editor_mixed_up, other.format(language))
+    }
+
+    /** About this passage: when it was added and last trained, how often and how long, when each level was reached. */
+    private fun refreshAbout() {
+        val block = aboutBlock ?: return
+        val about = about
+        block.visibility = if (about != null && saved != null && address != null) View.VISIBLE else View.GONE
+        if (about == null || about === aboutShown) return
+        aboutShown = about
+        val context = block.context
+        val theme = theme()
+        val today = LocalDate.now()
+        val locale = locale(context)
+        fun day(at: Long) = dayLabel(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate(), today, locale)
+        val lines = buildList {
+            add(context.getString(R.string.passage_editor_added, day(about.addedAt)))
+            val last = about.lastTrainedAt
+            if (last == null) {
+                add(context.getString(R.string.passage_editor_not_trained))
+            } else {
+                add(context.getString(R.string.passage_editor_last_trained, day(last)))
+                add(context.resources.getQuantityString(
+                    R.plurals.passage_editor_trained, about.sessions, about.sessions, context.resources.duration(about.timeMs),
+                ))
+            }
+            about.levelsReached.forEach { (level, at) -> add(context.getString(R.string.passage_editor_level_reached, level.number, day(at))) }
+        }
+        block.removeAllViews()
+        block.addView(Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply { setText(R.string.passage_editor_about) })
+        lines.forEach { line ->
+            block.addView(Label(context, theme, TextStyle.BODY).apply { text = line }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+        }
+    }
+
+    private fun locale(context: Context) = context.resources.configuration.locales[0]
 
     /** Archive, or taking out of the archive, and beside it Delete while the passage is archived. */
     private fun archiveBlock(context: Context, theme: Theme): View {
@@ -873,7 +1069,7 @@ class PassageEditorScreen(
         if (saved != null && !changed) return leave()
         saving = true
         refresh()
-        save(translationId, ChosenPassage(address, text), tags, level) { result ->
+        save(translationId, ChosenPassage(address, text), tags, level, repeatEveryDays) { result ->
             saving = false
             result.fold(
                 onSuccess = { done() },
@@ -922,7 +1118,7 @@ class PassageEditorScreen(
             val style = if (text != null) TextStyle.SCRIPTURE else TextStyle.BODY
             val color = if (text != null) theme.palette.text else theme.palette.textSecond
             theme.style(label, style, color)
-            label.text = text ?: when {
+            label.text = text?.let(::marked) ?: when {
                 address == null -> ""
                 edited.text != null || typed -> context.getString(R.string.passage_editor_text_hint)
                 missing -> context.getString(R.string.passage_editor_text_missing)
@@ -943,7 +1139,10 @@ class PassageEditorScreen(
         val changedByHand = edited.own != null && !typed &&(passageId == null || edited.fetched != null)
         changedNote?.visibility = if (changedByHand) View.VISIBLE else View.GONE
         showUntypeable()
+        refreshMixedUp()
+        refreshRepeat()
         refreshLevel()
+        refreshAbout()
         refreshArchive()
         refreshButtons()
     }
@@ -977,6 +1176,7 @@ class PassageEditorScreen(
         out.putBoolean(EDITING, edited.editing)
         saveTags(out, tags)
         out.putInt(LEVEL, level?.number ?: NONE)
+        out.putInt(REPEAT, repeatEveryDays ?: NONE)
         scrollPosition.save(out)
     }
 
@@ -996,6 +1196,8 @@ class PassageEditorScreen(
         private const val NEW_TAGS = "newTags"
         private const val ARCHIVE = "archive"
         private const val LEVEL = "level"
+        private const val REPEAT = "repeatEveryDays"
+        private const val MARK = 0.3f
         private const val NONE = -1
         private const val FIELD_LINES = 5
         private const val DISABLED_ALPHA = 0.4f
@@ -1030,6 +1232,9 @@ class PassageEditorScreen(
 
         /** The level a saved editor had picked; null when it had none. */
         fun level(state: Bundle): PassageLevel? = PassageLevel.of(state.getInt(LEVEL, NONE))
+
+        /** How many days a saved editor had the passage repeated every; null for not repeated. */
+        fun repeatEveryDays(state: Bundle): Int? = state.getInt(REPEAT, NONE).takeIf { it > 0 }
 
         /** The translation a saved editor had; null when none was saved. */
         fun translationId(state: Bundle): String? = state.getString(TRANSLATION)

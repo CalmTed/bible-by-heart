@@ -260,6 +260,31 @@
     <string name="passage_editor_discard_title">Відкинути зміни?</string>
     <string name="passage_editor_discard_text">Зміни в цьому уривку не збережуться.</string>
     <string name="passage_editor_discard_confirm">Відкинути</string>
+    <string name="passage_editor_repeat">Повторення</string>
+    <string name="passage_editor_repeat_off">Не повторюється</string>
+    <string name="passage_editor_repeat_daily">Щодня</string>
+    <plurals name="passage_editor_repeat_every">
+        <item quantity="one">Кожні %1$d день</item>
+        <item quantity="few">Кожні %1$d дні</item>
+        <item quantity="many">Кожні %1$d днів</item>
+        <item quantity="other">Кожні %1$d дня</item>
+    </plurals>
+    <string name="passage_editor_repeat_next">Наступного разу: %1$s</string>
+    <string name="passage_editor_repeat_today">сьогодні</string>
+    <string name="passage_editor_repeat_fewer">На день менше</string>
+    <string name="passage_editor_repeat_more">На день більше</string>
+    <string name="passage_editor_about">Про цей уривок</string>
+    <string name="passage_editor_added">Додано: %1$s</string>
+    <string name="passage_editor_last_trained">Останнє тренування: %1$s</string>
+    <string name="passage_editor_not_trained">Тренувань ще не було</string>
+    <plurals name="passage_editor_trained">
+        <item quantity="one">%1$d тренування, усього %2$s</item>
+        <item quantity="few">%1$d тренування, усього %2$s</item>
+        <item quantity="many">%1$d тренувань, усього %2$s</item>
+        <item quantity="other">%1$d тренування, усього %2$s</item>
+    </plurals>
+    <string name="passage_editor_level_reached">Рівень %1$d: %2$s</string>
+    <string name="passage_editor_mixed_up">Часто плутається з %1$s</string>
     <string name="own_text">Власний текст</string>
     <string name="address_picker_title">Обери книгу</string>
     <string name="address_picker_chapter">Розділ</string>

@@ -109,6 +109,22 @@ class PassageTextTest {
     }
 
     @Test
+    fun wordRangesPointAtTheWordsAsWordsCountsThem() {
+        val texts = listOf(
+            "For God so loved the world,",
+            "  For  God\n\nso\tloved ",
+            "In the beginning\nwas the Word",
+            "Бо так Бог полюбив  світ",
+            "one",
+            "",
+            "   ",
+        )
+        for (text in texts) {
+            assertEquals(text, PassageText.words(text), PassageText.wordRanges(text).map { text.substring(it) })
+        }
+    }
+
+    @Test
     fun wordsCollapseRunsOfWhitespace() {
         assertEquals(listOf("all", "things", "work", "together"), PassageText.words("all  things   work together"))
         assertEquals(listOf("one", "two"), PassageText.words("one  two"))

@@ -150,4 +150,26 @@ class PassageTotalsTest {
         val totals = totals(test(wrongAddresses = many))
         assertEquals(many.take(PassageTotals.MIXED_UP_LIMIT), totals.mixedUpWith)
     }
+
+    @Test
+    fun the_words_that_slip_most_are_those_that_slipped_more_than_once_at_most_three_earlier_words_first_on_a_tie() {
+        val totals = totals(
+            test(wrongWords = listOf(9, 4, 2, 6, 8)),
+            test(wrongWords = listOf(9, 4, 2, 6)),
+            test(wrongWords = listOf(9)),
+        )
+        assertEquals(setOf(9, 2, 4), totals.slipping())
+    }
+
+    @Test
+    fun a_word_that_slipped_once_is_not_marked() {
+        assertEquals(emptySet<Int>(), totals(test(wrongWords = listOf(1, 2))).slipping())
+    }
+
+    @Test
+    fun an_address_is_often_mixed_up_once_it_was_given_twice() {
+        assertEquals(null, totals(test(wrongAddresses = listOf(john318))).oftenMixedUpWith)
+        val twice = totals(test(wrongAddresses = listOf(romans828)), test(wrongAddresses = listOf(john318)), test(wrongAddresses = listOf(john318)))
+        assertEquals(john318, twice.oftenMixedUpWith)
+    }
 }
