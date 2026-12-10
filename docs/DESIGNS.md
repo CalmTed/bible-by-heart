@@ -223,7 +223,7 @@ anywhere.
   of the clock icon; **Where your passages are**: one bar per level (verses), "8 · 34 verses"
   beside it, level 5 in the gradient, a tap on a level opens its passages (the per-level tiles
   go); **Milestones** (in place of the records, which named "the highest"): the next whole-number
-  milestone of each kind (days in a row, verses learned, passages learned, hours of training,
+  milestone of each kind, named by its goal alone ("10 days in a row", no "Next:"; «Віхи» in Ukrainian) (days in a row, verses learned, passages learned, hours of training,
   repetitions), each with a bar and "34 of 50"; **Recent level-ups**; **Worth repeating soon** with
   "Repeat these two"; **Time** at the end: per day trained (with its change), all together,
   sessions. Dropped: per week, average test, average session.

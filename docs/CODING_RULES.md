@@ -31,7 +31,8 @@
 
 ## 3. Kotlin / Android (`native/`)
 
-- No runtime libraries: Kotlin stdlib and the Android SDK only. UI from platform `View`s in
+- No runtime libraries: Kotlin stdlib and the Android SDK only (the two exceptions VISION names,
+  each behind one small class). UI from platform `View`s in
   Kotlin code; no XML layouts, no Java.
 - No `!!`, no unchecked casts, no `@Suppress` over a real problem. Nullable only where absence
   means something.

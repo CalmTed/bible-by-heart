@@ -431,14 +431,14 @@ class StatsScreen(
         )
     }
 
-    /** The way to the next milestone of a kind: its name, a bar of the way there and "34 of 50". */
+    /** The way to the next milestone of a kind: its goal alone ("10 days in a row"), a bar of the way there and "34 of 50". */
     private fun nextMilestone(context: Context, theme: Theme, progress: Milestone.Progress, resources: Resources, locale: Locale): View =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, theme.dp(Metrics.SPACE_M), edge, theme.dp(Metrics.SPACE_L))
             val name = MilestoneText.name(resources, progress.next)
-            addView(Label(context, theme, TextStyle.BODY_STRONG).apply { text = resources.getString(R.string.stats_next_milestone, name) })
+            addView(Label(context, theme, TextStyle.BODY_STRONG).apply { text = name })
             addView(
                 GoalBar(context, theme, progress.amount.toFloat() / progress.target),
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(GOAL_HEIGHT)).apply { topMargin = theme.dp(Metrics.SPACE_S) },

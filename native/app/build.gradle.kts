@@ -98,6 +98,14 @@ android {
         buildConfig = true
     }
 
+    // The interface language is chosen inside the app, whatever the phone's language, so the
+    // store delivers every language's strings to every phone, never only the phone's.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

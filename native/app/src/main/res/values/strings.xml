@@ -137,7 +137,6 @@
     <string name="stats_sessions">Sessions</string>
     <string name="stats_level">Level %1$d</string>
     <string name="stats_milestones">Milestones</string>
-    <string name="stats_next_milestone">Next: %1$s</string>
     <string name="stats_milestone_progress">%1$s of %2$s</string>
     <string name="stats_recent_level_ups">Recent level-ups</string>
     <string name="stats_day_today">Today</string>

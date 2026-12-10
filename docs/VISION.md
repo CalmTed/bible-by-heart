@@ -85,7 +85,8 @@ place it names, through the one function that holds it.
   «категорія», never a «тег» or a «мітка».
   No Russian interface; a Russian phone opens in Ukrainian.
 - **Bottom room:** content and buttons at a screen's bottom end one gap above the navigation bar
-  (and the open keyboard where a screen types), read through one function. On a short screen the
+  (and the open keyboard where a screen types), read through one function; a bottom button not for the
+  typing hides while the keyboard is open, never rising above it. On a short screen the
   big picture shrinks first; answers that do not fit scroll, the prompt above them keeps its room.
   At the top, content starts one gap below the status bar and scrolls out of sight at its lower
   edge, never under it, read through one function too.
@@ -112,8 +113,8 @@ settings are extras. **Reports:** almost every screen has a bug icon to send a r
 account needed, queued offline; a reply email is optional.
 
 **1.0.0:** a stranger installs it from Google Play and uses it for years without an account;
-sync and payment work; no major bugs. **After 1.0:** web version, web admin with 2FA (today
-the API has only a bare-bones page of reports behind a password and one-time codes).
+sync and payment work; no major bugs. **Before accounts:** a server admin page in bbh-api behind a password and 2FA (logs,
+request and disk stats, blocked IPs). **After 1.0:** web version.
 
 **Not goals:** iOS; rewriting the API or leaving sqlite; gamification, leaderboards or visible
 error counts; social features before 1.0; a third interface language; books outside the 66.
@@ -132,7 +133,10 @@ error counts; social features before 1.0; a third interface language; books outs
    digits, space, `. , : ; ! ? - ' "`); anything else is reported, never silently stripped.
 7. **One home per concern:** addresses, passage text, theme, motion values, and each rule in
    section 4 have one definition, asked, never re-derived.
-8. **Our own code, not libraries:** Kotlin + Android SDK only at runtime; JUnit in tests. A
+8. **Our own code, not libraries:** Kotlin + Android SDK only at runtime; JUnit in tests. Fedir
+   allowed two exceptions, each behind one small class: Credential Manager (`androidx.credentials`
+   + `googleid`) for Google sign-in only, and Play Billing (`com.android.billingclient`) for
+   purchases only. A
    new dependency is Fedir's decision.
 9. **Fast, and measured** on a real build, never assumed.
 
@@ -184,7 +188,7 @@ the one screen it was told about instead of the rule behind it.
 | Topic | Decision |
 |---|---|
 | Platform | Android only, native Kotlin. |
-| Dependencies | Kotlin + Android SDK at runtime only; JUnit in tests. |
+| Dependencies | Kotlin + Android SDK at runtime only; JUnit in tests. Exceptions: Credential Manager for Google sign-in, Play Billing for purchases. |
 | Old app data | Moved on first start, checked record by record. Missing records: a calm screen, "Try again" and "Send a report"; old data never deleted. Only the day-old copy readable: moved, streak kept, a calm note with its date. |
 | Suggestions | Bundled curated dataset; the server keeps aggregate "learned together" stats only from phones that turned on anonymous statistics (off by default). The suggested passages' text is not bundled: bbh-api serves it, many passages a request, fetched only for the cards near sight. |
 | Backup | Silent snapshot before every migration; export through the share sheet; restore accepts older versions. No Android cloud backup. |

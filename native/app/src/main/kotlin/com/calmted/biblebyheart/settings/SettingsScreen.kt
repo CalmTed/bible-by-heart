@@ -312,7 +312,7 @@ class SettingsScreen(
     /** Posts the reminder notification now, or says that notifications are off for the app. */
     private fun tryReminder(context: Context) {
         if (context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
-            ReminderNotice.show(context)
+            ReminderNotice.show(context, page?.settings?.language)
         } else {
             Toast.makeText(context, R.string.settings_try_reminder_off, Toast.LENGTH_SHORT).show()
         }
