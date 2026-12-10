@@ -493,6 +493,7 @@
     <string name="settings_feedback_line">Помилка чи побажання</string>
     <string name="settings_version">Версія %1$s</string>
     <string name="settings_privacy">Політика конфіденційності</string>
+    <string name="settings_privacy_url">https://biblebyheart.app/static/bible-by-heart-privacy-policy-uk.html</string>
     <string name="settings_terms">Умови використання</string>
     <string name="settings_developer_mode">Режим розробника</string>
     <string name="settings_developer">Розробник</string>

@@ -446,6 +446,7 @@
     <string name="settings_feedback_line">A bug or a wish</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_privacy_url">https://biblebyheart.app/static/bible-by-heart-privacy-policy.html</string>
     <string name="settings_terms">Terms of use</string>
     <string name="settings_developer_mode">Developer mode</string>
     <string name="settings_developer">Developer</string>

@@ -238,7 +238,7 @@ class SettingsScreen(
                 context.getString(R.string.settings_feedback_line)
             }) { report() },
             plain(context, RowIcons.INFO, R.string.app_name, context.getString(R.string.settings_version, AppVersion.of(context))),
-            opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, LegalLinks.PRIVACY) },
+            opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, LegalLinks.privacy(context)) },
             opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, LegalLinks.TERMS) },
             toggle(
                 context, RowIcons.CODE, R.string.settings_developer_mode,
