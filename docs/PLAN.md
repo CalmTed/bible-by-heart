@@ -24,7 +24,6 @@
 ---
 
 - Level 32 offered by default as Fedir chooses (by chance beside the missing words, or its own step), out of developer mode; unit tests, emulator check — waits for Fedir
-- Research the Play Billing options (one-time, subscription, prices, fees) and write them as one question in QUESTION.md: which features are premium and at what price
 - MainActivity holds every disk and network call a screen asks for (about 60 functions in 961 lines): move them into one AppData class in data, leaving MainActivity the lifecycle, intents and back gesture; no behaviour change; unit, lint and device tests green
 - Passages that slip come more often (Fedir): training brings the passages with the most errors more frequently (errors used inside only, never shown as a count), as the default train mode's order, and the greeting gets a line saying slipping passages come more often; one shared function with unit tests; en + uk; emulator check
 - Spaced repetition: after clean runs a passage's gap grows (1, 3, 7, 14, 30, 60 days…), a slip shortens it; a daily session of about ten minutes takes the due and the weakest, mixed with stronger ones so it never feels like a list of failures; the finish screen says when a passage's gap grew; one shared function with unit tests over months of simulated history; en + uk strings; emulator check
