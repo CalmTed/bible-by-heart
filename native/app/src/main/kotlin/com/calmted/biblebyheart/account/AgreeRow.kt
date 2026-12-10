@@ -51,7 +51,7 @@ class AgreeRow(
         val terms = context.getString(R.string.settings_terms)
         val full = context.getString(R.string.register_agree, privacy, terms)
         val text = SpannableString(full)
-        link(text, full, privacy, LegalLinks.PRIVACY, context, theme)
+        link(text, full, privacy, LegalLinks.privacy(context), context, theme)
         link(text, full, terms, LegalLinks.TERMS, context, theme)
         addView(
             TextView(context).apply {
