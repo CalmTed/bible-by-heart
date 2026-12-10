@@ -14,7 +14,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
 /**
  * A text field inside the gradient outline, with an accent cursor and a quiet hint. One line
  * of plain text unless the owner sets another input type. A [leadingIcon] sits at its start,
- * showing what kind of text it takes.
+ * showing what kind of text it takes; [setTrailingIcon] puts one at its end.
  */
 open class Input(
     context: Context,
@@ -22,6 +22,10 @@ open class Input(
     style: TextStyle = TextStyle.BODY,
     leadingIcon: Artwork? = null,
 ) : EditText(context) {
+    private val iconSize = theme.dp(ICON)
+
+    private val leading = leadingIcon?.let(::drawable)
+
     init {
         val palette = theme.palette
         theme.style(this, style)
@@ -40,12 +44,17 @@ open class Input(
                 setSize(theme.dp(Metrics.OUTLINE), 0)
             }
         }
-        if (leadingIcon != null) {
-            val size = theme.dp(ICON)
-            setCompoundDrawablesRelative(ArtworkDrawable(leadingIcon, size).apply { setBounds(0, 0, size, size) }, null, null, null)
-            compoundDrawablePadding = theme.dp(Metrics.SPACE_M)
-        }
+        compoundDrawablePadding = theme.dp(Metrics.SPACE_M)
+        setCompoundDrawablesRelative(leading, null, null, null)
     }
+
+    /** Shows [icon] at the field's end, or nothing there when null; the leading icon stays. */
+    fun setTrailingIcon(icon: Artwork?) {
+        setCompoundDrawablesRelative(leading, null, icon?.let(::drawable), null)
+    }
+
+    private fun drawable(icon: Artwork): ArtworkDrawable =
+        ArtworkDrawable(icon, iconSize).apply { setBounds(0, 0, iconSize, iconSize) }
 
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
@@ -53,7 +62,7 @@ open class Input(
     }
 
     private companion object {
-        /** The leading icon's side, in dp. */
+        /** The side of the icons at the start and the end, in dp. */
         const val ICON = 20
     }
 }

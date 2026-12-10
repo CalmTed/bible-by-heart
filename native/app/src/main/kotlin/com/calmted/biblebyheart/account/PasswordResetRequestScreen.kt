@@ -32,7 +32,7 @@ class PasswordResetRequestScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
     private var column: ActionColumn? = null
-    private var email: Input? = null
+    private var email: CheckedField? = null
     private var notice: Label? = null
     private var button: Button? = null
 
@@ -48,15 +48,15 @@ class PasswordResetRequestScreen(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.reset_intro) },
             Metrics.SPACE_S,
         )
-        val email = Input(context, theme).apply {
+        val email = CheckedField(theme, Input(context, theme).apply {
             id = EMAIL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
             setHint(R.string.register_email_hint)
             onTextEdited { updateSend() }
-        }
+        }, trim = true, breaks = AccountForm::emailBreaks)
         this.email = email
-        column.addContent(email, Metrics.SPACE_XL)
+        email.addTo(column, Metrics.SPACE_XL)
         val notice = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply { visibility = View.GONE }
         this.notice = notice
         column.addContent(notice, Metrics.SPACE_M)
@@ -73,14 +73,15 @@ class PasswordResetRequestScreen(
 
     override fun parts(): List<View> = parts
 
-    /** Send the link is possible once an email is typed, and no answer is waited for. */
+    /** Send the link is possible once an email the API accepts is typed, and no answer is waited for. */
     private fun updateSend() {
-        button?.isEnabled = !waiting && Report.isEmail(typedEmail())
+        email?.refresh()
+        button?.isEnabled = !waiting && email?.holds() == true
     }
 
     private fun submit() {
-        val mail = typedEmail()
-        if (waiting || !Report.isEmail(mail)) return
+        val mail = email?.takeIf { it.holds() }?.typed()
+        if (waiting || mail == null) return
         waiting = true
         notice?.visibility = View.GONE
         updateSend()
@@ -125,8 +126,6 @@ class PasswordResetRequestScreen(
             visibility = View.VISIBLE
         }
     }
-
-    private fun typedEmail(): String = email?.text?.toString().orEmpty().trim()
 
     private companion object {
         const val SCROLL = 1
