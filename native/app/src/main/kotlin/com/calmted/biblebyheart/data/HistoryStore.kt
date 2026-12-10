@@ -78,6 +78,10 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
         until.toString(),
     )
 
+    /** The entries of [passageId], in the order of [all]. */
+    fun ofPassage(passageId: String): List<HistoryEntry> =
+        entries("SELECT * FROM history WHERE passage_id = ? ORDER BY created_at, rowid", passageId)
+
     /** The entries of the session [sessionId], in the order of [all]. */
     fun session(sessionId: String): List<HistoryEntry> =
         entries("SELECT * FROM history WHERE session_id = ? ORDER BY created_at, rowid", sessionId)

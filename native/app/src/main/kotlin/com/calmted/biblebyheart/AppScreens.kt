@@ -40,6 +40,7 @@ import com.calmted.biblebyheart.onboarding.WelcomeScreen
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.art.CloseIcon
 import com.calmted.biblebyheart.passages.EditedText
+import com.calmted.biblebyheart.passages.PassageAbout
 import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
@@ -110,9 +111,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The address picker offers the same [translations] and own text after them, which the passage
  * editor names and numbers as [OwnText] says for [interfaceLanguage].
  * The passage editor offers the tags [loadTags] hands over, and [saveNewPassage] saves its passage
- * with its tags; for a saved passage [loadPassage] hands it over and [saveChangedPassage] keeps its
- * changes, the level picked among them, and [saveLevel] the level alone, picked before training it.
- * All five call back on the main thread.
+ * with its tags; for a saved passage [loadPassage] hands it over, [loadPassageAbout] what its history
+ * tells, [saveChangedPassage] keeps its changes, the level picked and the repeat among them, and
+ * [saveLevel] the level alone, picked before training it. All six call back on the main thread.
  * The passage list shows the saved passages [loadPassages] hands over, on the main thread, in the
  * order [chooseOrder] stores, without the passages the filter [chooseFilter] stores hides;
  * [showWholeText] stores whether a card shows its whole text, and [changePassage] a swipe's change
@@ -153,8 +154,9 @@ class AppScreens(
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
     private val saveNewPassage: (translationId: String, chosen: ChosenPassage, tags: TagChoice, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
+    private val loadPassageAbout: (id: String, onLoaded: (Result<PassageAbout?>) -> Unit) -> Unit,
     private val saveChangedPassage: (
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?,
+        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
@@ -396,6 +398,7 @@ class AppScreens(
         tags: TagChoice = TagChoice(),
         passageId: String? = null,
         level: PassageLevel? = null,
+        repeatEveryDays: Int? = null,
         restoredScrollY: Int = 0,
     ): Screen {
         lateinit var editor: Screen
@@ -409,7 +412,7 @@ class AppScreens(
             loadTags,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
-                { id, chosen, chosenTags, _, onSaved ->
+                { id, chosen, chosenTags, _, _, onSaved ->
                     // Asked when saving, as the stack is only there once it is restored.
                     val below = navigator.screens.let { it.getOrNull(it.indexOf(editor) - 1) } as? OnboardingScreen
                     if (below != null) {
@@ -420,7 +423,7 @@ class AppScreens(
                     }
                 }
             } else {
-                { id, chosen, chosenTags, picked, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, onSaved) }
+                { id, chosen, chosenTags, picked, repeat, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, repeat, onSaved) }
             },
             // Saving or deleting takes a moment; the editor closes only if it is still where the person is.
             done = {
@@ -432,7 +435,9 @@ class AppScreens(
             report = reportFrom(PASSAGE_EDITOR),
             passageId = passageId,
             level = level,
+            repeatEveryDays = repeatEveryDays,
             load = { onLoaded -> passageId?.let { loadPassage(it, onLoaded) } },
+            loadAbout = { onLoaded -> passageId?.let { loadPassageAbout(it, onLoaded) } },
             // Keeping a level takes a moment; training opens only if the editor is still where the person is.
             train = { if (navigator.top === editor) navigator.push(training(listOfNotNull(passageId))) },
             saveLevel = { picked, onSaved -> passageId?.let { saveLevel(it, picked, onSaved) } },
@@ -715,7 +720,7 @@ class AppScreens(
         PASSAGE_EDITOR -> passageEditor(
             PassageEditorScreen.translationId(state), PassageEditorScreen.address(state), PassageEditorScreen.edited(state),
             PassageEditorScreen.tags(state), PassageEditorScreen.passageId(state), PassageEditorScreen.level(state),
-            ScrollPosition.savedY(state),
+            PassageEditorScreen.repeatEveryDays(state), ScrollPosition.savedY(state),
         )
         ONBOARDING, SUGGESTED -> picker(
             kind, OnboardingScreen.translationId(state), OnboardingScreen.shownIds(state), OnboardingScreen.chosenIds(state),

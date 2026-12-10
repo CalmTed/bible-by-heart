@@ -53,6 +53,7 @@ import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
 import com.calmted.biblebyheart.onboarding.OnboardingStart
+import com.calmted.biblebyheart.passages.PassageAbout
 import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
@@ -167,6 +168,7 @@ class MainActivity : Activity() {
             ::loadTags,
             ::saveNewPassage,
             ::loadPassage,
+            ::loadPassageAbout,
             ::saveChangedPassage,
             ::saveLevel,
             ::keepReport,
@@ -378,15 +380,20 @@ class MainActivity : Activity() {
         storage().runFor(Storage.PASSAGES_TAG, { it.passages.get(id) }, onLoaded)
     }
 
+    /** Reads on a worker what the saved passage [id]'s history tells, then calls [onLoaded] on the main thread; null when it is gone. */
+    private fun loadPassageAbout(id: String, onLoaded: (Result<PassageAbout?>) -> Unit) {
+        storage().runFor(Storage.PASSAGES_TAG, { PassageAbout.load(it, id) }, onLoaded)
+    }
+
     /**
      * Saves on a worker the passage editor's changes to the saved passage [id], with the tags [tags],
      * its new tags made with it, whole or not at all; then calls [onSaved] on the main thread. A
      * passage deleted meanwhile stays deleted. It is trained at [level] from then on, when its history
-     * has earned that level. An ESV passage's text is kept on the device as when
+     * has earned that level, and repeated every [repeatEveryDays] days, or not repeated when null. An ESV passage's text is kept on the device as when
      * it is added.
      */
     private fun saveChangedPassage(
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?,
+        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) {
         storage().runFor(Storage.PASSAGES_TAG, { parts ->
@@ -395,7 +402,7 @@ class MainActivity : Activity() {
                 val text = chosen.text.orEmpty()
                 val ownText = translationId == TranslationText.ESV && text.isNotEmpty() &&
                     PassageTextCache(parts).keepOwnText(id, chosen.address)
-                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level, ownText))
+                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts), level, repeatEveryDays, ownText))
                 true
             }
         }) { saved ->

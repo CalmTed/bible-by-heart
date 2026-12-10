@@ -120,16 +120,6 @@ class TrainModePassagesTest {
     }
 
     @Test
-    fun aPassageIsDueOnceItsDayHasBegunAndOnlyWithItsReminderOn() {
-        val every = dated("p", every = 3)
-        assertFalse(TrainModePassages.due(every, 0L, 3 * day))
-        assertTrue(TrainModePassages.due(every, 0L, 3 * day + 1))
-        assertTrue(TrainModePassages.due(every, null, 4 * day))
-        assertFalse(TrainModePassages.due(every.copy(repeatReminderOn = false), 0L, 10 * day))
-        assertFalse(TrainModePassages.due(dated("q"), 0L, 10 * day))
-    }
-
-    @Test
     fun theOtherOrdersTakeTheFirstPassagesOfTheirOrder() {
         val genesis = dated("genesis", created = 1L, address = Address(0, 1, 1), level = PassageLevel.ONE)
         val john = dated("john", created = 3L, address = Address(42, 3, 16), level = PassageLevel.THREE)

@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.passages
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.training.RepeatEvery
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.TranslationText
 
@@ -10,7 +11,7 @@ import com.calmted.biblebyheart.translations.TranslationText
  * A saved passage as the passage editor opens it, and as the editor leaves it: [translationId] is
  * the editor's ([OwnText.ID] for own text), [edited] holds the saved text as text of its own until
  * the translation's text comes and shows whether it is the same, [tags] the passage's tags, [level]
- * the level it is trained at.
+ * the level it is trained at, [repeatEveryDays] how many days it is repeated every (null for not repeated).
  */
 data class SavedPassageEdit(
     val translationId: String,
@@ -18,6 +19,7 @@ data class SavedPassageEdit(
     val edited: EditedText,
     val tags: TagChoice,
     val level: PassageLevel,
+    val repeatEveryDays: Int?,
 ) {
     /**
      * Whether this differs from [saved], so leaving without Save loses something. An ESV
@@ -30,7 +32,8 @@ data class SavedPassageEdit(
             tags.newNames.isNotEmpty() ||
             tags.archive != null ||
             tags.chosenIds.toSet() != saved.tagIds.toSet() ||
-            level != saved.level
+            level != saved.level ||
+            repeatEveryDays != RepeatEvery.days(saved)
 
     companion object {
         fun of(saved: Passage): SavedPassageEdit = SavedPassageEdit(
@@ -40,6 +43,7 @@ data class SavedPassageEdit(
             edited = EditedText(own = saved.text.takeIf { saved.translationId != TranslationText.ESV }),
             tags = TagChoice(chosenIds = saved.tagIds),
             level = saved.level,
+            repeatEveryDays = RepeatEvery.days(saved),
         )
 
         /** The levels [saved] can be trained at: those its history has earned. */
@@ -51,16 +55,19 @@ data class SavedPassageEdit(
 
         /**
          * [saved] changed to [text] at [address] in [translationId] (the editor's) with the tags
-         * [tagIds], trained at [level], or at its own level when that is null or not earned; its highest level,
-         * its repeating and its history stay, the level as [leveled] sets it. An ESV passage keeps no text.
+         * [tagIds], trained at [level], or at its own level when that is null or not earned, repeated every
+         * [repeatEveryDays] days (not repeated when null); its highest level and its history stay, the level as
+         * [leveled] sets it, and a repeat left as it was stays stored as it was. An ESV passage keeps no text.
          */
         fun changed(
             saved: Passage, translationId: String, address: Address, text: String, tagIds: List<String>, level: PassageLevel?,
-            ownText: Boolean = false,
+            repeatEveryDays: Int?, ownText: Boolean = false,
         ): Passage {
             val stored = OwnText.storedId(translationId)
             val esvOwn = stored == TranslationText.ESV && ownText
-            return leveled(saved, level).copy(
+            val leveled = leveled(saved, level)
+            val repeated = if (repeatEveryDays == RepeatEvery.days(saved)) leveled else RepeatEvery.set(leveled, repeatEveryDays)
+            return repeated.copy(
                 translationId = stored,
                 address = address,
                 text = if (stored == TranslationText.ESV) (if (esvOwn) text else "") else text,

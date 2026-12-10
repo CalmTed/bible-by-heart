@@ -96,6 +96,7 @@ class ErrorCountsNeverShownTest {
             "data/HistoryStore.kt",
             "oldapp/OldStateConverter.kt",
             "oldapp/OldStateUpgrade.kt",
+            "passages/PassageAbout.kt",
             "stats/DaySummary.kt",
             "stats/PassageTotals.kt",
             "stats/StatsRepeat.kt",

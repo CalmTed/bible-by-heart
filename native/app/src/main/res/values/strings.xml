@@ -237,6 +237,27 @@
     <string name="passage_editor_discard_title">Discard your changes?</string>
     <string name="passage_editor_discard_text">Your changes to this passage won\'t be saved.</string>
     <string name="passage_editor_discard_confirm">Discard</string>
+    <string name="passage_editor_repeat">Repeat</string>
+    <string name="passage_editor_repeat_off">Not repeated</string>
+    <string name="passage_editor_repeat_daily">Every day</string>
+    <plurals name="passage_editor_repeat_every">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <string name="passage_editor_repeat_next">Next time: %1$s</string>
+    <string name="passage_editor_repeat_today">today</string>
+    <string name="passage_editor_repeat_fewer">One day fewer</string>
+    <string name="passage_editor_repeat_more">One day more</string>
+    <string name="passage_editor_about">About this passage</string>
+    <string name="passage_editor_added">Added: %1$s</string>
+    <string name="passage_editor_last_trained">Last trained: %1$s</string>
+    <string name="passage_editor_not_trained">Not trained yet</string>
+    <plurals name="passage_editor_trained">
+        <item quantity="one">Trained once, %2$s in all</item>
+        <item quantity="other">Trained %1$d times, %2$s in all</item>
+    </plurals>
+    <string name="passage_editor_level_reached">Level %1$d: %2$s</string>
+    <string name="passage_editor_mixed_up">Often mixed up with %1$s</string>
     <string name="own_text">My own text</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>

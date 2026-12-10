@@ -36,6 +36,9 @@ object PassageText {
     private val WHITESPACE_RUN = Regex("$WHITESPACE+")
     private val WHITESPACE_RUN_OF_TWO = Regex("$WHITESPACE{2,}")
 
+    /** What parts the words of [words]: a run of whitespace, or one plain space. */
+    private val WORD_GAP = Regex("$WHITESPACE{2,}| ")
+
     private val NOT_LETTER_OR_DIGIT = Regex("[^\\p{L}\\p{N}]")
 
     /** Punctuation the typed comparison never grades, plus the ellipsis the 1:1 fold cannot carry. */
@@ -130,6 +133,25 @@ object PassageText {
     fun words(text: String): List<String> {
         val collapsed = text.replace(WHITESPACE_RUN_OF_TWO, " ").trim()
         return if (collapsed.isEmpty()) emptyList() else collapsed.split(" ")
+    }
+
+    /** Where each of the [words] of [text] stands in [text] itself, so a word index marks the word as shown. */
+    fun wordRanges(text: String): List<IntRange> {
+        val ranges = ArrayList<IntRange>()
+        var start = 0
+        fun take(until: Int) {
+            var from = start
+            var to = until
+            while (from < to && text[from].isWhitespace()) from++
+            while (to > from && text[to - 1].isWhitespace()) to--
+            if (from < to) ranges += from until to
+        }
+        for (gap in WORD_GAP.findAll(text)) {
+            take(gap.range.first)
+            start = gap.range.last + 1
+        }
+        take(text.length)
+        return ranges
     }
 
     /**
