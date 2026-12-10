@@ -31,6 +31,7 @@ class FinishMilestoneTest {
     private fun passage(id: String, reachedFive: Long? = null) = Passage(
         id = id, updatedAt = 1L, createdAt = at("2025-01-01T00:00"), translationId = "kjv",
         address = Address(42, 3, 1, 3, 10), text = "",
+        level = if (reachedFive != null) PassageLevel.FIVE else PassageLevel.ONE,
         levelReachedAt = reachedFive?.let { mapOf(PassageLevel.FIVE to it) }.orEmpty(),
     )
 
@@ -69,7 +70,7 @@ class FinishMilestoneTest {
     @Test
     fun aSessionAfterAnotherTodayCelebratesWhatItReachedItself() {
         val history = listOf(test("last week", lastWeek), test("morning", morning), test("evening", evening))
-        assertEquals(Milestone.VersesLearned(10), milestone(history, listOf(passage("p", reachedFive = evening + 1))))
+        assertEquals(Milestone.VersesLearned(5), milestone(history, listOf(passage("p", reachedFive = evening + 1))))
     }
 
     @Test

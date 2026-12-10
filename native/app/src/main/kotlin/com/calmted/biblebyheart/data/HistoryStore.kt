@@ -160,8 +160,13 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
     fun days(zone: ZoneId, testsFrom: LocalDate?): HistoryDays {
         if (device.historyDaysZone() != zone.id) recount(zone)
         val time = TreeMap<LocalDate, Long>()
-        db.rawQuery("SELECT day, SUM(time_ms) FROM history_days GROUP BY day", null).use { cursor ->
-            while (cursor.moveToNext()) time[LocalDate.ofEpochDay(cursor.getLong(0))] = cursor.getLong(1)
+        val testCounts = HashMap<LocalDate, Int>()
+        db.rawQuery("SELECT day, SUM(time_ms), SUM(tests) FROM history_days GROUP BY day", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val day = LocalDate.ofEpochDay(cursor.getLong(0))
+                time[day] = cursor.getLong(1)
+                testCounts[day] = cursor.getInt(2)
+            }
         }
         val sessionsByDay = HashMap<LocalDate, Int>()
         db.rawQuery("SELECT day, COUNT(*) FROM history_day_sessions GROUP BY day", null).use { cursor ->
@@ -181,7 +186,7 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
                 }
             }
         }
-        return HistoryDays(time, sessionsByDay, sessions, testsFrom, tests)
+        return HistoryDays(time, testCounts, sessionsByDay, sessions, testsFrom, tests)
     }
 
     /** Counts every entry's day in [zone] anew, all or nothing, and keeps [zone] as the zone of the totals. */

@@ -17,8 +17,8 @@ import java.time.ZoneId
  * tests took, its sessions and the verses tested (a verse tested twice counts twice), and its
  * tests by session. [dayBefore] and [dayAfter] are the nearest days trained around it. [inARow]
  * is the run of days trained in a row that ends on [day] (0 when it was not trained), and
- * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. [records] are the
- * records that were set on [day] as of now. [toRepeat] are the passages with a slipped test on
+ * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. [milestones] are
+ * the milestones reached on [day], in [Milestone.allOf]'s order. [toRepeat] are the passages with a slipped test on
  * [day], each once. A test counts for its [day]; a slip only marks its test, how many there were
  * is never part of it.
  */
@@ -32,7 +32,7 @@ data class DaySummary(
     val dayAfter: LocalDate?,
     val inARow: Int,
     val trainedWeek: Set<LocalDate>,
-    val records: List<DayRecordKind>,
+    val milestones: List<Milestone>,
     val toRepeat: List<DayRepeat>,
 ) {
     /** Whether a passage rose a level in one of the day's sessions. */
@@ -111,6 +111,7 @@ data class DaySummary(
             }
             val tested = sessions.flatMap { it.tests }
             val monday = day.minusDays(day.dayOfWeek.value - 1L)
+            val inARow = inARow(day, trained)
             val endOfDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
             return DaySummary(
                 day = day,
@@ -120,14 +121,9 @@ data class DaySummary(
                 sessions = sessions,
                 dayBefore = trained.dayBefore(day),
                 dayAfter = trained.dayAfter(day),
-                inARow = inARow(day, trained),
+                inARow = inARow,
                 trainedWeek = (0L..6L).map { monday.plusDays(it) }.filter(trained::trained).toSet(),
-                records = buildList {
-                    if (StatsRecords.mostOf(days.time)?.day == day) add(DayRecordKind.LONGEST_TRAINING)
-                    if (StatsRecords.mostOf(Milestone.levelUpsByDay(passages, now, zone))?.day == day) {
-                        add(DayRecordKind.MOST_LEVEL_UPS)
-                    }
-                },
+                milestones = Milestone.allOf(days, passages, Streak(inARow, inARow > 0), minOf(now, endOfDay - 1), zone),
                 toRepeat = tested
                     .filter { it.slipped && byId[it.passageId]?.deleted == false }
                     .distinctBy { it.passageId }
@@ -176,8 +172,6 @@ data class DaySummary(
     }
 }
 
-/** A record a day holds: the most training time in all, or the most passages risen a level on one day. */
-enum class DayRecordKind { LONGEST_TRAINING, MOST_LEVEL_UPS }
 
 /** One training session on a day: from its first try's start to its last try's finish, the [part] of the day it started in, and its tests in the order taken. */
 data class DaySession(val startedAt: Long, val finishedAt: Long, val part: DayPart, val tests: List<DayTest>)

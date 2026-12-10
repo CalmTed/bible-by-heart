@@ -366,45 +366,20 @@ class StatsScreen(
         }
     }
 
-    /** Fills the records card and the recent level-ups of [summary]; both are rebuilt on each load. */
+    /** Fills the milestones card and the recent level-ups of [summary]; both are rebuilt on each load. */
     private fun showRecords(built: Built, summary: StatsSummary) {
         val context = built.score.context
         val theme = built.theme
         val resources = built.score.resources
         val locale = resources.configuration.locales[0]
         val records = summary.records
-        val none = resources.getString(R.string.stats_none)
-        val streak = records.bestStreak
-        val days = streak?.days ?: 0
-        val longest = records.longestTraining
-        val most = records.mostLevelUps
-        val rows = mutableListOf<View>(
-            record(
-                context, theme, RowIcons.FLAME, R.string.stats_record_best_streak,
-                resources.getQuantityString(R.plurals.stats_days_count, days, days),
-                streak?.let { dayLabel(it.last, summary.today, locale) },
-            ),
-            record(
-                context, theme, RowIcons.CROWN, R.string.stats_record_mastered,
-                String.format(locale, "%d", summary.byLevel.getValue(PassageLevel.FIVE).passages),
-                resources.getString(R.string.stats_record_at_top),
-            ),
-            record(
-                context, theme, RowIcons.CLOCK, R.string.stats_record_longest,
-                longest?.let { resources.duration(it.value) } ?: none,
-                longest?.let { dayLabel(it.day, summary.today, locale) },
-            ),
-            record(
-                context, theme, RowIcons.LEVEL, R.string.stats_record_most_levels,
-                most?.let { String.format(locale, "%d", it.value) } ?: none,
-                most?.let { dayLabel(it.day, summary.today, locale) },
-            ),
-        )
-        records.nextVerses?.let { target ->
-            rows += nextMilestone(context, theme, summary.byLevel.getValue(PassageLevel.FIVE).verses, target, resources, locale)
-        }
         built.records.removeAllViews()
-        RowGroup.addTo(built.records, theme, resources.getString(R.string.stats_records), rows)
+        if (records.milestones.isNotEmpty()) {
+            RowGroup.addTo(
+                built.records, theme, resources.getString(R.string.stats_milestones),
+                records.milestones.map { nextMilestone(context, theme, it, resources, locale) },
+            )
+        }
 
         built.levelUps.removeAllViews()
         if (records.recentLevelUps.isNotEmpty()) {
@@ -454,32 +429,29 @@ class StatsScreen(
         )
     }
 
-    /** A record: its [title], its [value] at the end and the [subtitle] under the title, the day it was set. */
-    private fun record(context: Context, theme: Theme, icon: String, title: Int, value: String, subtitle: String?): ListRow =
-        RowGroup.row(context, theme, RowIcons.of(icon, theme.palette.accent), context.getString(title)).apply {
-            this.subtitle = subtitle
-            setTrailing(Label(context, theme, TextStyle.BODY_STRONG).apply { text = value })
-        }
-
-    /** The next verse step: its name, a bar of the way there and "34 of 50". */
-    private fun nextMilestone(context: Context, theme: Theme, verses: Int, target: Int, resources: Resources, locale: Locale): View =
+    /** The way to the next milestone of a kind: its name, a bar of the way there and "34 of 50". */
+    private fun nextMilestone(context: Context, theme: Theme, progress: Milestone.Progress, resources: Resources, locale: Locale): View =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, theme.dp(Metrics.SPACE_M), edge, theme.dp(Metrics.SPACE_L))
-            val words = resources.getQuantityString(R.plurals.stats_verses_by_heart, target, target)
-            addView(Label(context, theme, TextStyle.BODY_STRONG).apply { text = resources.getString(R.string.stats_next_milestone, words) })
+            val name = MilestoneText.name(resources, progress.next)
+            addView(Label(context, theme, TextStyle.BODY_STRONG).apply { text = resources.getString(R.string.stats_next_milestone, name) })
             addView(
-                GoalBar(context, theme, verses.toFloat() / target),
+                GoalBar(context, theme, progress.amount.toFloat() / progress.target),
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(GOAL_HEIGHT)).apply { topMargin = theme.dp(Metrics.SPACE_S) },
             )
             addView(
                 Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
-                    text = resources.getString(R.string.stats_milestone_progress, verses, target)
+                    text = resources.getString(R.string.stats_milestone_progress, amount(progress, progress.amount, resources, locale), amount(progress, progress.target, resources, locale))
                 },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_XS) },
             )
         }
+
+    /** [value] of [progress]'s kind in words: time trained as a duration, the rest as a number. */
+    private fun amount(progress: Milestone.Progress, value: Long, resources: Resources, locale: Locale): String =
+        if (progress.next is Milestone.TrainingHours) resources.duration(value) else String.format(locale, "%d", value)
 
     /** A recent level-up: the passage's [up] name, the day it rose on (today, yesterday or the date), its level as dots. */
     private fun levelUp(context: Context, theme: Theme, up: LevelUp, today: LocalDate, resources: Resources, locale: Locale): ListRow =
@@ -546,7 +518,7 @@ class StatsScreen(
     private companion object {
         const val LOG_TAG = "Stats"
 
-        /** The height of the next verse step's bar, in dp. */
+        /** The height of a next milestone's bar, in dp. */
         const val GOAL_HEIGHT = 10
 
         const val SCORE_SIZE = 50f

@@ -7,11 +7,9 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StatsRecordsTest {
@@ -28,7 +26,7 @@ class StatsRecordsTest {
         deleted: Boolean = false,
     ) = Passage(
         id = id, updatedAt = 1L, deleted = deleted, createdAt = at("2025-01-01T00:00"), translationId = "kjv",
-        address = Address(42, 3, 1, 3, 10), text = "", levelReachedAt = reached,
+        address = Address(42, 3, 1, 3, 10), text = "", level = reached.keys.maxByOrNull { it.number } ?: PassageLevel.ONE, levelReachedAt = reached,
     )
 
     private var count = 0
@@ -41,46 +39,24 @@ class StatsRecordsTest {
     private fun records(
         history: List<HistoryEntry> = emptyList(),
         passages: List<Passage> = emptyList(),
-        verses: Int = 0,
-    ) = StatsRecords.of(HistoryDays.of(history, kyiv), passages, null, verses, now, kyiv) { it.id }
+        streak: Streak = Streak(0, false),
+    ) = StatsRecords.of(HistoryDays.of(history, kyiv), passages, streak, now, kyiv) { it.id }
 
     @Test
-    fun theLongestTrainingIsTheDayWithTheMostTimeOfAll() {
-        val history = listOf(
-            test("p", at("2026-11-02T09:00"), minutes = 40),
-            test("p", at("2026-11-02T10:00"), minutes = 5),
-            test("p", at("2026-12-07T09:00"), minutes = 30),
+    fun theRecordsShowTheWayToTheNextMilestoneOfEachKind() {
+        val learned = at("2026-12-01T10:00")
+        val passages = (1..3).map { passage("p$it", mapOf(PassageLevel.FIVE to learned)) }
+        val history = listOf(test("p1", at("2026-12-07T09:00"), minutes = 90))
+        assertEquals(
+            listOf(
+                Milestone.Progress(Milestone.StreakDays(10), 2, 10),
+                Milestone.Progress(Milestone.VersesLearned(50), 30, 50),
+                Milestone.Progress(Milestone.PassagesLearned(5), 3, 5),
+                Milestone.Progress(Milestone.TrainingHours(5), 90 * minute, 5 * 60 * minute),
+                Milestone.Progress(Milestone.Repetitions(100), 1, 100),
+            ),
+            records(history, passages, Streak(2, today = false)).milestones,
         )
-        assertEquals(DayRecord(LocalDate.of(2026, 11, 2), 45 * minute), records(history).longestTraining)
-    }
-
-    @Test
-    fun noTrainingHasNoLongestDay() {
-        assertNull(records().longestTraining)
-    }
-
-    @Test
-    fun aPassageRisingSeveralLevelsOnOneDayCountsOnce() {
-        val day = at("2026-12-02T10:00")
-        val passages = listOf(
-            passage("a", mapOf(PassageLevel.TWO to day, PassageLevel.THREE to day + minute)),
-            passage("b", mapOf(PassageLevel.TWO to day)),
-            passage("c", mapOf(PassageLevel.TWO to at("2026-12-01T10:00"))),
-        )
-        assertEquals(DayRecord(LocalDate.of(2026, 12, 2), 2), records(passages = passages).mostLevelUps)
-    }
-
-    @Test
-    fun theLevelOneIsNotALevelUp() {
-        val passages = listOf(passage("a", mapOf(PassageLevel.ONE to at("2026-12-02T10:00"))))
-        assertNull(records(passages = passages).mostLevelUps)
-    }
-
-    @Test
-    fun theNextVerseStepIsTheFirstAboveTheVersesMastered() {
-        assertEquals(10, records(verses = 0).nextVerses)
-        assertEquals(50, records(verses = 34).nextVerses)
-        assertNull(records(verses = 50_000).nextVerses)
     }
 
     @Test

@@ -15,6 +15,8 @@ import java.util.TreeMap
 data class HistoryDays(
     /** Every day with any test, oldest first, with the time its tests took in milliseconds. */
     val time: SortedMap<LocalDate, Long>,
+    /** How many tests each day trained had, every day included. */
+    val testCounts: Map<LocalDate, Int>,
     /** The sessions with a test on each day trained; a session over midnight counts on both days. */
     val sessionsByDay: Map<LocalDate, Int>,
     /** The sessions in all, each once. */
@@ -45,6 +47,7 @@ data class HistoryDays(
         if (removed.isEmpty()) return this
         val keptTime = TreeMap(time)
         val keptTests = HashMap<LocalDate, MutableMap<String, Int>>()
+        val keptCounts = HashMap(testCounts)
         for ((day, byPassage) in tests) keptTests[day] = HashMap(byPassage)
         for (entry in removed) {
             val day = entry.day(zone)
@@ -53,6 +56,8 @@ data class HistoryDays(
             val left = byPassage.getValue(entry.passageId) - 1
             if (left == 0) byPassage.remove(entry.passageId) else byPassage[entry.passageId] = left
             keptTime.merge(day, -entry.timeMs(), Long::plus)
+            val testsLeft = keptCounts.getValue(day) - 1
+            if (testsLeft == 0) keptCounts.remove(day) else keptCounts[day] = testsLeft
             if (byPassage.isEmpty()) {
                 keptTests.remove(day)
                 keptTime.remove(day)
@@ -70,11 +75,11 @@ data class HistoryDays(
                 if (left == 0) keptByDay.remove(day) else keptByDay[day] = left
             }
         }
-        return HistoryDays(keptTime, keptByDay, keptSessions, testsFrom, keptTests)
+        return HistoryDays(keptTime, keptCounts, keptByDay, keptSessions, testsFrom, keptTests)
     }
 
     companion object {
-        val NONE = HistoryDays(TreeMap(), emptyMap(), 0, null, emptyMap())
+        val NONE = HistoryDays(TreeMap(), emptyMap(), emptyMap(), 0, null, emptyMap())
 
         /** The days of [history] in [zone], the tests of every day included. */
         fun of(history: List<HistoryEntry>, zone: ZoneId): HistoryDays {
@@ -89,6 +94,7 @@ data class HistoryDays(
             }
             return HistoryDays(
                 time = time,
+                testCounts = tests.mapValues { (_, byPassage) -> byPassage.values.sum() },
                 sessionsByDay = sessions.mapValues { it.value.size },
                 sessions = history.mapTo(HashSet()) { it.sessionId }.size,
                 testsFrom = LocalDate.MIN,

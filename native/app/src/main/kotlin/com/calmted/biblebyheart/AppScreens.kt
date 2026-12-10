@@ -818,14 +818,16 @@ class AppScreens(
         /** A reason as a failed move gives one: technical, never translated. */
         private const val SAMPLE_REASON = "IllegalStateException: a sample reason, from the developer group"
 
-        /** One milestone of each kind, both spans, short and long streaks. */
+        /** One milestone of each kind, short and long streaks. */
         private val SAMPLE_MILESTONES = listOf(
             Milestone.FirstTraining,
+            Milestone.StreakDays(10),
             Milestone.StreakMonths(1),
             Milestone.StreakMonths(12),
             Milestone.VersesLearned(100),
-            Milestone.LongestTraining(Milestone.Span.MONTH),
-            Milestone.MostLevelUps(Milestone.Span.YEAR),
+            Milestone.PassagesLearned(20),
+            Milestone.TrainingHours(10),
+            Milestone.Repetitions(1000),
         )
     }
 }

@@ -71,23 +71,36 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <plurals name="home_milestone_months">
-        <item quantity="one">%1$d month in a row!</item>
-        <item quantity="other">%1$d months in a row!</item>
+    <string name="milestone_reached">%1$s!</string>
+    <plurals name="milestone_days">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
     </plurals>
-    <plurals name="home_milestone_years">
-        <item quantity="one">%1$d year in a row!</item>
-        <item quantity="other">%1$d years in a row!</item>
+    <plurals name="milestone_months">
+        <item quantity="one">%1$d month in a row</item>
+        <item quantity="other">%1$d months in a row</item>
     </plurals>
-    <plurals name="home_milestone_verses">
-        <item quantity="one">%1$d verse learned!</item>
-        <item quantity="other">%1$d verses learned!</item>
+    <plurals name="milestone_years">
+        <item quantity="one">%1$d year in a row</item>
+        <item quantity="other">%1$d years in a row</item>
+    </plurals>
+    <plurals name="milestone_verses">
+        <item quantity="one">%1$d verse learned</item>
+        <item quantity="other">%1$d verses learned</item>
+    </plurals>
+    <plurals name="milestone_passages">
+        <item quantity="one">%1$d passage learned</item>
+        <item quantity="other">%1$d passages learned</item>
+    </plurals>
+    <plurals name="milestone_hours">
+        <item quantity="one">%1$d hour of training</item>
+        <item quantity="other">%1$d hours of training</item>
+    </plurals>
+    <plurals name="milestone_repetitions">
+        <item quantity="one">%1$d repetition</item>
+        <item quantity="other">%1$d repetitions</item>
     </plurals>
     <string name="home_milestone_first_training">First exercise completed!</string>
-    <string name="home_milestone_longest_month">Your longest training in a month!</string>
-    <string name="home_milestone_longest_year">Your longest training in a year!</string>
-    <string name="home_milestone_level_ups_month">Most passages up a level in a month!</string>
-    <string name="home_milestone_level_ups_year">Most passages up a level in a year!</string>
     <string name="stats_title">Stats</string>
     <string name="stats_open_calendar">Open the calendar</string>
     <string name="stats_score">Total score</string>
@@ -120,19 +133,9 @@
     <string name="stats_time_spent">Time spent</string>
     <string name="stats_sessions">Sessions</string>
     <string name="stats_level">Level %1$d</string>
-    <string name="stats_records">Records</string>
-    <string name="stats_record_best_streak">Best streak</string>
-    <plurals name="stats_days_count">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
-    <string name="stats_record_mastered">Passages mastered</string>
-    <string name="stats_record_at_top">At level 5</string>
-    <string name="stats_record_longest">Longest training</string>
-    <string name="stats_record_most_levels">Most levels in a day</string>
+    <string name="stats_milestones">Milestones</string>
     <string name="stats_next_milestone">Next: %1$s</string>
-    <string name="stats_milestone_progress">%1$d of %2$d</string>
-    <string name="stats_none">–</string>
+    <string name="stats_milestone_progress">%1$s of %2$s</string>
     <string name="stats_recent_level_ups">Recent level-ups</string>
     <string name="stats_day_today">Today</string>
     <string name="stats_day_yesterday">Yesterday</string>

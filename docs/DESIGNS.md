@@ -221,9 +221,9 @@ anywhere.
   about four months (a deeper amber for more verses), a big **Open the calendar** button in place
   of the clock icon; **Where your passages are**: one bar per level (verses), "8 · 34 verses"
   beside it, level 5 in the gradient, a tap on a level opens its passages (the per-level tiles
-  go); **Records**: best streak, passages mastered, longest training, most levels in a day, the
-  next milestone with a bar ("34 of 50") — open: VISION's whole-number rule would remove the
-  "highest" ones, asked in QUESTION.md; **Recent level-ups**; **Worth repeating soon** with
+  go); **Milestones** (in place of the records, which named "the highest"): the next whole-number
+  milestone of each kind (days in a row, verses learned, passages learned, hours of training,
+  repetitions), each with a bar and "34 of 50"; **Recent level-ups**; **Worth repeating soon** with
   "Repeat these two"; **Time** at the end: per day trained (with its change), all together,
   sessions. Dropped: per week, average test, average session.
 - **Motion, top to bottom:** the score opens at last month's value, "+96" rises into place beside
@@ -232,7 +232,7 @@ anywhere.
   random); then the level bars grow out one after another.
 - **Day screen** (from the calendar): a week strip on top (trained days filled, the shown day
   ringed; tap or swipe to move), the date and "Day 12 in a row", one card with the day's score,
-  minutes and verses, the day's record if any, "Rose a level", then each session ("Morning ·
+  minutes and verses, the milestones reached that day, "Rose a level", then each session ("Morning ·
   7:40–7:52") with its passages, level and minutes; a passage that slipped gets "Worth repeating
   soon" and the slipped words, and one button at the bottom repeats it.
 
@@ -274,8 +274,11 @@ anywhere.
 - The block's icon is the same milestone cup as on the finish screen, 28 dp high.
 - **The finish screen celebrates it too**, when the training reached it.
 - Milestones count whole things only (VISION, "Milestones and records"): days in a row (10 days,
-  1 month, 6 months, 1 year, 500 days, 2 years, 1000 days), verses and passages learned, total
-  time, total repetitions. Nothing that names "the highest" or "the most in a day" is a milestone.
+  1 month, 6 months, 1 year, 500 days, 2 years, 1000 days, then every year), verses learned (5, 20,
+  50, 100, 200, 500, 1000, 2000, 5000, 10 000, 20 000, 30 000), passages learned (5, 20, 50, 100,
+  200, 500, 1000), hours of training (1, 5, 10, 20, 50, 100, 200, 500, 1000), repetitions (100,
+  500, 1000, 2000, 5000, 10 000, 20 000, 50 000, 100 000). Nothing that names "the highest" or "the
+  most in a day" is a milestone. The day screen names the milestones reached that day.
 
 ## Settings — approved with changes (`settings`, second pass `settings-2`)
 

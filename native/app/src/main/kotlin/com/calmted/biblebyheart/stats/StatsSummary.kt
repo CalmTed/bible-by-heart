@@ -85,17 +85,17 @@ data class StatsSummary(
             val recent = generateSequence(heatmapStart(today)) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
             val keptPassages = passages.filter { !it.deleted }
             val byLevel = PassageLevel.entries.associateWith { level -> PassageCount.of(keptPassages.filter { it.level == level }) }
-            val bestStreak = trainedDays.bestRun()
+            val streak = trainedDays.streak(today)
             return StatsSummary(
                 AppTotals.of(history, passages, now, zone),
                 StatsDays(
-                    trainedDays.streak(today).days,
-                    bestStreak?.days ?: 0,
+                    streak.days,
+                    trainedDays.bestRun()?.days ?: 0,
                     trainedDays.count,
                     WeekTotals.days(history, passages, WeeklyMetric.VERSES, recent),
                 ),
                 byLevel,
-                StatsRecords.of(history, passages, bestStreak, byLevel.getValue(PassageLevel.FIVE).verses, now, zone, nameOf),
+                StatsRecords.of(history, passages, streak, now, zone, nameOf),
                 StatsRepeat.of(latest, passages, textOf, nameOf),
                 today,
             )

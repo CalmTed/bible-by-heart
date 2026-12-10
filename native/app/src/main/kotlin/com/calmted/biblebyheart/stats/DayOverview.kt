@@ -12,7 +12,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The one card at the top of a day: the day's score, time spent and verses in a row, then the
- * day's records that were set on it and "Rose a level" when a passage rose.
+ * milestones reached on it and "Rose a level" when a passage rose.
  */
 internal object DayOverview {
     /** Lays the card of [summary] into [into]. */
@@ -34,18 +34,13 @@ internal object DayOverview {
             numbers.addView(number(context, theme, value, caption), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         card.addView(numbers)
-        summary.records.forEach { kind ->
-            card.addView(line(context, theme, p.accent, context.getString(label(kind))), spaced(theme, Metrics.SPACE_M))
+        summary.milestones.forEach { milestone ->
+            card.addView(line(context, theme, p.accent, MilestoneText.name(context.resources, milestone)), spaced(theme, Metrics.SPACE_M))
         }
         if (summary.rose) {
             card.addView(line(context, theme, p.accent, context.getString(R.string.calendar_rose_a_level)), spaced(theme, Metrics.SPACE_M))
         }
         into.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-    }
-
-    private fun label(kind: DayRecordKind): Int = when (kind) {
-        DayRecordKind.LONGEST_TRAINING -> R.string.stats_record_longest
-        DayRecordKind.MOST_LEVEL_UPS -> R.string.stats_record_most_levels
     }
 
     /** A number large over its [caption]. */
