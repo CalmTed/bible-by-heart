@@ -62,13 +62,13 @@ import com.calmted.biblebyheart.settings.TrainModesScreen
 import com.calmted.biblebyheart.settings.TranslationDefaultScreen
 import com.calmted.biblebyheart.share.SharedPassage
 import com.calmted.biblebyheart.share.sharedOwnText
+import com.calmted.biblebyheart.stats.CalendarDays
 import com.calmted.biblebyheart.stats.CalendarScreen
 import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
-import com.calmted.biblebyheart.stats.TrainedTime
 import java.time.LocalDate
 import java.time.YearMonth
 import com.calmted.biblebyheart.suggestions.SuggestionKey
@@ -185,7 +185,7 @@ class AppScreens(
     private val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
     private val notifications: (allow: Boolean) -> Unit,
     private val loadStats: (onLoaded: (Result<StatsSummary>) -> Unit) -> Unit,
-    private val loadCalendar: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
+    private val loadCalendar: (onLoaded: (Result<CalendarDays>) -> Unit) -> Unit,
     private val loadDay: (day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) -> Unit,
     private val today: () -> LocalDate,
     private val loadSettings: (onLoaded: (Result<SettingsPage>) -> Unit) -> Unit,

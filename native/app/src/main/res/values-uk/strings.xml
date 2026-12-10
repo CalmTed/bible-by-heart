@@ -172,6 +172,7 @@
     <string name="calendar_month_before">Попередній місяць</string>
     <string name="calendar_month_after">Наступний місяць</string>
     <string name="calendar_trained_on">%1$s, тренування: %2$s</string>
+    <string name="calendar_days_trained">Днів тренувань</string>
     <string name="calendar_nothing_trained">%1$s, тренувань немає</string>
     <string name="calendar_day_title">Статистика дня</string>
     <string name="calendar_day_nothing">Цього дня тренувань не було.</string>

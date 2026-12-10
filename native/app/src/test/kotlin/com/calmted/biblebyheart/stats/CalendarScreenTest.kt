@@ -14,13 +14,13 @@ import org.junit.Test
 class CalendarScreenTest {
     private val kyiv = ZoneId.of("Europe/Kyiv")
 
-    private fun time(finishedAt: String): TrainedTime {
+    private fun time(finishedAt: String): CalendarDays {
         val end = LocalDateTime.parse(finishedAt).atZone(kyiv).toInstant().toEpochMilli()
         val test = HistoryEntry(
             id = "h", createdAt = end, sessionId = "s", passageId = "p", level = TestLevel.L10,
             tries = listOf(TestTry(end - 60_000, end)), question = TestQuestion(), errorCount = 0,
         )
-        return TrainedTime.of(HistoryDays.of(listOf(test), kyiv))
+        return CalendarDays(HistoryDays.of(listOf(test), kyiv), emptyList())
     }
 
     @Test

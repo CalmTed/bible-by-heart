@@ -30,19 +30,20 @@ import java.time.format.TextStyle as NameStyle
 
 /**
  * The days trained in one [month], as the old app showed them: the month's name between an arrow
- * back and one forward, then its days, each trained one shaded by how long it was trained. The
+ * back and one forward, then its days, each trained one shaded by how long it was trained, and under
+ * them what was trained in the month. The
  * arrows and a sideways swipe go to the nearest month before or after with a day trained, and are
  * quiet when there is none. Under a sideways drag the month and its name follow the finger and the
  * next month slides in beside them, settling on a spring; with no month that way they resist and
  * bounce back. The arrows turn the same way. A tap on a trained day runs [openDay]; the bug runs [report]. [load]
- * hands over the times trained, on the main thread, each time the screen comes into sight.
+ * hands over the days trained, on the main thread, each time the screen comes into sight.
  */
 class CalendarScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
     month: YearMonth,
-    private val load: (onLoaded: (Result<TrainedTime>) -> Unit) -> Unit,
+    private val load: (onLoaded: (Result<CalendarDays>) -> Unit) -> Unit,
     val openDay: (LocalDate) -> Unit,
     val report: () -> Unit,
     restoredScrollY: Int = 0,
@@ -53,8 +54,8 @@ class CalendarScreen(
     var month: YearMonth = month
         private set
 
-    /** The times trained; null until they are first loaded. */
-    var time: TrainedTime? = null
+    /** The days trained; null until they are first loaded. */
+    var calendar: CalendarDays? = null
         private set
 
     /** Counts the loads asked for, so only the newest one's answer is shown. */
@@ -63,10 +64,10 @@ class CalendarScreen(
     private var name: Label? = null
     private var back: IconButton? = null
     private var forward: IconButton? = null
-    private var days: MonthDays? = null
+    private var days: MonthPage? = null
 
     /** The month beside the one shown, sliding in under a drag, and its name. */
-    private var besideDays: MonthDays? = null
+    private var besideDays: MonthPage? = null
     private var besideName: Label? = null
 
     /** The month [besideDays] shows; null until one is shown. */
@@ -93,7 +94,7 @@ class CalendarScreen(
 
     /** The nearest month before (or, [forward], after) the one shown that has a day trained. */
     private fun neighbour(forward: Boolean): YearMonth? {
-        val time = time ?: return null
+        val time = calendar?.time ?: return null
         return if (forward) time.monthAfter(month) else time.monthBefore(month)
     }
 
@@ -115,9 +116,9 @@ class CalendarScreen(
         val nameOffset = if (width > 0f) offset * nameWidth / width else 0f
         days.translationX = offset
         name.translationX = nameOffset
-        val time = time
+        val calendar = calendar
         val beside = if (offset == 0f) null else neighbour(forward = offset < 0f)
-        if (beside == null || time == null) {
+        if (beside == null || calendar == null) {
             besideDays.visibility = View.INVISIBLE
             besideName.visibility = View.INVISIBLE
             return
@@ -126,7 +127,7 @@ class CalendarScreen(
         if (beside != besideMonth) {
             besideMonth = beside
             val title = title(besideName, beside)
-            besideDays.show(beside, title, time)
+            besideDays.show(beside, title, calendar)
             besideName.text = title
         }
         besideDays.translationX = offset + side * width
@@ -135,9 +136,10 @@ class CalendarScreen(
         besideName.visibility = View.VISIBLE
     }
 
-    /** Shows the times trained, [time]. */
-    fun show(time: TrainedTime) {
-        this.time = time
+    /** Shows the days trained, [calendar]. */
+    fun show(calendar: CalendarDays) {
+        this.calendar = calendar
+        besideMonth = null
         show()
     }
 
@@ -145,8 +147,9 @@ class CalendarScreen(
         val name = name ?: return
         val title = title(name, month)
         name.text = title
-        val time = time ?: return
-        days?.show(month, title, time)
+        val calendar = calendar ?: return
+        val time = calendar.time
+        days?.show(month, title, calendar)
         scrollPosition.restoreAfterRows()
         back?.let { quiet(it, time.monthBefore(month) == null) }
         forward?.let { quiet(it, time.monthAfter(month) == null) }
@@ -191,8 +194,8 @@ class CalendarScreen(
             addView(forward, LinearLayout.LayoutParams(side, side))
         }
         body.addView(monthRow, spaced(theme, Metrics.SPACE_XL))
-        val days = MonthDays(context, theme, open = { openDay(it) })
-        val besideDays = MonthDays(context, theme, open = {}).apply {
+        val days = MonthPage(context, theme, open = { openDay(it) })
+        val besideDays = MonthPage(context, theme, open = {}).apply {
             visibility = View.INVISIBLE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
@@ -258,7 +261,7 @@ class CalendarScreen(
         val asked = ++loads
         load { loaded ->
             if (asked != loads) return@load
-            // The calendar stays empty when the times cannot be read; nothing is lost by it.
+            // The calendar stays empty when the days cannot be read; nothing is lost by it.
             loaded.onSuccess(::show).onFailure { Log.w(LOG_TAG, "Calendar not loaded", it) }
         }
     }

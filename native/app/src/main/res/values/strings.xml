@@ -145,6 +145,7 @@
     <string name="calendar_month_before">Month before</string>
     <string name="calendar_month_after">Month after</string>
     <string name="calendar_trained_on">%1$s, trained on: %2$s</string>
+    <string name="calendar_days_trained">Days trained</string>
     <string name="calendar_nothing_trained">%1$s, no days trained</string>
     <string name="calendar_day_title">Day statistics</string>
     <string name="calendar_day_nothing">Nothing was trained this day.</string>
