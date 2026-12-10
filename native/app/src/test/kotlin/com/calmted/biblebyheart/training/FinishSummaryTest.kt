@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.data.WrongWord
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.training.GeneratorFixtures.entry
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
+import com.calmted.biblebyheart.training.GeneratorFixtures.testedElsewhere
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,9 +32,7 @@ class FinishSummaryTest {
     ): HistoryEntry = entry(passageId, at, errorCount = errorCount, wrongWords = wrongWords)
         .copy(sessionId = sessionId, tries = listOf(TestTry(at - ms, at)))
 
-    private fun summary(vararg history: HistoryEntry) = FinishSummary.of(
-        history.toList(), "now", listOf(john, psalm), streak, textOf = { it.text }, nameOf = { it.id },
-    )
+    private fun summary(vararg history: HistoryEntry) = summaryOf(john, *history)
 
     @Test
     fun onlyTheSessionsTestsCountInTheOrderItsPassagesWereFirstTrained() {
@@ -110,8 +109,10 @@ class FinishSummaryTest {
         levelReachedAt = mapOf(PassageLevel.TWO to 10L, PassageLevel.THREE to reachedAt),
     )
 
+    /** The summary of the session "now" in [history], with [john] as given. */
     private fun summaryOf(john: Passage, vararg history: HistoryEntry) = FinishSummary.of(
-        history.toList(), "now", listOf(john, psalm), streak, textOf = { it.text }, nameOf = { it.id },
+        history.filter { it.sessionId == "now" }, listOf(john, psalm), streak, testedElsewhere(history.toList()),
+        textOf = { it.text }, nameOf = { it.id },
     )
 
     @Test

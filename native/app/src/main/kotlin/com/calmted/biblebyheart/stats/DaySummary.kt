@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.text.PassageText
 import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.TestedElsewhere
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -48,21 +49,31 @@ data class DaySummary(
             interfaceLanguage: BookNameLanguage,
             zone: ZoneId,
             now: Long,
-        ): DaySummary =
-            of(
-                parts.history.all(), parts.passages.allWithDeleted(), day, zone, now,
+        ): DaySummary {
+            val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            return of(
+                parts.history.days(zone, testsFrom = null), parts.history.between(start, end),
+                parts.history::session, parts.history::testedInOtherSession,
+                parts.passages.allWithDeleted(), day, zone, now,
                 textOf = FinishSummary.textOf(parts),
                 nameOf = FinishSummary.nameOf(interfaceLanguage),
             )
+        }
 
         /**
-         * The summary of [day] in [zone] from [history] and [passages], deleted ones too: their
-         * tests still happened, and the records are as of [now]. [textOf] gives a passage's text
+         * The summary of [day] in [zone] from the [days] of every test, [history] holding at least
+         * the day's tests, and [passages], deleted ones too: their tests still happened, and the
+         * records are as of [now]. [sessionOf] gives a session's tests and [testedElsewhere] tells
+         * a passage's tests in other sessions, for the levels risen. [textOf] gives a passage's text
          * for the words that slipped, [nameOf] its address as shown. A test whose passage is not
          * there at all still counts for the time and the sessions, but has no card.
          */
         fun of(
+            days: HistoryDays,
             history: List<HistoryEntry>,
+            sessionOf: (String) -> List<HistoryEntry>,
+            testedElsewhere: TestedElsewhere,
             passages: List<Passage>,
             day: LocalDate,
             zone: ZoneId,
@@ -70,15 +81,12 @@ data class DaySummary(
             textOf: (Passage) -> String,
             nameOf: (Passage) -> String,
         ): DaySummary {
-            val days = HistoryDays.of(history, zone)
             val trained = TrainedTime.of(days)
             val byId = passages.associateBy { it.id }
             val tests = history.filter { it.day(zone) == day }.sortedBy { it.startedAt() }
-            val bySession = history.groupBy { it.sessionId }
-            val byPassage = history.groupBy { it.passageId }
             val words = HashMap<String, List<String>>()
             val sessions = tests.groupBy { it.sessionId }.map { (sessionId, sessionTests) ->
-                val risen = levelUps(sessionTests, bySession[sessionId].orEmpty(), byPassage, byId)
+                val risen = levelUps(sessionTests, sessionOf(sessionId), testedElsewhere, byId)
                 val startedAt = sessionTests.minOf { it.startedAt() }
                 DaySession(
                     startedAt = startedAt,
@@ -146,7 +154,7 @@ data class DaySummary(
         private fun levelUps(
             dayTests: List<HistoryEntry>,
             sessionTests: List<HistoryEntry>,
-            byPassage: Map<String, List<HistoryEntry>>,
+            testedElsewhere: TestedElsewhere,
             byId: Map<String, Passage>,
         ): Map<String, PassageLevel> {
             val risen = HashMap<String, PassageLevel>()
@@ -154,9 +162,8 @@ data class DaySummary(
                 val (passageId, level) = key
                 val passage = byId[passageId] ?: return@forEach
                 val next = PassageLevel.of(level.number + 1) ?: return@forEach
-                val firstAt = sessionTests.filter { it.passageId == passageId }.minOf { it.createdAt }
-                val others = byPassage[passageId].orEmpty().filter { it.sessionId != atLevel.first().sessionId }
-                if (FinishSummary.reachedIn(passage, next, firstAt, others)) risen[atLevel.last().id] = next
+                val first = sessionTests.filter { it.passageId == passageId }.minBy { it.createdAt }
+                if (FinishSummary.reachedIn(passage, next, first, testedElsewhere)) risen[atLevel.last().id] = next
             }
             return risen
         }

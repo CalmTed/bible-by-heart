@@ -21,7 +21,7 @@ class TrainingPlanTest {
         archiveTagIds: Set<String> = emptySet(),
         textOf: (Passage) -> String = { it.text },
         seed: Int = 0,
-    ) = TrainingPlan.session(passages, archiveTagIds, emptyList(), textOf, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE).tests
+    ) = TrainingPlan.session(passages, archiveTagIds, { emptyList() }, textOf, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE).tests
 
     @Test
     fun asksEveryPassageOnceAtLevelOne() {
@@ -97,7 +97,7 @@ class TrainingPlanTest {
     @Test
     fun eachTestCarriesItsPassageStandingFromTheHistory() {
         val history = listOf(GeneratorFixtures.entry("john", 1), GeneratorFixtures.entry("john", 2), GeneratorFixtures.entry("romans", 3, errorCount = 1))
-        val asked = TrainingPlan.session(listOf(john, romans), emptySet(), history, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE).tests
+        val asked = TrainingPlan.session(listOf(john, romans), emptySet(), { history }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE).tests
         val standings = asked.associate { it.planned.passageId to it.standing }
         assertEquals(LevelStanding(john, perfectRun = 2), standings["john"])
         assertEquals(LevelStanding(romans, perfectRun = 0), standings["romans"])
@@ -135,7 +135,7 @@ class TrainingPlanTest {
     @Test
     fun asksATestAgainAtAnotherLevelForTheSamePassageAndStanding() {
         val library = (1..5).map { passage("p$it", Address(0, 1, it), maxLevel = PassageLevel.TWO) }
-        val session = TrainingPlan.session(library, emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE)
+        val session = TrainingPlan.session(library, emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE)
         val test = session.tests.first()
         val lower = session.again(test, PassageLevel.ONE)
         assertEquals(test.planned.passageId, lower.planned.passageId)
@@ -146,14 +146,14 @@ class TrainingPlanTest {
 
     @Test
     fun aTestCanBeAskedAgainAtTheTopLevel() {
-        val session = TrainingPlan.session(listOf(john, romans), emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE)
+        val session = TrainingPlan.session(listOf(john, romans), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE)
         assertEquals(PassageLevel.FIVE, session.again(session.tests.first(), PassageLevel.FIVE).level)
     }
 
     @Test
     fun aModeTestingAtALevelAsksEveryPassageThere() {
         val atThree = TrainingPlan.EVERY_PASSAGE.copy(testAsLevel = PassageLevel.THREE)
-        val asked = TrainingPlan.session(listOf(john, romans), emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0), atThree, developerMode = true).tests
+        val asked = TrainingPlan.session(listOf(john, romans), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), atThree, developerMode = true).tests
         assertEquals(listOf(TestLevel.L30, TestLevel.L30), asked.map { it.planned.level })
     }
 
@@ -161,14 +161,14 @@ class TrainingPlanTest {
     fun aModeTakesOnlyThePassagesItsFiltersLetThrough() {
         val tagged = john.copy(tagIds = listOf("psalms"))
         val mode = TrainingPlan.EVERY_PASSAGE.copy(includeTagIds = listOf("psalms"))
-        val asked = TrainingPlan.session(listOf(tagged, romans), emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0), mode).tests
+        val asked = TrainingPlan.session(listOf(tagged, romans), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), mode).tests
         assertEquals(listOf("john"), asked.map { it.planned.passageId })
     }
 
     @Test
     fun aSessionOfOnePassageAsksItSeveralTimesArchivedOrNot() {
         val archived = john.copy(tagIds = listOf("archive"))
-        val session = TrainingPlan.these(listOf("john"), listOf(archived, romans), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
+        val session = TrainingPlan.these(listOf("john"), listOf(archived, romans), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0))
         assertEquals(List(TrainingPlan.FEWEST_CHOSEN_TESTS) { "john" }, session.tests.map { it.planned.passageId })
     }
 
@@ -176,7 +176,7 @@ class TrainingPlanTest {
     fun aSessionOfChosenPassagesAsksThemInRoundsUntilEnoughAreAsked() {
         val psalm = passage("psalm", Address(18, 23, 1))
         fun asked(vararg ids: String) = TrainingPlan.these(
-            ids.toList(), listOf(john, romans, psalm), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0),
+            ids.toList(), listOf(john, romans, psalm), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0),
         ).tests.map { it.planned.passageId }
         assertEquals(listOf("romans", "john", "romans", "john"), asked("romans", "john"))
         assertEquals(listOf("psalm", "john", "romans"), asked("psalm", "john", "romans"))
@@ -186,14 +186,14 @@ class TrainingPlanTest {
     @Test
     fun aSessionOfAPassageGoneOrWithoutTextAsksNothing() {
         val textless = passage("textless", Address(0, 1, 3), text = "")
-        assertTrue(TrainingPlan.these(listOf("gone"), listOf(john), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
-        assertTrue(TrainingPlan.these(listOf("textless"), listOf(textless), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
+        assertTrue(TrainingPlan.these(listOf("gone"), listOf(john), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
+        assertTrue(TrainingPlan.these(listOf("textless"), listOf(textless), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0)).tests.isEmpty())
     }
 
     @Test
     fun aSteppedBackPassageIsAskedAtItsNewLevelWithNoRun() {
         val atThree = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.THREE)
-        val session = TrainingPlan.session(listOf(atThree, romans), emptySet(), emptyList(), { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE)
+        val session = TrainingPlan.session(listOf(atThree, romans), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), TrainingPlan.EVERY_PASSAGE)
         val back = session.steppedBack(SessionLevels.stepBack(atThree, PassageLevel.TWO))
         assertEquals(PassageLevel.TWO, back.level)
         assertEquals(PassageLevel.TWO, back.standing.reached)

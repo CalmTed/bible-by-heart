@@ -60,11 +60,68 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
     fun since(from: Long): List<HistoryEntry> =
         entries("SELECT * FROM history WHERE created_at >= ? ORDER BY created_at, rowid", from.toString())
 
+    /** The entries made from [from] up to, not including, [until], in the order of [all]. */
+    fun between(from: Long, until: Long): List<HistoryEntry> = entries(
+        "SELECT * FROM history WHERE created_at >= ? AND created_at < ? ORDER BY created_at, rowid",
+        from.toString(),
+        until.toString(),
+    )
+
+    /** The entries of the session [sessionId], in the order of [all]. */
+    fun session(sessionId: String): List<HistoryEntry> =
+        entries("SELECT * FROM history WHERE session_id = ? ORDER BY created_at, rowid", sessionId)
+
+    /** Whether [passageId] has an entry of a session other than [sessionId] made from [from] to [until], both included. */
+    fun testedInOtherSession(passageId: String, sessionId: String, from: Long, until: Long): Boolean = db.rawQuery(
+        "SELECT EXISTS (SELECT 1 FROM history WHERE passage_id = ? AND created_at BETWEEN ? AND ? AND session_id <> ?)",
+        arrayOf(passageId, from.toString(), until.toString(), sessionId),
+    ).use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 1 }
+
+    /** The entries of [passageIds] in which a wrong word or a wrong address was given, in the order of [all]. */
+    fun withWrongAnswers(passageIds: Collection<String>): List<HistoryEntry> =
+        passageIds.distinct().chunked(IDS_AT_ONCE).flatMap { ids ->
+            entries(
+                "SELECT * FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) AND (wrong_words <> ? OR wrong_addresses <> ?) " +
+                    "ORDER BY created_at, rowid",
+                *ids.toTypedArray(),
+                HistoryJson.wrongWords(emptyList()),
+                HistoryJson.addresses(emptyList()),
+            )
+        }.sortedBy { it.createdAt }
+
     /** When each passage with any history was last trained: the time of its latest entry, by passage id. */
     fun lastTrainedAt(): Map<String, Long> =
         db.rawQuery("SELECT passage_id, MAX(created_at) FROM history GROUP BY passage_id", null).use { cursor ->
             buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
         }
+
+    /**
+     * The newest entries of [passageId], newest first, down to and with the first for which
+     * [last] is true; every one of them when none is.
+     */
+    fun newestUntil(passageId: String, last: (HistoryEntry) -> Boolean): List<HistoryEntry> {
+        val newestFirst = ArrayList<HistoryEntry>()
+        // Read a page at a time: a cursor copies every row its query gives before the first is read.
+        var page = 0
+        var more = true
+        while (more) {
+            more = db.rawQuery(
+                "SELECT * FROM history WHERE passage_id = ? ORDER BY created_at DESC, rowid DESC LIMIT $NEWEST_PAGE OFFSET ${page * NEWEST_PAGE}",
+                arrayOf(passageId),
+            ).use { cursor ->
+                var rows = 0
+                while (cursor.moveToNext()) {
+                    val entry = read(cursor)
+                    newestFirst += entry
+                    rows++
+                    if (last(entry)) return@use false
+                }
+                rows == NEWEST_PAGE
+            }
+            page++
+        }
+        return newestFirst
+    }
 
     /**
      * The entries of each of [passageIds] in the session it was last trained in, oldest first, by
@@ -73,26 +130,9 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
      */
     fun latestSessions(passageIds: Collection<String>): Map<String, List<HistoryEntry>> = buildMap {
         for (id in passageIds) {
-            val newestFirst = ArrayList<HistoryEntry>()
-            // Read a page at a time: a cursor copies every row its query gives before the first is read.
-            var page = 0
-            var more = true
-            while (more) {
-                more = db.rawQuery(
-                    "SELECT * FROM history WHERE passage_id = ? ORDER BY created_at DESC LIMIT $LATEST_PAGE OFFSET ${page * LATEST_PAGE}",
-                    arrayOf(id),
-                ).use { cursor ->
-                    var rows = 0
-                    while (cursor.moveToNext()) {
-                        if (newestFirst.isNotEmpty() && cursor.string("session_id") != newestFirst[0].sessionId) return@use false
-                        newestFirst += read(cursor)
-                        rows++
-                    }
-                    rows == LATEST_PAGE
-                }
-                page++
-            }
-            if (newestFirst.isNotEmpty()) put(id, newestFirst.asReversed())
+            var session: String? = null
+            val newestFirst = newestUntil(id) { entry -> (session ?: entry.sessionId.also { session = it }) != entry.sessionId }
+            if (newestFirst.isNotEmpty()) put(id, newestFirst.filter { it.sessionId == session }.asReversed())
         }
     }
 
@@ -185,7 +225,10 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
     }
 
     private companion object {
-        /** The entries [latestSessions] reads at once; a session rarely trains a passage more often. */
-        const val LATEST_PAGE = 16
+        /** The entries [newestUntil] reads at once; a session rarely trains a passage more often. */
+        const val NEWEST_PAGE = 16
+
+        /** The most passage ids one query names, well under sqlite's limit of query arguments. */
+        const val IDS_AT_ONCE = 500
     }
 }

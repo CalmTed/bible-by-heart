@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
+import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import java.time.Instant
@@ -41,14 +42,16 @@ class FinishMilestoneTest {
     )
 
     /** Days in a row that close a month on the day trained: thirty, from the 8th of November, once today is trained. */
-    private val streakAt = { tests: List<HistoryEntry>, time: Long ->
-        val day = Instant.ofEpochMilli(time).atZone(kyiv).toLocalDate()
-        val today = tests.any { Instant.ofEpochMilli(it.createdAt).atZone(kyiv).toLocalDate() == day }
+    private val streakAt = { days: HistoryDays, time: Long ->
+        val today = Instant.ofEpochMilli(time).atZone(kyiv).toLocalDate() in days.days
         Streak(if (today) 30 else 29, today)
     }
 
     private fun milestone(history: List<HistoryEntry>, passages: List<Passage>, session: String = "evening") =
-        FinishSummary.milestoneOf(history, session, passages, streakAt, now, kyiv)
+        FinishSummary.milestoneOf(
+            HistoryDays.of(history, kyiv), history.filter { it.sessionId == session }, history,
+            { id -> history.filter { it.sessionId == id } }, passages, streakAt, now, kyiv,
+        )
 
     @Test
     fun theDaysFirstSessionReachesTheStreaksMonth() {

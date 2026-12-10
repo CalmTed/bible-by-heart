@@ -36,6 +36,43 @@ data class HistoryDays(
         return tests[day].orEmpty()
     }
 
+    /**
+     * These days as if the tests [removed], every one counted here, never happened. [testsFrom]
+     * covers each of their days. [sessionOf] gives every test of a session, so a session keeps a
+     * day while another of its tests is on it.
+     */
+    fun without(removed: List<HistoryEntry>, zone: ZoneId, sessionOf: (String) -> List<HistoryEntry>): HistoryDays {
+        if (removed.isEmpty()) return this
+        val keptTime = TreeMap(time)
+        val keptTests = HashMap<LocalDate, MutableMap<String, Int>>()
+        for ((day, byPassage) in tests) keptTests[day] = HashMap(byPassage)
+        for (entry in removed) {
+            val day = entry.day(zone)
+            require(testsFrom != null && !day.isBefore(testsFrom)) { "the tests of $day were not read" }
+            val byPassage = keptTests.getValue(day)
+            val left = byPassage.getValue(entry.passageId) - 1
+            if (left == 0) byPassage.remove(entry.passageId) else byPassage[entry.passageId] = left
+            keptTime.merge(day, -entry.timeMs(), Long::plus)
+            if (byPassage.isEmpty()) {
+                keptTests.remove(day)
+                keptTime.remove(day)
+            }
+        }
+        val keptByDay = HashMap(sessionsByDay)
+        var keptSessions = sessions
+        val removedIds = removed.mapTo(HashSet()) { it.id }
+        for ((sessionId, gone) in removed.groupBy { it.sessionId }) {
+            val kept = sessionOf(sessionId).filter { it.id !in removedIds }
+            if (kept.isEmpty()) keptSessions--
+            for (day in gone.mapTo(HashSet()) { it.day(zone) }) {
+                if (kept.any { it.day(zone) == day }) continue
+                val left = keptByDay.getValue(day) - 1
+                if (left == 0) keptByDay.remove(day) else keptByDay[day] = left
+            }
+        }
+        return HistoryDays(keptTime, keptByDay, keptSessions, testsFrom, keptTests)
+    }
+
     companion object {
         val NONE = HistoryDays(TreeMap(), emptyMap(), 0, null, emptyMap())
 

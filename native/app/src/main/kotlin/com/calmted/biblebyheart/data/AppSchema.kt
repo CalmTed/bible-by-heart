@@ -70,7 +70,7 @@ object AppSchema {
         )
         """,
         // The lists of a test (tries, question, errors) are one encoded text each: they are
-        // written once, read whole and never searched.
+        // written once and read whole; a query only tells an empty one from the others.
         """
         CREATE TABLE history (
             id TEXT PRIMARY KEY NOT NULL,
@@ -235,6 +235,9 @@ object AppSchema {
         "DELETE FROM device WHERE key = 'history-days-zone'",
     )
 
+    /** A session's tests are read together: the finish screen and the day's level-ups read them by session. */
+    private val historyBySession = Migration("CREATE INDEX history_session ON history (session_id)")
+
     val schema = Schema(
         listOf(
             parts,
@@ -247,6 +250,7 @@ object AppSchema {
             esvOwnTextFlag,
             namedTranslationsAsOwnText,
             historyDayTotals,
+            historyBySession,
         ),
     )
 
