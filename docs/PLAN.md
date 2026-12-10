@@ -22,7 +22,6 @@
 >   commit message. Never delete or edit the top task by hand after finishing it.
 
 ---
-- First-open motion (Fedir): on the very first screen the sword starts in the centre as on the loading screen and moves gradually to its place while the text and then the buttons appear one after another, brave and worth the wait but not long, showing the order of things; every other screen hardly noticeable: the passage list adds passages one by one as the recommendations do, training shows its buttons a moment later (only the session's first test), home's graph grows, the picture scales down to its place, the bottom menu moves up; all through the motion engine's one set of values; DESIGNS gets the values; emulator recordings for Fedir
 
 - Records and milestones: whole numbers only (10 days, 1 month, 6 months, 1 year, 500 days, 2 years, 1000 days; verses and passages learned at levels 5, 20, 50, 100; total time; total repetitions); nothing celebrates "the highest"; the longest-training record only once a second training exists; one shared function for home, finish and stats; Stats keeps no "highest" record, whole-number milestones replace them; unit tests, emulator check
 - Developer options: the Developer mode switch opens every level, in every build; buttons "Remove passages" and "Remove history" (this phone only) and "Reset all" (also deletes the account's online data), each asking once; en + uk strings; unit tests, emulator check

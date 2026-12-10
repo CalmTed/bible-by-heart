@@ -9,7 +9,11 @@ import android.view.MotionEvent
 import android.view.View
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.stats.DayTotal
+import com.calmted.biblebyheart.ui.kit.Entrance
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
+import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.time.format.TextStyle as DayNameStyle
@@ -23,9 +27,19 @@ import java.util.Locale
  *
  * A long press on a trained day's column runs [openDay] with that day, with the long-press tick
  * when haptics are on (see [show]); a day with nothing trained does not answer.
+ *
+ * The first week shown grows in: the bars rise from an empty day's height one after another (see [Entrance.grown]).
  */
-class WeekBars(context: Context, private val theme: Theme, private val openDay: (DayTotal) -> Unit) : View(context) {
+class WeekBars(
+    context: Context,
+    private val theme: Theme,
+    clock: FrameClock,
+    private val openDay: (DayTotal) -> Unit,
+) : View(context) {
     private var week: HomeWeek? = null
+
+    /** How far the bars have grown in, from an empty day's height (0) to their own (1). */
+    private val growth = AnimatedValue(clock, 0f, threshold = 0.001f) { invalidate() }
 
     /** Where the last touch went down, across the view; the long press opens that column's day. */
     private var downX = Float.NaN
@@ -44,12 +58,24 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
     /** The bars as laid out for the view's size, rebuilt only when the week or the size changes. */
     private var bars: List<Bar> = emptyList()
 
-    private class Bar(val shape: GradientDrawable, val number: String, val name: String, val today: Boolean, val empty: Boolean)
+    private class Bar(
+        val shape: GradientDrawable,
+        val number: String,
+        val name: String,
+        val today: Boolean,
+        val empty: Boolean,
+        val left: Int,
+        val right: Int,
+        val bottom: Int,
+        val height: Float,
+        val lowest: Float,
+    )
 
     /** Shows [week]; a long press ticks only when [haptics]. */
     fun show(week: HomeWeek, haptics: Boolean) {
         isHapticFeedbackEnabled = haptics
         if (week == this.week) return
+        if (this.week == null) growth.animateTo(1f, Motion.GENTLE)
         this.week = week
         contentDescription = week.days.joinToString(", ") { day ->
             resources.getString(
@@ -107,11 +133,11 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
                 theme.gradient()
             }
             shape.cornerRadius = radius
-            shape.setBounds(left.toInt(), (bottom - barHeight).toInt(), (left + barWidth).toInt(), bottom.toInt())
             Bar(
                 shape, number(day.total),
                 day.date.dayOfWeek.getDisplayName(DayNameStyle.SHORT_STANDALONE, locale).uppercase(locale),
                 day.date == week.today, empty,
+                left.toInt(), (left + barWidth).toInt(), bottom.toInt(), barHeight, lowest,
             )
         }
     }
@@ -120,7 +146,9 @@ class WeekBars(context: Context, private val theme: Theme, private val openDay: 
         super.onDraw(canvas)
         val nameBaseline = height - paddingBottom - namePaint.fontMetrics.descent
         val pad = theme.dp(NUMBER_PAD)
-        bars.forEach { bar ->
+        bars.forEachIndexed { i, bar ->
+            val shown = bar.lowest + (bar.height - bar.lowest) * Entrance.grown(growth.value, i, bars.size)
+            bar.shape.setBounds(bar.left, (bar.bottom - shown).toInt(), bar.right, bar.bottom)
             bar.shape.draw(canvas)
             val box = bar.shape.bounds
             val numbers = if (bar.today) todayNumberPaint else numberPaint

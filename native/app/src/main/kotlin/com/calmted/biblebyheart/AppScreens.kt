@@ -211,7 +211,7 @@ class AppScreens(
     /** The first screen of a start that found [route]. */
     fun first(route: Route): Screen = when (route) {
         Route.Home -> home()
-        Route.Onboarding -> welcome()
+        Route.Onboarding -> welcome(opening = true)
         is Route.MoveMissed -> moveMissed(route.reason)
         is Route.MovedFromCopy -> copyMoved(route.copiedAt, route.reason)
     }
@@ -238,8 +238,9 @@ class AppScreens(
         later = { navigator.replace(listOf(home())) },
     )
 
-    fun welcome(): Screen = WelcomeScreen(
-        WELCOME, theme, clock,
+    /** The welcome; with [opening] it plays its opening as it first shows. */
+    fun welcome(opening: Boolean = false): Screen = WelcomeScreen(
+        WELCOME, theme, clock, opening,
         title = R.string.welcome_title,
         intro = R.string.welcome_greeting,
         sections = listOf(
@@ -690,7 +691,7 @@ class AppScreens(
     private fun tries(): List<Action> = listOf(
         Action(R.string.settings_try_home_celebration) { navigator.push(home(nextSample())) },
         Action(R.string.settings_try_finish_celebration) { navigator.push(finish("", milestone = nextSample())) },
-        Action(R.string.settings_try_welcome) { navigator.push(welcome()) },
+        Action(R.string.settings_try_welcome) { navigator.push(welcome(opening = true)) },
         Action(R.string.settings_try_move_missed) { navigator.push(tryMoveMissed()) },
         Action(R.string.settings_try_copy_moved) { navigator.push(tryCopyMoved()) },
     )

@@ -334,6 +334,17 @@ and Create account stays off until it is on. Not built: the Google and Facebook 
   cards and screens, gentle (200, 1.0) for large settles. Reference Fedir likes: the Monobank
   app's card flow (parts move one by one, a touched element grows into its details, a
   horizontal swipe moves to the next item and past the last one to its settings).
+- **First-open motion** (asked by Fedir; values to try on the phone): on the first start the
+  welcome's sword rests 300 ms in the middle of the screen, where the starting window's icon
+  stood, at 60% of its size, then settles into its place on the gentle spring; 150 ms later the
+  words arrive one after another (each fades in and rises 18 dp on the move spring, 90 ms apart),
+  and the buttons 150 ms after the last words, then the bug: the whole opening under 2 s. Every
+  other screen barely moves: the passage list's first cards rise in one after another as the
+  suggestions do (each from 32 dp further down than the one before); a session's first test shows
+  its answers 250 ms after the question, rising in in turn; home's picture settles from 112% of
+  its size on the gentle spring while this week's bars grow from an empty day's height one after
+  another; the toolbar rises on the move spring. Each plays once per screen opened, not when coming
+  back to it.
 - **Home:** a floating bottom toolbar pill (Passages, a wide gradient Train, Stats); settings
   and the report icon small at the top. With more than one train mode, Train grows into a
   sheet of them. The toolbar rises on the move spring, its items sink on the quick spring. The

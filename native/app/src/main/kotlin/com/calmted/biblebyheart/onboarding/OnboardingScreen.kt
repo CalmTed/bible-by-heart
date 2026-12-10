@@ -26,6 +26,7 @@ import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
+import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PageSwitch
 import com.calmted.biblebyheart.ui.kit.Pages
@@ -449,18 +450,7 @@ class OnboardingScreen(
         followChoices()
     }
 
-    /**
-     * Lets [card], the [order]th of the cards arriving together, rise in on the move spring from a
-     * little further down than the one before it, so they arrive one after another.
-     */
-    private fun riseIn(card: View, order: Int) {
-        val from = theme().dp(Metrics.SPACE_XXL).toFloat() * (order + 1)
-        card.alpha = 0f
-        AnimatedValue(clock, 0f, threshold = 0.001f) { arrived ->
-            card.translationY = (1f - arrived) * from
-            card.alpha = arrived.coerceIn(0f, 1f)
-        }.animateTo(1f, Motion.MOVE)
-    }
+    private fun riseIn(card: View, order: Int) = Entrance.riseIn(card, order, clock, theme())
 
     /** A card for [passage] on the page [page], chosen and let go together with its cards on the other pages. */
     private fun card(passage: SuggestedPassage, page: Int): SuggestionCard {

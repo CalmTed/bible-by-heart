@@ -26,6 +26,7 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
+import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
@@ -399,12 +400,31 @@ class PassageListScreen(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { setMargins(edge, top, edge, 0) }
 
-    /** The cards of the passages found, reusing the ones that scroll out of sight. */
+    /**
+     * The cards of the passages found, reusing the ones that scroll out of sight. The first cards
+     * the list shows rise in one after another, as the suggestions do.
+     */
     private inner class CardAdapter(private val theme: Theme) : BaseAdapter() {
         private var shown: List<ListedPassage> = emptyList()
 
+        /** Whether cards have been shown; while the first ones are laid out, [arriving]. */
+        private var filled = false
+        private var arriving = false
+
+        /** The rows that rose in while arriving: a row handed out again in the same layout rises once. */
+        private val risen = HashSet<View>()
+
         fun show(passages: List<ListedPassage>) {
             shown = passages
+            if (!filled && passages.isNotEmpty()) {
+                filled = true
+                arriving = true
+                // Posted after the layout the change asks for, which builds the cards in sight.
+                root?.post {
+                    arriving = false
+                    risen.clear()
+                }
+            }
             notifyDataSetChanged()
         }
 
@@ -423,6 +443,7 @@ class PassageListScreen(
                 }
             }
             val item = shown[position]
+            if (arriving && risen.add(row)) Entrance.riseIn(row, position, clock, theme)
             if (card.passage?.id != item.id) row.closeNow()
             card.show(item, order)
             val left = leftChange(item)

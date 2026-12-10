@@ -38,18 +38,34 @@ object Motion {
     /** How fast a popping cell turns opaque: fully at 1 / [POP_FADE_IN] of its pop. */
     const val POP_FADE_IN = 2.5f
 
-    /**
-     * Bars growing one after another: each grows over 1 / [GROW_SPAN] of the spring's way, each
-     * [GROW_STAGGER] of it after the one before.
-     */
+    /** Bars growing one after another: each grows over 1 / [GROW_SPAN] of the spring's way. */
     const val GROW_SPAN = 1.6f
-    const val GROW_STAGGER = 0.15f
 
     /** How far below its place a number's change starts as it rises in beside it, in dp. */
     const val RISE = 18f
 
     /** How long a screen's own motion waits for the screen to finish moving in, in milliseconds. */
     const val AFTER_ENTER_MS = 350L
+
+    /** How much later each part arriving in turn starts than the one before it, in milliseconds. */
+    const val STEP_MS = 90L
+
+    /**
+     * The welcome's opening: the picture rests in the middle of the screen, where the starting
+     * window's icon stood, for [INTRO_HOLD_MS], then settles into its place on the gentle spring,
+     * growing from [INTRO_START_SCALE] of its size; the words and then the buttons arrive in turn
+     * from [INTRO_WORDS_MS] after the hold, the buttons [INTRO_BUTTONS_GAP_MS] after the last words.
+     */
+    const val INTRO_HOLD_MS = 300L
+    const val INTRO_START_SCALE = 0.6f
+    const val INTRO_WORDS_MS = 150L
+    const val INTRO_BUTTONS_GAP_MS = 150L
+
+    /** How much larger home's picture starts as home first shows, before it settles to its size. */
+    const val PICTURE_START_SCALE = 1.12f
+
+    /** How long the first test's answers wait after the question shows, in milliseconds. */
+    const val ANSWERS_AFTER_MS = 250L
 
     /** How long a confetti piece flies, in seconds; it fades out over the last [CONFETTI_FADE] of it. */
     const val CONFETTI_LIFE = 2.2f
