@@ -23,8 +23,6 @@
 
 ---
 
-- Propose the Easter home illustrations, our own drawings: the crown of thorns, and the dove in place of the empty tomb from Easter Sunday to Ascension (Fedir), light and dark demo in screenshots; Fedir decides
-- Турконяк, Gal 2:20: set to the paper once Fedir photographs page 1102, its remembered part checked, the suggestion texts rebundled — waits for Fedir
 - Level 32 "in order", approved by Fedir: the passage cut into phrases, put back in order, a step between picking words (level 3) and typing everything; generator with unit tests, the screen as the other levels look, demo screenshots for Fedir before it is offered by default; en + uk strings; emulator check
 - Google sign-in setup guide: a step-by-step instruction, with the why of each step, for Fedir to create the OAuth clients in Google Cloud (Android client per signing key with its SHA-1, the web client id the server checks as audience) and where each value goes; written as docs/GOOGLE_SIGNIN_SETUP.md
 - Privacy policy in Ukrainian: bbh-api's static/bible-by-heart-privacy-policy.html is the published page; add a Ukrainian page beside it, faithful to the English one, for Fedir to check
@@ -37,7 +35,7 @@
 - [api] Rate-limit the unauthenticated text endpoints per IP address, generous (about 300 requests an hour), as the other limited routes; failure tests
 - Automatic level-up target: training raises a passage's level by itself, on by default, up to a target; after the first level-up one prompt asks how far ("Only the address" up to level 2, "Word by word" up to 4, 5 for those who want to see what it does); changeable in settings; one shared function with unit tests; en + uk strings; emulator check
 - Training days on home in several kinds (week bars, a month heatmap, several months), chosen by itself from how much the person trains (Fedir): few days → week bars, more → a bigger heatmap, missed days not counted against, the bigger view once about a third (34%) of the last period's days were trained; shades and metric from one shared function; unit tests, emulator check with sample data
-- Easter: one shared function gives Western Easter Sunday for a year and the show windows: the crown of thorns through Holy Week (Palm Sunday to Saturday), the Easter picture from Easter Sunday for 40 days to Ascension (unit tests over several years); the illustrations on home in those windows once drawn; red in place of amber from Good Friday to Easter Sunday; emulator check
+- Easter: one shared function gives Western Easter Sunday for a year and the show windows: the crown of thorns through Holy Week (Palm Sunday to Saturday), the Easter picture from Easter Sunday for 40 days to Ascension (unit tests over several years); the crown and the dove (drawn in ui/art) on home in those windows once Fedir approves them (asked); red in place of amber from Good Friday to Easter Sunday; emulator check
 
 - Google sign-in, server: [shared] request and response types with the Kotlin mirror; [api] POST /api/user/oauth verifies the Google ID token (RS256, signature, issuer, audience, expiry) before reading any claim and issues the session through issueUserSession; failure tests — waits for Fedir (the OAuth clients from the setup guide)
 - Google sign-in, app: on sign-in and register through the native SDK, never required; token stored encrypted as the other accounts; en + uk strings; emulator check — waits for Fedir

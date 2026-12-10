@@ -263,10 +263,13 @@ anywhere.
 - **No movement for now** (none of the proposed manger motions).
 - Every picture is an **outline until today is trained**, then in color, so it shows the day's
   state at a glance.
-- Easter (not a priority), by the **Western date**: the **crown of thorns** for his death from
-  several weeks before Easter, then the **empty tomb** for his resurrection until several days
-  after it. From **Good Friday to Easter Sunday** the app's theme turns **red in place of the
-  amber**.
+- Easter (not a priority), by the **Western date**: the **crown of thorns** for his death through
+  Holy Week (Palm Sunday to Saturday), then a **dove** in place of the empty tomb (changed by
+  Fedir) from Easter Sunday for 40 days to Ascension. From **Good Friday to Easter Sunday** the
+  app's theme turns **red in place of the amber**. Drawn and proposed (`ui/art` CrownOfThorns
+  and Dove; demo `easter-sheet.png`): woven brown branches with thorns and its shadow; a white
+  dove after Fedir's reference picture (wings raised high, long tail, olive branch in its beak, fine
+  feather lines) in a soft gold glow; Fedir's verdict pending.
 
 ## Home: milestones of the day — decided by Fedir
 
@@ -359,8 +362,8 @@ and Create account stays off until it is on. Not built: the Google and Facebook 
   toolbar, one bar a day with its number, today bold, a summary line under them; what they
   count is set in settings (verses by default). A heatmap may later be the other choice,
   never both.
-- **Seasons:** the manger at Christmas, the crown of thorns from several weeks before Easter
-  and the empty tomb until several days after (Western date), a sword the rest of the year;
+- **Seasons:** the manger at Christmas, the crown of thorns through Holy Week and the dove from
+  Easter Sunday to Ascension (Western date), a sword the rest of the year;
   our own drawings, approved by Fedir; an outline until today is trained, then in color. From
   Good Friday to Easter Sunday the amber turns red.
 - Screens replicate the old app unless redesigned here. Login and the address picker's look
