@@ -5,10 +5,9 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.util.Log
-import android.view.GestureDetector
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -19,7 +18,9 @@ import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.kit.TurnFrame
 import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.motion.SideTurn
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
@@ -28,7 +29,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
-import kotlin.math.abs
 
 /**
  * One [day]: the week strip with the day ringed, the date and the days in a row that end on it, the
@@ -38,8 +38,9 @@ import kotlin.math.abs
  * and when it slipped, an outline in the attention red, "Worth repeating soon" and the words that
  * slipped. One button at the bottom repeats the passages that slipped. No error counts.
  *
- * A tap on the strip turns to that day. A sideways swipe goes to the nearest day trained before or
- * after, and tells [onDay]; it does nothing when there is none. The button runs [repeat] with the
+ * Everything under the title follows a sideways drag: past halfway, or flicked, it slides out and the
+ * nearest day trained before or after slides in on a spring, and [onDay] hears of it; with no day
+ * that way it resists and bounces back. A tap on the strip turns to that day the same way. The button runs [repeat] with the
  * passages' ids. The bug runs [report]. [load] hands over the day's summary, on the main thread,
  * each time the screen comes into sight or its day changes.
  */
@@ -77,6 +78,10 @@ class DayScreen(
     private var repeatButton: Button? = null
     private var parts: List<View> = emptyList()
 
+    /** The parts that move with a turn: everything under the title. */
+    private var moving: List<View> = emptyList()
+    private var turn: SideTurn? = null
+
     override fun save(out: Bundle) {
         out.putString(DAY, day.toString())
         scrollPosition.save(out)
@@ -88,12 +93,34 @@ class DayScreen(
         turnTo((if (forward) summary.dayAfter else summary.dayBefore) ?: return)
     }
 
+    /** Whether there is a day trained before (or, [forward], after) the one shown. */
+    private fun canStep(forward: Boolean): Boolean {
+        val summary = summary?.takeIf { it.day == day } ?: return false
+        return (if (forward) summary.dayAfter else summary.dayBefore) != null
+    }
+
+    /** Turns to [to], a day tapped on the strip, sliding as a swipe does. */
+    private fun tap(to: LocalDate) {
+        if (to == day) return
+        val turn = turn
+        if (turn == null) {
+            turnTo(to)
+            return
+        }
+        turn.go(forward = to > day) { turnTo(to) }
+    }
+
     /** Shows [to], any day, and loads it; the strip's ring and fill follow once it is loaded. */
     private fun turnTo(to: LocalDate) {
         if (to == day) return
         day = to
         onDay(day)
         showDate()
+        // What the day before showed goes at once, so it never stands under the new date.
+        overview?.removeAllViews()
+        sessions?.removeAllViews()
+        note?.visibility = View.GONE
+        repeatButton?.visibility = View.GONE
         reload()
     }
 
@@ -221,12 +248,14 @@ class DayScreen(
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
+            // A turning day slides across the side gutters, not only inside them.
+            clipToPadding = false
         }
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.calendar_day_title) }
         val top = ReportButton.titleRow(context, theme, clock, heading, report)
         body.addView(top)
 
-        val strip = WeekStrip(context, this.theme) { turnTo(it) }
+        val strip = WeekStrip(context, this.theme) { tap(it) }
         body.addView(strip, spaced(theme, Metrics.SPACE_XL))
         val date = Label(context, theme, TextStyle.HEADING).apply { gravity = Gravity.CENTER }
         body.addView(date, spaced(theme, Metrics.SPACE_L))
@@ -264,26 +293,22 @@ class DayScreen(
             addView(body)
         }
         scrollPosition.attach(scroll)
-        val swipes = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                val start = e1 ?: return false
-                val dx = e2.x - start.x
-                if (abs(velocityX) <= abs(velocityY) || abs(dx) < theme.dp(SWIPE_LEAST)) return false
-                step(dx < 0)
-                return true
-            }
-        })
-        val root = object : FrameLayout(context) {
-            // Watches every touch on its way down, so a sideways swipe anywhere turns the day while
-            // the scroll and the buttons still get their touches.
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-                swipes.onTouchEvent(event)
-                return super.dispatchTouchEvent(event)
-            }
-        }.apply {
+        val root = TurnFrame(context).apply {
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
+        moving = listOf(strip, date, inARow, note, overview, sessions, repeatButton)
+        val turn = SideTurn(
+            clock,
+            ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
+            width = { root.width.toFloat() },
+            besideShown = false,
+            can = ::canStep,
+            place = { offset -> moving.forEach { it.translationX = offset } },
+            turn = ::step,
+        )
+        root.turn = turn
+        this.turn = turn
         BottomInset.scrollClear(scroll)
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = reload()
@@ -323,9 +348,6 @@ class DayScreen(
     companion object {
         private const val LOG_TAG = "CalendarDay"
         private const val DAY = "day"
-
-        /** The least sideways distance that counts as a swipe, in dp. */
-        private const val SWIPE_LEAST = 48
 
         private fun partName(part: DayPart): Int = when (part) {
             DayPart.MORNING -> R.string.calendar_part_morning

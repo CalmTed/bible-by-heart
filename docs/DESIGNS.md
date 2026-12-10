@@ -26,10 +26,11 @@ screen's cup, any later illustration) goes at the top, above the title and the c
 eye's anchor, never in the room between the content and the buttons. Its size is about the old
 app's (the finish cup was 195 × 187 dp): not so big it pushes the content down, not so small it
 reads as an icon. A picture the old app already has is ported from `src/svg/`, not redrawn.
-Until a screen has its own picture it has none, and its content sits lower than the middle (the
-room above it twice the room below), the buttons at the bottom: every form screen's column does
-this (report, sign-in, register, password reset, the old-data notes). The report screen has no
-picture (changed by Fedir).
+Until a screen has its own picture it has none, and its content stands in the middle of the
+screen (as much room above it as below), the main button at the bottom: every form screen's column
+does this (report, sign-in, register, password reset, the old-data notes; changed by Fedir from
+"lower than the middle"). The account forms (sign-in, register, both password reset screens)
+carry the account backdrop in the empty space. The report screen has no picture (changed by Fedir).
 
 **Greeting picture:** decided by Fedir. The whole sword in color (as home's trained-today one),
 on the screen's own background with no card behind it, taking at most 40% of the screen's height
@@ -231,7 +232,10 @@ anywhere.
   a little past its size and settling, **in order**: a sweep from the oldest week to today (not
   random); then the level bars grow out one after another.
 - **Day screen** (from the calendar): a week strip on top (trained days filled, the shown day
-  ringed; tap or swipe to move), the date and "Day 12 in a row", one card with the day's score,
+  ringed; tap or swipe to move: everything under the title follows the finger, past halfway or
+  flicked it slides out and the next trained day slides in on the move spring, with no day that way
+  it moves a third as far and bounces back; the month calendar moves the same way, its next month
+  sliding in beside it as it is dragged, the month's name sliding inside its own room), the date and "Day 12 in a row", one card with the day's score,
   minutes and verses, the milestones reached that day, "Rose a level", then each session ("Morning ·
   7:40–7:52") with its passages, level and minutes; a passage that slipped gets "Worth repeating
   soon" and the slipped words, and one button at the bottom repeats it.

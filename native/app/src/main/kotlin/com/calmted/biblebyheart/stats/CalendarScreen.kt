@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -16,7 +17,9 @@ import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.kit.TurnFrame
 import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.motion.SideTurn
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
@@ -29,7 +32,9 @@ import java.time.format.TextStyle as NameStyle
  * The days trained in one [month], as the old app showed them: the month's name between an arrow
  * back and one forward, then its days, each trained one shaded by how long it was trained. The
  * arrows and a sideways swipe go to the nearest month before or after with a day trained, and are
- * quiet when there is none. A tap on a trained day runs [openDay]; the bug runs [report]. [load]
+ * quiet when there is none. Under a sideways drag the month and its name follow the finger and the
+ * next month slides in beside them, settling on a spring; with no month that way they resist and
+ * bounce back. The arrows turn the same way. A tap on a trained day runs [openDay]; the bug runs [report]. [load]
  * hands over the times trained, on the main thread, each time the screen comes into sight.
  */
 class CalendarScreen(
@@ -59,6 +64,14 @@ class CalendarScreen(
     private var back: IconButton? = null
     private var forward: IconButton? = null
     private var days: MonthDays? = null
+
+    /** The month beside the one shown, sliding in under a drag, and its name. */
+    private var besideDays: MonthDays? = null
+    private var besideName: Label? = null
+
+    /** The month [besideDays] shows; null until one is shown. */
+    private var besideMonth: YearMonth? = null
+    private var turn: SideTurn? = null
     private var parts: List<View> = emptyList()
 
     override fun save(out: Bundle) {
@@ -74,9 +87,52 @@ class CalendarScreen(
 
     /** Goes to the nearest month before (or, [forward], after) the one shown that has a day trained. */
     fun step(forward: Boolean) {
-        val time = time ?: return
-        month = (if (forward) time.monthAfter(month) else time.monthBefore(month)) ?: return
+        month = neighbour(forward) ?: return
         show()
+    }
+
+    /** The nearest month before (or, [forward], after) the one shown that has a day trained. */
+    private fun neighbour(forward: Boolean): YearMonth? {
+        val time = time ?: return null
+        return if (forward) time.monthAfter(month) else time.monthBefore(month)
+    }
+
+    private fun title(name: Label, month: YearMonth): String {
+        val locale = name.resources.configuration.locales[0]
+        val monthName = month.month.getDisplayName(NameStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+        return name.resources.getString(R.string.calendar_month, monthName, month.year)
+    }
+
+    /**
+     * Places the month shown [offset] pixels from its place, its name as far across the name's own
+     * room, and the month the drag goes toward beside them.
+     */
+    private fun place(offset: Float, width: Float, nameWidth: Float) {
+        val days = days ?: return
+        val name = name ?: return
+        val besideDays = besideDays ?: return
+        val besideName = besideName ?: return
+        val nameOffset = if (width > 0f) offset * nameWidth / width else 0f
+        days.translationX = offset
+        name.translationX = nameOffset
+        val time = time
+        val beside = if (offset == 0f) null else neighbour(forward = offset < 0f)
+        if (beside == null || time == null) {
+            besideDays.visibility = View.INVISIBLE
+            besideName.visibility = View.INVISIBLE
+            return
+        }
+        val side = if (offset < 0f) 1f else -1f
+        if (beside != besideMonth) {
+            besideMonth = beside
+            val title = title(besideName, beside)
+            besideDays.show(beside, title, time)
+            besideName.text = title
+        }
+        besideDays.translationX = offset + side * width
+        besideName.translationX = nameOffset + side * nameWidth
+        besideDays.visibility = View.VISIBLE
+        besideName.visibility = View.VISIBLE
     }
 
     /** Shows the times trained, [time]. */
@@ -87,9 +143,7 @@ class CalendarScreen(
 
     private fun show() {
         val name = name ?: return
-        val locale = name.resources.configuration.locales[0]
-        val monthName = month.month.getDisplayName(NameStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
-        val title = name.resources.getString(R.string.calendar_month, monthName, month.year)
+        val title = title(name, month)
         name.text = title
         val time = time ?: return
         days?.show(month, title, time)
@@ -116,21 +170,45 @@ class CalendarScreen(
         val top = ReportButton.titleRow(context, theme, clock, heading, report)
         body.addView(top)
 
-        val back = IconButton(context, theme, clock, ChevronIcon.of(p.text, forward = false), R.string.calendar_month_before) { step(false) }
-        val forward = IconButton(context, theme, clock, ChevronIcon.of(p.text, forward = true), R.string.calendar_month_after) { step(true) }
+        val back = IconButton(context, theme, clock, ChevronIcon.of(p.text, forward = false), R.string.calendar_month_before) { go(false) }
+        val forward = IconButton(context, theme, clock, ChevronIcon.of(p.text, forward = true), R.string.calendar_month_after) { go(true) }
         val name = Label(context, theme, TextStyle.HEADING).apply { gravity = Gravity.CENTER }
+        val besideName = Label(context, theme, TextStyle.HEADING).apply {
+            gravity = Gravity.CENTER
+            visibility = View.INVISIBLE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val names = FrameLayout(context).apply {
+            addView(name, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(besideName, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
         val side = theme.dp(IconButton.SIZE)
         val monthRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(back, LinearLayout.LayoutParams(side, side))
-            addView(name, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(names, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(forward, LinearLayout.LayoutParams(side, side))
         }
         body.addView(monthRow, spaced(theme, Metrics.SPACE_XL))
-        val days = MonthDays(context, theme, open = { openDay(it) }, swipe = ::step)
-        body.addView(days, spaced(theme, Metrics.SPACE_M))
+        val days = MonthDays(context, theme, open = { openDay(it) })
+        val besideDays = MonthDays(context, theme, open = {}).apply {
+            visibility = View.INVISIBLE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        // The two months lie on one another; the one beside is moved a screen's width aside.
+        val stage = FrameLayout(context).apply {
+            clipChildren = false
+            addView(days, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(besideDays, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        body.addView(stage, spaced(theme, Metrics.SPACE_M))
+        // The months slide in across the side gutters, not only inside them.
+        body.clipChildren = false
+        body.clipToPadding = false
         this.name = name
+        this.besideName = besideName
+        this.besideDays = besideDays
         this.back = back
         this.forward = forward
         this.days = days
@@ -140,10 +218,21 @@ class CalendarScreen(
             addView(body)
         }
         scrollPosition.attach(scroll)
-        val root = FrameLayout(context).apply {
+        val root = TurnFrame(context).apply {
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
+        val turn = SideTurn(
+            clock,
+            ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
+            width = { root.width.toFloat() },
+            besideShown = true,
+            can = { forward -> neighbour(forward) != null },
+            place = { offset -> place(offset, root.width.toFloat(), names.width.toFloat()) },
+            turn = ::step,
+        )
+        root.turn = turn
+        this.turn = turn
         BottomInset.scrollClear(scroll)
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = reload()
@@ -159,6 +248,11 @@ class CalendarScreen(
     }
 
     override fun parts(): List<View> = parts
+
+    /** Turns to the month before or after with a day trained, sliding as a drag does. */
+    private fun go(forward: Boolean) {
+        turn?.go(forward) ?: step(forward)
+    }
 
     private fun reload() {
         val asked = ++loads

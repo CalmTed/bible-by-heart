@@ -19,6 +19,12 @@ object Motion {
      */
     const val PRESS_SCALE = 0.96f
 
+    /** How far ahead a released drag looks along the finger's speed to pick where it settles, in seconds. */
+    const val FLING_SECONDS = 0.25f
+
+    /** Past the last page or item a drag moves this many times less than the finger. */
+    const val DRAG_RESISTANCE = 3f
+
     /** How small an action behind a swiped row starts, growing to its size as it is uncovered. */
     const val REVEAL_SCALE = 0.8f
 

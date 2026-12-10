@@ -33,7 +33,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `reminders` | reminder plan, alarm, notification, boot re-arm, time dialog |
 | `share` | text shared into the app: parsing a passage out of it |
 | `feedback` | report screen, offline queue and sender |
-| `ui` | `kit` (our own widgets), `art` (vector pictures and icons as path data), `motion` (springs, frame clock, drag), `nav` (navigator, saved stack), `theme` (palette, text styles, metrics, motion values) |
+| `ui` | `kit` (our own widgets), `art` (vector pictures and icons as path data), `motion` (springs, frame clock, drag, the sideways turn between days or months), `nav` (navigator, saved stack), `theme` (palette, text styles, metrics, motion values) |
 
 `scripts/`: `commit-task.ps1` (the only commit), `emulator.ps1` (emulator, screenshots, device
 tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (the suggestion texts bbh-api serves; rerun when the dataset
