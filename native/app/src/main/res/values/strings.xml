@@ -36,7 +36,7 @@
     <string name="welcome_for">What it is for</string>
     <string name="welcome_for_offline">Offline first: it works with no account; an account is only for syncing.</string>
     <string name="welcome_for_gradual">Gradual learning: from the address to every word.</string>
-    <string name="welcome_for_daily">A few minutes a day, and what slips from memory comes back.</string>
+    <string name="welcome_for_daily">A few minutes a day, and passages that slip come back more often.</string>
     <string name="welcome_not">What it is not</string>
     <string name="welcome_not_game">Not a game that only gives a feeling of learning.</string>
     <string name="welcome_not_reader">Not a Bible reader: only the passages chosen to learn are kept here.</string>

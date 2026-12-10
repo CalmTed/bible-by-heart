@@ -23,7 +23,6 @@
 
 ---
 
-- Passages that slip come more often (Fedir): training brings the passages with the most errors more frequently (errors used inside only, never shown as a count), as the default train mode's order, and the greeting gets a line saying slipping passages come more often; one shared function with unit tests; en + uk; emulator check
 - Spaced repetition: after clean runs a passage's gap grows (1, 3, 7, 14, 30, 60 days…), a slip shortens it; a daily session of about ten minutes takes the due and the weakest, mixed with stronger ones so it never feels like a list of failures; the finish screen says when a passage's gap grew; one shared function with unit tests over months of simulated history; en + uk strings; emulator check
 - Text to learn: a quote mark with no pair and a psalm title the translation numbers apart from verse 1 are dropped from the text to learn; one shared function for every level and the bundled suggestion texts; unit tests
 - Store screenshots (Fedir): new mockups for the Play listing like the current ones (`.claude/state/image.png`, Ukrainian `image-1.png`): similar screens from the current app, the same striped background, our own phone frame drawn after `.claude/state/vecteezy_…png` (Fedir: no licence needed then), en + uk sets as PNGs for Fedir to upload

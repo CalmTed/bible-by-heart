@@ -116,7 +116,7 @@ object TrainingPlan {
      * The session of [mode] for [passages], whose text [textOf] gives, the archive tags
      * [archiveTagIds] and the tests [historyOf] gives for the passages asked, with the books
      * named as [languageOf] says; the passages due by [lastTrainedAt] at [now] first, as the mode
-     * orders them.
+     * orders them, those with recent [slips] sooner.
      */
     fun session(
         passages: List<Passage>,
@@ -129,10 +129,11 @@ object TrainingPlan {
         lastTrainedAt: Map<String, Long> = emptyMap(),
         now: Long = 0L,
         developerMode: Boolean = false,
+        slips: Map<String, Int> = emptyMap(),
     ): Session {
         val withText = withText(passages, textOf)
         val trainable = withText.filter { passage -> passage.tagIds.none { it in archiveTagIds } }
-        val picked = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random)
+        val picked = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random, slips)
         val history = historyOf(picked)
         val maker = Maker(passages, withText, history, textOf, languageOf, random)
         val tests = picked.map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history), developerMode) }
@@ -228,6 +229,7 @@ object TrainingPlan {
             lastTrainedAt = parts.history.lastTrainedAt(),
             now = now,
             developerMode = settings.developerMode,
+            slips = parts.history.recentSlips(Slipping.RECENT_TESTS),
         )
     }
 }

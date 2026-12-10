@@ -111,6 +111,21 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
         }
 
     /**
+     * How many of each passage's [recent] latest entries have any error, by passage id; a passage
+     * none of whose latest entries has one is left out.
+     */
+    fun recentSlips(recent: Int): Map<String, Int> =
+        // A passage at a time: its latest entries are read by rowid off its index, never its whole history.
+        db.rawQuery(
+            "SELECT l.passage_id, (SELECT COUNT(*) FROM history h WHERE h.error_count > 0 AND h.rowid IN " +
+                "(SELECT rowid FROM history WHERE passage_id = l.passage_id ORDER BY created_at DESC, rowid DESC LIMIT $recent)) " +
+                "FROM history_latest l",
+            null,
+        ).use { cursor ->
+            buildMap { while (cursor.moveToNext()) cursor.getInt(1).takeIf { it > 0 }?.let { put(cursor.getString(0), it) } }
+        }
+
+    /**
      * The newest entries of [passageId], newest first, down to and with the first for which
      * [last] is true; every one of them when none is.
      */

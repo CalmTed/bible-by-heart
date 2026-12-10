@@ -141,4 +141,50 @@ class TrainModePassagesTest {
         assertEquals(listOf("kept"), picked.map { it.id })
         assertTrue(TrainModePassages.pick(mode(enabled = false), listOf(kept, left), emptyMap(), 0L, false, kotlin.random.Random(0)).isEmpty())
     }
+
+    @Test
+    fun aPassageThatSlippedLatelyComesBeforeOneThatWaitedLongerWithNoSlip() {
+        val now = 10 * day
+        val clean = dated("clean")
+        val slipped = dated("slipped")
+        val last = mapOf("clean" to 2 * day, "slipped" to 5 * day)
+        fun first(slips: Map<String, Int>) =
+            TrainModePassages.pick(mode(sessionLength = 1), listOf(clean, slipped), last, now, false, kotlin.random.Random(0), slips).single().id
+        assertEquals("clean", first(emptyMap()))
+        assertEquals("slipped", first(mapOf("slipped" to 1)))
+        assertEquals("the due come first, slips or not", "due", TrainModePassages.pick(
+            mode(sessionLength = 1), listOf(dated("due", every = 1), slipped), last + ("due" to 8 * day), now, false, kotlin.random.Random(0), mapOf("slipped" to 5),
+        ).single().id)
+    }
+
+    @Test
+    fun overManySessionsPassagesComeAsOftenAsTheySlip() {
+        val passages = (0 until 30).map { dated("p$it") }
+        val slips = mapOf("p0" to 2, "p1" to 1)
+        val last = HashMap<String, Long>()
+        val times = HashMap<String, Int>()
+        val random = kotlin.random.Random(5)
+        for (session in 1..600) {
+            val now = session * day
+            // Each test of a session a minute after the one before, in the order asked.
+            TrainModePassages.pick(mode(sessionLength = 3), passages, last, now, false, random, slips).forEachIndexed { i, passage ->
+                last[passage.id] = now + i * 60_000L
+                times.merge(passage.id, 1, Int::plus)
+            }
+        }
+        val clean = (2 until 30).map { times.getValue("p$it") }
+        assertTrue("the clean ones take turns evenly: $clean", clean.max() - clean.min() <= 5)
+        val each = clean.average()
+        assertEquals("two slips: about three times as often", 3.0, times.getValue("p0") / each, 0.5)
+        assertEquals("one slip: about twice as often", 2.0, times.getValue("p1") / each, 0.3)
+    }
+
+    @Test
+    fun slipsShortenTheWaitAndNeverTrainedWaitsLongest() {
+        assertEquals(10L, Slipping.waited(lastTrainedAt = 90L, slips = 0, now = 100L))
+        assertEquals(30L, Slipping.waited(lastTrainedAt = 90L, slips = 2, now = 100L))
+        assertEquals("slips beyond the tests counted count as all of them", 60L, Slipping.waited(90L, 99, 100L))
+        assertEquals("a clock set back waits nothing", 0L, Slipping.waited(120L, 3, 100L))
+        assertEquals(Long.MAX_VALUE, Slipping.waited(null, 0, 100L))
+    }
 }

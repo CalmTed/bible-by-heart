@@ -40,7 +40,8 @@ Android only. Interface in English and Ukrainian only.
 - **Five levels** (stored as 10/11/20/21/30/40/50), from recognizing to typing the whole text
   exactly. Reference: `src/utils/generateTests/`, `src/components/levels/`.
 - **Address tests** train the address separately.
-- **Training session:** tests from the chosen passages (by train mode, due first). Results go
+- **Training session:** tests from the chosen passages (by train mode, due first; a
+  passage that slipped in its latest tests comes more often, the slips never shown). Results go
   into history; a passage can level up or down.
 - **History** keeps every test with its errors; stats, scheduling and difficulty come from it.
 - **Streak and daily activity** count days trained; averages count active days only.
