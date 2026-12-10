@@ -132,7 +132,7 @@ class FinishScreen(
         }
         celebration?.let { block ->
             val milestone = summary.milestone
-            block.text = milestone?.let { MilestoneText.of(block.resources, it) }.orEmpty()
+            block.text = milestone?.let { MilestoneText.celebration(block.resources, it) }.orEmpty()
             block.visibility = if (milestone == null) View.GONE else View.VISIBLE
         }
         showRepeat(summary)

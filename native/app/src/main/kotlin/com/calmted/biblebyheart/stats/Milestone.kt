@@ -5,111 +5,156 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
- * Something reached today worth celebrating. Only what was reached today is one: the next day it
- * is gone. Error counts are never part of one.
+ * A whole number of something reached, worth celebrating on the day it is reached: days in a row,
+ * verses and passages learned, hours trained, repetitions done. Nothing that can be beaten later
+ * ("the longest", "the most in a day") is one. Error counts are never part of one.
  */
 sealed interface Milestone {
-    /** Today is the first day anything was trained. */
+    /** The first day anything was trained. */
     data object FirstTraining : Milestone
 
-    /** Today the days trained in a row add up to [months] whole months; twelve of them are a year. */
+    /** The days trained in a row reached [days], one of [STREAK_DAYS]. */
+    data class StreakDays(val days: Int) : Milestone
+
+    /** The days trained in a row add up to [months] whole months, one of [streakMonths]; twelve of them are a year. */
     data class StreakMonths(val months: Int) : Milestone
 
-    /** Today the verses of the passages that reached level 5 passed [verses], one of [VERSE_STEPS]. */
+    /** The verses of the passages at level 5 passed [verses], one of [VERSE_STEPS]. */
     data class VersesLearned(val verses: Int) : Milestone
 
-    /** Today's training took longer than any other day's in the last [span]. */
-    data class LongestTraining(val span: Span) : Milestone
+    /** The passages at level 5 passed [passages], one of [PASSAGE_STEPS]. */
+    data class PassagesLearned(val passages: Int) : Milestone
 
-    /** Today more passages rose a level than on any other day in the last [span]. */
-    data class MostLevelUps(val span: Span) : Milestone
+    /** All the training together passed [hours] hours, one of [HOUR_STEPS]. */
+    data class TrainingHours(val hours: Int) : Milestone
 
-    /** How far back a record reaches. */
-    enum class Span { MONTH, YEAR }
+    /** All the tests ever taken passed [tests], one of [REPETITION_STEPS]. */
+    data class Repetitions(val tests: Int) : Milestone
+
+    /**
+     * The way to the [next] milestone of one kind: [amount] reached of the [target] it needs, in
+     * days, verses, passages, milliseconds or tests.
+     */
+    data class Progress(val next: Milestone, val amount: Long, val target: Long)
 
     companion object {
-        /** The steps of verses learned, past the Bible's 31 102 verses. */
-        val VERSE_STEPS = listOf(10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000)
+        /** The runs of days in a row counted in days; the others are whole months and years. */
+        val STREAK_DAYS = listOf(10, 500, 1000)
+
+        /** The steps of verses learned, up to near the Bible's 31 102 verses. */
+        val VERSE_STEPS = listOf(5, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 30_000)
+
+        /** The steps of passages learned. */
+        val PASSAGE_STEPS = listOf(5, 20, 50, 100, 200, 500, 1000)
+
+        /** The steps of hours trained in all. */
+        val HOUR_STEPS = listOf(1, 5, 10, 20, 50, 100, 200, 500, 1000)
+
+        /** The steps of tests taken in all. */
+        val REPETITION_STEPS = listOf(100, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000)
+
+        private const val HOUR_MS = 3_600_000L
+        private const val MONTHS_IN_YEAR = 12
 
         /**
-         * The milestone reached today, [now] in [zone], of [history] and [passages], deleted ones
-         * too; [streak] is the days in a row as home counts them. When several are reached, the
-         * first in this order: the first training, the streak, the verses learned, the longest training, the most
-         * level-ups, a year's record before a month's. Null when none is.
+         * The milestone reached today, [now] in [zone], of [history] (no test after [now]) and
+         * [passages], deleted ones too; [streak] is the days in a row as of [now]. When several
+         * are reached, the first in [allOf]'s order. Null when none is.
          */
         fun of(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): Milestone? =
             allOf(history, passages, streak, now, zone).firstOrNull()
 
         /**
-         * Every milestone reached today, as [of] reads them, in its order; at most one of each kind.
-         * The passages' levels count as far as they were reached by [now].
+         * Every milestone reached today, as [of] reads them, in this order: the first training, the
+         * days in a row, the verses, the passages, the hours, the repetitions; at most one of each
+         * kind, the largest step passed today. The passages' levels count as far as they were
+         * reached by [now].
          */
         fun allOf(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Milestone> {
             val today = dateOf(now, zone)
-            val firstDay = history.first
+            val before = Totals.of(history, passages, today, today.atStartOfDay(zone).toInstant().toEpochMilli())
+            val after = Totals.of(history, passages, today.plusDays(1), now + 1)
             return listOfNotNull(
-                FirstTraining.takeIf { firstDay == today },
-                streakMonths(streak, today),
-                versesLearned(passages, today.atStartOfDay(zone).toInstant().toEpochMilli(), now),
-                record(today, firstDay, history.time)?.let(::LongestTraining),
-                record(today, firstDay, levelUpsByDay(passages, now, zone))?.let(::MostLevelUps),
+                FirstTraining.takeIf { history.first == today },
+                streakReached(streak, today),
+                passed(VERSE_STEPS, before.verses, after.verses)?.let { VersesLearned(it.toInt()) },
+                passed(PASSAGE_STEPS, before.passages, after.passages)?.let { PassagesLearned(it.toInt()) },
+                passed(HOUR_STEPS, before.timeMs, after.timeMs, HOUR_MS)?.let { TrainingHours(it.toInt()) },
+                passed(REPETITION_STEPS, before.tests, after.tests)?.let { Repetitions(it.toInt()) },
             )
         }
 
         /**
-         * Whole months in a row when today closes one: a run that began on the 5th of a month
-         * closes its first month on the 4th of the next.
+         * The way to the next milestone of each kind as of [now] in [zone], in [allOf]'s order
+         * without the first training; a kind past its last step is left out.
          */
-        private fun streakMonths(streak: Streak, today: LocalDate): StreakMonths? {
+        fun progress(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Progress> {
+            val today = dateOf(now, zone)
+            val totals = Totals.of(history, passages, today.plusDays(1), now + 1)
+            val lastDay = if (streak.today) today else today.minusDays(1)
+            val first = lastDay.minusDays(streak.days - 1L)
+            return listOfNotNull(
+                streakSteps(first, streak.days + 1).firstOrNull { it.second > streak.days }
+                    ?.let { (next, days) -> Progress(next, streak.days.toLong(), days.toLong()) },
+                next(VERSE_STEPS, totals.verses)?.let { Progress(VersesLearned(it), totals.verses, it.toLong()) },
+                next(PASSAGE_STEPS, totals.passages)?.let { Progress(PassagesLearned(it), totals.passages, it.toLong()) },
+                next(HOUR_STEPS, totals.timeMs, HOUR_MS)?.let { Progress(TrainingHours(it), totals.timeMs, it * HOUR_MS) },
+                next(REPETITION_STEPS, totals.tests)?.let { Progress(Repetitions(it), totals.tests, it.toLong()) },
+            )
+        }
+
+        /** The months of the runs counted in months: one, six, then every whole year. */
+        fun streakMonths(upTo: Int): List<Int> =
+            listOf(1, 6) + (MONTHS_IN_YEAR..upTo step MONTHS_IN_YEAR)
+
+        /** The streak step [streak] closes today; a step counts only on a day trained. */
+        private fun streakReached(streak: Streak, today: LocalDate): Milestone? {
             if (!streak.today || streak.days == 0) return null
             val first = today.minusDays(streak.days - 1L)
-            val tomorrow = today.plusDays(1)
-            var months = 1L
-            while (true) {
-                val end = first.plusMonths(months)
-                if (end == tomorrow) return StreakMonths(months.toInt())
-                if (end.isAfter(tomorrow)) return null
-                months++
-            }
-        }
-
-        /** The highest step passed between the start of today, [dayStart], and [now]. */
-        private fun versesLearned(passages: List<Passage>, dayStart: Long, now: Long): VersesLearned? {
-            val before = versesAtTop(passages, dayStart)
-            val after = versesAtTop(passages, now + 1)
-            return VERSE_STEPS.lastOrNull { it in (before + 1)..after }?.let(::VersesLearned)
-        }
-
-        /** The verses of the passages, not deleted, that had reached level 5 before [at]. */
-        private fun versesAtTop(passages: List<Passage>, at: Long): Int = passages
-            .filter { passage -> !passage.deleted && passage.levelReachedAt[PassageLevel.FIVE]?.let { it < at } == true }
-            .sumOf { it.address.verseCount(Numbering.of(it.translationId)) }
-
-        /** How many passages, deleted ones too, rose a level on each day, up to [now]. */
-        internal fun levelUpsByDay(passages: List<Passage>, now: Long, zone: ZoneId): Map<LocalDate, Long> {
-            val passagesByDay = HashMap<LocalDate, MutableSet<String>>()
-            for (passage in passages) {
-                for ((level, at) in passage.levelReachedAt) {
-                    if (level != PassageLevel.ONE && at <= now) passagesByDay.getOrPut(dateOf(at, zone)) { HashSet() } += passage.id
-                }
-            }
-            return passagesByDay.mapValues { it.value.size.toLong() }
+            return streakSteps(first, streak.days).firstOrNull { it.second == streak.days }?.first
         }
 
         /**
-         * The longest span in which today's amount in [byDay] is more than every other day's, a
-         * year before a month. A span counts only when the training reaches back over all of it,
-         * from [firstDay], so the first weeks are not one record after another.
+         * The streak steps of a run that began on [first], each with the days in a row it needs,
+         * fewest first, at least up to [days]: a month closes the day before the starting date
+         * comes again, so a run that began on the 5th closes its first month on the 4th of the next.
          */
-        private fun record(today: LocalDate, firstDay: LocalDate?, byDay: Map<LocalDate, Long>): Span? {
-            val amount = byDay[today] ?: return null
-            if (amount <= 0 || firstDay == null) return null
-            return listOf(Span.YEAR, Span.MONTH).firstOrNull { span ->
-                val start = if (span == Span.YEAR) today.minusYears(1) else today.minusMonths(1)
-                !firstDay.isAfter(start) && byDay.none { (day, other) -> day != today && !day.isBefore(start) && !day.isAfter(today) && other >= amount }
+        private fun streakSteps(first: LocalDate, days: Int): List<Pair<Milestone, Int>> {
+            val months = streakMonths(days / 365 * MONTHS_IN_YEAR + MONTHS_IN_YEAR).map { months ->
+                StreakMonths(months) to ChronoUnit.DAYS.between(first, first.plusMonths(months.toLong())).toInt()
             }
+            return (STREAK_DAYS.map { StreakDays(it) to it } + months).sortedBy { it.second }
+        }
+
+        /** The largest of [steps], in units of [unit], above [before] and at most [after]. */
+        private fun passed(steps: List<Int>, before: Long, after: Long, unit: Long = 1): Long? =
+            steps.lastOrNull { it * unit in (before + 1)..after }?.toLong()
+
+        /** The first of [steps], in units of [unit], above [amount]. */
+        private fun next(steps: List<Int>, amount: Long, unit: Long = 1): Int? = steps.firstOrNull { it * unit > amount }
+    }
+}
+
+/** What the milestones count up to a moment: verses and passages at level 5, time trained and tests taken. */
+private data class Totals(val verses: Long, val passages: Long, val timeMs: Long, val tests: Long) {
+    companion object {
+        /**
+         * The totals of the days of [history] before [until] and of the passages, not deleted,
+         * that had reached level 5 before [at].
+         */
+        fun of(history: HistoryDays, passages: List<Passage>, until: LocalDate, at: Long): Totals {
+            val learned = passages.filter { passage ->
+                !passage.deleted && passage.level == PassageLevel.FIVE && passage.levelReachedAt[PassageLevel.FIVE]?.let { it < at } == true
+            }
+            return Totals(
+                verses = learned.sumOf { it.address.verseCount(Numbering.of(it.translationId)).toLong() },
+                passages = learned.size.toLong(),
+                timeMs = history.time.headMap(until).values.sum(),
+                tests = history.testCounts.filterKeys { it.isBefore(until) }.values.sumOf { it.toLong() },
+            )
         }
     }
 }

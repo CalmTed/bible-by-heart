@@ -33,7 +33,7 @@ class DaySummaryTest {
         deleted: Boolean = false,
     ) = Passage(
         id = id, updatedAt = 1L, deleted = deleted, createdAt = at("2026-01-01T00:00"), translationId = "kjv",
-        address = address, text = "For God so loved the world, that he gave", levelReachedAt = reached,
+        address = address, text = "For God so loved the world, that he gave", level = reached.keys.maxByOrNull { it.number } ?: PassageLevel.ONE, levelReachedAt = reached,
     )
 
     private var count = 0
@@ -186,17 +186,21 @@ class DaySummaryTest {
     }
 
     @Test
-    fun theRecordsOfTrainingTimeAndOfLevelsAreShownOnTheDayTheyWereSetOn() {
-        val john = passage("john", reached = mapOf(PassageLevel.TWO to at("2026-12-03T09:11")))
+    fun theMilestonesReachedOnTheDayAreShownOnItAndNoRecordIs() {
+        val reached = at("2026-12-03T09:11")
+        val passages = listOf(
+            passage("john", reached = mapOf(PassageLevel.FIVE to reached)),
+            passage("acts", reached = mapOf(PassageLevel.FIVE to reached)),
+            passage("later", reached = mapOf(PassageLevel.FIVE to at("2026-12-04T09:00"))),
+        )
         val history = listOf(
             test("2026-12-02T09:00", minutes = 5, session = "a"),
-            test("2026-12-03T09:00", minutes = 20, session = "b"),
+            test("2026-12-03T09:00", minutes = 50, session = "b"),
+            test("2026-12-04T09:00", minutes = 1, session = "c"),
         )
-        assertEquals(
-            listOf(DayRecordKind.LONGEST_TRAINING, DayRecordKind.MOST_LEVEL_UPS),
-            summary(history, listOf(john)).records,
-        )
-        assertEquals(emptyList<DayRecordKind>(), summary(history, listOf(john), LocalDate.of(2026, 12, 2)).records)
+        assertEquals(listOf(Milestone.VersesLearned(5)), summary(history, passages).milestones)
+        assertEquals(listOf(Milestone.FirstTraining), summary(history, passages, LocalDate.of(2026, 12, 2)).milestones)
+        assertEquals(emptyList<Milestone>(), summary(history, passages, LocalDate.of(2026, 12, 4)).milestones)
     }
 
     @Test

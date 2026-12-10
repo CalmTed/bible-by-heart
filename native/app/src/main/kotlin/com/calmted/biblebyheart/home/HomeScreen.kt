@@ -136,7 +136,7 @@ class HomeScreen(
             line.visibility = if (line.text.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
             return
         }
-        block.text = MilestoneText.of(block.resources, milestone)
+        block.text = MilestoneText.celebration(block.resources, milestone)
         block.visibility = View.VISIBLE
         line.visibility = View.GONE
     }

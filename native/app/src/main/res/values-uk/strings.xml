@@ -80,29 +80,50 @@
         <item quantity="many">%1$d днів</item>
         <item quantity="other">%1$d дня</item>
     </plurals>
-    <plurals name="home_milestone_months">
-        <item quantity="one">%1$d місяць поспіль!</item>
-        <item quantity="few">%1$d місяці поспіль!</item>
-        <item quantity="many">%1$d місяців поспіль!</item>
-        <item quantity="other">%1$d місяця поспіль!</item>
+    <string name="milestone_reached">%1$s!</string>
+    <plurals name="milestone_days">
+        <item quantity="one">%1$d день поспіль</item>
+        <item quantity="few">%1$d дні поспіль</item>
+        <item quantity="many">%1$d днів поспіль</item>
+        <item quantity="other">%1$d дня поспіль</item>
     </plurals>
-    <plurals name="home_milestone_years">
-        <item quantity="one">%1$d рік поспіль!</item>
-        <item quantity="few">%1$d роки поспіль!</item>
-        <item quantity="many">%1$d років поспіль!</item>
-        <item quantity="other">%1$d року поспіль!</item>
+    <plurals name="milestone_months">
+        <item quantity="one">%1$d місяць поспіль</item>
+        <item quantity="few">%1$d місяці поспіль</item>
+        <item quantity="many">%1$d місяців поспіль</item>
+        <item quantity="other">%1$d місяця поспіль</item>
     </plurals>
-    <plurals name="home_milestone_verses">
-        <item quantity="one">%1$d вірш вивчено!</item>
-        <item quantity="few">%1$d вірші вивчено!</item>
-        <item quantity="many">%1$d віршів вивчено!</item>
-        <item quantity="other">%1$d вірша вивчено!</item>
+    <plurals name="milestone_years">
+        <item quantity="one">%1$d рік поспіль</item>
+        <item quantity="few">%1$d роки поспіль</item>
+        <item quantity="many">%1$d років поспіль</item>
+        <item quantity="other">%1$d року поспіль</item>
+    </plurals>
+    <plurals name="milestone_verses">
+        <item quantity="one">%1$d вірш вивчено</item>
+        <item quantity="few">%1$d вірші вивчено</item>
+        <item quantity="many">%1$d віршів вивчено</item>
+        <item quantity="other">%1$d вірша вивчено</item>
+    </plurals>
+    <plurals name="milestone_passages">
+        <item quantity="one">%1$d уривок вивчено</item>
+        <item quantity="few">%1$d уривки вивчено</item>
+        <item quantity="many">%1$d уривків вивчено</item>
+        <item quantity="other">%1$d уривка вивчено</item>
+    </plurals>
+    <plurals name="milestone_hours">
+        <item quantity="one">%1$d година тренувань</item>
+        <item quantity="few">%1$d години тренувань</item>
+        <item quantity="many">%1$d годин тренувань</item>
+        <item quantity="other">%1$d години тренувань</item>
+    </plurals>
+    <plurals name="milestone_repetitions">
+        <item quantity="one">%1$d повторення</item>
+        <item quantity="few">%1$d повторення</item>
+        <item quantity="many">%1$d повторень</item>
+        <item quantity="other">%1$d повторення</item>
     </plurals>
     <string name="home_milestone_first_training">Першу вправу виконано!</string>
-    <string name="home_milestone_longest_month">Найдовше тренування за місяць!</string>
-    <string name="home_milestone_longest_year">Найдовше тренування за рік!</string>
-    <string name="home_milestone_level_ups_month">Найбільше уривків на новий рівень за місяць!</string>
-    <string name="home_milestone_level_ups_year">Найбільше уривків на новий рівень за рік!</string>
     <string name="stats_title">Статистика</string>
     <string name="stats_open_calendar">Відкрити календар</string>
     <string name="stats_score">Загальна оцінка</string>
@@ -139,21 +160,9 @@
     <string name="stats_time_spent">Часу витрачено</string>
     <string name="stats_sessions">Кількість підходів</string>
     <string name="stats_level">Рівень %1$d</string>
-    <string name="stats_records">Рекорди</string>
-    <string name="stats_record_best_streak">Найдовша серія</string>
-    <plurals name="stats_days_count">
-        <item quantity="one">%1$d день</item>
-        <item quantity="few">%1$d дні</item>
-        <item quantity="many">%1$d днів</item>
-        <item quantity="other">%1$d дня</item>
-    </plurals>
-    <string name="stats_record_mastered">Уривків вивчено</string>
-    <string name="stats_record_at_top">На 5 рівні</string>
-    <string name="stats_record_longest">Найдовше тренування</string>
-    <string name="stats_record_most_levels">Найбільше рівнів за день</string>
+    <string name="stats_milestones">Досягнення</string>
     <string name="stats_next_milestone">Далі: %1$s</string>
-    <string name="stats_milestone_progress">%1$d з %2$d</string>
-    <string name="stats_none">–</string>
+    <string name="stats_milestone_progress">%1$s з %2$s</string>
     <string name="stats_recent_level_ups">Нові рівні</string>
     <string name="stats_day_today">Сьогодні</string>
     <string name="stats_day_yesterday">Учора</string>
