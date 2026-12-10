@@ -21,7 +21,7 @@ object SentenceRuns {
     }
 
     /** How many times the words of sentence [index] were wrong; a later sentence's last word does not count. */
-    private fun timesWrong(sentences: List<String>, index: Int, errorWords: List<ErrorWord>): Int {
+    fun timesWrong(sentences: List<String>, index: Int, errorWords: List<ErrorWord>): Int {
         val first = wordsBefore(sentences, index)
         val end = first + PassageText.words(sentences[index]).size - if (index == 0) 0 else 1
         return errorWords.filter { it.index in first until end }.sumOf { it.times }

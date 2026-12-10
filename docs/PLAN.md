@@ -23,8 +23,8 @@
 
 ---
 
-- Level 32 "in order", approved by Fedir: the passage cut into phrases, put back in order, a step between picking words (level 3) and typing everything; generator with unit tests, the screen as the other levels look, demo screenshots for Fedir before it is offered by default; en + uk strings; emulator check
 - Google sign-in setup guide: a step-by-step instruction, with the why of each step, for Fedir to create the OAuth clients in Google Cloud (Android client per signing key with its SHA-1, the web client id the server checks as audience) and where each value goes; written as docs/GOOGLE_SIGNIN_SETUP.md
+- Level 32 offered by default as Fedir chooses (by chance beside the missing words, or its own step), out of developer mode; unit tests, emulator check — waits for Fedir
 - Privacy policy in Ukrainian: bbh-api's static/bible-by-heart-privacy-policy.html is the published page; add a Ukrainian page beside it, faithful to the English one, for Fedir to check
 - Research the Play Billing options (one-time, subscription, prices, fees) and write them as one question in QUESTION.md: which features are premium and at what price
 - MainActivity holds every disk and network call a screen asks for (about 60 functions in 961 lines): move them into one AppData class in data, leaving MainActivity the lifecycle, intents and back gesture; no behaviour change; unit, lint and device tests green

@@ -154,7 +154,36 @@ class TrainingPlanTest {
     fun aModeTestingAtALevelAsksEveryPassageThere() {
         val atThree = TrainingPlan.EVERY_PASSAGE.copy(testAsLevel = PassageLevel.THREE)
         val asked = TrainingPlan.session(listOf(john, romans), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0), atThree, developerMode = true).tests
-        assertEquals(listOf(TestLevel.L30, TestLevel.L30), asked.map { it.planned.level })
+        assertEquals(listOf(PassageLevel.THREE, PassageLevel.THREE), asked.map { it.level })
+    }
+
+    @Test
+    fun levelThreeAsksItsInOrderKindOnlyInDeveloperMode() {
+        val atThree = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.THREE)
+        fun levels(developerMode: Boolean) = (0 until 40).map { seed ->
+            TrainingPlan.session(listOf(atThree), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE, developerMode = developerMode)
+                .tests.single().planned.level
+        }.toSet()
+        assertEquals(setOf(TestLevel.L30), levels(developerMode = false))
+        assertEquals(setOf(TestLevel.L30, TestLevel.L32), levels(developerMode = true))
+        val chosen = (0 until 40).flatMap { seed ->
+            TrainingPlan.these(listOf("john"), listOf(atThree), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(seed)).tests.map { it.planned.level }
+        }.toSet()
+        assertEquals(setOf(TestLevel.L30), chosen)
+    }
+
+    @Test
+    fun asksLevelThreeInOrderByPuttingEveryPhraseBackThenPlacingIt() {
+        val atThree = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.THREE)
+        val asked = (0 until 40).asSequence().map { seed ->
+            TrainingPlan.session(listOf(atThree), emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE, developerMode = true)
+                .tests.single()
+        }.first { it.planned.level == TestLevel.L32 }
+        val gaps = requireNotNull(asked.gaps)
+        assertTrue(asked.inOrder)
+        assertEquals(listOf("Text of john.", "It has", "two sentences."), gaps.order.map(gaps::text))
+        assertEquals((0..6).toList(), gaps.words.indices.filter { gaps.gapOf(it) != null })
+        assertEquals(Address(42, 3, 16), asked.place?.address)
     }
 
     @Test

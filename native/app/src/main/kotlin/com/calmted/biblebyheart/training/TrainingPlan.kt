@@ -19,7 +19,8 @@ import kotlin.random.Random
  * passages (see [these]). Each is asked at the mode's level, else at the passage's, at most
  * [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
  * level 2 as one of its two kinds, left to chance: placing the text in the address picker, or
- * finding the passage at an address by typing its first words; level 3 by putting missing words back;
+ * finding the passage at an address by typing its first words; level 3 by putting missing words back,
+ * or, in developer mode and left to chance, its phrases in order;
  * levels 4 and 5 by typing the passage.
  */
 object TrainingPlan {
@@ -41,10 +42,10 @@ object TrainingPlan {
         fun inDeveloperMode(on: Boolean): Session = Session(id, tests, maker, on)
 
         /** A new test for the passage [test] asks, at [level] (at most [HIGHEST_ASKED]); its standing stays. */
-        fun again(test: AskedTest, level: PassageLevel): AskedTest = maker.at(test.standing.passage, level, test.standing)
+        fun again(test: AskedTest, level: PassageLevel): AskedTest = maker.at(test.standing.passage, level, test.standing, developerMode)
 
         /** A new test for [passage] just stepped back a level, at its level, its perfect run broken by the step. */
-        fun steppedBack(passage: Passage): AskedTest = maker.at(passage, passage.level, LevelStanding(passage, perfectRun = 0))
+        fun steppedBack(passage: Passage): AskedTest = maker.at(passage, passage.level, LevelStanding(passage, perfectRun = 0), developerMode)
     }
 
     /**
@@ -64,12 +65,17 @@ object TrainingPlan {
         // Level 1's and level 2's second kinds offer passages by their text: only passages with text are offered there.
         val withText = TestInput(withText, history, textOf, random)
 
-        fun at(passage: Passage, level: PassageLevel, standing: LevelStanding): AskedTest {
+        /**
+         * A test for [passage] at [level], its level [standing]; level 3 asks its "in order" kind,
+         * by chance, only in [developerMode].
+         */
+        fun at(passage: Passage, level: PassageLevel, standing: LevelStanding, developerMode: Boolean = false): AskedTest {
             val asked = minOf(level, HIGHEST_ASKED)
             val planned = when {
                 asked == PassageLevel.FIVE -> Level50Generator.create(input, passage)
                 asked == PassageLevel.FOUR -> Level40Generator.create(input, passage)
-                asked == PassageLevel.THREE -> Level30Generator.create(input, passage)
+                asked == PassageLevel.THREE ->
+                    if (developerMode && random.nextBoolean()) Level32Generator.create(input, passage) else Level30Generator.create(input, passage)
                 asked == PassageLevel.TWO ->
                     if (random.nextBoolean()) Level20Generator.create(input, passage) else Level21Generator.create(withText, passage)
                 random.nextBoolean() -> Level10Generator.create(input, passage)
@@ -83,7 +89,7 @@ object TrainingPlan {
             val language = languageOf(passage)
             return when (planned.level) {
                 TestLevel.L40, TestLevel.L50 -> AskedTest.typingOf(planned, passage, textOf(passage), language, standing)
-                TestLevel.L30 -> AskedTest.gapsOf(planned, passage, textOf(passage), language, standing)
+                TestLevel.L30, TestLevel.L32 -> AskedTest.gapsOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L21 -> AskedTest.firstWordsOf(planned, passage, withText.passages, textOf, language, standing)
                 TestLevel.L20 -> AskedTest.placeOf(planned, passage, textOf(passage), language, standing)
                 TestLevel.L11 -> AskedTest.textFor(planned, passage, withText.passages, textOf, language, standing)
@@ -129,8 +135,8 @@ object TrainingPlan {
         val picked = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random)
         val history = historyOf(picked)
         val maker = Maker(passages, withText, history, textOf, languageOf, random)
-        val tests = picked.map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history)) }
-        return Session(RecordId.random(), tests, maker)
+        val tests = picked.map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history), developerMode) }
+        return Session(RecordId.random(), tests, maker, developerMode)
     }
 
     /**
@@ -146,6 +152,7 @@ object TrainingPlan {
         textOf: (Passage) -> String,
         languageOf: (Passage) -> BookNameLanguage,
         random: Random,
+        developerMode: Boolean = false,
     ): Session {
         val withText = withText(passages, textOf)
         val byId = withText.associateBy { it.id }
@@ -154,8 +161,8 @@ object TrainingPlan {
         val maker = Maker(passages, withText, history, textOf, languageOf, random)
         val chosen = picked.map { it to LevelStanding.of(it, history) }
         val rounds = if (chosen.isEmpty()) 0 else (FEWEST_CHOSEN_TESTS + chosen.size - 1) / chosen.size
-        val tests = (1..rounds).flatMap { chosen.map { (passage, standing) -> maker.at(passage, passage.level, standing) } }
-        return Session(RecordId.random(), tests, maker)
+        val tests = (1..rounds).flatMap { chosen.map { (passage, standing) -> maker.at(passage, passage.level, standing, developerMode) } }
+        return Session(RecordId.random(), tests, maker, developerMode)
     }
 
     /**
@@ -210,7 +217,7 @@ object TrainingPlan {
             }
         }
         if (passageIds.isNotEmpty()) {
-            return these(passageIds, passages, history, textOf, languageOf, random).inDeveloperMode(settings.developerMode)
+            return these(passageIds, passages, history, textOf, languageOf, random, settings.developerMode)
         }
         val modes = parts.trainModes.all().filter { it.enabled }
         val mode = modes.firstOrNull { it.id == settings.activeTrainModeId } ?: modes.firstOrNull() ?: EVERY_PASSAGE
@@ -221,6 +228,6 @@ object TrainingPlan {
             lastTrainedAt = parts.history.lastTrainedAt(),
             now = now,
             developerMode = settings.developerMode,
-        ).inDeveloperMode(settings.developerMode)
+        )
     }
 }

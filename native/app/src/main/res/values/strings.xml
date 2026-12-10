@@ -284,6 +284,7 @@
     <string name="address_picker_add">Add %1$s</string>
     <string name="training_where_written">Where is this written?</string>
     <string name="training_put_back">Put the missing words back</string>
+    <string name="training_put_in_order">Put the phrases back in order</string>
     <string name="training_which_text">Which text is written here?</string>
     <string name="training_how_it_begins">How does it begin?</string>
     <string name="training_first_words">Write its first words</string>
