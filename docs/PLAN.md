@@ -23,7 +23,6 @@
 
 ---
 
-- [api] Landing page at biblebyheart.app restyled to match the app's look (colors, type, art from DESIGNS), every text kept as it is, en + uk; light and dark screenshots for Fedir before it replaces the live page
 - Translation source line in every list of translations (Fedir: "the translation list drops the source label"): one shared function gives a translation's source line and every place translations are offered shows it as Fedir answers (asked which list); en + uk; emulator check — waits for Fedir
 - Store screenshots (Fedir): new mockups for the Play listing like the current ones (`.claude/state/image.png`, Ukrainian `image-1.png`): similar screens from the current app, the same striped background, our own phone frame drawn after `.claude/state/vecteezy_…png` (Fedir: no licence needed then), en + uk sets as PNGs for Fedir to upload
 - MainActivity holds every disk and network call a screen asks for (about 60 functions in 961 lines): move them into one AppData class in data, leaving MainActivity the lifecycle, intents and back gesture; no behaviour change; unit, lint and device tests green
