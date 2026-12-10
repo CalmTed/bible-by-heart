@@ -100,7 +100,7 @@ class SampleHistory(
             TestLevel.L10 -> TestQuestion(addressOptions = (listOf(p.address) + others.map { it.address }).shuffled(random))
             TestLevel.L11 -> TestQuestion(passageOptionIds = (listOf(p.id) + others.map { it.id }).shuffled(random))
             TestLevel.L20, TestLevel.L21 -> TestQuestion(showsAddress = random.nextBoolean())
-            TestLevel.L30 -> TestQuestion(missingWords = List(minOf(8, words.size)) { random.nextInt(words.size) }.distinct().sorted())
+            TestLevel.L30, TestLevel.L32 -> TestQuestion(missingWords = List(minOf(8, words.size)) { random.nextInt(words.size) }.distinct().sorted())
             TestLevel.L40 -> TestQuestion(showsAddress = true, sentences = 0..1)
             TestLevel.L50 -> TestQuestion(showsAddress = true)
         }

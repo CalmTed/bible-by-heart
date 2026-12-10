@@ -17,7 +17,8 @@ object Reminders {
 
     /** The alarm went off: shows the reminder if reminders are still on, then sets the next alarm. */
     fun fire(context: Context, parts: Storage.Parts, now: Instant) {
-        if (parts.settings.read().reminders) ReminderNotice.show(context)
+        val settings = parts.settings.read()
+        if (settings.reminders) ReminderNotice.show(context, settings.language)
         arm(context, parts, now)
     }
 }

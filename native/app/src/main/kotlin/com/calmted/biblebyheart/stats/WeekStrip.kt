@@ -17,7 +17,8 @@ import java.time.format.FormatStyle
 /**
  * The seven days of the Monday-to-Sunday week that holds the day shown, each with its weekday's
  * narrow name above its number. A trained day is filled in the accent, the day shown is ringed,
- * and a tap on any day calls [onTap] with it.
+ * and a tap on a trained day calls [onTap] with it. A day not trained does nothing on a tap, as a
+ * swipe passes it by: there is nothing to show for it.
  */
 class WeekStrip(
     context: Context,
@@ -57,9 +58,8 @@ class WeekStrip(
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            isClickable = true
             contentDescription = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
-            setOnClickListener { onTap(day) }
+            if (trained) setOnClickListener { onTap(day) }
             addView(name)
             addView(number, LinearLayout.LayoutParams(theme.dp(CIRCLE), theme.dp(CIRCLE)).apply {
                 topMargin = theme.dp(Metrics.SPACE_XS)

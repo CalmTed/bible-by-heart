@@ -174,6 +174,7 @@ class PassageListScreen(
             gravity = Gravity.BOTTOM or Gravity.END
             marginEnd = edge
         })
+        BottomInset.hideUnderKeyboard(add)
         val hidden = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, theme.dp(Metrics.SPACE_S), 0, 0)

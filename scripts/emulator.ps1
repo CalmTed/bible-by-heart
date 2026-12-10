@@ -304,6 +304,10 @@ function Invoke-DeviceRunner([string[]]$runnerArguments = @()) {
   $apkDir = Join-Path $nativeDir 'app\build\outputs\apk'
   Invoke-Adb install -r (Join-Path $apkDir 'debug\app-debug.apk') | Out-Null
   Invoke-Adb install -r (Join-Path $apkDir 'androidTest\debug\app-debug-androidTest.apk') | Out-Null
+  # The reminder's device test reads the notification the app posts.
+  if ([int](@(Invoke-DeviceShell 'getprop ro.build.version.sdk')[0]) -ge 33) {
+    Invoke-DeviceShell "pm grant $(Get-ApplicationId) android.permission.POST_NOTIFICATIONS" | Out-Null
+  }
   $extras = ''
   for ($i = 0; $i + 1 -lt $runnerArguments.Count; $i += 2) {
     $extras += " -e $($runnerArguments[$i]) $(ConvertTo-DeviceQuoted $runnerArguments[$i + 1])"

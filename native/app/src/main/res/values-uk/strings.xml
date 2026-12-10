@@ -165,8 +165,7 @@
     <string name="stats_time_spent">Часу витрачено</string>
     <string name="stats_sessions">Кількість підходів</string>
     <string name="stats_level">Рівень %1$d</string>
-    <string name="stats_milestones">Досягнення</string>
-    <string name="stats_next_milestone">Далі: %1$s</string>
+    <string name="stats_milestones">Віхи</string>
     <string name="stats_milestone_progress">%1$s з %2$s</string>
     <string name="stats_recent_level_ups">Нові рівні</string>
     <string name="stats_day_today">Сьогодні</string>
