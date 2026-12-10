@@ -146,7 +146,12 @@
         <item quantity="other">%1$d уривка на 5 рівні</item>
     </plurals>
     <string name="stats_days">Дні</string>
-    <string name="stats_best_streak">найдовша серія</string>
+    <plurals name="longest_streak_caption" tools:ignore="ImpliedQuantity">
+        <item quantity="one">день у найдовшій серії</item>
+        <item quantity="few">дні в найдовшій серії</item>
+        <item quantity="many">днів у найдовшій серії</item>
+        <item quantity="other">дня в найдовшій серії</item>
+    </plurals>
     <string name="stats_days_trained">днів тренувань</string>
     <string name="stats_heatmap">Дні тренувань за останні тижні, темніші — більше віршів</string>
     <string name="stats_levels">Де твої уривки</string>
