@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.training.ErrorWords
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.PerfectRun
 import com.calmted.biblebyheart.training.SessionLevels
+import com.calmted.biblebyheart.training.Slipping
 import com.calmted.biblebyheart.training.TestedElsewhere
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.translations.TranslationNames
@@ -49,6 +50,11 @@ class HistoryReadsDeviceTest {
         all.any { it.passageId == passageId && it.sessionId != sessionId && it.createdAt in from..until }
     }
 
+    /** How many of each passage's latest tests slipped, counted from [all] its entries; passages that did not slip left out. */
+    private fun slipsOf(all: List<HistoryEntry>): Map<String, Int> = all.groupBy { it.passageId }
+        .mapValues { (_, tests) -> tests.asReversed().take(Slipping.RECENT_TESTS).count { it.errorCount > 0 } }
+        .filterValues { it > 0 }
+
     private fun sessionOf(all: List<HistoryEntry>) = { id: String -> all.filter { it.sessionId == id } }
 
     @Test
@@ -69,6 +75,15 @@ class HistoryReadsDeviceTest {
         val wrong = all.filter { it.passageId in ids.take(5) && (it.wrongWords.isNotEmpty() || it.wrongAddresses.isNotEmpty()) }
         assertTrue("the sample has tests with wrong words", wrong.isNotEmpty())
         assertEquals(wrong, parts.history.withWrongAnswers(ids.take(5)))
+    }
+
+    @Test
+    fun recentSlipsCountTheErrorsOfEachPassagesLatestTestsAsEveryEntryWould() {
+        val parts = lived("reads-slips").parts
+        val expected = slipsOf(parts.history.all())
+        assertTrue("the sample has passages that slipped lately", expected.isNotEmpty())
+        assertTrue("and passages that did not", expected.size < parts.history.lastTrainedAt().size)
+        assertEquals(expected, parts.history.recentSlips(Slipping.RECENT_TESTS))
     }
 
     @Test
@@ -94,7 +109,7 @@ class HistoryReadsDeviceTest {
         val all = parts.history.all()
         val expected = TrainingPlan.session(
             parts.passages.all(), emptySet(), { all }, textOf, languageOf, Random(5), TrainingPlan.EVERY_PASSAGE,
-            lastTrainedAt = parts.history.lastTrainedAt(), now = lived.now,
+            lastTrainedAt = parts.history.lastTrainedAt(), now = lived.now, slips = slipsOf(all),
         ).tests
         assertTrue(planned.isNotEmpty())
         assertEquals(expected, planned)
