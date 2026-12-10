@@ -12,8 +12,10 @@
 //       writes the edited transcription's verses into ukr-turk.json and marks the photo done in
 //       turkonyak-photos.json.
 //
-// Photos are numbered by position in the sorted file list of the photo folder. Files are in
-// native/build/turkonyak/page/<photo>/: preview.jpg, piece-*.jpg, page.txt.
+// <photo> is a file name in the photo folder, or its position in the folder's sorted file list
+// (positions move when photos are added). Files are in native/build/turkonyak/page/<file name>/:
+// preview.jpg, piece-*.jpg, page.txt. `apply` replaces the photo's recorded verses with those in
+// its page.txt, so page.txt holds every verse the photo is to claim.
 //
 // page.txt: `@Book ch:v` starts a verse; the text follows on the next lines. `@~Book ch:v` is a
 // verse the photo does not show whole (cut at the page edge, hidden or unreadable): it is kept
@@ -40,12 +42,11 @@ const PIECE_HEIGHT = 1500;
 const PIECE_WIDTH = 820;
 
 const [command, photoArg, ...rest] = process.argv.slice(2);
-const index = Number(photoArg);
 const names = readdirSync(photosDir).filter((n) => /\.jpe?g$/i.test(n)).sort();
-const name = names[index - 1];
+const name = names.includes(photoArg) ? photoArg : names[Number(photoArg) - 1];
 if (!name) throw new Error(`no photo ${photoArg}`);
 const photo = join(photosDir, name);
-const dir = join(root, "native/build/turkonyak/page", String(index).padStart(3, "0"));
+const dir = join(root, "native/build/turkonyak/page", name.replace(/\.jpe?g$/i, ""));
 mkdirSync(dir, { recursive: true });
 
 const books = [...readFileSync(join(root, "../bbh-api/src/bibleBooks.ts"), "utf8")
@@ -153,8 +154,17 @@ function apply() {
   const verses = [];
   const seen = new Set();
   const passages = JSON.parse(readFileSync(passagesFile, "utf8"));
-  const entry = passages.find((p) => p.index === index);
-  if (!entry) throw new Error(`photo ${index} is not in turkonyak-photos.json`);
+  // Entries are found by file name; their index follows the folder's current order.
+  let entry = passages.find((p) => p.file === name);
+  if (!entry) {
+    entry = { index: 0, file: name, passages: [], done: false };
+    passages.push(entry);
+  }
+  for (const p of passages) {
+    p.index = names.indexOf(p.file) + 1;
+    if (p.index === 0) throw new Error(`${p.file} in turkonyak-photos.json is not in the photo folder`);
+  }
+  passages.sort((a, b) => a.index - b.index);
   for (const block of text.split(/^@/m).slice(1)) {
     const [head, ...lines] = block.split(/\r?\n/);
     const match = /^([~+?]?)(\S+) (\d+):(\d+)\s*$/.exec(head);
