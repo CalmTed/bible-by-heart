@@ -253,7 +253,7 @@ class PassageListTest {
         assertTrue(choices.archived)
         assertEquals(listOf("Comfort", "Gospel", "Hidden"), choices.tags.map { it.name })
         assertTrue(choices.untagged)
-        assertEquals(listOf("ESV", "KJV", "Синодальний"), choices.translations.map { it.name })
+        assertEquals(listOf("KJV", "ESV", "Синодальний"), choices.translations.map { it.name })
     }
 
     @Test

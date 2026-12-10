@@ -21,7 +21,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `passages` | passage list, filter, orders, passage editor, tag choice |
 | `address` | `Address`, book names and aliases, numbering tables, the address picker |
 | `onboarding` | welcome, the suggestions picker, remembered parts |
-| `suggestions` | the bundled dataset (`assets/suggestions*.json`), its order and topics |
+| `suggestions` | the bundled dataset (`assets/suggestions.json`), its order and topics; their text and remembered part fetched from bbh-api (`SuggestionTexts`) |
 | `translations` | shipped translations, text requests and cache, the ESV allowance, named translations |
 | `text` | passage text rules: typeable characters, words and sentences |
 | `settings` | the settings page and its sub-screens: train modes, tags, translation default, log, developer, account user screen |
@@ -36,7 +36,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `ui` | `kit` (our own widgets), `art` (vector pictures and icons as path data), `motion` (springs, frame clock, drag), `nav` (navigator, saved stack), `theme` (palette, text styles, metrics, motion values) |
 
 `scripts/`: `commit-task.ps1` (the only commit), `emulator.ps1` (emulator, screenshots, device
-tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (offline suggestion texts; rerun when the dataset
+tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (the suggestion texts bbh-api serves; rerun when the dataset
 or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses across
 numberings), `playUpload.mjs` (CI upload to Play),
 `turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text).
@@ -234,6 +234,7 @@ from the artwork's own ratio.
 | `services/user.service.ts` | the `users` table as a service: find by email (NOCASE) or by a provider subject, issue a session, link a provider onto an existing account, create one for a provider user. A provider-only account gets a random bcrypt hash — the column holds one, nothing can match it, so `/api/user/login` refuses it with no special case, and a reset lets the user adopt a password |
 | `services/oauth.service.ts` | the provider registry: id → `isConfigured` + `verify`, turning verified claims into `{ provider, subject, email, profileName }`. Google is the only entry today; its client ids are read from the env at request time, and an email the provider has not verified is refused, because an account is linked by email |
 | `services/translation.service.ts` | the bundled translations as a served resource. The loading policy is written at the top of the file: nothing at boot, `meta` + `books` + the generated numbering kept once opened, `verses` in a single hot slot. The catalogue's `chapterCount` and every numbering are counted from the verses rather than read from the meta, which can go stale; the files carry the canon and nothing else, so a numbering has no chapter to leave out |
+| `services/suggestion.service.ts` | the suggested passages' text and remembered parts, from `src/suggestions/suggestion-texts.json` (written by the app repo's `bundleSuggestionTexts.mjs`) and `suggestion-parts.json` (by hand), served by `/api/suggestions/getTexts` |
 | `services/esv.service.ts` | ESV as one more catalogue id — a proxy that reads the key at request time and stores nothing. No memo map, deliberately |
 | `utils/normalizeVerseText.ts` | what makes served text typeable: fold → strip apparatus → per-language whitelist, a leftover reported with book/chapter/verse rather than removed quietly |
 | `utils/assetLinks.ts` | `parseFingerprints` (drops anything that is not 32 colon-separated hex pairs, because Android rejects a file with one bad statement) + `buildAssetLinks` |

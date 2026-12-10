@@ -29,8 +29,8 @@ object ShippedTranslations {
         ShippedTranslation("ukr-ogi", "Огієнко", BookNameLanguage.UKRAINIAN),
         ShippedTranslation("ukr-hom", "Хоменко", BookNameLanguage.UKRAINIAN),
         ShippedTranslation("ukr-kul", "Куліш і Пулюй", BookNameLanguage.UKRAINIAN),
-        ShippedTranslation(TranslationText.ESV, "ESV", BookNameLanguage.ENGLISH),
         ShippedTranslation(KJV, "KJV", BookNameLanguage.ENGLISH),
+        ShippedTranslation(TranslationText.ESV, "ESV", BookNameLanguage.ENGLISH),
         ShippedTranslation(SYNODAL, "Синодальний", BookNameLanguage.RUSSIAN),
     )
 
@@ -38,21 +38,20 @@ object ShippedTranslations {
 
     /**
      * The translation a person whose phone's first language is [phoneLanguage] starts with:
-     * Турконяк on a Ukrainian phone, the Synodal on a Russian one, otherwise the ESV when
-     * [online], else the KJV, whose text of the suggested passages ships with the app.
+     * Турконяк on a Ukrainian phone, the Synodal on a Russian one, otherwise the KJV.
      */
-    fun defaultFor(phoneLanguage: String?, online: Boolean): String = when (phoneLanguage?.lowercase(Locale.ROOT)) {
+    fun defaultFor(phoneLanguage: String?): String = when (phoneLanguage?.lowercase(Locale.ROOT)) {
         "uk" -> TURKONIAK
         "ru" -> SYNODAL
-        else -> if (online) TranslationText.ESV else KJV
+        else -> KJV
     }
 
     /**
      * The translation a new passage starts in: [stored] when it is one offered, else the one
      * [defaultFor] gives for the phone.
      */
-    fun chosen(stored: String?, phoneLanguage: String?, online: Boolean): String =
-        stored?.takeIf { of(it) != null } ?: defaultFor(phoneLanguage, online)
+    fun chosen(stored: String?, phoneLanguage: String?): String =
+        stored?.takeIf { of(it) != null } ?: defaultFor(phoneLanguage)
 
     /**
      * All of them, those in [first] ahead of the rest, the Russian ones always at the bottom.

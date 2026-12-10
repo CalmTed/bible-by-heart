@@ -17,6 +17,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
@@ -31,7 +32,7 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * A suggested passage: its [address] and, under it, the [part] of its text it is remembered for
+ * A suggested passage: its [address] and, under it, the part of its [text] it is remembered for
  * (`…so loved the world…`), or the start of its text when no part is written. A round add
  * button at the right edge chooses it and lets it go through [onChoose]; a tap anywhere else on
  * the card opens the whole text in place, the remembered part set in bold, and another tap
@@ -43,8 +44,7 @@ class SuggestionCard(
     private val theme: Theme,
     private val clock: FrameClock,
     private val address: String,
-    text: String?,
-    private val part: String?,
+    text: SuggestionText?,
     private val onChoose: () -> Unit,
 ) : LinearLayout(context) {
     private val press = PressScale(this, clock, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
@@ -90,15 +90,15 @@ class SuggestionCard(
     }
 
     /** Puts [text] under the address, fading in on the gentle spring; a card that has text keeps it. */
-    fun showText(text: String) {
+    fun showText(text: SuggestionText) {
         if (remembered != null) return
         setText(text)
         body.alpha = 0f
         AnimatedValue(clock, 0f, threshold = 0.001f) { body.alpha = it.coerceIn(0f, 1f) }.animateTo(1f, Motion.GENTLE)
     }
 
-    private fun setText(text: String) {
-        remembered = RememberedPart(text, part)
+    private fun setText(text: SuggestionText) {
+        remembered = RememberedPart(text.text, text.part)
         body.visibility = VISIBLE
         fillBody()
     }

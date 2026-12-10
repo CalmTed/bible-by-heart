@@ -1,73 +1,107 @@
 package com.calmted.biblebyheart.suggestions
 
-import android.content.res.AssetManager
+import android.util.Log
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.api.ApiClient
+import com.calmted.biblebyheart.api.ApiEndpoint
+import com.calmted.biblebyheart.api.ApiResult
+import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.asObject
 import com.calmted.biblebyheart.data.asString
+import com.calmted.biblebyheart.data.asStringOrNull
 import com.calmted.biblebyheart.data.required
 import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.json.JsonException
+import com.calmted.biblebyheart.text.Typeable
+import com.calmted.biblebyheart.translations.Fetched
 
 /**
- * The suggested passages' text, bundled in every translation the onboarding picker offers except
- * the ESV (whose text may not be bundled), so the first session works without internet. The text
- * is exactly what bbh-api serves for the same address; `scripts/bundleSuggestionTexts.mjs` writes
- * the file from the API's translations.
- *
- * Beside the text it keeps the part each passage is remembered for in a translation (`so loved
- * the world`, not always its first words): a run of whole words of that text, written by hand.
+ * A suggested passage's [text] in a translation, and the [part] of it people remember it by (`so
+ * loved the world`, not always its first words): a run of whole words of the text, or null.
  */
-class SuggestionTexts private constructor(
-    private val texts: Map<String, Map<String, String>>,
-    private val parts: Map<String, Map<String, String>>,
-) {
-    /** The text of [passage] in [translationId], or null when it is not bundled there. */
-    fun text(translationId: String, passage: SuggestedPassage): String? = texts[translationId]?.get(passage.id)
+data class SuggestionText(val text: String, val part: String?)
 
+/** A suggested passage asked for in a translation, at its [address] there. */
+data class SuggestionKey(val translationId: String, val passageId: String, val address: Address)
+
+/**
+ * The suggested passages' text, served by bbh-api from its bundle in every translation it has a
+ * file of (not the ESV, whose passages are fetched address by address), many passages a request.
+ * The text is exactly what bbh-api serves for the same address. The call blocks: run it on the
+ * task executor, never on the main thread.
+ *
+ * A character outside its language's [Typeable] whitelist is reported through [report], as for
+ * any fetched text, and the text handed on as served.
+ */
+class SuggestionTexts(
+    private val api: ApiClient,
+    private val report: (String) -> Unit = { Log.w(LOG_TAG, it) },
+) {
     /**
-     * The words of [passage]'s text in [translationId] that people remember it by, or null when
-     * none are written for that translation.
+     * The text of each of [passageIds] in [translationId]: found, not found (no text there, or no
+     * bundle in that translation), or unavailable for now.
      */
-    fun part(translationId: String, passage: SuggestedPassage): String? = parts[translationId]?.get(passage.id)
+    fun fetch(translationId: String, passageIds: List<String>): Map<String, Fetched<SuggestionText>> =
+        passageIds.distinct().chunked(MAX_IDS).flatMap { ids -> fetchSome(translationId, ids).toList() }.toMap()
+
+    private fun fetchSome(translationId: String, ids: List<String>): Map<String, Fetched<SuggestionText>> {
+        val query = listOf("translationId" to translationId, "ids" to ids.joinToString(","))
+        val failure: Fetched<SuggestionText> = when (val result = api.call(ApiClient.Method.GET, ApiEndpoint.SUGGESTION_TEXTS, query = query)) {
+            is ApiResult.Ok -> try {
+                val found = read(result.body, report)
+                return ids.associateWith { found[it]?.let { text -> Fetched.Found(text) } ?: Fetched.NotFound }
+            } catch (e: StoredDataException) {
+                Fetched.Unavailable("the suggestion texts answer is not the API's: ${e.message}")
+            } catch (e: JsonException) {
+                Fetched.Unavailable("the suggestion texts answer is not JSON")
+            }
+            is ApiResult.Refused ->
+                if (result.status == NOT_FOUND) Fetched.NotFound else Fetched.Unavailable("refused ${result.status}: ${result.message}")
+            is ApiResult.NoAnswer -> Fetched.Unavailable(result.reason)
+            is ApiResult.Incompatible -> Fetched.Unavailable("incompatible server ${result.serverVersion}")
+        }
+        return ids.associateWith { failure }
+    }
 
     companion object {
-        const val ASSET = "suggestion-texts.json"
-        const val PARTS_ASSET = "suggestion-parts.json"
-
-        /** The translations whose text is bundled. */
-        val TRANSLATIONS = listOf("ukr-turk", "ukr-ogi", "ukr-hom", "ukr-kul", "rus-syn", "eng-kjv")
-
-        /** The bundled texts and parts. It reads files: run it on the task executor. */
-        fun load(assets: AssetManager): SuggestionTexts = read(
-            assets.open(ASSET).bufferedReader().use { it.readText() },
-            assets.open(PARTS_ASSET).bufferedReader().use { it.readText() },
-        )
+        /** The most passages one request asks for, as bbh-api takes them. */
+        const val MAX_IDS = 40
+        private const val NOT_FOUND = 404
+        private const val LOG_TAG = "SuggestionTexts"
 
         /**
-         * Reads the bundle from its JSON [texts]: by translation id, then by suggested passage id,
-         * the address it was taken from (`at`, kept for checking) and its `text`; and the [parts],
-         * by translation id, then by passage id, the remembered words. A part that is not a run of
-         * whole words of its passage's text there is refused, never shown.
+         * Reads the API's answer [body]: by passage id, its `text` and `part`. A part that is not a
+         * run of whole words of its text is left out, never shown. Untypeable characters are
+         * reported through [report].
          */
-        fun read(texts: String, parts: String): SuggestionTexts {
-            val bundled = Json.decode(texts).asObject().members.mapValues { (_, passages) ->
-                passages.asObject().members.mapValues { (_, entry) -> entry.asObject().required("text").asString() }
-            }
-            val remembered = Json.decode(parts).asObject().members.mapValues { (translation, passages) ->
-                passages.asObject().members.mapValues { (id, part) ->
-                    val words = part.asString()
-                    val text = bundled[translation]?.get(id) ?: fail("$translation $id: a part with no text")
-                    if (!isWordsOf(words, text)) fail("$translation $id: '$words' is not whole words of its text")
-                    words
+        fun read(body: String, report: (String) -> Unit = {}): Map<String, SuggestionText> {
+            val answer = Json.decode(body).asObject()
+            val translationId = answer.required("translationId").asString()
+            val languageCode = answer.required("language").asString()
+            val language = BookNameLanguage.of(languageCode)
+            if (language == null) report("Suggestion texts in $translationId not checked: language $languageCode has no typeable whitelist")
+            return answer.required("texts").asObject().members.mapValues { (id, entry) ->
+                val fields = entry.asObject()
+                val text = fields.required("text").asString()
+                if (text.isBlank()) throw StoredDataException("$translationId $id: blank text")
+                if (language != null) {
+                    val untypeable = Typeable.untypeable(text, language)
+                    if (untypeable.isNotEmpty()) {
+                        report("Untypeable characters in $translationId $id: ${untypeable.joinToString(", ", transform = Typeable::describe)}")
+                    }
                 }
+                val part = fields["part"]?.asStringOrNull()
+                if (part != null && !isWordsOf(part, text)) report("$translationId $id: '$part' is not whole words of its text")
+                SuggestionText(text, part?.takeIf { isWordsOf(it, text) })
             }
-            return SuggestionTexts(bundled, remembered)
         }
 
         /**
          * Whether [words] begin and end with a letter and stand in [text] with nothing of a word
          * touching either end. An apostrophe belongs to its word (`LORD's`, `м'ясо`).
          */
-        private fun isWordsOf(words: String, text: String): Boolean {
+        internal fun isWordsOf(words: String, text: String): Boolean {
             if (words.isEmpty() || !words.first().isLetter() || !words.last().isLetter()) return false
             fun inWord(char: Char?) = char != null && (char.isLetterOrDigit() || char == '\'')
             var at = text.indexOf(words)
@@ -77,7 +111,5 @@ class SuggestionTexts private constructor(
             }
             return false
         }
-
-        private fun fail(reason: String): Nothing = throw StoredDataException("suggestion parts: $reason")
     }
 }

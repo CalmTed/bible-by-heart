@@ -28,6 +28,7 @@ import com.calmted.biblebyheart.account.SessionStore
 import com.calmted.biblebyheart.account.AccountForm
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.api.ApiClient
+import com.calmted.biblebyheart.api.ApiHost
 import com.calmted.biblebyheart.backup.BackupExport
 import com.calmted.biblebyheart.backup.BackupRestore
 import com.calmted.biblebyheart.data.BookNameLanguage
@@ -72,12 +73,17 @@ import com.calmted.biblebyheart.share.parseSharedPassage
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
-import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.suggestions.SuggestionKey
+import com.calmted.biblebyheart.suggestions.SuggestionText
+import com.calmted.biblebyheart.suggestions.SuggestionTexts
+import com.calmted.biblebyheart.suggestions.Suggestions
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
+import com.calmted.biblebyheart.translations.Fetched
 import com.calmted.biblebyheart.translations.PassageTextCache
+import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
@@ -161,9 +167,10 @@ class MainActivity : Activity() {
             { theme }, clock, ::findRoute, ::copyNoteSeen,
             ShippedTranslations.inOrder(interfaceLanguage),
             interfaceLanguage,
-            { ShippedTranslations.chosen(look?.defaultTranslationId, phoneLanguage, isOnline()) },
+            { ShippedTranslations.chosen(look?.defaultTranslationId, phoneLanguage) },
             ::loadSuggestions,
             textRequests(),
+            suggestionTextRequests(),
             ::savePassages,
             ::loadTags,
             ::saveNewPassage,
@@ -712,13 +719,36 @@ class MainActivity : Activity() {
      * Hands [onLoaded] the bundled suggestions: at once when this process has read them, else
      * read on a worker and handed over on the main thread.
      */
-    private fun loadSuggestions(onLoaded: (Result<SuggestionData>) -> Unit) {
+    private fun loadSuggestions(onLoaded: (Result<Suggestions>) -> Unit) {
         suggestions?.let { return onLoaded(Result.success(it)) }
         val assets = assets
-        executor.run({ SuggestionData.load(assets) }) { loaded ->
+        executor.run({ Suggestions.load(assets) }) { loaded ->
             loaded.onSuccess { suggestions = it }
             onLoaded(loaded)
         }
+    }
+
+    /**
+     * The process's one request queue for the suggested passages' text from the API: the keys asked
+     * for in one turn of the main thread go together, one request a translation, on a worker. Text
+     * that could not come is fetched again when the phone comes online (see [textRequests]).
+     */
+    private fun suggestionTextRequests(): Requests<SuggestionKey, SuggestionText> = suggestionTexts ?: run {
+        val source = SuggestionTexts(api)
+        val main = Handler(Looper.getMainLooper())
+        val requests = Requests<SuggestionKey, SuggestionText>({ keys, onAnswer ->
+            keys.groupBy { it.translationId }.forEach { (translationId, inTranslation) ->
+                executor.run({ source.fetch(translationId, inTranslation.map { it.passageId }) }) { result ->
+                    val found = result.getOrElse { error ->
+                        Log.w(LOG_TAG, "Suggestion texts of $translationId not fetched", error)
+                        emptyMap()
+                    }
+                    inTranslation.forEach { key -> onAnswer(key, found[key.passageId] ?: Fetched.Unavailable("not fetched")) }
+                }
+            }
+        }, later = { main.post(it) })
+        suggestionTexts = requests
+        requests
     }
 
     /**
@@ -753,6 +783,7 @@ class MainActivity : Activity() {
                     val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                     if (now && !online) {
                         requests.retry()
+                        suggestionTexts?.retry()
                         sendReports(storage)
                     }
                     online = now
@@ -766,13 +797,6 @@ class MainActivity : Activity() {
         )
         texts = requests
         requests
-    }
-
-    /** Whether the phone has a network that reaches the internet now. */
-    private fun isOnline(): Boolean {
-        val connectivity = getSystemService(ConnectivityManager::class.java) ?: return false
-        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     /** Puts [stack] on the display and lets back follow it. */
@@ -911,12 +935,9 @@ class MainActivity : Activity() {
         const val LOG_TAG = "MainActivity"
         const val NOTIFICATIONS_REQUEST = 1
 
-        /** bbh-api, which serves passage text read-only to every build and takes the reports. */
-        const val API_HOST = "https://biblebyheart.app/"
-
         /** One per process, so an activity started again shares the workers, the open database and the read suggestions. */
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
-        private val api: ApiClient by lazy { ApiClient(API_HOST) }
+        private val api: ApiClient by lazy { ApiClient(ApiHost.URL) }
         private val reports: ReportQueue by lazy { ReportQueue(ReportSender(api)::send) }
 
         /**
@@ -935,8 +956,9 @@ class MainActivity : Activity() {
 
         /** The activity made last, which a changed language or theme builds again. */
         private var live: WeakReference<MainActivity>? = null
-        private var suggestions: SuggestionData? = null
+        private var suggestions: Suggestions? = null
         private var texts: TextRequests? = null
+        private var suggestionTexts: Requests<SuggestionKey, SuggestionText>? = null
 
         /** The request code of the picker that chooses a backup to restore. */
         private const val REQUEST_PICK_BACKUP = 2

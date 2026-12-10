@@ -74,8 +74,9 @@ place it names, through the one function that holds it.
 - **Fresh data:** a screen showing stored data reads it again when it comes back into view, or
   the screen that changed it tells it. Nothing shows what was true before a change.
 - **Translations:** the Russian Synodal is last in every list. Default by phone language:
-  Ukrainian → Турконяк; Russian → Синодальний (interface in Ukrainian); other → ESV, offline
-  the bundled KJV. The translation is chosen before the address (numbering depends on it).
+  Ukrainian → Турконяк; Russian → Синодальний (interface in Ukrainian); other → KJV, and the
+  ESV right after it among the English ones. The translation is chosen before the address
+  (numbering depends on it).
 - **Language:** every string in English and Ukrainian. Ukrainian says «ти», never «ви», and is
   passive or impersonal in form: no «давай», «покажу», «спробуй», «тобі варто», no "let me" or
   "you should" in either language, and no gendered form for the person («забув», «ти просив»).
@@ -92,8 +93,9 @@ place it names, through the one function that holds it.
 
 1. **Native parity**, prettier and fast on old small phones up to tablets and foldables.
 2. **First minutes are fast:** on first launch the app suggests passages in the phone's
-   language from a bundled curated dataset (popularity, topics, "learned together"), works
-   offline, and the person starts learning in a few taps. It opens on recommendations; topics
+   language from a bundled curated dataset (popularity, topics, "learned together"); their text
+   comes from the server for the cards in sight, and offline a passage's own text can always be
+   typed. The person starts learning in a few taps. It opens on recommendations; topics
    and the whole list are one switch away; "Add your own" adds by hand.
 3. **Train one passage** right away; it counts like any session.
 4. **Stats that motivate honestly:** home shows this week and a summary line; records and
@@ -180,10 +182,10 @@ the one screen it was told about instead of the rule behind it.
 | Platform | Android only, native Kotlin. |
 | Dependencies | Kotlin + Android SDK at runtime only; JUnit in tests. |
 | Old app data | Moved on first start, checked record by record. Missing records: a calm screen, "Try again" and "Send a report"; old data never deleted. Only the day-old copy readable: moved, streak kept, a calm note with its date. |
-| Suggestions | Bundled curated dataset; the server keeps aggregate "learned together" stats only from phones that turned on anonymous statistics (off by default). Suggested text bundled for an offline first start. |
+| Suggestions | Bundled curated dataset; the server keeps aggregate "learned together" stats only from phones that turned on anonymous statistics (off by default). The suggested passages' text is not bundled: bbh-api serves it, many passages a request, fetched only for the cards near sight. |
 | Backup | Silent snapshot before every migration; export through the share sheet; restore accepts older versions. No Android cloud backup. |
 | Android SDK | Compile and target SDK 36. |
-| Text sources | bbh-api serves every translation; the app never holds the ESV key. ESV text kept on the phone: at most 500 verses and half of any book, typed-by-hand ESV verses included; archived passages' ESV text is dropped first. Sync carries an ESV passage's address, never its text. |
+| Text sources | bbh-api serves every translation, and the suggested passages' text with its remembered part; the app ships no Bible text and never holds the ESV key. ESV text kept on the phone: at most 500 verses and half of any book, typed-by-hand ESV verses included; archived passages' ESV text is dropped first. Sync carries an ESV passage's address, never its text. |
 | Provider login | Native SDK token, verified server-side; one endpoint. |
 | API version | Moves only when an existing call changes shape. |
 | Git | Only `scripts/commit-task.ps1` commits; only Fedir pushes. |
