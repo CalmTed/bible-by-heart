@@ -78,7 +78,8 @@ place it names, through the one function that holds it.
   the bundled KJV. The translation is chosen before the address (numbering depends on it).
 - **Language:** every string in English and Ukrainian. Ukrainian says «ти», never «ви», and is
   passive or impersonal in form: no «давай», «покажу», «спробуй», «тобі варто», no "let me" or
-  "you should" in either language. The app states what happens; it does not speak of its own acts.
+  "you should" in either language, and no gendered form for the person («забув», «ти просив»).
+  The app states what happens; it does not speak of its own acts.
   No Russian interface; a Russian phone opens in Ukrainian.
 - **Bottom room:** content and buttons at a screen's bottom end one gap above the navigation bar
   (and the open keyboard where a screen types), read through one function. On a short screen the

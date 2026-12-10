@@ -23,7 +23,6 @@
 
 ---
 
-- Language and wording sweep: every en and uk string against VISION's language rule (impersonal: no «спробуй», no gendered «ти просив», «ти ввів», no "Remind you to train?" or "We send"), one pass over both strings.xml; the Турконяк info line in settings says its text is the revised print edition where checked and bible.com elsewhere; en + uk
 - Translations and suggestion texts as Fedir chose: English default KJV, ESV second; the suggested passages' texts served by bbh-api as a bundle and fetched lazily, only those needed, instead of shipping in the app (a recommendation is not needed offline: own text can always be typed); VISION's translation rule and its locked Suggestions and Text sources rows updated to match; unit tests, emulator check offline and online
 - Builds and servers: every build talks to biblebyheart.app today, so emulator and debug checks create accounts and reports on production; debug builds and the staging workflow's build talk to staging.biblebyheart.app (accounts, reports, texts), the production workflow's build to biblebyheart.app, from one Gradle value the workflows set; a report says which build sent it; unit test for the choice
 - Celebration (Fedir): the cup on home's milestone line is minimal, filled, yellow (no brown, no gradient), the same icon on finish; the confetti flies out from where the finger tapped; emulator check, light and dark

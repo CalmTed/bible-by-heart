@@ -14,7 +14,7 @@
     <string name="onboarding_card_close">Show less</string>
     <string name="onboarding_suggestions_missing">The suggested passages could not be opened. You can still add your own below.</string>
     <string name="onboarding_add_own">Add your own</string>
-    <string name="onboarding_not_saved">The chosen passages could not be saved. Try again.</string>
+    <string name="onboarding_not_saved">The chosen passages could not be saved. Another try may work.</string>
     <string name="suggested_add">Add · %1$d</string>
     <string name="move_missed_title">Your passages are safe</string>
     <string name="move_missed_body">This time the app could not bring over your passages, history and settings from its earlier version. Nothing is lost: they stay on this phone untouched, and the app tries again each time it starts.</string>
@@ -32,7 +32,7 @@
     <string name="copy_moved_report_subject">Bible by Heart: only the daily copy was moved</string>
     <string name="copy_moved_report_intro">The latest data from the earlier version of the app could not be read, so its daily copy was moved. What the app found:</string>
     <string name="welcome_title">Hello</string>
-    <string name="welcome_greeting">Glad you are here.</string>
+    <string name="welcome_greeting">Good that you are here.</string>
     <string name="welcome_for">What it is for</string>
     <string name="welcome_for_offline">Offline first: it works with no account; an account is only for syncing.</string>
     <string name="welcome_for_gradual">Gradual learning: from the address to every word.</string>
@@ -198,15 +198,15 @@
     <string name="passage_filters_other">Other</string>
     <string name="passage_filters_no_tags">Put tags on passages to hide them here.</string>
     <string name="passage_filters_translations">Translations</string>
-    <string name="passage_filters_not_loaded">The filters could not be loaded. Try again later.</string>
+    <string name="passage_filters_not_loaded">The filters could not be loaded. A later try may work.</string>
     <string name="passage_train">Train this passage</string>
     <string name="passage_choose_address">Choose the address</string>
     <string name="passage_editor_change_address">Change the address: %1$s</string>
     <string name="passage_editor_change_translation">Change the translation</string>
-    <string name="passage_editor_text_coming">Getting the text. It comes as soon as the phone is online.</string>
+    <string name="passage_editor_text_coming">The text is on its way. It comes as soon as the phone is online.</string>
     <string name="passage_editor_text_missing">This translation has no text for this passage. Tap the translation to choose another.</string>
     <string name="passage_editor_add">Add %1$s</string>
-    <string name="passage_editor_not_saved">The passage could not be saved. Try again.</string>
+    <string name="passage_editor_not_saved">The passage could not be saved. Another try may work.</string>
     <string name="passage_editor_edit">Edit</string>
     <string name="passage_editor_whole_text">Show the whole text</string>
     <string name="passage_editor_done">Done</string>
@@ -277,7 +277,7 @@
     <string name="training_not_fit">This does not fit the passage yet.</string>
     <string name="training_typed_only">Only what you type letter by letter counts here.</string>
     <string name="training_check_text">Check</string>
-    <string name="training_goes_on">Almost. It goes on with “%1$s”; carry on from there.</string>
+    <string name="training_goes_on">Almost. It goes on with “%1$s”.</string>
     <string name="training_continue">Continue</string>
     <string name="training_back_to_test">Back to the test</string>
     <string name="training_pick_address">Pick the address ›</string>
@@ -288,7 +288,7 @@
     <string name="training_leave">Leave</string>
     <string name="training_progress">Test %1$d of %2$d</string>
     <string name="training_nothing">There is nothing to train yet.</string>
-    <string name="training_not_planned">Your passages could not be read. Try again a little later.</string>
+    <string name="training_not_planned">Your passages could not be read. A later try may work.</string>
     <string name="training_level_chip">Level %1$d ›</string>
     <string name="training_level_change">Level %1$d, change the level</string>
     <string name="training_level_heading">Ask this one at</string>
@@ -316,7 +316,7 @@
     </plurals>
     <string name="finish_trained">Trained</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>
-    <string name="finish_slipped_words">Look again at: %1$s</string>
+    <string name="finish_slipped_words">To look at again: %1$s</string>
     <string name="finish_repeat_one">Repeat %1$s again</string>
     <plurals name="finish_repeat_these">
         <item quantity="one">Repeat this %1$d again</item>
@@ -341,7 +341,7 @@
     <string name="finish_at_levels_now">At their new levels now</string>
     <string name="finish_row_level">level %1$d</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_not_loaded">The settings could not be read. Try again later.</string>
+    <string name="settings_not_loaded">The settings could not be read. A later try may work.</string>
     <string name="settings_training">Training</string>
     <string name="settings_train_modes">Train modes</string>
     <string name="settings_train_modes_heading">Modes</string>
@@ -377,8 +377,8 @@
     <string name="settings_time_hour">Hour</string>
     <string name="settings_time_minute">Minute</string>
     <string name="settings_time_done">Done</string>
-    <string name="finish_notifications_title">Remind you to train?</string>
-    <string name="finish_notifications_line">Reminders show as notifications. Allow them, so the phone can remind you on the days you have not trained yet.</string>
+    <string name="finish_notifications_title">Reminders to train?</string>
+    <string name="finish_notifications_line">Reminders come as notifications. Once they are allowed, the phone reminds on the days not trained yet.</string>
     <string name="finish_notifications_allow">Allow</string>
     <string name="finish_notifications_later">Later</string>
     <string name="settings_vibration">Vibration</string>
@@ -396,6 +396,7 @@
     <string name="settings_translation_heading">New passages start in</string>
     <string name="settings_translation_automatic">Automatic</string>
     <string name="settings_translation_automatic_line">By the phone\'s language</string>
+    <string name="translation_turkonyak_source">Revised print edition where checked, bible.com elsewhere</string>
     <string name="settings_swipe_tag">A swipe on a passage tags it</string>
     <string name="settings_swipe_tag_none">None</string>
     <string name="tag_selected_name">Selected</string>
@@ -405,7 +406,7 @@
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_save">Save backup</string>
     <string name="settings_backup_save_line">Share the copy to keep it safe</string>
-    <string name="settings_backup_failed">The backup could not be made. Try again later.</string>
+    <string name="settings_backup_failed">The backup could not be made. A later try may work.</string>
     <string name="settings_restore">Restore a backup</string>
     <string name="settings_restore_line">A file from this app or the old one</string>
     <string name="settings_restore_title">Restore this backup?</string>
@@ -475,40 +476,40 @@
     <string name="report_email_hint">email (optional)</string>
     <string name="report_email_note">Used only to reply to this report.</string>
     <string name="report_send">Send</string>
-    <string name="report_not_kept">The report could not be saved. Try again.</string>
+    <string name="report_not_kept">The report could not be saved. Another try may work.</string>
     <string name="report_thanks_title">Thank you!</string>
     <string name="report_thanks">Your report is on its way. Without internet it waits on the phone and goes as soon as the phone is online.</string>
     <string name="report_back">Back</string>
 
     <string name="reminder_channel_name">Reminders</string>
     <string-array name="reminder_titles">
-        <item>Ready to practice verses?</item>
-        <item>Don\'t forget to train Bible verses!</item>
+        <item>A few minutes for the verses?</item>
+        <item>Today\'s verses are waiting</item>
         <item>Have some free time?</item>
         <item>Time for some Bible verse training?</item>
         <item>A little practice goes a long way!</item>
         <item>Your next verse awaits!</item>
-        <item>Let\'s keep those verses fresh in your mind!</item>
+        <item>Verses stay fresh when repeated</item>
         <item>Daily practice makes perfect!</item>
         <item>It\'s always a good time to review Bible verses!</item>
-        <item>Stay sharp—train your memory!</item>
+        <item>A sharp memory comes with training</item>
         <item>A quick reminder for your verse training!</item>
-        <item>Let’s keep up the good work!</item>
+        <item>The good work goes on!</item>
         <item>Scripture is best remembered daily!</item>
     </string-array>
     <string-array name="reminder_bodies">
-        <item>Anyway don\'t forget to do so 😌</item>
-        <item>And even if you did, here is a reminder for you ☝️</item>
+        <item>Today is a good day for it 😌</item>
+        <item>A reminder, just in case ☝️</item>
         <item>Surely you know that free time is a question of priorities 😏</item>
         <item>Just a few minutes can make a difference! ⏳</item>
         <item>A small effort today leads to great results tomorrow! 💪</item>
-        <item>Stay consistent, and you’ll see amazing progress! 🙌</item>
+        <item>Steady practice brings amazing progress! 🙌</item>
         <item>Your spiritual growth is worth the time! ✨</item>
         <item>Even a quick review helps keep verses in your heart! ❤️</item>
         <item>Discipline today, wisdom tomorrow! 📖</item>
         <item>God’s word is worth remembering every day! 🙏</item>
         <item>No pressure, just a friendly reminder! 😊</item>
-        <item>Your effort will pay off—keep going! 🚀</item>
+        <item>Your effort pays off! 🚀</item>
         <item>A little focus now, lasting wisdom forever! 💡</item>
     </string-array>
     <string name="sign_in_title">Sign in</string>
@@ -518,7 +519,7 @@
     <string name="sign_in_button">Sign in</string>
     <string name="sign_in_create">Create an account ›</string>
     <string name="sign_in_wrong">Wrong email, user name or password.</string>
-    <string name="sign_in_limited">Too many tries. Wait an hour before you try again.</string>
+    <string name="sign_in_limited">Too many tries. The next one is possible in an hour.</string>
     <string name="sign_in_done">You are signed in.</string>
     <string name="register_title">Create an account</string>
     <string name="register_user_name_hint">User name</string>
@@ -538,32 +539,32 @@
     <string name="account_rule_password_symbol">A password needs one of the symbols @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
     <string name="register_mismatch">The two passwords are not the same.</string>
     <string name="register_button">Create account</string>
-    <string name="register_refused">The account could not be created. Try another email or user name, or sign in if you already have an account.</string>
+    <string name="register_refused">The account could not be created. This email or user name may be taken already; an existing account can sign in.</string>
     <string name="register_done_title">Your account is ready</string>
     <string name="register_done">Sign in now to keep your history online.</string>
     <string name="register_to_sign_in">Sign in</string>
     <string name="sign_in_forgot">Forgot your password? ›</string>
     <string name="reset_title">Reset your password</string>
-    <string name="reset_intro">Type the email of your account. We send a link to it; the link works for an hour.</string>
+    <string name="reset_intro">Type the email of your account. A link goes to it; the link works for an hour.</string>
     <string name="reset_button">Send the link</string>
-    <string name="reset_wait">You asked for a link less than an hour ago. Check your email, and try again later.</string>
+    <string name="reset_wait">A link was asked for less than an hour ago; a new one can be asked for later.</string>
     <string name="reset_sent">If an account has this email, the link is on its way. Open it on this phone to change the password, or copy the code from the link and go on.</string>
     <string name="reset_next">I have the link ›</string>
     <string name="reset_confirm_title">New password</string>
     <string name="reset_confirm_intro">Paste the code from the link in the email, or the whole link. Then type the new password.</string>
     <string name="reset_code_hint">Code or link</string>
     <string name="reset_code_button">Change password</string>
-    <string name="reset_code_wrong">The code is wrong or has run out (a link works for an hour). Send a new link and try again.</string>
+    <string name="reset_code_wrong">The code is wrong or has run out (a link works for an hour). A new link is needed.</string>
     <string name="reset_done_title">Your password is changed</string>
     <string name="reset_done">Sign in with the new password.</string>
     <string name="reset_to_sign_in">Sign in</string>
-    <string name="account_check_input">Check what you typed and try again.</string>
-    <string name="account_no_answer">The server did not answer. You can keep learning without an account; try again later.</string>
+    <string name="account_check_input">The server did not take what was typed. Check the fields.</string>
+    <string name="account_no_answer">The server did not answer. Learning works without an account; a later try may work.</string>
     <string name="settings_log_out">Log out</string>
     <string name="settings_log_out_line">Your passages and history stay on this phone</string>
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_delete_account_line">Removes it from the server</string>
-    <string name="settings_account_failed">The account could not be changed. Check the connection and try again.</string>
+    <string name="settings_account_failed">The account could not be changed. The phone may be offline.</string>
     <string name="delete_account_title">Delete your account?</string>
     <string name="delete_account_text">The account is removed from the server and you are signed out. Your passages, history and settings stay on this phone, unless you also delete the phone\'s data. Deleting the phone\'s data cannot be undone.</string>
     <string name="delete_account_only">Delete the account only</string>
