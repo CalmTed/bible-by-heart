@@ -1,8 +1,6 @@
 package com.calmted.biblebyheart.account
 
 import com.calmted.biblebyheart.api.ApiClient
-import com.calmted.biblebyheart.data.AppSchema
-import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
 
@@ -94,12 +92,27 @@ class AccountFlows(
         }
     }
 
+    /**
+     * Starts this phone again from nothing: signed in, the account is removed from the server
+     * first, as [deleteAccount] with the phone's data, and nothing changes when that is refused;
+     * signed out, only the phone's data goes.
+     */
+    fun resetAll(onResult: (AccountResult<Unit>) -> Unit) {
+        storage.run({ SessionStore(it.device).load() }) { loaded ->
+            when {
+                loaded.isFailure -> onResult(AccountResult.Unavailable("session not read"))
+                loaded.getOrNull() != null -> deleteAccount(wipePhone = true, onResult)
+                else -> finishDelete(wipePhone = true, onResult)
+            }
+        }
+    }
+
     private fun finishDelete(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) {
         if (!wipePhone) {
             onResult(AccountResult.Done(Unit))
             return
         }
-        storage.replaceState(Storage.SETTINGS_TAG, { staging -> Database.open(staging, AppSchema.schema).close() }) { wiped ->
+        storage.wipe(Storage.SETTINGS_TAG) { wiped ->
             onResult(
                 wiped.fold(
                     onSuccess = { AccountResult.Done(Unit) },

@@ -61,6 +61,7 @@ import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.reminders.Reminders
+import com.calmted.biblebyheart.settings.PhoneReset
 import com.calmted.biblebyheart.settings.SelectedTag
 import com.calmted.biblebyheart.settings.TagDetail
 import com.calmted.biblebyheart.settings.TagsPage
@@ -220,6 +221,7 @@ class MainActivity : Activity() {
             ::confirmPasswordReset,
             ::logOut,
             ::deleteAccount,
+            ::resetPhone,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -693,6 +695,15 @@ class MainActivity : Activity() {
     /** Removes the account from the server, and the phone's data too when [wipePhone]; [onResult] hears of it on the main thread. */
     private fun deleteAccount(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) =
         AccountFlows(api, executor, storage()).deleteAccount(wipePhone, onResult)
+
+    /** Removes [what] from the developer group; [onDone] hears on the main thread whether it was removed. */
+    private fun resetPhone(what: PhoneReset, onDone: (Boolean) -> Unit) {
+        when (what) {
+            PhoneReset.PASSAGES -> storage().removePassages { onDone(it.isSuccess) }
+            PhoneReset.HISTORY -> storage().removeHistory { onDone(it.isSuccess) }
+            PhoneReset.ALL -> AccountFlows(api, executor, storage()).resetAll { onDone(it is AccountResult.Done) }
+        }
+    }
 
     /** Sets a new password with the reset [code]; [onResult] hears of it on the main thread. */
     private fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =

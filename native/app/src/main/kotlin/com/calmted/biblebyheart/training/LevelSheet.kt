@@ -50,11 +50,11 @@ class LevelSheet(
 
     companion object {
         /**
-         * The highest level the person can pick for [test]: the highest earned that a session can
-         * ask at, or, in a build for debugging, every level a session can ask at.
+         * The highest level the person can pick for [test], as [OpenLevels] says: the highest earned
+         * that a session can ask at, or in [developerMode] every level a session can ask at.
          */
-        fun pickable(test: AskedTest, debugging: Boolean): PassageLevel =
-            if (debugging) TrainingPlan.HIGHEST_ASKED else minOf(test.standing.reached, TrainingPlan.HIGHEST_ASKED)
+        fun pickable(test: AskedTest, developerMode: Boolean): PassageLevel =
+            OpenLevels.highest(test.standing.reached, developerMode)
 
         /** The level ready to take for [test], offered only once the session can ask at it. */
         private fun ready(test: AskedTest): PassageLevel? = test.standing.ready(test.level)?.takeIf { it <= TrainingPlan.HIGHEST_ASKED }

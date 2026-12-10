@@ -32,8 +32,14 @@ object TrainingPlan {
     /** The mode a session takes when no train mode is turned on: every passage at its own level, oldest trained first. */
     val EVERY_PASSAGE = TrainMode(id = "", updatedAt = 0L, name = "")
 
-    /** A session's [id] and [tests], and the way to ask one of them [again] at another level. */
-    class Session(val id: String, val tests: List<AskedTest>, private val maker: Maker) {
+    /**
+     * A session's [id] and [tests], and the way to ask one of them [again] at another level; in
+     * [developerMode] every level can be picked for a test.
+     */
+    class Session(val id: String, val tests: List<AskedTest>, private val maker: Maker, val developerMode: Boolean = false) {
+        /** This session with developer mode [on] or off, as the settings have it. */
+        fun inDeveloperMode(on: Boolean): Session = Session(id, tests, maker, on)
+
         /** A new test for the passage [test] asks, at [level] (at most [HIGHEST_ASKED]); its standing stays. */
         fun again(test: AskedTest, level: PassageLevel): AskedTest = maker.at(test.standing.passage, level, test.standing)
 
@@ -195,15 +201,17 @@ object TrainingPlan {
         val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, interfaceLanguage) }
         val passages = parts.passages.all()
         val history = { asked: List<Passage> -> historyOf(parts.history, asked) }
+        val settings = parts.settings.read()
         if (saved != null) {
             // A session whose passages changed under it is planned anew; the screen sees the new id.
             try {
-                return restored(saved, passages, history, textOf, languageOf, random)
+                return restored(saved, passages, history, textOf, languageOf, random).inDeveloperMode(settings.developerMode)
             } catch (_: IllegalArgumentException) {
             }
         }
-        if (passageIds.isNotEmpty()) return these(passageIds, passages, history, textOf, languageOf, random)
-        val settings = parts.settings.read()
+        if (passageIds.isNotEmpty()) {
+            return these(passageIds, passages, history, textOf, languageOf, random).inDeveloperMode(settings.developerMode)
+        }
         val modes = parts.trainModes.all().filter { it.enabled }
         val mode = modes.firstOrNull { it.id == settings.activeTrainModeId } ?: modes.firstOrNull() ?: EVERY_PASSAGE
         val archiveTagIds = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
@@ -213,6 +221,6 @@ object TrainingPlan {
             lastTrainedAt = parts.history.lastTrainedAt(),
             now = now,
             developerMode = settings.developerMode,
-        )
+        ).inDeveloperMode(settings.developerMode)
     }
 }

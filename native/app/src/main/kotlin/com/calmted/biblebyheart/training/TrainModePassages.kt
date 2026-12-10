@@ -28,13 +28,13 @@ object TrainModePassages {
     /**
      * Whether [mode] takes [passage]: in the mode's translation (any, when it names none), with
      * every tag it includes and none it leaves out, and, when it tests at a set level, earned up
-     * to that level. In [developerMode] every passage can be tested at any level.
+     * to that level, as [OpenLevels] says.
      */
     fun takes(mode: TrainMode, passage: Passage, developerMode: Boolean): Boolean =
         (mode.translationId == null || passage.translationId == mode.translationId) &&
             passage.tagIds.containsAll(mode.includeTagIds) &&
             mode.excludeTagIds.none { it in passage.tagIds } &&
-            (mode.testAsLevel == null || developerMode || passage.maxLevel >= mode.testAsLevel)
+            (mode.testAsLevel == null || OpenLevels.highest(passage.maxLevel, developerMode) >= mode.testAsLevel)
 
     /**
      * How many of [passages] a session of [mode] takes: those it [takes], at most its session

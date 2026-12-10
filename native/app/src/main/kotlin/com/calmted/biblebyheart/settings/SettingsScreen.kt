@@ -82,6 +82,7 @@ class SettingsScreen(
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
+    private val reset: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
 ) : Screen() {
@@ -328,6 +329,17 @@ class SettingsScreen(
             box, theme(), context.getString(R.string.settings_developer),
             listOf(
                 opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_log) { openLog() },
+                resetRow(
+                    context, R.string.settings_remove_passages, { context.getString(R.string.settings_remove_passages_line) },
+                    PhoneReset.PASSAGES,
+                ),
+                resetRow(
+                    context, R.string.settings_remove_history, { context.getString(R.string.settings_remove_history_line) },
+                    PhoneReset.HISTORY,
+                ),
+                resetRow(context, R.string.settings_reset_all, { page ->
+                    context.getString(if (page.account != null) R.string.settings_reset_all_line_account else R.string.settings_reset_all_line)
+                }, PhoneReset.ALL),
             ),
         )
         RowGroup.addTo(
@@ -336,6 +348,37 @@ class SettingsScreen(
         )
         column.addView(box)
         shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }
+    }
+
+    /** A developer row that removes [what] once asked. */
+    private fun resetRow(context: Context, title: Int, subtitle: (SettingsPage) -> String, what: PhoneReset) =
+        opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), title, subtitle = subtitle) { confirmReset(what) }
+
+    /**
+     * Asks once before [what] is removed: none of it can be undone. Reset all names the account
+     * when one is signed in, as it is deleted from the server too. A failure says so, and nothing
+     * changed; a success builds the app again through [reset]'s caller.
+     */
+    private fun confirmReset(what: PhoneReset) {
+        val host = root ?: return
+        val signedIn = page?.account != null
+        val (title, text, confirm) = when (what) {
+            PhoneReset.PASSAGES -> Triple(R.string.settings_remove_passages_title, R.string.settings_remove_passages_text, R.string.settings_remove_confirm)
+            PhoneReset.HISTORY -> Triple(R.string.settings_remove_history_title, R.string.settings_remove_history_text, R.string.settings_remove_confirm)
+            PhoneReset.ALL -> Triple(
+                R.string.settings_reset_all_title,
+                if (signedIn) R.string.settings_reset_all_text_account else R.string.settings_reset_all_text,
+                R.string.settings_reset_confirm,
+            )
+        }
+        ConfirmDialog(host.context, theme(), clock, title, text, confirm, Button.Kind.DANGER) {
+            reset(what) { done ->
+                if (!done) {
+                    val failed = if (what == PhoneReset.ALL && signedIn) R.string.settings_reset_failed else R.string.settings_remove_failed
+                    Toast.makeText(host.context, failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }.showIn(host)
     }
 
     /**

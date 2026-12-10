@@ -1,7 +1,6 @@
 package com.calmted.biblebyheart.training
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.Rect
@@ -570,8 +569,7 @@ class TrainingScreen(
     }
 
     private fun showLevels(test: AskedTest) = open { context, theme ->
-        val debugging = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        LevelSheet(context, theme, clock, test, LevelSheet.pickable(test, debugging), ::askAt)
+        LevelSheet(context, theme, clock, test, LevelSheet.pickable(test, session?.developerMode == true), ::askAt)
     }
 
     /** Asks the test being asked again as a new test at [level], sliding it in from the right. */

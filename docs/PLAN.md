@@ -23,7 +23,6 @@
 
 ---
 
-- Developer options: the Developer mode switch opens every level, in every build; buttons "Remove passages" and "Remove history" (this phone only) and "Reset all" (also deletes the account's online data), each asking once; en + uk strings; unit tests, emulator check
 - Турконяк: Fedir photographed every suggested address, in C:\Users\fedir\Desktop\bible text: check the suggested passages' Турконяк texts against those photos by eye (not OCR), fix what differs, list which texts are still missing; the suggested passages first, whole chapters where the photos allow
 - Ukrainian says «категорії» everywhere (Fedir): settings, the swipe, the tag page, restore («мітки») and every other uk string that says «теги» or «мітки» for a tag; one pass over strings.xml with a unit test that no uk string says «тег» or «мітк»; emulator check uk
 - Motion and little-content screens: on the day screen the day's card follows the finger and settles on a spring, the strip moving with it, and a swipe with no day before or after bounces back; the month calendar moves between months gradually under the finger the same way (the next month slides in as it is dragged, settles on a spring, no jump); screens with little content (sign-in, register, password reset and alike) put the inputs in the centre, the main button at the bottom and the background image in the empty space; emulator check
