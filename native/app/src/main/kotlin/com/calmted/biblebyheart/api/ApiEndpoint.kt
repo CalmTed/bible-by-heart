@@ -21,5 +21,6 @@ enum class ApiEndpoint(val path: String) {
     REQUEST_PASSWORD_RESET("api/user/requestPaswordReset"),
     CONFIRM_PASSWORD_RESET("api/user/confirmPasswordReset"),
     TRANSLATION_PASSAGE("api/translation/getPassage"),
+    SUGGESTION_TEXTS("api/suggestions/getTexts"),
     FEEDBACK_REPORT("api/feedback/report"),
 }

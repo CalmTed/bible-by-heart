@@ -31,6 +31,7 @@ import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -63,6 +64,7 @@ class AppScreensTest {
         defaultTranslation = { defaultTranslation },
         loadSuggestions = {},
         texts = TextRequests { _, _, _ -> },
+        suggestionTexts = Requests({ _, _ -> }),
         savePassages = { _, _, _, onSaved -> onSaved(Result.success(Unit)) },
         loadTags = {},
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },

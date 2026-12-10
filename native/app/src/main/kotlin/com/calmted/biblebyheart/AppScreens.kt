@@ -70,7 +70,9 @@ import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.stats.TrainedTime
 import java.time.LocalDate
 import java.time.YearMonth
-import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.suggestions.SuggestionKey
+import com.calmted.biblebyheart.suggestions.SuggestionText
+import com.calmted.biblebyheart.suggestions.Suggestions
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.SavedTraining
@@ -79,6 +81,7 @@ import com.calmted.biblebyheart.training.TrainingResults
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
+import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.Action
@@ -102,7 +105,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * [findRoute] moves the old app data again and calls back on the main thread with what it found.
  * [copyNoteSeen] remembers that the person went on from the note about the old app's daily copy.
  * Onboarding offers [translations] in that order, starting from [defaultTranslation], asked each time it is built,
- * and the suggested passages [loadSuggestions] hands over, with the text not bundled from [texts];
+ * and the suggested passages [loadSuggestions] hands over, their text from [suggestionTexts] (the ESV's from [texts]);
  * [savePassages] saves the chosen ones and calls back on the main thread once they are saved.
  * Its "Add your own" goes through the address picker to the passage editor, which hands its
  * passage back to onboarding instead of saving it, so it is saved with the chosen ones.
@@ -146,8 +149,9 @@ class AppScreens(
     private val translations: List<ShippedTranslation>,
     private val interfaceLanguage: BookNameLanguage,
     private val defaultTranslation: () -> String,
-    private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
+    private val loadSuggestions: (onLoaded: (Result<Suggestions>) -> Unit) -> Unit,
     private val texts: TextRequests,
+    private val suggestionTexts: Requests<SuggestionKey, SuggestionText>,
     private val savePassages: (
         translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
@@ -295,6 +299,7 @@ class AppScreens(
             translationId?.takeIf { id -> translations.any { it.id == id } } ?: defaultTranslation(),
             loadSuggestions,
             texts,
+            suggestionTexts,
             save = savePassages,
             start = {
                 if (!adding) {

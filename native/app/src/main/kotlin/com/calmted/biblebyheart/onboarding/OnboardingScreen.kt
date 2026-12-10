@@ -14,9 +14,13 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
-import com.calmted.biblebyheart.suggestions.SuggestionData
+import com.calmted.biblebyheart.suggestions.SuggestionKey
+import com.calmted.biblebyheart.suggestions.SuggestionText
+import com.calmted.biblebyheart.suggestions.Suggestions
+import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TextWait
 import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.BottomInset
@@ -44,7 +48,7 @@ import kotlin.math.abs
  * address and text depend on it: [translationId] starts as the one the phone's language
  * suggests, and every other of [translations] is in a row under the title, a single tap away.
  *
- * Under it the suggested passages, from the bundled data [loadSuggestions] hands over (see
+ * Under it the suggested passages, from the bundled list [loadSuggestions] hands over (see
  * [PassagePicker]), lie on three pages side by side, swiped between or picked with the switch
  * above them: For you, the recommendations, more of them on request; Topics, each with its most
  * learned passages and "All N ›" that opens it in place to all of them; All, in Bible order. A
@@ -57,9 +61,10 @@ import kotlin.math.abs
  *
  * The start button rises from the bottom, in reach of the thumb, once a passage is chosen, and
  * says how many are. Tapping it hands the chosen passages, with the text the picker has for them,
- * and the added ones to [save]; once they are saved, [start] goes on. A passage whose text is not
- * bundled in the translation shows its address alone until [texts] brings the text, asked for once
- * its card comes near sight, and which may come only once the phone is online. [shownIds],
+ * and the added ones to [save]; once they are saved, [start] goes on. A passage shows its address
+ * alone until its text arrives, asked for once its card comes near sight, and which may come only
+ * once the phone is online: from [suggestionTexts], many passages a request, or, for a passage
+ * that has none there (every ESV one), from [texts] address by address. [shownIds],
  * [chosenIds], [page], [openedTopics] and [added] restore the picker as it was left. The bug beside
  * the title runs [report].
  *
@@ -74,8 +79,9 @@ class OnboardingScreen(
     private val translations: List<ShippedTranslation>,
     private val interfaceLanguage: BookNameLanguage,
     translationId: String,
-    private val loadSuggestions: (onLoaded: (Result<SuggestionData>) -> Unit) -> Unit,
+    private val loadSuggestions: (onLoaded: (Result<Suggestions>) -> Unit) -> Unit,
     private val texts: TextRequests,
+    private val suggestionTexts: Requests<SuggestionKey, SuggestionText>,
     private val save: (
         translationId: String, chosen: List<ChosenPassage>, added: List<AddedPassage>, onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
@@ -102,7 +108,6 @@ class OnboardingScreen(
     private var parts: List<View> = emptyList()
     private var chips: Map<String, Chip> = emptyMap()
 
-    private var data: SuggestionData? = null
     private var picker: PassagePicker? = null
     private var pages: Pages? = null
     private var root: View? = null
@@ -123,10 +128,10 @@ class OnboardingScreen(
     /** Cards still without text, asked for once they come near sight. */
     private val textless = mutableListOf<Textless>()
 
-    private class Textless(val page: Int, val card: SuggestionCard, val ask: () -> TextRequests.Waiting?)
+    private class Textless(val page: Int, val card: SuggestionCard, val ask: () -> Unit)
 
     /** The waits for the text of the cards in sight, let go when the cards are replaced. */
-    private val waits = mutableListOf<TextRequests.Waiting>()
+    private val waits = mutableListOf<TextWait>()
 
     /**
      * The cards and headings of Topics and All still to build, a few a frame so building them never
@@ -257,7 +262,7 @@ class OnboardingScreen(
         followChoices()
 
         loadSuggestions { loaded ->
-            loaded.fold({ data -> loadHeld { held -> showSuggestions(data, held) } }) { showMissing(context, theme, it) }
+            loaded.fold({ suggestions -> loadHeld { held -> showSuggestions(suggestions, held) } }) { showMissing(context, theme, it) }
         }
         return root
     }
@@ -288,10 +293,9 @@ class OnboardingScreen(
         }
     }
 
-    private fun showSuggestions(data: SuggestionData, held: List<PassagePicker.Held>) {
+    private fun showSuggestions(suggestions: Suggestions, held: List<PassagePicker.Held>) {
         val translation = translations.firstOrNull { it.id == translationId } ?: return
-        this.data = data
-        picker = PassagePicker(data.suggestions, translation, shownIds, chosenIds, openedTopics, held)
+        picker = PassagePicker(suggestions, translation, shownIds, chosenIds, openedTopics, held)
         layOut()
     }
 
@@ -461,24 +465,43 @@ class OnboardingScreen(
     /** A card for [passage] on the page [page], chosen and let go together with its cards on the other pages. */
     private fun card(passage: SuggestedPassage, page: Int): SuggestionCard {
         val picker = picker ?: error("cards come only with a picker")
-        val data = data ?: error("cards come only with the suggestions")
         val translation = picker.translation
         val address = passage.addressIn(translation.id)
-        val text = data.texts.text(translation.id, passage) ?: address?.let { texts.text(translation.id, it) }
-        val part = data.texts.part(translation.id, passage)
-        val card = SuggestionCard(columns[page].context, theme(), clock, address?.format(translation.language).orEmpty(), text, part) {
+        val key = address?.let { SuggestionKey(translation.id, passage.id, it) }
+        val text = key?.let(::textOf)
+        val card = SuggestionCard(columns[page].context, theme(), clock, address?.format(translation.language).orEmpty(), text) {
             val chosen = picker.toggle(passage)
             cards[passage.id]?.forEach { it.isSelected = chosen }
             followChoices()
         }
         card.isSelected = picker.isChosen(passage)
         cards.getOrPut(passage.id) { mutableListOf() } += card
-        if (text == null && address != null) {
+        if (text == null && key != null) {
             // The wait outlives the screen when no text comes: it holds the card only weakly.
             val held = WeakReference(card)
-            textless += Textless(page, card) { texts.ask(translation.id, address) { held.get()?.showText(it) } }
+            textless += Textless(page, card) { askText(key) { held.get()?.showText(it) } }
         }
         return card
+    }
+
+    /** The text of [key] when it has arrived, from either source. */
+    private fun textOf(key: SuggestionKey): SuggestionText? =
+        suggestionTexts.value(key) ?: texts.text(key.translationId, key.address)?.let { SuggestionText(it, null) }
+
+    /**
+     * Asks for the text of [key] from [suggestionTexts], and from [texts] once that is found to have
+     * none; the wait under way is kept in [waits].
+     */
+    private fun askText(key: SuggestionKey, onText: (SuggestionText) -> Unit) {
+        fun byAddress() {
+            texts.ask(key.translationId, key.address) { onText(SuggestionText(it, null)) }?.let(waits::add)
+        }
+        var bundled: TextWait? = null
+        bundled = suggestionTexts.ask(key, onMissing = {
+            waits.remove(bundled)
+            byAddress()
+        }, onValue = onText)
+        if (bundled == null) byAddress() else waits += bundled
     }
 
     /**
@@ -496,7 +519,7 @@ class OnboardingScreen(
         }
         if (asked.isEmpty()) return
         textless.removeAll(asked)
-        asked.forEach { entry -> entry.ask()?.let(waits::add) }
+        asked.forEach { it.ask() }
     }
 
     /**
@@ -506,11 +529,10 @@ class OnboardingScreen(
     private fun saveChosen() {
         if (saving) return
         val picker = picker
-        val data = data
         val translationId = picker?.translation?.id ?: this.translationId
-        val chosen = if (picker == null || data == null) emptyList() else picker.chosen.mapNotNull { passage ->
+        val chosen = picker?.chosen.orEmpty().mapNotNull { passage ->
             val address = passage.addressIn(translationId) ?: return@mapNotNull null
-            ChosenPassage(address, data.texts.text(translationId, passage) ?: texts.text(translationId, address))
+            ChosenPassage(address, textOf(SuggestionKey(translationId, passage.id, address))?.text)
         }
         val addedChosen = added.filter { it.chosen }
         if (chosen.isEmpty() && addedChosen.isEmpty()) return
@@ -581,7 +603,8 @@ class OnboardingScreen(
         val passage = added[index]
         lateinit var card: SuggestionCard
         card = SuggestionCard(
-            columns[FOR_YOU].context, theme(), clock, TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage), passage.passage.text, null,
+            columns[FOR_YOU].context, theme(), clock, TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage),
+            passage.passage.text?.let { SuggestionText(it, null) },
         ) {
             added = added.mapIndexed { i, other -> if (i == index) other.copy(chosen = !other.chosen) else other }
             card.isSelected = added[index].chosen

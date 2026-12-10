@@ -36,6 +36,7 @@ import com.calmted.biblebyheart.training.RepeatEvery
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TextWait
 import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.art.MinusIcon
@@ -171,7 +172,7 @@ class PassageEditorScreen(
     /** The saved tags, null until they are read. */
     private var savedTags: List<Tag>? = null
 
-    private var waiting: TextRequests.Waiting? = null
+    private var waiting: TextWait? = null
 
     /** The translation has no text for the address, so none will come. */
     private var missing = false

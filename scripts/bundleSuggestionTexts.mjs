@@ -1,14 +1,14 @@
-// Writes the text of every suggested passage in every translation the onboarding picker offers
-// except the ESV into native/app/src/main/assets/suggestion-texts.json, so the
-// first session works without internet. The text is taken from bbh-api's translation files and
+// Writes the text of every suggested passage in every translation bbh-api has a file of (all the
+// onboarding picker offers but the ESV) into bbh-api's src/suggestions/suggestion-texts.json,
+// which bbh-api serves to the picker. The text is taken from bbh-api's translation files and
 // made typeable by bbh-api's own normalizeVerseText, verse by verse, then joined with a space:
 // exactly the text the API serves for the same address.
 //
 // Usage: node scripts/bundleSuggestionTexts.mjs
 // Run it again whenever suggestions.json or a translation file changes; the app's tests refuse a
-// bundle that no longer matches the dataset. The hand-written remembered parts in
-// suggestion-parts.json must stay whole words of this text: the tests and the app refuse one that
-// does not.
+// bundle that no longer matches the dataset, and bbh-api's tests one that no longer matches the
+// served text. The hand-written remembered parts in bbh-api's suggestion-parts.json must stay
+// whole words of this text: bbh-api's tests and the app refuse one that does not.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -89,5 +89,5 @@ const lines = Object.entries(bundle).map(([id, texts]) =>
   `  ${JSON.stringify(id)}: {\n` +
   Object.entries(texts).map(([passage, entry]) => `    ${JSON.stringify(passage)}: ${JSON.stringify(entry)}`).join(",\n") +
   "\n  }");
-writeFileSync(join(assets, "suggestion-texts.json"), `{\n${lines.join(",\n")}\n}\n`);
+writeFileSync(join(api, "suggestions", "suggestion-texts.json"), `{\n${lines.join(",\n")}\n}\n`);
 console.log(Object.entries(bundle).map(([id, texts]) => `${id}: ${Object.keys(texts).length} passages`).join(", "));

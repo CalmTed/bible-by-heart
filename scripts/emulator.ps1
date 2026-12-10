@@ -25,8 +25,8 @@
     seed <months> [translation]
                                Replace the debug app's data on the emulator with sample use:
                                suggested passages and their history over the last <months>
-                               months up to now, in a translation with bundled text (ukr-turk
-                               unless given; eng-kjv, ukr-ogi, ukr-hom, ukr-kul, rus-syn).
+                               months up to now, their text from bbh-api (online), in any shipped
+                               translation but the ESV (ukr-turk unless given).
                                Written by data.SampleSeed of the device tests, so no release
                                build carries it. Then restarts the app.
     bench [runs]               Build and install the release-like `benchmark` build. Swipe up,

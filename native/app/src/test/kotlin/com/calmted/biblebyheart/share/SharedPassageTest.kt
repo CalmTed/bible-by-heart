@@ -57,7 +57,7 @@ class SharedPassageTest {
         val parsed = parseSharedPassage("John 3:16 NIV\nFor God so loved the world", known)
         assertEquals("For God so loved the world", parsed.passageText)
         // Nothing named a translation, so the English reference guesses the first English one.
-        assertEquals(TranslationText.ESV, parsed.translationId)
+        assertEquals(ShippedTranslations.KJV, parsed.translationId)
     }
 
     @Test
