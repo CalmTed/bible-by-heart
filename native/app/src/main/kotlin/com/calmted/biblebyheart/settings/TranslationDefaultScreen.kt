@@ -72,7 +72,7 @@ class TranslationDefaultScreen(
 
         val rows = mutableListOf<View>()
         rows += option(context, null, context.getString(R.string.settings_translation_automatic), R.string.settings_translation_automatic_line)
-        translations.forEach { rows += option(context, it.id, it.name, it.source) }
+        translations.forEach { rows += option(context, it.id, it.name, null) }
         RowGroup.addTo(column, theme, context.getString(R.string.settings_translation_heading), rows)
         parts = (0 until column.childCount).map(column::getChildAt)
         scrollPosition.restoreAfterRows()

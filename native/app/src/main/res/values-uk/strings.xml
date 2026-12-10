@@ -462,7 +462,6 @@
     <string name="settings_translation_heading">Нові уривки починаються з</string>
     <string name="settings_translation_automatic">Автоматично</string>
     <string name="settings_translation_automatic_line">За мовою телефону</string>
-    <string name="translation_turkonyak_source">Переглянуте друковане видання, де з ним звірено, деінде — bible.com</string>
     <string name="settings_swipe_tag">Свайп по уривку додає категорію</string>
     <string name="settings_swipe_tag_none">Без категорії</string>
     <string name="tag_selected_name">Обрані</string>
