@@ -5,22 +5,31 @@ import org.junit.Test
 
 class AccountFormTest {
     @Test
-    fun userNameStartsWithALetterAndHasThreeOrMoreLettersAndDigits() {
-        assertEquals(true, AccountForm.isUserName("Anna"))
-        assertEquals(true, AccountForm.isUserName("ann3"))
-        assertEquals(false, AccountForm.isUserName("an"))
-        assertEquals(false, AccountForm.isUserName("3ann"))
-        assertEquals(false, AccountForm.isUserName("ann a"))
-        assertEquals(false, AccountForm.isUserName("ann_"))
+    fun aUserNameNamesTheFirstRuleItBreaks() {
+        assertEquals(null, AccountForm.userNameBreaks("Anna"))
+        assertEquals(null, AccountForm.userNameBreaks("ann3"))
+        assertEquals(AccountRule.USER_NAME_LENGTH, AccountForm.userNameBreaks("an"))
+        assertEquals(AccountRule.USER_NAME_LETTER_FIRST, AccountForm.userNameBreaks("3ann"))
+        assertEquals(AccountRule.USER_NAME_LETTER_FIRST, AccountForm.userNameBreaks("Ганна"))
+        assertEquals(AccountRule.USER_NAME_LETTERS_DIGITS, AccountForm.userNameBreaks("ann a"))
+        assertEquals(AccountRule.USER_NAME_LETTERS_DIGITS, AccountForm.userNameBreaks("ann_"))
+        assertEquals(AccountRule.USER_NAME_LETTERS_DIGITS, AccountForm.userNameBreaks("annа"))
+    }
+
+    @Test
+    fun anEmailIsTheOneTheApiAccepts() {
+        assertEquals(null, AccountForm.emailBreaks("someone@example.com"))
+        assertEquals(AccountRule.EMAIL, AccountForm.emailBreaks("someone@example"))
+        assertEquals(AccountRule.EMAIL, AccountForm.emailBreaks("someone"))
     }
 
     @Test
     fun signInTakesAnEmailOrAUserName() {
-        assertEquals(true, AccountForm.isIdentifier("someone@example.com"))
-        assertEquals(true, AccountForm.isIdentifier("someone"))
-        assertEquals(false, AccountForm.isIdentifier("some one@example"))
-        assertEquals(false, AccountForm.isIdentifier("ab"))
-        assertEquals(false, AccountForm.isIdentifier(""))
+        assertEquals(null, AccountForm.identifierBreaks("someone@example.com"))
+        assertEquals(null, AccountForm.identifierBreaks("someone"))
+        assertEquals(AccountRule.IDENTIFIER, AccountForm.identifierBreaks("some one@example"))
+        assertEquals(AccountRule.IDENTIFIER, AccountForm.identifierBreaks("ab"))
+        assertEquals(AccountRule.IDENTIFIER, AccountForm.identifierBreaks(""))
     }
 
     @Test
@@ -32,13 +41,23 @@ class AccountFormTest {
     }
 
     @Test
-    fun newPasswordNeedsEveryKindOfCharacter() {
-        assertEquals(true, AccountForm.isNewPassword("Secret1!"))
-        assertEquals(false, AccountForm.isNewPassword("Secret1"))
-        assertEquals(false, AccountForm.isNewPassword("secret1!"))
-        assertEquals(false, AccountForm.isNewPassword("SECRET1!"))
-        assertEquals(false, AccountForm.isNewPassword("Secrets!"))
-        assertEquals(false, AccountForm.isNewPassword("Secret1;"))
+    fun aNewPasswordNamesTheFirstRuleItBreaks() {
+        assertEquals(null, AccountForm.newPasswordBreaks("Secret1!"))
+        assertEquals(null, AccountForm.newPasswordBreaks("Secret1;"))
+        assertEquals(null, AccountForm.newPasswordBreaks("Secret1\\"))
+        assertEquals(AccountRule.PASSWORD_LENGTH, AccountForm.newPasswordBreaks("Secret1"))
+        assertEquals(AccountRule.PASSWORD_LOWERCASE, AccountForm.newPasswordBreaks("SECRET1!"))
+        assertEquals(AccountRule.PASSWORD_UPPERCASE, AccountForm.newPasswordBreaks("secret1!"))
+        assertEquals(AccountRule.PASSWORD_DIGIT, AccountForm.newPasswordBreaks("Secrets!"))
+        assertEquals(AccountRule.PASSWORD_SYMBOL, AccountForm.newPasswordBreaks("Secret12"))
+        assertEquals(AccountRule.PASSWORD_CHARACTERS, AccountForm.newPasswordBreaks("Secret 1!"))
+        assertEquals(AccountRule.PASSWORD_CHARACTERS, AccountForm.newPasswordBreaks("Пароль1!Aa"))
+    }
+
+    @Test
+    fun thePasswordTypedAgainIsTheSame() {
+        assertEquals(null, AccountForm.passwordAgainBreaks("Secret1!", "Secret1!"))
+        assertEquals(AccountRule.PASSWORDS_SAME, AccountForm.passwordAgainBreaks("Secret1!", "Secret1"))
     }
 
     @Test
@@ -60,9 +79,9 @@ class AccountFormTest {
     }
 
     @Test
-    fun newPasswordHasEightToFortyCharacters() {
-        assertEquals(false, AccountForm.isNewPassword("Sec1!"))
-        assertEquals(true, AccountForm.isNewPassword("Sec1!" + "a".repeat(35)))
-        assertEquals(false, AccountForm.isNewPassword("Sec1!" + "a".repeat(36)))
+    fun aNewPasswordHasEightToFortyCharacters() {
+        assertEquals(AccountRule.PASSWORD_LENGTH, AccountForm.newPasswordBreaks("Sec1!"))
+        assertEquals(null, AccountForm.newPasswordBreaks("Sec1!" + "a".repeat(35)))
+        assertEquals(AccountRule.PASSWORD_LENGTH, AccountForm.newPasswordBreaks("Sec1!" + "a".repeat(36)))
     }
 }

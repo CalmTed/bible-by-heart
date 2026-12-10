@@ -21,7 +21,8 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * The sign-in form: an email or a user name, a password, and Sign in. A sign-in that works calls
+ * The sign-in form: an email or a user name, a password, and Sign in. Each field shows as it is
+ * typed whether it holds its rules, and the rule it breaks under it. A sign-in that works calls
  * [done]. One that does not says what to check in guidance under the form, never with a count;
  * [openRegister] opens the form for a new account and [openReset] the form that sends a reset
  * link. The password is not kept with the screen's state, so it is never written to a saved
@@ -38,8 +39,7 @@ class SignInScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
     private var column: ActionColumn? = null
-    private var identifier: Input? = null
-    private var password: Input? = null
+    private var fields: List<CheckedField> = emptyList()
     private var notice: Label? = null
     private var button: Button? = null
 
@@ -56,24 +56,24 @@ class SignInScreen(
             Metrics.SPACE_S,
         )
         column.setBackdrop(AccountBackdrop.of(theme.palette))
-        val identifier = Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
+        val identifier = CheckedField(theme, Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
             id = IDENTIFIER
             inputType = InputType.TYPE_CLASS_TEXT
             filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
             setHint(R.string.sign_in_identifier_hint)
             onTextEdited { updateSignIn() }
-        }
-        this.identifier = identifier
-        column.addContent(identifier, Metrics.SPACE_XL)
-        val password = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
+        }, trim = true, breaks = AccountForm::identifierBreaks)
+        identifier.addTo(column, Metrics.SPACE_XL)
+        // A password is only checked by the server here, so one of any shape can sign in.
+        val password = CheckedField(theme, Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             // The platform sets a monospace face for passwords; the app keeps its one sans.
             theme.style(this, TextStyle.BODY)
             setHint(R.string.sign_in_password_hint)
             onTextEdited { updateSignIn() }
-        }
-        this.password = password
-        column.addContent(password, Metrics.SPACE_M)
+        }) { null }
+        password.addTo(column, Metrics.SPACE_XS)
+        fields = listOf(identifier, password)
         val notice = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply { visibility = View.GONE }
         this.notice = notice
         column.addContent(notice, Metrics.SPACE_M)
@@ -106,14 +106,15 @@ class SignInScreen(
 
     /** Sign in is possible once an email or a user name and a password are typed, and no answer is waited for. */
     private fun updateSignIn() {
-        val ready = AccountForm.isIdentifier(typedIdentifier()) && typedPassword().isNotEmpty()
-        button?.isEnabled = !waiting && ready
+        fields.forEach(CheckedField::refresh)
+        button?.isEnabled = !waiting && ready()
     }
 
+    private fun ready(): Boolean = fields.isNotEmpty() && fields.all(CheckedField::holds)
+
     private fun submit() {
-        val email = typedIdentifier()
-        val secret = typedPassword()
-        if (waiting || !AccountForm.isIdentifier(email) || secret.isEmpty()) return
+        if (waiting || !ready()) return
+        val (email, secret) = fields.map(CheckedField::typed)
         waiting = true
         notice?.visibility = View.GONE
         updateSignIn()
@@ -143,10 +144,6 @@ class SignInScreen(
             visibility = View.VISIBLE
         }
     }
-
-    private fun typedIdentifier(): String = identifier?.text?.toString().orEmpty().trim()
-
-    private fun typedPassword(): String = password?.text?.toString().orEmpty()
 
     private companion object {
         const val SCROLL = 1

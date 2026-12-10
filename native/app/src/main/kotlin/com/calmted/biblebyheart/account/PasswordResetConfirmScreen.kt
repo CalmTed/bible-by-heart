@@ -18,7 +18,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
 /**
  * The second step of a password reset: the code from the email (the code itself or the whole
  * link, see [AccountForm.resetCode]), a new password typed twice, and Change password. The
- * password is held to the same rules as a new account. A changed password says so and [signIn]
+ * password is held to the same rules as a new account, each field showing as it is typed whether
+ * it holds them and the rule it breaks under it. A changed password says so and [signIn]
  * goes to the sign-in form. A code that is wrong or has run out says so, with what to do.
  */
 class PasswordResetConfirmScreen(
@@ -31,10 +32,7 @@ class PasswordResetConfirmScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
     private var column: ActionColumn? = null
-    private var code: Input? = null
-    private var password: Input? = null
-    private var passwordAgain: Input? = null
-    private var mismatch: Label? = null
+    private var fields: List<CheckedField> = emptyList()
     private var notice: Label? = null
     private var button: Button? = null
 
@@ -50,42 +48,30 @@ class PasswordResetConfirmScreen(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.reset_confirm_intro) },
             Metrics.SPACE_S,
         )
-        val code = Input(context, theme).apply {
+        val code = CheckedField(theme, Input(context, theme).apply {
             id = CODE
             inputType = InputType.TYPE_CLASS_TEXT
             setHint(R.string.reset_code_hint)
             onTextEdited { updateChange() }
-        }
-        this.code = code
-        code.setText(prefilled)
-        column.addContent(code, Metrics.SPACE_XL)
-        val password = Input(context, theme).apply {
+        }, breaks = null)
+        code.input.setText(prefilled)
+        code.addTo(column, Metrics.SPACE_XL)
+        val password = CheckedField(theme, Input(context, theme).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             // The platform sets a monospace face for passwords; the app keeps its one sans.
             theme.style(this, TextStyle.BODY)
             setHint(R.string.register_password_hint)
             onTextEdited { updateChange() }
-        }
-        this.password = password
-        column.addContent(password, Metrics.SPACE_M)
-        val passwordAgain = Input(context, theme).apply {
+        }, breaks = AccountForm::newPasswordBreaks)
+        password.addTo(column, Metrics.SPACE_XS)
+        val passwordAgain = CheckedField(theme, Input(context, theme).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             theme.style(this, TextStyle.BODY)
             setHint(R.string.register_password_again_hint)
             onTextEdited { updateChange() }
-        }
-        this.passwordAgain = passwordAgain
-        column.addContent(passwordAgain, Metrics.SPACE_M)
-        column.addContent(
-            Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { setText(R.string.register_rules) },
-            Metrics.SPACE_S,
-        )
-        val mismatch = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply {
-            setText(R.string.register_mismatch)
-            visibility = View.GONE
-        }
-        this.mismatch = mismatch
-        column.addContent(mismatch, Metrics.SPACE_M)
+        }) { AccountForm.passwordAgainBreaks(password.typed(), it) }
+        passwordAgain.addTo(column, Metrics.SPACE_XS)
+        fields = listOf(code, password, passwordAgain)
         val notice = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply { visibility = View.GONE }
         this.notice = notice
         column.addContent(notice, Metrics.SPACE_M)
@@ -104,18 +90,17 @@ class PasswordResetConfirmScreen(
 
     /** Change password is possible once a code and a password the rules accept are typed twice, and no answer is waited for. */
     private fun updateChange() {
-        val secret = typedPassword()
-        mismatch?.visibility = if (typedPasswordAgain().isNotEmpty() && secret != typedPasswordAgain()) View.VISIBLE else View.GONE
-        val ready = AccountForm.resetCode(typedCode()).isNotEmpty() &&
-            AccountForm.isNewPassword(secret) &&
-            secret == typedPasswordAgain()
-        button?.isEnabled = !waiting && ready
+        fields.forEach(CheckedField::refresh)
+        button?.isEnabled = !waiting && ready()
     }
 
+    private fun ready(): Boolean =
+        fields.isNotEmpty() && fields.all(CheckedField::holds) && AccountForm.resetCode(fields[0].typed()).isNotEmpty()
+
     private fun submit() {
-        val reset = AccountForm.resetCode(typedCode())
-        val secret = typedPassword()
-        if (waiting || reset.isEmpty() || !AccountForm.isNewPassword(secret) || secret != typedPasswordAgain()) return
+        if (waiting || !ready()) return
+        val (pasted, secret) = fields.map(CheckedField::typed)
+        val reset = AccountForm.resetCode(pasted)
         waiting = true
         notice?.visibility = View.GONE
         updateChange()
@@ -135,10 +120,7 @@ class PasswordResetConfirmScreen(
     private fun showChanged(column: ActionColumn) {
         val context = column.context
         val theme = theme()
-        code = null
-        password = null
-        passwordAgain = null
-        mismatch = null
+        fields = emptyList()
         notice = null
         button = null
         column.clear()
@@ -163,12 +145,6 @@ class PasswordResetConfirmScreen(
             visibility = View.VISIBLE
         }
     }
-
-    private fun typedCode(): String = code?.text?.toString().orEmpty()
-
-    private fun typedPassword(): String = password?.text?.toString().orEmpty()
-
-    private fun typedPasswordAgain(): String = passwordAgain?.text?.toString().orEmpty()
 
     private companion object {
         const val SCROLL = 1

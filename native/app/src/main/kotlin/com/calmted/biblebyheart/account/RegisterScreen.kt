@@ -21,7 +21,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The form for a new account: a user name, an email, a password typed twice, and Create account.
- * The password rules are written out under the fields. A made account says so, and its Sign in
+ * Each field shows as it is typed whether it holds its rules, and the rule it breaks under it. A made account says so, and its Sign in
  * button calls [signIn]; an account the API does not make says what to check, never whether the
  * email or user name is already taken.
  */
@@ -34,11 +34,7 @@ class RegisterScreen(
 ) : Screen() {
     private var parts: List<View> = emptyList()
     private var column: ActionColumn? = null
-    private var userName: Input? = null
-    private var email: Input? = null
-    private var password: Input? = null
-    private var passwordAgain: Input? = null
-    private var mismatch: Label? = null
+    private var fields: List<CheckedField> = emptyList()
     private var notice: Label? = null
     private var button: Button? = null
     private var agreement: AgreeRow? = null
@@ -52,55 +48,42 @@ class RegisterScreen(
         this.column = column
         column.setBackdrop(AccountBackdrop.of(theme.palette))
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.register_title) })
-        val userName = Input(context, theme, leadingIcon = FieldIcons.person(theme.palette.textSecond)).apply {
+        val userName = CheckedField(theme, Input(context, theme, leadingIcon = FieldIcons.person(theme.palette.textSecond)).apply {
             id = USER_NAME
             inputType = InputType.TYPE_CLASS_TEXT
             // The autofill hints say which field takes which value, so a saved email never lands in the user name.
             setAutofillHints(View.AUTOFILL_HINT_USERNAME)
             setHint(R.string.register_user_name_hint)
             onTextEdited { updateCreate() }
-        }
-        this.userName = userName
-        column.addContent(userName, Metrics.SPACE_XL)
-        val email = Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
+        }, trim = true, breaks = AccountForm::userNameBreaks)
+        userName.addTo(column, Metrics.SPACE_XL)
+        val email = CheckedField(theme, Input(context, theme, leadingIcon = FieldIcons.envelope(theme.palette.textSecond)).apply {
             id = EMAIL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
             setAutofillHints(View.AUTOFILL_HINT_EMAIL_ADDRESS)
             setHint(R.string.register_email_hint)
             onTextEdited { updateCreate() }
-        }
-        this.email = email
-        column.addContent(email, Metrics.SPACE_M)
-        val password = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
+        }, trim = true, breaks = AccountForm::emailBreaks)
+        email.addTo(column, Metrics.SPACE_XS)
+        val password = CheckedField(theme, Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             // The platform sets a monospace face for passwords; the app keeps its one sans.
             theme.style(this, TextStyle.BODY)
             setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
             setHint(R.string.register_password_hint)
             onTextEdited { updateCreate() }
-        }
-        this.password = password
-        column.addContent(password, Metrics.SPACE_M)
-        val passwordAgain = Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
+        }, breaks = AccountForm::newPasswordBreaks)
+        password.addTo(column, Metrics.SPACE_XS)
+        val passwordAgain = CheckedField(theme, Input(context, theme, leadingIcon = FieldIcons.lock(theme.palette.textSecond)).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             theme.style(this, TextStyle.BODY)
             setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
             setHint(R.string.register_password_again_hint)
             onTextEdited { updateCreate() }
-        }
-        this.passwordAgain = passwordAgain
-        column.addContent(passwordAgain, Metrics.SPACE_M)
-        column.addContent(
-            Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { setText(R.string.register_rules) },
-            Metrics.SPACE_S,
-        )
-        val mismatch = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply {
-            setText(R.string.register_mismatch)
-            visibility = View.GONE
-        }
-        this.mismatch = mismatch
-        column.addContent(mismatch, Metrics.SPACE_M)
+        }) { AccountForm.passwordAgainBreaks(password.typed(), it) }
+        passwordAgain.addTo(column, Metrics.SPACE_XS)
+        fields = listOf(userName, email, password, passwordAgain)
         val notice = Label(context, theme, TextStyle.BODY, theme.palette.attention).apply { visibility = View.GONE }
         this.notice = notice
         column.addContent(notice, Metrics.SPACE_M)
@@ -127,27 +110,17 @@ class RegisterScreen(
 
     override fun parts(): List<View> = parts
 
-    /** Create account is possible once every field holds what the rules ask, and no answer is waited for. */
+    /** Create account is possible once every field holds its rules and the agreement is on, and no answer is waited for. */
     private fun updateCreate() {
-        val secret = typedPassword()
-        mismatch?.visibility = if (typedPasswordAgain().isNotEmpty() && secret != typedPasswordAgain()) View.VISIBLE else View.GONE
-        val ready = AccountForm.isUserName(typedUserName()) &&
-            Report.isEmail(typedEmail()) &&
-            AccountForm.isNewPassword(secret) &&
-            secret == typedPasswordAgain() &&
-            agreement?.agreed == true
-        button?.isEnabled = !waiting && ready
+        fields.forEach(CheckedField::refresh)
+        button?.isEnabled = !waiting && ready()
     }
 
+    private fun ready(): Boolean = fields.isNotEmpty() && fields.all(CheckedField::holds) && agreement?.agreed == true
+
     private fun submit() {
-        val name = typedUserName()
-        val mail = typedEmail()
-        val secret = typedPassword()
-        if (waiting || !AccountForm.isUserName(name) || !Report.isEmail(mail) ||
-            !AccountForm.isNewPassword(secret) || secret != typedPasswordAgain() || agreement?.agreed != true
-        ) {
-            return
-        }
+        if (waiting || !ready()) return
+        val (name, mail, secret) = fields.map(CheckedField::typed)
         waiting = true
         notice?.visibility = View.GONE
         updateCreate()
@@ -167,11 +140,7 @@ class RegisterScreen(
     private fun showThanks(column: ActionColumn) {
         val context = column.context
         val theme = theme()
-        userName = null
-        email = null
-        password = null
-        passwordAgain = null
-        mismatch = null
+        fields = emptyList()
         notice = null
         button = null
         agreement = null
@@ -197,14 +166,6 @@ class RegisterScreen(
             visibility = View.VISIBLE
         }
     }
-
-    private fun typedUserName(): String = userName?.text?.toString().orEmpty().trim()
-
-    private fun typedEmail(): String = email?.text?.toString().orEmpty().trim()
-
-    private fun typedPassword(): String = password?.text?.toString().orEmpty()
-
-    private fun typedPasswordAgain(): String = passwordAgain?.text?.toString().orEmpty()
 
     private companion object {
         const val SCROLL = 1
