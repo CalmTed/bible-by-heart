@@ -10,6 +10,7 @@ import android.text.InputType
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.Log
 import android.view.Gravity
@@ -41,6 +42,7 @@ import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.translations.TranslationText
 import com.calmted.biblebyheart.ui.art.MinusIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
+import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Card
 import com.calmted.biblebyheart.ui.kit.Chip
@@ -179,6 +181,12 @@ class PassageEditorScreen(
     private var chip: Chip? = null
     private var scripture: Label? = null
     private var card: View? = null
+
+    /** Under a long text cut short: the whole text opens with a tap on the card. */
+    private var moreNote: Label? = null
+
+    /** The person opened the whole text; until then a long text shows its first [COLLAPSED_LINES] lines. */
+    private var textOpen = false
     private var editLink: TextLink? = null
     private var field: Input? = null
     private var fieldBlock: View? = null
@@ -194,6 +202,7 @@ class PassageEditorScreen(
     private var pendingPick: Pick? = null
     private var root: FrameLayout? = null
     private var addButton: Button? = null
+    private var backdrop: BottomBackdrop? = null
     private var tagsBlock: View? = null
     private var tagFlow: ChipFlow? = null
     private var tagField: Input? = null
@@ -248,8 +257,13 @@ class PassageEditorScreen(
             setOnClickListener { openTranslations() }
         }
         this.chip = chip
-        val scripture = Label(context, theme, TextStyle.SCRIPTURE)
+        val scripture = Label(context, theme, TextStyle.SCRIPTURE).apply { ellipsize = TextUtils.TruncateAt.END }
         this.scripture = scripture
+        val moreNote = Label(context, theme, TextStyle.CAPTION_STRONG, p.accent).apply {
+            setText(R.string.passage_editor_whole_text)
+            visibility = View.GONE
+        }
+        this.moreNote = moreNote
         val editLink = TextLink(context, theme, clock).apply {
             setText(R.string.passage_editor_edit)
             setOnClickListener { openField() }
@@ -264,6 +278,11 @@ class PassageEditorScreen(
                 topMargin = -theme.dp(TextLink.ROOM)
             })
             addView(scripture)
+            addView(moreNote, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            setOnClickListener { openText() }
+            isClickable = false
         }
         this.card = card
         val mixedUpNote = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply { visibility = View.GONE }
@@ -328,12 +347,15 @@ class PassageEditorScreen(
         val addParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
         ).apply { setMargins(edge, 0, edge, edge) }
+        val backdrop = BottomBackdrop(context, theme)
+        this.backdrop = backdrop
         val root = FrameLayout(context)
         this.root = root
         val scrollParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         root.apply {
             setBackgroundColor(p.background)
             addView(scroll, scrollParams)
+            addView(backdrop, backdrop.frameParams())
             addView(addButton, addParams)
         }
         // The window reaches under the navigation bar and the keyboard from Android 15 on: the button
@@ -352,6 +374,7 @@ class PassageEditorScreen(
             }
             addParams.bottomMargin = edge + bar
             addButton.layoutParams = addParams
+            backdrop.fit(addParams.bottomMargin)
             if (scrollParams.bottomMargin != keyboard) {
                 scrollParams.bottomMargin = keyboard
                 scroll.layoutParams = scrollParams
@@ -1047,6 +1070,7 @@ class PassageEditorScreen(
         // Another address or translation is another text: a hand change to the last one does not fit it.
         if (edited.editing) closeField()
         edited = EditedText()
+        textOpen = false
         askText()
         if (typed) openField() else refresh()
     }
@@ -1118,6 +1142,7 @@ class PassageEditorScreen(
             val style = if (text != null) TextStyle.SCRIPTURE else TextStyle.BODY
             val color = if (text != null) theme.palette.text else theme.palette.textSecond
             theme.style(label, style, color)
+            label.maxLines = if (textOpen || text == null) Int.MAX_VALUE else COLLAPSED_LINES
             label.text = text?.let(::marked) ?: when {
                 address == null -> ""
                 edited.text != null || typed -> context.getString(R.string.passage_editor_text_hint)
@@ -1125,6 +1150,7 @@ class PassageEditorScreen(
                 else -> context.getString(R.string.passage_editor_text_coming)
             }
         }
+        scripture?.let { label -> label.post { refreshCut(label) } }
         val editing = address != null && edited.editing
         card?.visibility = if (address != null && !editing) View.VISIBLE else View.GONE
         tagsBlock?.visibility = if (address != null) View.VISIBLE else View.GONE
@@ -1147,6 +1173,22 @@ class PassageEditorScreen(
         refreshButtons()
     }
 
+    /** The note under a text cut short, and the tap on the card that opens it, once the text is laid out. */
+    private fun refreshCut(label: Label) {
+        val layout = label.layout
+        val lines = label.lineCount
+        val cut = !textOpen && layout != null && lines > 0 && layout.getEllipsisCount(lines - 1) > 0
+        moreNote?.visibility = if (cut) View.VISIBLE else View.GONE
+        card?.isClickable = cut
+    }
+
+    /** Shows the whole of a long text that is cut short. */
+    fun openText() {
+        if (textOpen) return
+        textOpen = true
+        refresh()
+    }
+
     /** The bottom button and Save, which follow the text, the address and whether a save is under way. */
     private fun refreshButtons() {
         val context = title?.context ?: return
@@ -1154,6 +1196,7 @@ class PassageEditorScreen(
         val text = edited.text?.takeIf { edited.ready }
         addButton?.let { button ->
             button.visibility = if (address != null) View.VISIBLE else View.INVISIBLE
+            backdrop?.visibility = button.visibility
             if (passageId == null) {
                 button.text = address?.let { context.getString(R.string.passage_editor_add, it.format(language)) }
                 button.isEnabled = text != null && !saving
@@ -1200,6 +1243,9 @@ class PassageEditorScreen(
         private const val MARK = 0.3f
         private const val NONE = -1
         private const val FIELD_LINES = 5
+
+        /** The lines a long text shows until it is opened: enough to read it, few enough that what is under it stays in reach. */
+        private const val COLLAPSED_LINES = 8
         private const val DISABLED_ALPHA = 0.4f
 
         /** The saved passage a saved editor had open; null for a new passage. */

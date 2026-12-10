@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TranslationNames
+import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
@@ -65,6 +66,7 @@ class AddressPickerView(
             field = value
             addParams.bottomMargin = edge + value
             addButton.layoutParams = addParams
+            backdrop.fit(addParams.bottomMargin)
             shown?.let { padBottom(it, shownStep) }
         }
 
@@ -81,6 +83,7 @@ class AddressPickerView(
     private val title = Label(context, theme, TextStyle.TITLE)
     private val subtitle = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond)
     private val body = FrameLayout(context)
+    private val backdrop = BottomBackdrop(context, theme).apply { visibility = View.INVISIBLE }
     private val addButton = Button(context, theme, clock).apply {
         visibility = View.INVISIBLE
         setOnClickListener { add() }
@@ -93,6 +96,8 @@ class AddressPickerView(
     private val addShown = AnimatedValue(clock, 0f, threshold = 0.001f) { shownShare ->
         addButton.translationY = (1f - shownShare) * (addButton.height + addParams.bottomMargin + edge)
         addButton.visibility = if (shownShare > 0f) View.VISIBLE else View.INVISIBLE
+        backdrop.alpha = shownShare
+        backdrop.visibility = addButton.visibility
     }
     private var slide: AnimatedValue? = null
 
@@ -126,6 +131,8 @@ class AddressPickerView(
         }
         parts = listOf(titleRow, body)
         addView(column, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(backdrop, backdrop.frameParams())
+        backdrop.fit(addParams.bottomMargin)
         addView(addButton, addParams)
         showStep(STILL)
         // A picker built again with a verse picked shows its button in place, without rising.

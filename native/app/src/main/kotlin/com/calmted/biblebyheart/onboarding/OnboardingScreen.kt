@@ -17,9 +17,10 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionData
-import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
+import com.calmted.biblebyheart.translations.TranslationNames
+import com.calmted.biblebyheart.ui.kit.BottomBackdrop
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Label
@@ -221,9 +222,11 @@ class OnboardingScreen(
         val startParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM,
         ).apply { setMargins(edge, 0, edge, edge) }
+        val backdrop = BottomBackdrop(context, theme).apply { visibility = View.INVISIBLE }
         val root = FrameLayout(context).apply {
             setBackgroundColor(theme.palette.background)
             addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(backdrop, backdrop.frameParams())
             addView(startButton, startParams)
         }
         // The window reaches under the navigation bar from Android 15 on: the button sits above it.
@@ -235,6 +238,7 @@ class OnboardingScreen(
             }
             startParams.bottomMargin = edge + bar
             startButton.layoutParams = startParams
+            backdrop.fit(startParams.bottomMargin)
             columns.forEach { it.setPadding(edge, 0, edge, startRoom + bar) }
             insets
         }
@@ -253,6 +257,8 @@ class OnboardingScreen(
             val hidden = startButton.height + startParams.bottomMargin + edge
             startButton.translationY = (1f - shown) * (if (hidden > edge) hidden else startRoom)
             startButton.visibility = if (shown > 0f) View.VISIBLE else View.INVISIBLE
+            backdrop.alpha = shown
+            backdrop.visibility = startButton.visibility
         }
         // Passages added by hand are chosen before the suggestions arrive.
         followChoices()
@@ -580,10 +586,9 @@ class OnboardingScreen(
     /** The card of the [index]th passage added by hand: let go and chosen again with its round button. */
     private fun addedCard(index: Int): SuggestionCard {
         val passage = added[index]
-        val language = OwnText.language(passage.translationId, interfaceLanguage) ?: interfaceLanguage
         lateinit var card: SuggestionCard
         card = SuggestionCard(
-            columns[FOR_YOU].context, theme(), clock, passage.passage.address.format(language), passage.passage.text, null,
+            columns[FOR_YOU].context, theme(), clock, TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage), passage.passage.text, null,
         ) {
             added = added.mapIndexed { i, other -> if (i == index) other.copy(chosen = !other.chosen) else other }
             card.isSelected = added[index].chosen

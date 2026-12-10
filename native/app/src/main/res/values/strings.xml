@@ -211,6 +211,7 @@
     <string name="passage_editor_add">Add %1$s</string>
     <string name="passage_editor_not_saved">The passage could not be saved. Try again.</string>
     <string name="passage_editor_edit">Edit</string>
+    <string name="passage_editor_whole_text">Show the whole text</string>
     <string name="passage_editor_done">Done</string>
     <string name="passage_editor_text_hint">Type or paste the passage\'s text</string>
     <string name="passage_editor_put_back">Put back the %1$s text</string>
