@@ -43,6 +43,7 @@ class PasswordResetRequestScreen(
         val theme = theme()
         val column = ActionColumn(context, theme).apply { id = SCROLL }
         this.column = column
+        column.setBackdrop(AccountBackdrop.of(theme.palette))
         column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.reset_title) })
         column.addContent(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.reset_intro) },

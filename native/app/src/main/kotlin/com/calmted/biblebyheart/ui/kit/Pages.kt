@@ -62,7 +62,7 @@ class Pages(
     private fun settle(velocity: Float) {
         val page = width.toFloat()
         if (page == 0f) return
-        val flung = -(offset.value + velocity * FLING_SECONDS) / page
+        val flung = -(offset.value + velocity * Motion.FLING_SECONDS) / page
         val from = -offset.value / page
         // A flick goes no further than the pages on either side of where the finger let go.
         current = flung.roundToInt().coerceIn(floor(from).toInt(), ceil(from).toInt()).coerceIn(0, pages.lastIndex)
@@ -73,8 +73,8 @@ class Pages(
     private fun visible(raw: Float): Float {
         val end = -pages.lastIndex.coerceAtLeast(0) * width.toFloat()
         return when {
-            raw > 0f -> raw / RESISTANCE
-            raw < end -> end + (raw - end) / RESISTANCE
+            raw > 0f -> raw / Motion.DRAG_RESISTANCE
+            raw < end -> end + (raw - end) / Motion.DRAG_RESISTANCE
             else -> raw
         }
     }
@@ -100,10 +100,4 @@ class Pages(
 
     override fun onTouchEvent(event: MotionEvent): Boolean = drag.onTouchEvent(event, this)
 
-    private companion object {
-        /** How far ahead a release looks along the finger's speed, in seconds. */
-        const val FLING_SECONDS = 0.25f
-
-        const val RESISTANCE = 3f
-    }
 }

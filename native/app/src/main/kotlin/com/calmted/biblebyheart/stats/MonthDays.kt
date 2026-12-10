@@ -15,20 +15,17 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
  * The days of one month, seven to a row from Monday, each a pill with its number. A trained day is
  * filled with the accent gradient, as strong as its [TrainedTime.shade], its number in the text
- * color; a day not trained stays empty, its number quiet. A tap on a trained day runs [open]; a
- * sideways swipe runs [swipe], forward when the finger moves left.
+ * color; a day not trained stays empty, its number quiet. A tap on a trained day runs [open].
  */
 class MonthDays(
     context: Context,
     private val theme: Theme,
     private val open: (LocalDate) -> Unit,
-    private val swipe: (forward: Boolean) -> Unit,
 ) : View(context) {
     private var month: YearMonth? = null
     private var time: TrainedTime? = null
@@ -54,14 +51,6 @@ class MonthDays(
             val day = days.firstOrNull { it.trained && it.shape?.bounds?.contains(e.x.toInt(), e.y.toInt()) == true }
                 ?: return false
             tapped = day.date
-            return true
-        }
-
-        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-            val start = e1 ?: return false
-            val dx = e2.x - start.x
-            if (abs(velocityX) <= abs(velocityY) || abs(dx) < theme.dp(SWIPE_LEAST)) return false
-            swipe(dx < 0)
             return true
         }
     })
@@ -166,9 +155,6 @@ class MonthDays(
 
         /** A day's pill height, in dp. */
         const val DAY_HEIGHT = 48
-
-        /** The least sideways distance that counts as a swipe, in dp. */
-        const val SWIPE_LEAST = 48
 
         /** How many days of the first row come before the month's first day, Monday first. */
         fun offset(month: YearMonth): Int = month.atDay(1).dayOfWeek.value - 1

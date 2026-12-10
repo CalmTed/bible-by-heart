@@ -12,8 +12,8 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * A screen's scrolling column with no picture: the content sits lower than the middle, where a
- * thumb reaches it, and the action buttons at the bottom, also when the content is short. A long
+ * A screen's scrolling column with little content and no picture: the content stands in the middle
+ * of the screen and the action buttons at the bottom, in thumb reach, also when the content is short. A long
  * content pushes the buttons down and scrolls. The column ends above the navigation bar and the
  * keyboard, both of which the window reaches under, and scrolls out of sight at the status bar.
  */
@@ -24,7 +24,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(co
         setPadding(edge, theme.dp(TopInset.GAP), edge, theme.dp(BottomInset.GAP))
     }
 
-    /** The room above the content: twice the room below it, so the content sits lower than the middle. */
+    /** The room above the content, as large as the room below it, so the content stands in the middle. */
     private val lead = Space(context)
     private val gap = Space(context)
 
@@ -67,7 +67,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(co
     /** Takes out the content and the buttons. */
     fun clear() {
         column.removeAllViews()
-        column.addView(lead, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, LEAD_WEIGHT))
+        column.addView(lead, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         column.addView(gap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
@@ -78,8 +78,5 @@ class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(co
     companion object {
         /** Above the first action button. */
         const val FIRST_ACTION_SPACE = Metrics.SPACE_XL
-
-        /** The room above the content, against the room below it at weight 1. */
-        private const val LEAD_WEIGHT = 2f
     }
 }
