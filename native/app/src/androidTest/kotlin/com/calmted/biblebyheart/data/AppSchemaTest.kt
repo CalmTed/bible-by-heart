@@ -18,7 +18,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "history_latest", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -93,6 +93,26 @@ class AppSchemaTest {
             assertEquals(
                 listOf(listOf("history_session")),
                 rows(db, "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'history_session'"),
+            )
+        }
+    }
+
+    @Test
+    fun eachPassagesNewestTestIsKeptAtTheTwelfthVersion() {
+        MigrationHarness.migrateOneStep(newFile("app-v11-to-v12"), AppSchema.schema, from = 11) { db ->
+            insertEveryPart(db)
+            fun test(id: String, at: Int, session: String, passage: String) = db.execSQL(
+                "INSERT INTO history VALUES ('$id', $at, '$session', '$passage', 10, '[]', '{}', 0, '[]', '[]', '[]', '[]')",
+            )
+            test("a1", 5, "s2", "p1")
+            test("a2", 3, "s3", "p1")
+            test("b1", 7, "s4", "p2")
+            test("b2", 7, "s5", "p2")
+        }.use { db ->
+            assertEquals(12, db.version)
+            assertEquals(
+                listOf(listOf("p1", "s2", "5"), listOf("p2", "s5", "7")),
+                rows(db, "SELECT passage_id, session_id, created_at FROM history_latest ORDER BY passage_id"),
             )
         }
     }

@@ -69,7 +69,7 @@ class LongUseSimulation {
             zone, random, "kjv", { i -> address(i) to words.shuffled(random).joinToString(" ") }, { clock = it },
         )
         say("== $profile: $years years, $sessionsPerDay sessions a day, $testsPerSession tests each, trains on ${(trainChance * 100).toInt()}% of days")
-        say("year | passages | tests | db KB | KB/1000 tests | all() ms | home | stats (days, latest) | day | calendar | plan | finish | list | reminder | recount")
+        say("year | passages | tests | db KB | KB/1000 tests | all() ms | home | stats (days, latest) | day | calendar | plan | finish | list | reminder | recount | latest fill")
         db.use {
             for (day in 0 until years * 365) {
                 life.live(start.plusDays(day.toLong()), day)
@@ -95,7 +95,14 @@ class LongUseSimulation {
                         db.execSQL("DELETE FROM device WHERE key = 'history-days-zone'")
                         parts.history.days(zone, testsFrom = null)
                     }
-                    say("$year | ${life.passageCount} | ${life.entries} | $kb | ${kb * 1000 / life.entries.coerceAtLeast(1)} | $allMs | $homeMs | $statsMs ($statsDaysMs, $statsLatestMs) | $dayMs | $calendarMs | $planMs | $finishMs | $listMs | $reminderMs | $recountMs")
+                    // Filling each passage's newest test anew, as the migration does.
+                    val latestFillMs = timed {
+                        db.inTransaction {
+                            db.execSQL("DELETE FROM history_latest")
+                            db.execSQL(AppSchema.FILL_HISTORY_LATEST)
+                        }
+                    }
+                    say("$year | ${life.passageCount} | ${life.entries} | $kb | ${kb * 1000 / life.entries.coerceAtLeast(1)} | $allMs | $homeMs | $statsMs ($statsDaysMs, $statsLatestMs) | $dayMs | $calendarMs | $planMs | $finishMs | $listMs | $reminderMs | $recountMs | $latestFillMs")
                 }
             }
             db.rawQuery(
