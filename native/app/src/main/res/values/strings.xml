@@ -260,6 +260,15 @@
     </plurals>
     <string name="passage_editor_level_reached">Level %1$d: %2$s</string>
     <string name="passage_editor_mixed_up">Often mixed up with %1$s</string>
+    <string name="passage_join">Join with…</string>
+    <string name="passage_join_title">Join %1$s with</string>
+    <string name="passage_join_question">Join with %1$s?</string>
+    <string name="passage_join_keeps">%1$s keeps its address, text and level.</string>
+    <string name="passage_join_tags">It takes the tags %1$s.</string>
+    <string name="passage_join_archived">%1$s goes to the archive with its history.</string>
+    <string name="passage_join_confirm">Join</string>
+    <string name="passage_joined">%1$s is joined in and archived.</string>
+    <string name="passage_join_failed">The passages could not be joined. Another try may work.</string>
     <string name="own_text">My own text</string>
     <string name="address_picker_title">Choose a book</string>
     <string name="address_picker_chapter">Chapter</string>

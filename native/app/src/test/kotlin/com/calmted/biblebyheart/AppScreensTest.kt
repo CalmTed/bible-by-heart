@@ -114,6 +114,7 @@ class AppScreensTest {
         logOut = { _ -> },
         deleteAccount = { _, _ -> },
         resetPhone = { _, _ -> },
+        joinPassages = { _, _, _ -> },
     )
 
     /** The days the day screen asked for, in order. */

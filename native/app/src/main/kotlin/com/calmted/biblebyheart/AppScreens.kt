@@ -44,6 +44,7 @@ import com.calmted.biblebyheart.passages.PassageAbout
 import com.calmted.biblebyheart.passages.PassageChange
 import com.calmted.biblebyheart.passages.PassageEditorScreen
 import com.calmted.biblebyheart.passages.PassageFilterScreen
+import com.calmted.biblebyheart.passages.PassageJoin
 import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
@@ -207,6 +208,7 @@ class AppScreens(
     private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
+    private val joinPassages: (firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -451,6 +453,8 @@ class AppScreens(
             saveLevel = { picked, onSaved -> passageId?.let { saveLevel(it, picked, onSaved) } },
             leave = { if (navigator.top === editor) navigator.pop() },
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
+            loadJoinChoices = { onLoaded -> passageId?.let { id -> loadPassages { loaded -> onLoaded(loaded.map { PassageJoin.choices(id, it.passages) }) } } },
+            join = { otherId, onJoined -> passageId?.let { id -> joinPassages(id, otherId, onJoined) } },
             restoredScrollY = restoredScrollY,
         )
         return editor
