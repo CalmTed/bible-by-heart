@@ -73,13 +73,17 @@ class Confetti(context: Context, private val theme: Theme, private val clock: Fr
         }
     }
 
-    /** Throws a burst from the middle of [view], which lies in the same window as this layer. */
-    fun burstFrom(view: View) {
+    /**
+     * Throws a burst from where the finger touched [view], or from its middle when no finger did;
+     * [view] lies in the same window as this layer.
+     */
+    fun burstFrom(view: View, touch: TouchPoint) {
         val at = IntArray(2)
         val origin = IntArray(2)
         view.getLocationInWindow(at)
         getLocationInWindow(origin)
-        burst(at[0] - origin[0] + view.width / 2f, at[1] - origin[1] + view.height / 2f)
+        val (x, y) = touch.take(view.width, view.height)
+        burst(at[0] - origin[0] + x, at[1] - origin[1] + y)
     }
 
     private fun step(seconds: Float) {

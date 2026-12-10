@@ -67,6 +67,15 @@ class PaletteTest {
     @Test
     fun emptyMarksShowOnBackgroundAndSurfaces() = assertContrast("emptyMark", 1.3) { it.emptyMark }
 
+    /** The milestone cup is a plain yellow that still shows as a shape on the background and on cards. */
+    @Test
+    fun theTrophyIsAYellowThatShows() {
+        assertContrast("trophy", 1.5) { it.trophy }
+        for ((appearance, palette) in palettes) {
+            assertTrue("trophy hue in $appearance: ${hue(palette.trophy)}", hue(palette.trophy) in 40.0..60.0)
+        }
+    }
+
     /** Disabled buttons and tag chips put the second text on the empty-mark gray. */
     @Test
     fun secondTextReadsOnEmptyMarks() {
