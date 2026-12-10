@@ -23,14 +23,13 @@
 
 ---
 
-- Translation source line in every list of translations (Fedir: "the translation list drops the source label"): one shared function gives a translation's source line and every place translations are offered shows it as Fedir answers (asked which list); en + uk; emulator check — waits for Fedir
-- Store screenshots (Fedir): new mockups for the Play listing like the current ones (`.claude/state/image.png`, Ukrainian `image-1.png`): similar screens from the current app, the same striped background, our own phone frame drawn after `.claude/state/vecteezy_…png` (Fedir: no licence needed then), en + uk sets as PNGs for Fedir to upload
-- MainActivity holds every disk and network call a screen asks for (about 60 functions in 961 lines): move them into one AppData class in data, leaving MainActivity the lifecycle, intents and back gesture; no behaviour change; unit, lint and device tests green
-- Level 32 offered by default for longer passages (Fedir): level 3 asks it by chance beside the missing words when the passage is long enough for phrases, out of developer mode; the line of the missing phrase stays a single line; unit tests, emulator check
 - Passages that slip come more often (Fedir): training brings the passages with the most errors more frequently (errors used inside only, never shown as a count), as the default train mode's order, and the greeting gets a line saying slipping passages come more often; one shared function with unit tests; en + uk; emulator check
 - Spaced repetition: after clean runs a passage's gap grows (1, 3, 7, 14, 30, 60 days…), a slip shortens it; a daily session of about ten minutes takes the due and the weakest, mixed with stronger ones so it never feels like a list of failures; the finish screen says when a passage's gap grew; one shared function with unit tests over months of simulated history; en + uk strings; emulator check
 - Text to learn: a quote mark with no pair and a psalm title the translation numbers apart from verse 1 are dropped from the text to learn; one shared function for every level and the bundled suggestion texts; unit tests
+- Store screenshots (Fedir): new mockups for the Play listing like the current ones (`.claude/state/image.png`, Ukrainian `image-1.png`): similar screens from the current app, the same striped background, our own phone frame drawn after `.claude/state/vecteezy_…png` (Fedir: no licence needed then), en + uk sets as PNGs for Fedir to upload
 STOP WAIT FOR PUBLICATION
+
+- Level 32 offered by default for longer passages (Fedir): level 3 asks it by chance beside the missing words when the passage is long enough for phrases, out of developer mode; the line of the missing phrase stays a single line; unit tests, emulator check
 - Delete the React Native app: src/, its configs and the Expo workflows go; the scripts that take sharp from its package.json (turkonyakPage.mjs) get their own or go; CLAUDE.md and docs/FILEMAP.md drop the references; only after the production release, when Fedir says so — waits for Fedir
 - [api] Rate-limit the unauthenticated text endpoints per IP address, generous (about 300 requests an hour), as the other limited routes; failure tests
 - Automatic level-up target: training raises a passage's level by itself, on by default, up to a target; after the first level-up one prompt asks how far ("Only the address" up to level 2, "Word by word" up to 4, 5 for those who want to see what it does); changeable in settings; one shared function with unit tests; en + uk strings; emulator check

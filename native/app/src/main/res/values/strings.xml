@@ -412,7 +412,6 @@
     <string name="settings_translation_heading">New passages start in</string>
     <string name="settings_translation_automatic">Automatic</string>
     <string name="settings_translation_automatic_line">By the phone\'s language</string>
-    <string name="translation_turkonyak_source">Revised print edition where checked, bible.com elsewhere</string>
     <string name="settings_swipe_tag">A swipe on a passage tags it</string>
     <string name="settings_swipe_tag_none">None</string>
     <string name="tag_selected_name">Selected</string>

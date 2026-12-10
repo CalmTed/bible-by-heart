@@ -13,8 +13,8 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 
 | Package | What lives there |
 |---|---|
-| (root) | `MainActivity` (lifecycle, back gesture, incoming share and reset links, and every disk or network call a screen asks for), `AppScreens` (builds each screen from its saved state), `StartRoute` (first screen at start: welcome, old-data notes, home) |
-| `data` | sqlite layer (`Database`, `Schema`, `AppSchema` with every migration), `Storage` and its `Parts` (one store per part: passages, tags, train modes, settings, history, device, log, reports), records (`Passage`, `Tag`, `TrainMode`, `HistoryEntry`, `Settings`), `LiveTags`, `TaskExecutor` |
+| (root) | `MainActivity` (lifecycle, look, back gesture, incoming share and reset links, permission and file pickers), `AppScreens` (builds each screen from its saved state), `StartRoute` (first screen at start: welcome, old-data notes, home) |
+| `data` | `AppData` (every disk or network call a screen asks for, on a worker, and the process's API client and text requests), sqlite layer (`Database`, `Schema`, `AppSchema` with every migration), `Storage` and its `Parts` (one store per part: passages, tags, train modes, settings, history, device, log, reports), records (`Passage`, `Tag`, `TrainMode`, `HistoryEntry`, `Settings`), `LiveTags`, `TaskExecutor` |
 | `training` | the session plan (`TrainingPlan`), one generator per test level (`Level10Generator` … `Level50Generator`), the training screen and its parts, results and level changes, the finish screen and `FinishSummary` |
 | `stats` | stats screen, calendar and day screen, and the pure rules behind them: streak, heatmap, records, milestones, durations (`Duration`), totals |
 | `home` | home screen: picture of the season, week bars, summary line, celebration, toolbar, train-mode sheet |
