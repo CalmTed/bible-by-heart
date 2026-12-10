@@ -132,7 +132,7 @@ class LogScreen(
 
     /** Opens the share sheet with the log as text, its first line naming the app's version. */
     private fun share(context: Context) {
-        val text = LogText.export(AppVersion.of(context), entries, ZoneId.systemDefault())
+        val text = LogText.export(AppVersion.build(context), entries, ZoneId.systemDefault())
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.settings_log_share_subject))

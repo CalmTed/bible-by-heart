@@ -704,7 +704,7 @@ class MainActivity : Activity() {
      * phone that is online sends it at once.
      */
     private fun keepReport(text: String, email: String?, screen: String, onKept: (Result<Unit>) -> Unit) {
-        val appVersion = AppVersion.of(this)
+        val appVersion = AppVersion.build(this)
         val now = System.currentTimeMillis()
         val storage = storage()
         // Written on the worker, so a report it refuses is a failure handed to onKept like a failed write.

@@ -3,6 +3,8 @@ package com.calmted.biblebyheart.feedback
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.calmted.biblebyheart.BuildConfig
+import com.calmted.biblebyheart.api.ApiHost
 
 /** The versions a report names, so it can be read against the build it came from. */
 object AppVersion {
@@ -18,6 +20,9 @@ object AppVersion {
     } catch (e: PackageManager.NameNotFoundException) {
         "?"
     }
+
+    /** The version name with the build type and the server it talks to, so a report names its build. */
+    fun build(context: Context): String = ApiHost.buildName(of(context), BuildConfig.BUILD_TYPE, ApiHost.SERVER)
 
     /** Android's release and API level, such as "15 (API 35)". */
     fun android(): String = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
