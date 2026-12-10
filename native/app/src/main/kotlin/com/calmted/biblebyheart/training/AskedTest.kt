@@ -47,6 +47,10 @@ data class AskedTest(
     val choosesText: Boolean
         get() = planned.level == TestLevel.L11
 
+    /** The missing pieces are phrases, the whole asked part put back in order. */
+    val inOrder: Boolean
+        get() = planned.level == TestLevel.L32
+
     /**
      * Whether [answer] is one this test takes: an option of a test with options, an address of one
      * with a [place], a passage its [firstWords] can find, a banked word of its [gaps].
@@ -140,12 +144,19 @@ data class AskedTest(
 
         /**
          * Level 3 for [passage], whose text is [text] and level [standing]: the whole text with the
-         * planned words missing, to be put back, then placed in the address picker with the
+         * planned words missing, or in its "in order" kind the planned phrases, to be put back, then placed in the address picker with the
          * addresses shown in [language].
          */
-        fun gapsOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest =
-            placeOf(planned, passage, text, language, standing)
-                .copy(prompt = text, gaps = Gaps(PassageText.words(text), planned.question.missingWords))
+        fun gapsOf(planned: PlannedTest, passage: Passage, text: String, language: BookNameLanguage, standing: LevelStanding): AskedTest {
+            val words = PassageText.words(text)
+            val missing = planned.question.missingWords
+            val gaps = if (planned.level == TestLevel.L32) {
+                Gaps.ofPhrases(words, missing, Phrases.wordsOf(text, planned.question.sentences).last + 1)
+            } else {
+                Gaps(words, missing)
+            }
+            return placeOf(planned, passage, text, language, standing).copy(prompt = text, gaps = gaps)
+        }
 
         /**
          * Level 4 or 5 for [passage], whose text is [text] and level [standing]: the planned part of

@@ -652,7 +652,7 @@ class TrainingScreen(
         private val bank: List<Pair<Int, Chip>> = gaps?.missing.orEmpty().map { word ->
             word to Chip(context, theme, clock).apply {
                 theme.style(this, TextStyle.SCRIPTURE_CARD)
-                text = gaps?.words?.get(word)
+                text = gaps?.text(word)
                 setOnClickListener { putBack(this, word) }
             }
         }
@@ -1007,7 +1007,7 @@ class TrainingScreen(
             val filled = if (lookingBack) gaps.count else run.putBack.size
             val shown = GapText.of(gaps, filled, pageTheme, ringed = wrongWord?.gap, landing = landing)
             promptText.text = shown.text
-            caption.setText(if (filling) R.string.training_put_back else R.string.training_where_written)
+            caption.setText(if (!filling) R.string.training_where_written else if (test.inOrder) R.string.training_put_in_order else R.string.training_put_back)
             bankScroll.visibility = if (filling) View.VISIBLE else View.GONE
             for ((word, chip) in bank) {
                 val crossed = wrongWord?.word == word
@@ -1167,7 +1167,7 @@ class TrainingScreen(
             val from = if (goesIn) positionOf(chip) else null
             if (goesIn) landing = answer.gap
             pick(answer)
-            if (from != null) fly(gaps.words[gaps.order[answer.gap]], from, chip)
+            if (from != null) fly(gaps.text(gaps.order[answer.gap]), from, chip)
         }
 
         /** Where [view]'s top left corner stands in this page. */

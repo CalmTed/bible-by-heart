@@ -43,7 +43,7 @@ class StoredCodesTest {
     @Test
     fun storedCodesStayAsTheOldAppWroteThem() {
         assertEquals(listOf(1, 2, 3, 4, 5), PassageLevel.entries.map { it.number })
-        assertEquals(listOf(10, 11, 20, 21, 30, 40, 50), TestLevel.entries.map { it.code })
+        assertEquals(listOf(10, 11, 20, 21, 30, 32, 40, 50), TestLevel.entries.map { it.code })
     }
 
     @Test

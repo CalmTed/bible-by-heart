@@ -9,7 +9,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The text of a level 3 test as its card shows it: the words put back read as the rest, a gap
- * still empty is a line as wide as its word, the next one to fill a thick amber line. A missing
+ * still empty is a line as wide as its word (a phrase's, a line under each of its words), the
+ * next one to fill a thick amber line. A missing
  * word is never in the text while its gap is empty, only its width, so it cannot be read out or
  * copied before it is put back.
  */
@@ -27,13 +28,14 @@ object GapText {
         var next: Int? = null
         gaps.words.forEachIndexed { index, word ->
             if (index > 0) text.append(' ')
-            val gap = gaps.order.indexOf(index)
+            val gap = gaps.gapOf(index) ?: -1
             val start = text.length
             when {
                 gap == -1 || (gap < filled && gap != landing) -> text.append(word)
                 gap == ringed -> text.append(word).span(RingSpan(theme), start)
                 else -> {
-                    if (gap == filled) next = start
+                    // A phrase's gap is a line under each of its words; the next gap is found at its first.
+                    if (gap == filled && next == null) next = start
                     val look = when (gap) {
                         landing -> GapSpan.Look.HELD
                         filled -> GapSpan.Look.NEXT

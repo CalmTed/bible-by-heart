@@ -17,8 +17,9 @@ class SavedTrainingTest {
         passage("p$i", Address(43, 3, 16 + i), text = GeneratorFixtures.LONG_TEXT.replace("God", "God$i"), maxLevel = level)
     } + (5..9).map { passage("p$it", Address(43, 4, it)) }
 
-    private fun planned(seed: Int, passages: List<Passage> = library) = TrainingPlan.session(
+    private fun planned(seed: Int, passages: List<Passage> = library, developerMode: Boolean = false) = TrainingPlan.session(
         passages, emptySet(), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(seed), TrainingPlan.EVERY_PASSAGE,
+        developerMode = developerMode,
     )
 
     private fun restored(saved: SavedTraining, passages: List<Passage> = library) =
@@ -73,7 +74,8 @@ class SavedTrainingTest {
     fun buildsTheSameTestsAgainAtEveryLevel() {
         val kinds = HashSet<TestLevel>()
         for (seed in GeneratorFixtures.seeds.take(40)) {
-            val session = planned(seed)
+            // Developer mode asks level 3 in its "in order" kind too.
+            val session = planned(seed, developerMode = true)
             val again = restored(SavedTraining.decode(saved(session).encode()))
             assertEquals(session.id, again.id)
             assertEquals(session.tests, again.tests)

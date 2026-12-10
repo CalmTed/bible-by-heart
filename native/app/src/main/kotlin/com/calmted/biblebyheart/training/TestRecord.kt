@@ -63,7 +63,7 @@ object TestRecord {
         val typing = test.typing
         return when (answer) {
             is Answer.Word -> test.gaps?.let { gaps ->
-                gaps.order.getOrNull(answer.gap)?.let { WrongWord(it, gaps.words.getOrNull(answer.word).orEmpty()) }
+                gaps.order.getOrNull(answer.gap)?.let { WrongWord(it, gaps.text(answer.word)) }
             }
             is Answer.Taken -> typing?.let { WrongWord(it.firstWord + it.at(answer.typed), answer.word) }
             is Answer.Typed -> typing?.wrongWord(answer.text)?.let { WrongWord(typing.firstWord + it.index, it.typed.orEmpty()) }
