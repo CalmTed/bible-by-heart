@@ -71,9 +71,9 @@ import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
 import com.calmted.biblebyheart.share.KnownTranslation
 import com.calmted.biblebyheart.share.parseSharedPassage
+import com.calmted.biblebyheart.stats.CalendarDays
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
-import com.calmted.biblebyheart.stats.TrainedTime
 import com.calmted.biblebyheart.suggestions.SuggestionKey
 import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.SuggestionTexts
@@ -456,9 +456,9 @@ class MainActivity : Activity() {
         storage().run({ StatsSummary.load(it, interfaceLanguage, now, zone) }, onLoaded)
     }
 
-    private fun loadCalendar(onLoaded: (Result<TrainedTime>) -> Unit) {
+    private fun loadCalendar(onLoaded: (Result<CalendarDays>) -> Unit) {
         val zone = ZoneId.systemDefault()
-        storage().run({ TrainedTime.of(it.history.days(zone, testsFrom = null)) }, onLoaded)
+        storage().run({ CalendarDays.load(it, zone) }, onLoaded)
     }
 
     private fun loadDay(interfaceLanguage: BookNameLanguage, day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) {

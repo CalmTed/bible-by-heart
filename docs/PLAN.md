@@ -24,7 +24,6 @@
 ---
 
 - Турконяк: the 73 suggested passages on no photo (list in .claude/state/turkonyak-missing.md): check their Турконяк texts against Fedir's new photos of those pages in C:\Users\fedir\Desktop\bible text by eye (not OCR), fix what differs, rebundle the suggestion texts — waits for Fedir
-- Calendar month stats (Fedir): the free space under the month calendar shows the stats of the month shown (time, verses, sessions, days trained, counted from the stored day totals through the shared function home's week uses); en + uk strings; unit tests, emulator check with sample data
 - Stats Days card: the "best streak" number replaced, kept or dropped as Fedir answers; unit tests, emulator check — waits for Fedir
 - Join passages: two passages become one; the first keeps its address and text and takes the other's tags; the other is archived with its history; one shared function with unit tests; in the passage editor a "Join with…" action picks the other passage, shows what stays, asks once, then joins; en + uk strings; emulator check
 - Propose the Easter home illustrations, our own drawings: the crown of thorns, and the dove in place of the empty tomb from Easter Sunday to Ascension (Fedir), light and dark demo in screenshots; Fedir decides
