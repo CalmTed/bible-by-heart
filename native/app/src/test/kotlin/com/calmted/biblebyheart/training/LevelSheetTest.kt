@@ -15,13 +15,13 @@ class LevelSheetTest {
 
     @Test
     fun onlyLevelsEarnedAndAskedCanBePicked() {
-        assertEquals(PassageLevel.ONE, LevelSheet.pickable(asked(PassageLevel.ONE), debugging = false))
-        assertEquals(PassageLevel.TWO, LevelSheet.pickable(asked(PassageLevel.TWO), debugging = false))
-        assertEquals(TrainingPlan.HIGHEST_ASKED, LevelSheet.pickable(asked(PassageLevel.FIVE), debugging = false))
+        assertEquals(PassageLevel.ONE, LevelSheet.pickable(asked(PassageLevel.ONE), developerMode = false))
+        assertEquals(PassageLevel.TWO, LevelSheet.pickable(asked(PassageLevel.TWO), developerMode = false))
+        assertEquals(TrainingPlan.HIGHEST_ASKED, LevelSheet.pickable(asked(PassageLevel.FIVE), developerMode = false))
     }
 
     @Test
-    fun aBuildForDebuggingPicksEveryLevelASessionAsksAt() {
-        assertEquals(TrainingPlan.HIGHEST_ASKED, LevelSheet.pickable(asked(PassageLevel.ONE), debugging = true))
+    fun developerModePicksEveryLevelASessionAsksAt() {
+        assertEquals(TrainingPlan.HIGHEST_ASKED, LevelSheet.pickable(asked(PassageLevel.ONE), developerMode = true))
     }
 }

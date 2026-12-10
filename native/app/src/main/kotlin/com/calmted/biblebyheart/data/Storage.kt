@@ -62,6 +62,35 @@ class Storage(
             onResult(result)
         }
 
+    /**
+     * Replaces the whole state with an empty one, as a new install has; see [replaceState]. It
+     * keeps only when the old app's data was moved, so that data is never moved in again. A
+     * failure is kept in the device log under [tag].
+     */
+    fun wipe(tag: String, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        replaceState(tag, { staging ->
+            val oldAppMovedAt = runCatching { openParts().device.oldAppMovedAt() }.getOrNull()
+            Database.open(staging, AppSchema.schema).use { db ->
+                oldAppMovedAt?.let { Parts(db, clock).device.setOldAppMovedAt(it) }
+            }
+        }, onResult)
+
+    /**
+     * Removes every test from the history, with all that is counted from it, and keeps everything
+     * else: the state is replaced by a copy without them; see [replaceState].
+     */
+    fun removeHistory(onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        replaceState(HISTORY_TAG, { staging ->
+            openParts().copyTo(staging)
+            Database.open(staging, AppSchema.schema).use(AppSchema::dropHistory)
+        }, onResult)
+
+    /** Deletes every passage as a person deletes one: their history stays and still counts. */
+    fun removePassages(onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        runFor(PASSAGES_TAG, { parts ->
+            parts.inTransaction { parts.passages.all().forEach { parts.passages.delete(it.id) } }
+        }, onResult)
+
     /** Runs on the worker thread under [lock]; see [replaceState]. */
     private fun replaceWith(fill: (File) -> Unit) {
         val staging = File(file.parentFile, file.name + RESTORE_SUFFIX)

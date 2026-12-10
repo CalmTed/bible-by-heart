@@ -48,6 +48,7 @@ import com.calmted.biblebyheart.passages.PassageListScreen
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
 import com.calmted.biblebyheart.settings.LogScreen
+import com.calmted.biblebyheart.settings.PhoneReset
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.settings.SettingsScreen
 import com.calmted.biblebyheart.settings.TrainModeEdit
@@ -205,6 +206,7 @@ class AppScreens(
     private val confirmPasswordReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -587,6 +589,15 @@ class AppScreens(
             pickBackup = pickBackup,
             restoreBackup = restoreBackup,
             addSwipeTag = addSwipeTag,
+            // Every screen shows the state as it is now: the app is built again, and after Reset all
+            // it opens on the welcome as a new install does.
+            reset = { what, onDone ->
+                resetPhone(what) { done ->
+                    if (done && what == PhoneReset.ALL) navigator.replace(listOf(welcome(opening = true)))
+                    if (done) relook()
+                    onDone(done)
+                }
+            },
             report = reportFrom(SETTINGS),
             restoredScrollY = restoredScrollY,
         )

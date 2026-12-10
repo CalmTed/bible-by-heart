@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart.data
 
+import android.database.sqlite.SQLiteDatabase
+
 /**
  * The app's own database. Every change to its tables is a [Migration] appended here, with a
  * device test that a database at the previous version keeps its records through it.
@@ -276,6 +278,17 @@ object AppSchema {
             historyLatest,
         ),
     )
+
+    /**
+     * Empties the history of [db], a copy of the state about to replace it, with the day totals
+     * and the newest tests kept beside it. The history's guard against deleting is lifted for
+     * this alone and put back in the same transaction.
+     */
+    internal fun dropHistory(db: SQLiteDatabase) = db.inTransaction {
+        db.execSQL("DROP TRIGGER history_never_deleted")
+        listOf("history", "history_days", "history_day_sessions", "history_latest").forEach { db.execSQL("DELETE FROM $it") }
+        db.execSQL(neverDeleted("history"))
+    }
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"
