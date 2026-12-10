@@ -1,10 +1,19 @@
 package com.calmted.biblebyheart.translations
 
+import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
 import java.util.Locale
 
-/** A translation bbh-api serves text for, under [id]. [name] is its own short title. */
-data class ShippedTranslation(val id: String, val name: String, val language: BookNameLanguage)
+/**
+ * A translation bbh-api serves text for, under [id]. [name] is its own short title; [source],
+ * when set, says where its text comes from.
+ */
+data class ShippedTranslation(
+    val id: String,
+    val name: String,
+    val language: BookNameLanguage,
+    val source: Int? = null,
+)
 
 /**
  * The translations the app offers with a text source, and which one a person starts with.
@@ -16,7 +25,7 @@ object ShippedTranslations {
     const val KJV = "eng-kjv"
 
     val ALL: List<ShippedTranslation> = listOf(
-        ShippedTranslation(TURKONIAK, "Турконяк", BookNameLanguage.UKRAINIAN),
+        ShippedTranslation(TURKONIAK, "Турконяк", BookNameLanguage.UKRAINIAN, R.string.translation_turkonyak_source),
         ShippedTranslation("ukr-ogi", "Огієнко", BookNameLanguage.UKRAINIAN),
         ShippedTranslation("ukr-hom", "Хоменко", BookNameLanguage.UKRAINIAN),
         ShippedTranslation("ukr-kul", "Куліш і Пулюй", BookNameLanguage.UKRAINIAN),
