@@ -439,7 +439,7 @@ class MainActivity : Activity() {
 
     private fun loadCalendar(onLoaded: (Result<TrainedTime>) -> Unit) {
         val zone = ZoneId.systemDefault()
-        storage().run({ TrainedTime.of(it.history.all(), zone) }, onLoaded)
+        storage().run({ TrainedTime.of(it.history.days(zone, testsFrom = null)) }, onLoaded)
     }
 
     private fun loadDay(interfaceLanguage: BookNameLanguage, day: LocalDate, onLoaded: (Result<DaySummary>) -> Unit) {

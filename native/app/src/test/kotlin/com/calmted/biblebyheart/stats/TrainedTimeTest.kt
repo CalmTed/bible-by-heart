@@ -27,7 +27,7 @@ class TrainedTimeTest {
         )
     }
 
-    private fun time(vararg history: HistoryEntry) = TrainedTime.of(history.toList(), kyiv)
+    private fun time(vararg history: HistoryEntry) = TrainedTime.of(HistoryDays.of(history.toList(), kyiv))
 
     @Test
     fun theLongestDayIsFullyShadedAndOthersByTheirShare() {

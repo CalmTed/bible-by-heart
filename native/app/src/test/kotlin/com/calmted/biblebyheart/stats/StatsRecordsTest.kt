@@ -42,7 +42,7 @@ class StatsRecordsTest {
         history: List<HistoryEntry> = emptyList(),
         passages: List<Passage> = emptyList(),
         verses: Int = 0,
-    ) = StatsRecords.of(history, passages, null, verses, now, kyiv) { it.id }
+    ) = StatsRecords.of(HistoryDays.of(history, kyiv), passages, null, verses, now, kyiv) { it.id }
 
     @Test
     fun theLongestTrainingIsTheDayWithTheMostTimeOfAll() {

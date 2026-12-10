@@ -19,21 +19,21 @@ object StatsRepeat {
     /**
      * The weakest passages not deleted in which any test of their last session slipped: the
      * largest share of their words slipped first, the latest first among equal shares, at most
-     * [SHOWN]. [textOf] gives a passage's text for the words that slipped, [nameOf] its address as shown.
+     * [SHOWN]. [latest] holds each passage's tests of its last session, by passage id (see
+     * `HistoryStore.latestSessions`). [textOf] gives a passage's text for the words that slipped,
+     * [nameOf] its address as shown.
      */
     fun of(
-        history: List<HistoryEntry>,
+        latest: Map<String, List<HistoryEntry>>,
         passages: List<Passage>,
         textOf: (Passage) -> String,
         nameOf: (Passage) -> String,
     ): List<RepeatPassage> {
-        val byPassage = history.groupBy { it.passageId }
         return passages
             .filter { !it.deleted }
             .mapNotNull { passage ->
-                val tests = byPassage[passage.id].orEmpty()
-                val newest = tests.maxByOrNull { it.createdAt } ?: return@mapNotNull null
-                val session = tests.filter { it.sessionId == newest.sessionId }
+                val session = latest[passage.id].orEmpty()
+                val newest = session.maxByOrNull { it.createdAt } ?: return@mapNotNull null
                 if (session.none { it.errorCount > 0 }) return@mapNotNull null
                 val words = PassageText.words(textOf(passage))
                 Weakness(

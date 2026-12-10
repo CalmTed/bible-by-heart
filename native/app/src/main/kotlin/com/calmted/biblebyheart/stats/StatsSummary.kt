@@ -50,22 +50,29 @@ data class StatsSummary(
          * says for own text. Disk work: run it through [Storage].
          */
         fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, now: Long, zone: ZoneId): StatsSummary {
-            val history = parts.history.all()
+            val history = parts.history.days(zone, heatmapStart(dateOf(now, zone)))
             val passages = parts.passages.allWithDeleted()
+            val latest = parts.history.latestSessions(passages.filter { !it.deleted }.map { it.id })
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
             val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
-            return of(history, passages, kept, now, zone, FinishSummary.textOf(parts), FinishSummary.nameOf(interfaceLanguage))
+            return of(history, latest, passages, kept, now, zone, FinishSummary.textOf(parts), FinishSummary.nameOf(interfaceLanguage))
         }
 
+        /** The first day the heatmap of [today] shows. */
+        private fun heatmapStart(today: LocalDate): LocalDate = today.minusDays(HEATMAP_WEEKS * 7L - 1)
+
         /**
-         * The summary of [history] and [passages], deleted ones too, as of [now] in [zone]; [kept]
-         * is time that counts as trained as home counts it (see [TrainedDays.of]). A deleted
-         * passage's tests still count their verses on their day; the passage itself is in no level.
-         * [textOf] gives a passage's text for the words that slipped, [nameOf] its address as shown.
+         * The summary of [history] and [passages], deleted ones too, as of [now] in [zone]; [history]
+         * holds the tests of the heatmap's days, [latest] each passage's tests of its last session
+         * (see [StatsRepeat.of]). [kept] is time that counts as trained as home counts it (see
+         * [TrainedDays.of]). A deleted passage's tests still count their verses on their day; the
+         * passage itself is in no level. [textOf] gives a passage's text for the words that
+         * slipped, [nameOf] its address as shown.
          */
         fun of(
-            history: List<HistoryEntry>,
+            history: HistoryDays,
+            latest: Map<String, List<HistoryEntry>>,
             passages: List<Passage>,
             kept: LongRange?,
             now: Long,
@@ -75,8 +82,7 @@ data class StatsSummary(
         ): StatsSummary {
             val today = dateOf(now, zone)
             val trainedDays = TrainedDays.of(history, zone, kept)
-            val first = today.minusDays(HEATMAP_WEEKS * 7L - 1)
-            val recent = generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
+            val recent = generateSequence(heatmapStart(today)) { it.plusDays(1) }.takeWhile { !it.isAfter(today) }.toList()
             val keptPassages = passages.filter { !it.deleted }
             val byLevel = PassageLevel.entries.associateWith { level -> PassageCount.of(keptPassages.filter { it.level == level }) }
             val bestStreak = trainedDays.bestRun()
@@ -86,11 +92,11 @@ data class StatsSummary(
                     trainedDays.streak(today).days,
                     bestStreak?.days ?: 0,
                     trainedDays.count,
-                    WeekTotals.days(history, passages, WeeklyMetric.VERSES, recent, zone),
+                    WeekTotals.days(history, passages, WeeklyMetric.VERSES, recent),
                 ),
                 byLevel,
                 StatsRecords.of(history, passages, bestStreak, byLevel.getValue(PassageLevel.FIVE).verses, now, zone, nameOf),
-                StatsRepeat.of(history, passages, textOf, nameOf),
+                StatsRepeat.of(latest, passages, textOf, nameOf),
                 today,
             )
         }

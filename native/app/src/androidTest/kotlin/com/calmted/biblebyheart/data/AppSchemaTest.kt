@@ -18,7 +18,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("app_log", "device", "history", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -67,6 +67,19 @@ class AppSchemaTest {
                 rows(db, "SELECT id, translation_id, CASE WHEN updated_at > 1000 THEN 'changed' ELSE updated_at END FROM train_modes ORDER BY id"),
             )
             assertEquals(listOf(listOf("n1", "1", "Моя")), rows(db, "SELECT id, deleted, name FROM named_translations"))
+        }
+    }
+
+    @Test
+    fun theDayTotalsComeInEmptyAtTheTenthVersionToBeCountedOnTheFirstRead() {
+        MigrationHarness.migrateOneStep(newFile("app-v9-to-v10"), AppSchema.schema, from = 9) { db ->
+            insertEveryPart(db)
+        }.use { db ->
+            assertEquals(10, db.version)
+            assertEquals(listOf(listOf("h1")), rows(db, "SELECT id FROM history"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM history_days"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM history_day_sessions"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM device WHERE key = 'history-days-zone'"))
         }
     }
 

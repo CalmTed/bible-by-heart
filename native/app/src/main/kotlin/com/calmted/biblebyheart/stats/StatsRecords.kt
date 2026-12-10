@@ -1,6 +1,5 @@
 package com.calmted.biblebyheart.stats
 
-import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import java.time.LocalDate
@@ -36,7 +35,7 @@ data class StatsRecords(
          * [nameOf] gives a passage's address as shown. A level-up of a deleted passage is left out.
          */
         fun of(
-            history: List<HistoryEntry>,
+            history: HistoryDays,
             passages: List<Passage>,
             bestStreak: Run?,
             versesMastered: Int,
@@ -44,11 +43,10 @@ data class StatsRecords(
             zone: ZoneId,
             nameOf: (Passage) -> String,
         ): StatsRecords {
-            val timeByDay = history.groupBy { it.day(zone) }.mapValues { (_, tests) -> tests.sumOf { it.timeMs() } }
             val levelUpsByDay = Milestone.levelUpsByDay(passages, now, zone)
             return StatsRecords(
                 bestStreak = bestStreak,
-                longestTraining = mostOf(timeByDay),
+                longestTraining = mostOf(history.time),
                 mostLevelUps = mostOf(levelUpsByDay),
                 nextVerses = Milestone.VERSE_STEPS.firstOrNull { it > versesMastered },
                 recentLevelUps = recentLevelUps(passages, now, zone, nameOf),

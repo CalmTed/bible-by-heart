@@ -5,13 +5,15 @@ import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
+import com.calmted.biblebyheart.stats.HistoryDays
+import com.calmted.biblebyheart.stats.TrainedDays
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 
 class ReminderPlanTest {
     private val kyiv = ZoneId.of("Europe/Kyiv")
@@ -28,39 +30,42 @@ class ReminderPlanTest {
         )
     }
 
+    private fun plan(settings: Settings, history: List<HistoryEntry>) =
+        ReminderPlan.next(settings, TrainedDays.of(HistoryDays.of(history, kyiv), kyiv), history, now, kyiv)
+
     @Test
     fun noReminderWhileRemindersAreOff() {
-        assertNull(ReminderPlan.next(Settings(reminders = false), emptyList(), now, kyiv))
+        assertNull(plan(Settings(reminders = false), emptyList()))
     }
 
     @Test
     fun withoutHistoryTheReminderIsTomorrowAtTheFallbackTime() {
-        assertEquals(at("2026-12-09T08:00"), ReminderPlan.next(Settings(), emptyList(), now, kyiv))
+        assertEquals(at("2026-12-09T08:00"), plan(Settings(), emptyList()))
     }
 
     @Test
     fun trainingToday_movesTheReminderToTomorrowAtTheUsualTime() {
         val history = listOf(trainedAt(at("2026-12-08T09:00")))
-        assertEquals(at("2026-12-09T09:00"), ReminderPlan.next(Settings(), history, now, kyiv))
+        assertEquals(at("2026-12-09T09:00"), plan(Settings(), history))
     }
 
     @Test
     fun withTheUsualTimeOffTheSetTimeIsUsed() {
         val settings = Settings(smartReminderTime = false, reminderTime = LocalTime.of(19, 30))
         val history = listOf(trainedAt(at("2026-12-08T09:00")))
-        assertEquals(at("2026-12-09T19:30"), ReminderPlan.next(settings, history, now, kyiv))
+        assertEquals(at("2026-12-09T19:30"), plan(settings, history))
     }
 
     @Test
     fun withTheUsualTimeOnTheSetTimeIsIgnored() {
         val settings = Settings(smartReminderTime = true, reminderTime = LocalTime.of(19, 30))
-        assertEquals(at("2026-12-09T08:00"), ReminderPlan.next(settings, emptyList(), now, kyiv))
+        assertEquals(at("2026-12-09T08:00"), plan(settings, emptyList()))
     }
 
     @Test
     fun withTheUsualTimeOffATrainedDayIsSkipped() {
         val settings = Settings(smartReminderTime = false, reminderTime = LocalTime.of(19, 30))
         val history = listOf(trainedAt(at("2026-12-08T09:00")), trainedAt(at("2026-12-09T08:00")))
-        assertEquals(at("2026-12-10T19:30"), ReminderPlan.next(settings, history, now, kyiv))
+        assertEquals(at("2026-12-10T19:30"), plan(settings, history))
     }
 }

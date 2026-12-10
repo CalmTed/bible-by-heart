@@ -20,7 +20,7 @@ class CalendarScreenTest {
             id = "h", createdAt = end, sessionId = "s", passageId = "p", level = TestLevel.L10,
             tries = listOf(TestTry(end - 60_000, end)), question = TestQuestion(), errorCount = 0,
         )
-        return TrainedTime.of(listOf(test), kyiv)
+        return TrainedTime.of(HistoryDays.of(listOf(test), kyiv))
     }
 
     @Test

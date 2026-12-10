@@ -1,18 +1,19 @@
 package com.calmted.biblebyheart.home
 
-import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.oldapp.OldAppCopy
+import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.TrainedDays
 import com.calmted.biblebyheart.stats.WeekTotals
 import com.calmted.biblebyheart.training.TrainModePassages
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -42,7 +43,8 @@ data class HomeSummary(
             val settings = parts.settings.read()
             // The passages are read whole only when there are modes to count them for.
             val listed = if (modes.size > 1) HomeTrainMode.listOf(modes, TrainModePassages.unarchived(parts), settings.developerMode) else emptyList()
-            val history = parts.history.all()
+            val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+            val history = parts.history.days(zone, testsFrom = WeekTotals.monday(today))
             // Deleted passages count too, as their tests still do; when a stored passage cannot be
             // read, what needs them is left out rather than home.
             val passages = try {
@@ -57,20 +59,19 @@ data class HomeSummary(
             return summary.copy(
                 trainModes = listed,
                 activeTrainModeId = settings.activeTrainModeId,
-                week = week(history, passages, settings.weeklyMetric, now, zone),
+                week = week(history, passages, settings.weeklyMetric, today),
                 milestone = passages?.let { Milestone.of(history, it, summary.streak, now, zone) },
                 haptics = settings.haptics,
             )
         }
 
         /**
-         * This week as of [now] in [zone], in [metric]. Verses are counted from [passages]; null
-         * when they are needed and could not be read.
+         * The week of [today] in [metric]. Verses are counted from [passages]; null when they are
+         * needed and could not be read.
          */
-        private fun week(history: List<HistoryEntry>, passages: List<Passage>?, metric: WeeklyMetric, now: Long, zone: ZoneId): HomeWeek? {
-            val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        private fun week(history: HistoryDays, passages: List<Passage>?, metric: WeeklyMetric, today: LocalDate): HomeWeek? {
             val counted = if (metric == WeeklyMetric.VERSES) passages ?: return null else emptyList()
-            return HomeWeek(WeekTotals.of(history, counted, metric, today, zone), metric, today)
+            return HomeWeek(WeekTotals.of(history, counted, metric, today), metric, today)
         }
 
         /** Stores the train mode [id] as the one a session starts with. Disk work: run it through [Storage]. */
@@ -79,12 +80,12 @@ data class HomeSummary(
         }
 
         /**
-         * The summary of [history] as of [now] in [zone]. When only the old app's daily copy was
+         * The summary of [history], the days trained in [zone], as of [now]. When only the old app's daily copy was
          * moved, made at [copiedAt] and moved at [movedAt], the time between them counts as
          * trained, so the person keeps the days in a row they had.
          */
         fun of(
-            history: List<HistoryEntry>,
+            history: HistoryDays,
             hasPassages: Boolean,
             copiedAt: Long?,
             movedAt: Long?,

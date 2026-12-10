@@ -1,9 +1,7 @@
 package com.calmted.biblebyheart.stats
 
-import com.calmted.biblebyheart.data.HistoryEntry
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.util.TreeMap
 
 /**
@@ -42,10 +40,7 @@ class TrainedTime private constructor(private val byDay: TreeMap<LocalDate, Long
         /** The shade of a trained day with the least time, so every trained day stays visible. */
         const val LEAST_SHADE = 0.05f
 
-        fun of(history: List<HistoryEntry>, zone: ZoneId): TrainedTime {
-            val byDay = TreeMap<LocalDate, Long>()
-            for (entry in history) byDay.merge(entry.day(zone), entry.timeMs(), Long::plus)
-            return TrainedTime(byDay)
-        }
+        /** The time of each day of [history]. */
+        fun of(history: HistoryDays): TrainedTime = TrainedTime(TreeMap(history.time))
     }
 }

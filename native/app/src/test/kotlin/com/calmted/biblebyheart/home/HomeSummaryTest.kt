@@ -4,13 +4,14 @@ import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
+import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Streak
-import java.time.LocalDateTime
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 class HomeSummaryTest {
     private val kyiv = ZoneId.of("Europe/Kyiv")
@@ -30,7 +31,7 @@ class HomeSummaryTest {
         zone: ZoneId = kyiv,
         copiedAt: Long? = null,
         movedAt: Long? = null,
-    ) = HomeSummary.of(history.toList(), hasPassages = true, copiedAt, movedAt, now, zone)
+    ) = HomeSummary.of(HistoryDays.of(history.toList(), zone), hasPassages = true, copiedAt, movedAt, now, zone)
 
     @Test
     fun daysTrainedUpToTodayAreInARowAndTodayIsMarked() {
@@ -70,7 +71,7 @@ class HomeSummaryTest {
 
     @Test
     fun whetherThereArePassagesIsPassedOn() {
-        assertFalse(HomeSummary.of(emptyList(), hasPassages = false, null, null, 0L, kyiv).hasPassages)
-        assertTrue(HomeSummary.of(emptyList(), hasPassages = true, null, null, 0L, kyiv).hasPassages)
+        assertFalse(HomeSummary.of(HistoryDays.NONE, hasPassages = false, null, null, 0L, kyiv).hasPassages)
+        assertTrue(HomeSummary.of(HistoryDays.NONE, hasPassages = true, null, null, 0L, kyiv).hasPassages)
     }
 }
