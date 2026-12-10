@@ -56,7 +56,7 @@ class AppTotalsTest {
         passages: List<Passage> = emptyList(),
         now: Long = this.now,
         zone: ZoneId = kyiv,
-    ) = AppTotals.of(history.toList(), passages, now, zone)
+    ) = AppTotals.of(HistoryDays.of(history.toList(), zone), passages, now, zone)
 
     @Test
     fun noTrainingIsAllZeros() {

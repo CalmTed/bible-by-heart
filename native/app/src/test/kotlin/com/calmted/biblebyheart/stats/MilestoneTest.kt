@@ -45,7 +45,7 @@ class MilestoneTest {
         passages: List<Passage> = emptyList(),
         streak: Streak = streak(1),
         now: Long = this.now,
-    ) = Milestone.of(history, passages, streak, now, kyiv)
+    ) = Milestone.of(HistoryDays.of(history, kyiv), passages, streak, now, kyiv)
 
     /** The days in a row from [first] to today. */
     private fun daysSince(first: LocalDate): Int = (LocalDate.of(2026, 12, 7).toEpochDay() - first.toEpochDay() + 1).toInt()
@@ -129,7 +129,7 @@ class MilestoneTest {
     @Test
     fun aFirstTrainingHoweverLongIsNoRecordButIsCelebratedAsTheFirst() {
         val history = listOf(test(at("2026-12-07T10:00"), minutes = 90), test(at("2026-12-07T15:00"), minutes = 30))
-        assertEquals(listOf(Milestone.FirstTraining), Milestone.allOf(history, emptyList(), streak(1), now, kyiv))
+        assertEquals(listOf(Milestone.FirstTraining), Milestone.allOf(HistoryDays.of(history, kyiv), emptyList(), streak(1), now, kyiv))
     }
 
     @Test
@@ -165,7 +165,7 @@ class MilestoneTest {
                 Milestone.LongestTraining(Span.MONTH),
                 Milestone.MostLevelUps(Span.MONTH),
             ),
-            Milestone.allOf(history, learned, month, now, kyiv),
+            Milestone.allOf(HistoryDays.of(history, kyiv), learned, month, now, kyiv),
         )
     }
 

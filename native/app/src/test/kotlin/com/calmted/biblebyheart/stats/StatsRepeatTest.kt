@@ -33,7 +33,14 @@ class StatsRepeatTest {
     )
 
     private fun repeat(history: List<HistoryEntry>, passages: List<Passage>) =
-        StatsRepeat.of(history, passages, { it.text }) { it.id }
+        StatsRepeat.of(latestSessions(history), passages, { it.text }) { it.id }
+
+    /** Each passage's tests of the session it was last trained in, as the history store reads them. */
+    private fun latestSessions(history: List<HistoryEntry>): Map<String, List<HistoryEntry>> =
+        history.groupBy { it.passageId }.mapValues { (_, tests) ->
+            val newest = tests.maxBy { it.createdAt }
+            tests.filter { it.sessionId == newest.sessionId }
+        }
 
     @Test
     fun aPassageWhoseLastSessionSlippedIsWorthRepeating() {

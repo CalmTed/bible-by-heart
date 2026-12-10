@@ -208,6 +208,33 @@ object AppSchema {
         "UPDATE named_translations SET deleted = 1, updated_at = max(updated_at + 1, $NOW_MS) WHERE deleted = 0",
     )
 
+    /**
+     * Each day's totals of the history, kept beside it so screens that count days read a row a
+     * day: per day and passage the tests and their time, and the sessions with a test on each day.
+     * Days are counted in one time zone, kept in the device table; the totals come in empty with
+     * no zone, so the first read counts them from every entry. They are never synced: any device
+     * counts them again.
+     */
+    private val historyDayTotals = Migration(
+        """
+        CREATE TABLE history_days (
+            day INTEGER NOT NULL,
+            passage_id TEXT NOT NULL,
+            tests INTEGER NOT NULL,
+            time_ms INTEGER NOT NULL,
+            PRIMARY KEY (day, passage_id)
+        ) WITHOUT ROWID
+        """,
+        """
+        CREATE TABLE history_day_sessions (
+            day INTEGER NOT NULL,
+            session_id TEXT NOT NULL,
+            PRIMARY KEY (day, session_id)
+        ) WITHOUT ROWID
+        """,
+        "DELETE FROM device WHERE key = 'history-days-zone'",
+    )
+
     val schema = Schema(
         listOf(
             parts,
@@ -219,6 +246,7 @@ object AppSchema {
             deviceLog,
             esvOwnTextFlag,
             namedTranslationsAsOwnText,
+            historyDayTotals,
         ),
     )
 

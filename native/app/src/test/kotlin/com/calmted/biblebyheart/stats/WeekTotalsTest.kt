@@ -47,14 +47,14 @@ class WeekTotalsTest {
         passages: List<Passage> = listOf(john, psalm),
         today: LocalDate = this.today,
         zone: ZoneId = kyiv,
-    ): List<Int> = WeekTotals.of(history.toList(), passages, metric, today, zone).map { it.total }
+    ): List<Int> = WeekTotals.of(HistoryDays.of(history.toList(), zone), passages, metric, today).map { it.total }
 
     @Test
     fun theWeekRunsMondayToSundayAroundToday() {
-        val dates = WeekTotals.of(emptyList(), emptyList(), WeeklyMetric.VERSES, LocalDate.of(2026, 12, 2), kyiv)
+        val dates = WeekTotals.of(HistoryDays.NONE.copy(testsFrom = LocalDate.MIN), emptyList(), WeeklyMetric.VERSES, LocalDate.of(2026, 12, 2))
             .map { it.date }
         assertEquals(listOf(LocalDate.of(2026, 11, 30)) +(1..6).map { LocalDate.of(2026, 12, it) }, dates)
-        assertEquals(dates, WeekTotals.of(emptyList(), emptyList(), WeeklyMetric.VERSES, today, kyiv).map { it.date })
+        assertEquals(dates, WeekTotals.of(HistoryDays.NONE.copy(testsFrom = LocalDate.MIN), emptyList(), WeeklyMetric.VERSES, today).map { it.date })
     }
 
     @Test
@@ -91,7 +91,7 @@ class WeekTotalsTest {
     @Test
     fun aDayIsTrainedWhenAnyTestCountsForItEvenOneThatAddsNoVerses() {
         val unknown = passage("unknown", Address(0, 1, 1, 1, 5))
-        val week = WeekTotals.of(listOf(test(unknown, at("2026-12-03T10:00"))), emptyList(), WeeklyMetric.VERSES, today, kyiv)
+        val week = WeekTotals.of(HistoryDays.of(listOf(test(unknown, at("2026-12-03T10:00"))), kyiv), emptyList(), WeeklyMetric.VERSES, today)
         assertEquals(listOf(false, false, false, true, false, false, false), week.map { it.trained })
         assertEquals(0, week[3].total)
     }

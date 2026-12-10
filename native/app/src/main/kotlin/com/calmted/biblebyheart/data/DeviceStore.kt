@@ -36,11 +36,13 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setSelectedTagMadeAt(at: Long) = setTime(SELECTED_TAG_MADE_AT, at)
 
+    /** The time zone the history's day totals are counted in; null until they are first counted. */
+    fun historyDaysZone(): String? = text(HISTORY_DAYS_ZONE)
+
+    fun setHistoryDaysZone(zoneId: String) = setText(HISTORY_DAYS_ZONE, zoneId)
+
     /** The signed-in session as the account's vault sealed it; null when signed out. */
-    fun accountSession(): String? =
-        db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(ACCOUNT_SESSION)).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
+    fun accountSession(): String? = text(ACCOUNT_SESSION)
 
     /** Stores the sealed session, or removes it when [sealed] is null. */
     fun setAccountSession(sealed: String?) {
@@ -51,11 +53,14 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         }
     }
 
-    private fun time(key: String): Long? =
+    private fun time(key: String): Long? {
+        val text = text(key) ?: return null
+        return text.toLongOrNull() ?: throw StoredDataException("unreadable $key: $text")
+    }
+
+    private fun text(key: String): String? =
         db.rawQuery("SELECT value FROM device WHERE key = ?", arrayOf(key)).use { cursor ->
-            if (!cursor.moveToFirst()) return null
-            val text = cursor.getString(0)
-            text.toLongOrNull() ?: throw StoredDataException("unreadable $key: $text")
+            if (cursor.moveToFirst()) cursor.getString(0) else null
         }
 
     private fun setTime(key: String, at: Long) = setText(key, at.toString())
@@ -76,5 +81,6 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val NOTIFICATIONS_ASKED_AT = "notifications-asked-at"
         const val ACCOUNT_SESSION = "account-session"
         const val SELECTED_TAG_MADE_AT = "selected-tag-made-at"
+        const val HISTORY_DAYS_ZONE = "history-days-zone"
     }
 }

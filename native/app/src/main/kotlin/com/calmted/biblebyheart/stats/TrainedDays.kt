@@ -1,6 +1,5 @@
 package com.calmted.biblebyheart.stats
 
-import com.calmted.biblebyheart.data.HistoryEntry
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -45,13 +44,11 @@ class TrainedDays private constructor(private val days: Set<LocalDate>) {
 
     companion object {
         /**
-         * A test counts for the day its last try finished. [kept] is time to count as trained
-         * although no test is recorded in it (see `OldAppCopy.keptSpan`): every day it touches
-         * counts.
+         * The days of [history], in [zone]. [kept] is time to count as trained although no test
+         * is recorded in it (see `OldAppCopy.keptSpan`): every day it touches counts.
          */
-        fun of(history: List<HistoryEntry>, zone: ZoneId, kept: LongRange? = null): TrainedDays {
-            val days = HashSet<LocalDate>()
-            for (entry in history) days += entry.day(zone)
+        fun of(history: HistoryDays, zone: ZoneId, kept: LongRange? = null): TrainedDays {
+            val days = HashSet<LocalDate>(history.days)
             if (kept != null) {
                 var day = dateOf(kept.first, zone)
                 val last = dateOf(kept.last, zone)

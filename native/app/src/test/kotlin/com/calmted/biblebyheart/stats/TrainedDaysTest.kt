@@ -26,7 +26,7 @@ class TrainedDaysTest {
     )
 
     private fun days(vararg history: HistoryEntry, zone: ZoneId = kyiv, kept: LongRange? = null) =
-        TrainedDays.of(history.toList(), zone, kept)
+        TrainedDays.of(HistoryDays.of(history.toList(), zone), zone, kept)
 
     @Test
     fun noHistoryHasNoStreak() {

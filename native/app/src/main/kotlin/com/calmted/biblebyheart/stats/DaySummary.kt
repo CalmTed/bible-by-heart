@@ -70,7 +70,8 @@ data class DaySummary(
             textOf: (Passage) -> String,
             nameOf: (Passage) -> String,
         ): DaySummary {
-            val trained = TrainedTime.of(history, zone)
+            val days = HistoryDays.of(history, zone)
+            val trained = TrainedTime.of(days)
             val byId = passages.associateBy { it.id }
             val tests = history.filter { it.day(zone) == day }.sortedBy { it.startedAt() }
             val bySession = history.groupBy { it.sessionId }
@@ -103,7 +104,6 @@ data class DaySummary(
             val tested = sessions.flatMap { it.tests }
             val monday = day.minusDays(day.dayOfWeek.value - 1L)
             val endOfDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val timeByDay = history.groupBy { it.day(zone) }.mapValues { (_, dayTests) -> dayTests.sumOf { it.timeMs() } }
             return DaySummary(
                 day = day,
                 score = AppTotals.score(passages, endOfDay),
@@ -115,7 +115,7 @@ data class DaySummary(
                 inARow = inARow(day, trained),
                 trainedWeek = (0L..6L).map { monday.plusDays(it) }.filter(trained::trained).toSet(),
                 records = buildList {
-                    if (StatsRecords.mostOf(timeByDay)?.day == day) add(DayRecordKind.LONGEST_TRAINING)
+                    if (StatsRecords.mostOf(days.time)?.day == day) add(DayRecordKind.LONGEST_TRAINING)
                     if (StatsRecords.mostOf(Milestone.levelUpsByDay(passages, now, zone))?.day == day) {
                         add(DayRecordKind.MOST_LEVEL_UPS)
                     }

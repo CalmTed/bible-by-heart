@@ -3,14 +3,25 @@ package com.calmted.biblebyheart.data
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import com.calmted.biblebyheart.stats.HistoryDays
+import com.calmted.biblebyheart.stats.testDay
+import com.calmted.biblebyheart.stats.timeMs
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.TreeMap
 
 /**
  * The history of finished tests. Entries are only appended: sqlite refuses changing or
- * deleting one. Disk work: run it on the [TaskExecutor], through [Storage].
+ * deleting one. Beside the entries it keeps each day's totals, counted in one time zone, so a
+ * screen that counts days reads a row a day instead of every entry. Disk work: run it on the
+ * [TaskExecutor], through [Storage].
  */
-class HistoryStore internal constructor(private val db: SQLiteDatabase) {
-    /** Adds [entry]. An entry with the same id already stored is refused with an exception. */
-    fun append(entry: HistoryEntry) {
+class HistoryStore internal constructor(private val db: SQLiteDatabase, private val device: DeviceStore) {
+    /**
+     * Adds [entry] and counts it into its day's totals. An entry with the same id already stored
+     * is refused with an exception, and nothing of it is kept.
+     */
+    fun append(entry: HistoryEntry) = db.inTransaction {
         val values = ContentValues().apply {
             put("id", entry.id)
             put("created_at", entry.createdAt)
@@ -26,19 +37,134 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase) {
             put("wrong_words", HistoryJson.wrongWords(entry.wrongWords))
         }
         db.insertOrThrow("history", null, values)
+        // Totals not counted yet, or counted in a zone this phone cannot name, are counted anew when read.
+        val zone = device.historyDaysZone()?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+        if (zone != null) {
+            val day = testDay(entry.tries, entry.createdAt, zone).toEpochDay()
+            db.execSQL(
+                "UPDATE history_days SET tests = tests + 1, time_ms = time_ms + ? WHERE day = ? AND passage_id = ?",
+                arrayOf<Any>(timeMs(entry.tries), day, entry.passageId),
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO history_days (day, passage_id, tests, time_ms) VALUES (?, ?, 1, ?)",
+                arrayOf<Any>(day, entry.passageId, timeMs(entry.tries)),
+            )
+            db.execSQL("INSERT OR IGNORE INTO history_day_sessions (day, session_id) VALUES (?, ?)", arrayOf<Any>(day, entry.sessionId))
+        }
     }
 
     /** Every entry, oldest first; entries made in the same millisecond in the order added. */
-    fun all(): List<HistoryEntry> =
-        db.rawQuery("SELECT * FROM history ORDER BY created_at, rowid", null).use { cursor ->
-            buildList { while (cursor.moveToNext()) add(read(cursor)) }
-        }
+    fun all(): List<HistoryEntry> = entries("SELECT * FROM history ORDER BY created_at, rowid")
+
+    /** The entries made at [from] or later, in the order of [all]. */
+    fun since(from: Long): List<HistoryEntry> =
+        entries("SELECT * FROM history WHERE created_at >= ? ORDER BY created_at, rowid", from.toString())
 
     /** When each passage with any history was last trained: the time of its latest entry, by passage id. */
     fun lastTrainedAt(): Map<String, Long> =
         db.rawQuery("SELECT passage_id, MAX(created_at) FROM history GROUP BY passage_id", null).use { cursor ->
             buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
         }
+
+    /**
+     * The entries of each of [passageIds] in the session it was last trained in, oldest first, by
+     * passage id; a passage with no history is left out. A session trains a passage in one run, so
+     * its entries are the passage's newest ones up to the first of another session.
+     */
+    fun latestSessions(passageIds: Collection<String>): Map<String, List<HistoryEntry>> = buildMap {
+        for (id in passageIds) {
+            val newestFirst = ArrayList<HistoryEntry>()
+            // Read a page at a time: a cursor copies every row its query gives before the first is read.
+            var page = 0
+            var more = true
+            while (more) {
+                more = db.rawQuery(
+                    "SELECT * FROM history WHERE passage_id = ? ORDER BY created_at DESC LIMIT $LATEST_PAGE OFFSET ${page * LATEST_PAGE}",
+                    arrayOf(id),
+                ).use { cursor ->
+                    var rows = 0
+                    while (cursor.moveToNext()) {
+                        if (newestFirst.isNotEmpty() && cursor.string("session_id") != newestFirst[0].sessionId) return@use false
+                        newestFirst += read(cursor)
+                        rows++
+                    }
+                    rows == LATEST_PAGE
+                }
+                page++
+            }
+            if (newestFirst.isNotEmpty()) put(id, newestFirst.asReversed())
+        }
+    }
+
+    /**
+     * The days trained in [zone], with each passage's tests on the days from [testsFrom] on (on
+     * none when null). Totals counted in another zone are first counted anew from every entry.
+     */
+    fun days(zone: ZoneId, testsFrom: LocalDate?): HistoryDays {
+        if (device.historyDaysZone() != zone.id) recount(zone)
+        val time = TreeMap<LocalDate, Long>()
+        db.rawQuery("SELECT day, SUM(time_ms) FROM history_days GROUP BY day", null).use { cursor ->
+            while (cursor.moveToNext()) time[LocalDate.ofEpochDay(cursor.getLong(0))] = cursor.getLong(1)
+        }
+        val sessionsByDay = HashMap<LocalDate, Int>()
+        db.rawQuery("SELECT day, COUNT(*) FROM history_day_sessions GROUP BY day", null).use { cursor ->
+            while (cursor.moveToNext()) sessionsByDay[LocalDate.ofEpochDay(cursor.getLong(0))] = cursor.getInt(1)
+        }
+        val sessions = db.rawQuery("SELECT COUNT(DISTINCT session_id) FROM history_day_sessions", null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+        val tests = HashMap<LocalDate, MutableMap<String, Int>>()
+        if (testsFrom != null) {
+            db.rawQuery(
+                "SELECT day, passage_id, tests FROM history_days WHERE day >= ?",
+                arrayOf(testsFrom.toEpochDay().toString()),
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    tests.getOrPut(LocalDate.ofEpochDay(cursor.getLong(0))) { HashMap() }[cursor.getString(1)] = cursor.getInt(2)
+                }
+            }
+        }
+        return HistoryDays(time, sessionsByDay, sessions, testsFrom, tests)
+    }
+
+    /** Counts every entry's day in [zone] anew, all or nothing, and keeps [zone] as the zone of the totals. */
+    private fun recount(zone: ZoneId) = db.inTransaction {
+        // Per day and passage: the tests and their time.
+        val totals = HashMap<Pair<Long, String>, LongArray>()
+        val sessions = HashSet<Pair<Long, String>>()
+        db.rawQuery("SELECT passage_id, session_id, created_at, tries FROM history", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val tries = HistoryJson.tries(cursor.getString(3))
+                val day = testDay(tries, cursor.getLong(2), zone).toEpochDay()
+                val total = totals.getOrPut(day to cursor.getString(0)) { LongArray(2) }
+                total[0]++
+                total[1] += timeMs(tries)
+                sessions += day to cursor.getString(1)
+            }
+        }
+        db.delete("history_days", null, null)
+        db.delete("history_day_sessions", null, null)
+        db.compileStatement("INSERT INTO history_days (day, passage_id, tests, time_ms) VALUES (?, ?, ?, ?)").use { insert ->
+            for ((key, total) in totals) {
+                insert.bindLong(1, key.first)
+                insert.bindString(2, key.second)
+                insert.bindLong(3, total[0])
+                insert.bindLong(4, total[1])
+                insert.executeInsert()
+            }
+        }
+        db.compileStatement("INSERT INTO history_day_sessions (day, session_id) VALUES (?, ?)").use { insert ->
+            for ((day, session) in sessions) {
+                insert.bindLong(1, day)
+                insert.bindString(2, session)
+                insert.executeInsert()
+            }
+        }
+        device.setHistoryDaysZone(zone.id)
+    }
+
+    private fun entries(sql: String, vararg args: String): List<HistoryEntry> =
+        db.rawQuery(sql, args).use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor)) } }
 
     private fun read(row: Cursor): HistoryEntry {
         val id = row.string("id")
@@ -56,5 +182,10 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase) {
             wrongPassageIds = HistoryJson.ids(row.string("wrong_passage_ids")),
             wrongWords = HistoryJson.wrongWords(row.string("wrong_words")),
         )
+    }
+
+    private companion object {
+        /** The entries [latestSessions] reads at once; a session rarely trains a passage more often. */
+        const val LATEST_PAGE = 16
     }
 }

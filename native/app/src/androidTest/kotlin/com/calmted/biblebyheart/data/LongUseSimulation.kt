@@ -69,7 +69,7 @@ class LongUseSimulation {
             zone, random, "kjv", { i -> address(i) to words.shuffled(random).joinToString(" ") }, { clock = it },
         )
         say("== $profile: $years years, $sessionsPerDay sessions a day, $testsPerSession tests each, trains on ${(trainChance * 100).toInt()}% of days")
-        say("year | passages | tests | db KB | KB/1000 tests | all() ms | home | stats | day | calendar | plan | finish | list | reminder")
+        say("year | passages | tests | db KB | KB/1000 tests | all() ms | home | stats | day | calendar | plan | finish | list | reminder | recount")
         db.use {
             for (day in 0 until years * 365) {
                 life.live(start.plusDays(day.toLong()), day)
@@ -83,12 +83,17 @@ class LongUseSimulation {
                     val homeMs = timed { HomeSummary.load(parts, now, zone) }
                     val statsMs = timed { StatsSummary.load(parts, BookNameLanguage.ENGLISH, now, zone) }
                     val dayMs = timed { DaySummary.load(parts, start.plusDays(day.toLong()), BookNameLanguage.ENGLISH, zone, now) }
-                    val calendarMs = timed { TrainedTime.of(parts.history.all(), zone) }
+                    val calendarMs = timed { TrainedTime.of(parts.history.days(zone, testsFrom = null)) }
                     val planMs = timed { TrainingPlan.load(parts, BookNameLanguage.ENGLISH, now, random = Random(1)) }
                     val finishMs = timed { FinishSummary.load(parts, life.lastSession.orEmpty(), BookNameLanguage.ENGLISH, now, zone) }
                     val listMs = timed { PassageList.load(parts, BookNameLanguage.ENGLISH) }
-                    val reminderMs = timed { ReminderPlan.next(parts.settings.read(), parts.history.all(), Instant.ofEpochMilli(now), zone) }
-                    say("$year | ${life.passageCount} | ${life.entries} | $kb | ${kb * 1000 / life.entries.coerceAtLeast(1)} | $allMs | $homeMs | $statsMs | $dayMs | $calendarMs | $planMs | $finishMs | $listMs | $reminderMs")
+                    val reminderMs = timed { ReminderPlan.load(parts, parts.settings.read(), Instant.ofEpochMilli(now), zone) }
+                    // Counting the day totals anew, as after the migration or a change of time zone.
+                    val recountMs = timed {
+                        db.execSQL("DELETE FROM device WHERE key = 'history-days-zone'")
+                        parts.history.days(zone, testsFrom = null)
+                    }
+                    say("$year | ${life.passageCount} | ${life.entries} | $kb | ${kb * 1000 / life.entries.coerceAtLeast(1)} | $allMs | $homeMs | $statsMs | $dayMs | $calendarMs | $planMs | $finishMs | $listMs | $reminderMs | $recountMs")
                 }
             }
             db.rawQuery(

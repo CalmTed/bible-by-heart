@@ -12,7 +12,7 @@ object Reminders {
     /** Sets the alarm for the next reminder; called on each start and after each finished session. */
     fun arm(context: Context, parts: Storage.Parts, now: Instant) {
         val settings = parts.settings.read()
-        ReminderAlarm.set(context, ReminderPlan.next(settings, parts.history.all(), now, ZoneId.systemDefault()))
+        ReminderAlarm.set(context, ReminderPlan.load(parts, settings, now, ZoneId.systemDefault()))
     }
 
     /** The alarm went off: shows the reminder if reminders are still on, then sets the next alarm. */

@@ -1,7 +1,6 @@
 package com.calmted.biblebyheart.stats
 
 import com.calmted.biblebyheart.address.Numbering
-import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import java.time.LocalDate
@@ -40,22 +39,21 @@ sealed interface Milestone {
          * first in this order: the first training, the streak, the verses learned, the longest training, the most
          * level-ups, a year's record before a month's. Null when none is.
          */
-        fun of(history: List<HistoryEntry>, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): Milestone? =
+        fun of(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): Milestone? =
             allOf(history, passages, streak, now, zone).firstOrNull()
 
         /**
          * Every milestone reached today, as [of] reads them, in its order; at most one of each kind.
          * The passages' levels count as far as they were reached by [now].
          */
-        fun allOf(history: List<HistoryEntry>, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Milestone> {
+        fun allOf(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Milestone> {
             val today = dateOf(now, zone)
-            val days = history.groupBy { it.day(zone) }
-            val firstDay = days.keys.minOrNull()
+            val firstDay = history.first
             return listOfNotNull(
                 FirstTraining.takeIf { firstDay == today },
                 streakMonths(streak, today),
                 versesLearned(passages, today.atStartOfDay(zone).toInstant().toEpochMilli(), now),
-                record(today, firstDay, days.mapValues { (_, tests) -> tests.sumOf { it.timeMs() } })?.let(::LongestTraining),
+                record(today, firstDay, history.time)?.let(::LongestTraining),
                 record(today, firstDay, levelUpsByDay(passages, now, zone))?.let(::MostLevelUps),
             )
         }

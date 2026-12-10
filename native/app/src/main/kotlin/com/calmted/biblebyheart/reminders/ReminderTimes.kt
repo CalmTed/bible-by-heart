@@ -21,7 +21,16 @@ object ReminderTimes {
     private const val LEAD_MINUTES = 10
     private const val SEARCH_DAYS = 366
 
-    /** The usual time of day the person trains, learned from the history of the last month before [now]. */
+    /**
+     * The first moment [usualTime] learns from: a test is read from a day earlier, since its last
+     * try may finish after it is stored.
+     */
+    fun lookbackStart(now: Instant): Instant = now.minus(Duration.ofDays(LOOKBACK_DAYS + 1))
+
+    /**
+     * The usual time of day the person trains, learned from the tests of [history], which holds at
+     * least those since [lookbackStart], finished in the last month before [now].
+     */
     fun usualTime(history: List<HistoryEntry>, now: Instant, zone: ZoneId): LocalTime {
         val since = now.minus(Duration.ofDays(LOOKBACK_DAYS))
         val times = history
@@ -35,11 +44,10 @@ object ReminderTimes {
     }
 
     /**
-     * The first moment after [now] at [at] on a day the person has not trained on, or null when
-     * none comes within a year.
+     * The first moment after [now] at [at] on a day not in [trained], or null when none comes
+     * within a year.
      */
-    fun next(now: Instant, zone: ZoneId, history: List<HistoryEntry>, at: LocalTime): Instant? {
-        val trained = TrainedDays.of(history, zone)
+    fun next(now: Instant, zone: ZoneId, trained: TrainedDays, at: LocalTime): Instant? {
         var day = now.atZone(zone).toLocalDate()
         repeat(SEARCH_DAYS) {
             if (day !in trained) {

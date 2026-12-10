@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.timeMs
@@ -60,7 +61,7 @@ data class FinishSummary(
             val history = parts.history.all()
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
-            val streakAt = { tests: List<HistoryEntry>, at: Long -> HomeSummary.of(tests, true, copiedAt, movedAt, at, zone).streak }
+            val streakAt = { tests: List<HistoryEntry>, at: Long -> HomeSummary.of(HistoryDays.of(tests, zone), true, copiedAt, movedAt, at, zone).streak }
             val summary = of(
                 history, sessionId, parts.passages.all(), streakAt(history, now),
                 textOf = textOf(parts),
@@ -101,8 +102,8 @@ data class FinishSummary(
             val end = session.maxOf { it.createdAt }
             val earlier = history.filter { it.createdAt < start }
             val until = history.filter { it.createdAt <= end }
-            val before = Milestone.allOf(earlier, passages, streakAt(earlier, start - 1), start - 1, zone)
-            return Milestone.allOf(until, passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
+            val before = Milestone.allOf(HistoryDays.of(earlier, zone), passages, streakAt(earlier, start - 1), start - 1, zone)
+            return Milestone.allOf(HistoryDays.of(until, zone), passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
         }
 
         /** A passage's text: its own, or the translation's stored for its address. Disk work. */

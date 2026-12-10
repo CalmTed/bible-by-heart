@@ -1,7 +1,6 @@
 package com.calmted.biblebyheart.stats
 
 import com.calmted.biblebyheart.address.Numbering
-import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import java.time.Instant
 import java.time.LocalDate
@@ -36,26 +35,23 @@ data class AppTotals(
         private const val SCORE_PER_LEVEL = 2
 
         /**
-         * A test's time is all its tries ([HistoryEntry.timeMs]); it counts for its [day]. A deleted
-         * passage's tests still count; the deleted passage itself adds nothing to the score.
+         * The totals of [history] and [passages] as of [now] in [zone]. A deleted passage's tests
+         * still count; the deleted passage itself adds nothing to the score.
          */
-        fun of(history: List<HistoryEntry>, passages: List<Passage>, now: Long, zone: ZoneId): AppTotals {
-            val timeMs = history.sumOf { it.timeMs() }
+        fun of(history: HistoryDays, passages: List<Passage>, now: Long, zone: ZoneId): AppTotals {
+            val byDay = history.time
+            val timeMs = byDay.values.sum()
             val monthStart = dateOf(now, zone).withDayOfMonth(1)
-            val byDay = timeBy(history) { it.day(zone) }
             val monthBefore = Instant.ofEpochMilli(now).atZone(zone).minusMonths(1).toInstant().toEpochMilli()
             val score = score(passages, now)
             return AppTotals(
                 timeMs = timeMs,
-                sessions = history.distinctBy { it.sessionId }.size,
+                sessions = history.sessions,
                 dayAverage = average(byDay) { it < monthStart },
                 score = score,
                 scoreChange = score - score(passages, monthBefore),
             )
         }
-
-        private fun timeBy(history: List<HistoryEntry>, key: (HistoryEntry) -> LocalDate): Map<LocalDate, Long> =
-            history.groupBy(key).mapValues { (_, tests) -> tests.sumOf { it.timeMs() } }
 
         private fun average(totals: Map<LocalDate, Long>, beforeThisMonth: (LocalDate) -> Boolean): Average {
             val now = average(totals.values.sum(), totals.size)
