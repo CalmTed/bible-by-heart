@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.translations
 
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.ui.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -26,16 +27,29 @@ class ShippedTranslationsTest {
 
     @Test
     fun aStoredChoiceOfferedWinsOverThePhonesDefault() {
-        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(ShippedTranslations.KJV, "uk"))
-        assertEquals(ShippedTranslations.SYNODAL, ShippedTranslations.chosen(ShippedTranslations.SYNODAL, null))
-        assertEquals(TranslationText.ESV, ShippedTranslations.chosen(TranslationText.ESV, "en"))
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(ShippedTranslations.KJV, null, "uk"))
+        assertEquals(ShippedTranslations.SYNODAL, ShippedTranslations.chosen(ShippedTranslations.SYNODAL, null, null))
+        assertEquals(TranslationText.ESV, ShippedTranslations.chosen(TranslationText.ESV, null, "en"))
     }
 
     @Test
     fun noChoiceOrAnUnknownOneFallsBackToThePhonesDefault() {
-        assertEquals(ShippedTranslations.TURKONIAK, ShippedTranslations.chosen(null, "uk"))
-        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen("gone", "de"))
-        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(OwnText.ID, "de"))
+        assertEquals(ShippedTranslations.TURKONIAK, ShippedTranslations.chosen(null, null, "uk"))
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen("gone", null, "de"))
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(OwnText.ID, null, "de"))
+    }
+
+    @Test
+    fun theInterfaceLanguageChosenInSettingsDecidesOverThePhones() {
+        assertEquals(ShippedTranslations.TURKONIAK, ShippedTranslations.chosen(null, AppLanguage.UKRAINIAN, "en"))
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(null, AppLanguage.ENGLISH, "uk"))
+        assertEquals(ShippedTranslations.KJV, ShippedTranslations.chosen(null, AppLanguage.ENGLISH, "ru"))
+        assertEquals(ShippedTranslations.TURKONIAK, ShippedTranslations.chosen(null, AppLanguage.UKRAINIAN, "ru"))
+    }
+
+    @Test
+    fun aStoredChoiceWinsOverTheInterfaceLanguage() {
+        assertEquals(TranslationText.ESV, ShippedTranslations.chosen(TranslationText.ESV, AppLanguage.UKRAINIAN, "en"))
     }
 
     @Test

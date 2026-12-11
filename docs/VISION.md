@@ -75,10 +75,14 @@ place it names, through the one function that holds it.
   days, on the stats screen only; home and finish show the current days in a row.
 - **Fresh data:** a screen showing stored data reads it again when it comes back into view, or
   the screen that changed it tells it. Nothing shows what was true before a change.
-- **Translations:** the Russian Synodal is last in every list. Default by phone language:
-  Ukrainian → Турконяк; Russian → Синодальний (interface in Ukrainian); other → KJV, and the
-  ESV right after it among the English ones. The translation is chosen before the address
-  (numbering depends on it).
+- **Translations:** the Russian Synodal is last in every list. Default by the interface's
+  language (the one chosen in settings, else the phone's): Ukrainian → Турконяк; Russian phone
+  with no language chosen → Синодальний (interface in Ukrainian); other → KJV, and the ESV right
+  after it among the English ones. The translation is chosen before the address (numbering
+  depends on it).
+- **Interface language:** everything the app says, lists first and picks by default follows the
+  interface's language, never the phone's; a passage's own translation decides only its address
+  and its text (and, for now, the suggestion topic names, as above).
 - **Language:** every string in English and Ukrainian. Ukrainian says «ти», never «ви», and is
   passive or impersonal in form: no «давай», «покажу», «спробуй», «тобі варто», no "let me" or
   "you should" in either language, and no gendered form for the person («забув», «ти просив»).
@@ -96,8 +100,8 @@ place it names, through the one function that holds it.
 ## 5. Where we are going (priority order)
 
 1. **Native parity**, prettier and fast on old small phones up to tablets and foldables.
-2. **First minutes are fast:** on first launch the app suggests passages in the phone's
-   language from a bundled curated dataset (popularity, topics, "learned together"); their text
+2. **First minutes are fast:** on first launch the app suggests passages in the
+   interface's language from a bundled curated dataset (popularity, topics, "learned together"); their text
    comes from the server for the cards in sight, and offline a passage's own text can always be
    typed. The person starts learning in a few taps. It opens on recommendations; topics
    and the whole list are one switch away; "Add your own" adds by hand.

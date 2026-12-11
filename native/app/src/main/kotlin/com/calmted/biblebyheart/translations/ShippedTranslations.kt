@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.translations
 
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.ui.AppLanguage
 import java.util.Locale
 
 /**
@@ -45,10 +46,11 @@ object ShippedTranslations {
 
     /**
      * The translation a new passage starts in: [stored] when it is one offered, else the one
-     * [defaultFor] gives for the phone.
+     * [defaultFor] gives for the language the interface speaks: [interfaceChosen] when the person
+     * chose one in settings, else the phone's first language [phoneLanguage].
      */
-    fun chosen(stored: String?, phoneLanguage: String?): String =
-        stored?.takeIf { of(it) != null } ?: defaultFor(phoneLanguage)
+    fun chosen(stored: String?, interfaceChosen: AppLanguage?, phoneLanguage: String?): String =
+        stored?.takeIf { of(it) != null } ?: defaultFor(interfaceChosen?.code ?: phoneLanguage)
 
     /**
      * All of them, those in [first] ahead of the rest, the Russian ones always at the bottom.
