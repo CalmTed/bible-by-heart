@@ -468,7 +468,7 @@
     <string name="settings_translation_default">Переклад для нових уривків</string>
     <string name="settings_translation_heading">Нові уривки починаються з</string>
     <string name="settings_translation_automatic">Автоматично</string>
-    <string name="settings_translation_automatic_line">За мовою телефону</string>
+    <string name="settings_translation_automatic_line">За мовою застосунку</string>
     <string name="settings_swipe_tag">Свайп по уривку додає категорію</string>
     <string name="settings_swipe_tag_none">Без категорії</string>
     <string name="tag_selected_name">Обрані</string>

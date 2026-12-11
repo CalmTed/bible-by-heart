@@ -25,7 +25,7 @@ import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * The translation new passages start in: "Automatic" (by the phone's language) first, then the
+ * The translation new passages start in: "Automatic" (by the interface's language) first, then the
  * translations offered, the one chosen marked. A tap stores the choice at once and calls
  * [chosen] on the main thread once it is stored; the page stays open.
  *

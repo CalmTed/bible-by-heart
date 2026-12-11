@@ -109,7 +109,7 @@ class MainActivity : Activity() {
             { theme }, clock, ::findRoute, data::copyNoteSeen,
             ShippedTranslations.inOrder(data.interfaceLanguage),
             data.interfaceLanguage,
-            { ShippedTranslations.chosen(look.defaultTranslationId, phoneLanguage) },
+            { newPassageTranslation(look) },
             data::loadSuggestions,
             data.textRequests(),
             data.suggestionTextRequests(),
@@ -244,6 +244,15 @@ class MainActivity : Activity() {
             stored.onSuccess { look = Look.of(it) }
             onStored(stored)
         }
+    }
+
+    /**
+     * The translation a new passage starts in, from the settings as last stored (a change on the
+     * settings page applies at once), else from [opened], the look the screens were built in.
+     */
+    private fun newPassageTranslation(opened: Look): String {
+        val current = Companion.look ?: opened
+        return ShippedTranslations.chosen(current.defaultTranslationId, current.language, phoneLanguage)
     }
 
     /** The person's interface language, null for the phone's, theme and scripture size. */
