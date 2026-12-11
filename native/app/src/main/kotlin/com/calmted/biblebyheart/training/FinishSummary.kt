@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.StoredDataException
+import com.calmted.biblebyheart.data.TestOutcome
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
@@ -72,10 +73,14 @@ data class FinishSummary(
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
             val streakAt = { tested: HistoryDays, at: Long -> HomeSummary.of(tested, true, copiedAt, movedAt, at, zone).streak }
+            val outcomes = parts.history.outcomes(session.map { it.passageId })
+            val start = session.minOfOrNull { it.createdAt } ?: 0L
+            val end = session.maxOfOrNull { it.createdAt } ?: 0L
             val summary = of(
                 session, parts.passages.all(), streakAt(days, now), parts.history::testedInOtherSession,
                 textOf = textOf(parts),
                 nameOf = nameOf(interfaceLanguage),
+                restGrewTo = { passage -> restGrewTo(passage, outcomes[passage.id].orEmpty(), start, end, zone) },
             )
             // Deleted passages count toward milestones too; when a stored passage cannot be read,
             // the milestone is left out rather than the summary.
@@ -118,6 +123,13 @@ data class FinishSummary(
             return Milestone.allOf(until, passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
         }
 
+        /**
+         * The rest in days [passage] lengthened to in the session from [start] to [end], by its
+         * tests [outcomes] in [zone]; null when it did not, or when the person set its own days.
+         */
+        internal fun restGrewTo(passage: Passage, outcomes: List<TestOutcome>, start: Long, end: Long, zone: ZoneId): Int? =
+            if (RepeatEvery.days(passage) != null) null else SpacedGap.grewTo(outcomes, start, end, zone)
+
         /** A passage's text: its own, or the translation's stored for its address. Disk work. */
         internal fun textOf(parts: Storage.Parts): (Passage) -> String = { passage ->
             passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
@@ -130,7 +142,8 @@ data class FinishSummary(
         /**
          * The summary of the tests of one [session], its passages among [passages], with [streak];
          * [testedElsewhere] tells a passage's tests in other sessions, [textOf] gives a passage's
-         * text for the words that slipped, [nameOf] its address as shown. A passage no longer there
+         * text for the words that slipped, [nameOf] its address as shown, [restGrewTo] the rest it
+         * lengthened to in the session, null for none. A passage no longer there
          * is left out, its time with it.
          */
         fun of(
@@ -140,6 +153,7 @@ data class FinishSummary(
             testedElsewhere: TestedElsewhere,
             textOf: (Passage) -> String,
             nameOf: (Passage) -> String,
+            restGrewTo: (Passage) -> Int? = { null },
         ): FinishSummary {
             val byId = passages.associateBy { it.id }
             val trained = session.sortedBy { it.createdAt }.groupBy { it.passageId }
@@ -155,6 +169,7 @@ data class FinishSummary(
                     timeMs = tests.sumOf { it.timeMs() },
                     worthRepeating = tests.any { it.errorCount > 0 },
                     slippedWords = slippedWords(tests, words),
+                    againInDays = restGrewTo(passage),
                 )
             }
             return FinishSummary(finished.sumOf { it.timeMs }, streak, finished)
@@ -228,6 +243,7 @@ enum class NewLevel { OFFERED, TAKEN }
  * earned, [maxLevel], after the session, the level it earned in the session as [newLevel], null
  * for none, and how long its tests took. [worthRepeating] when any
  * test of it slipped; [slippedWords] the passage's words that slipped, in the passage's order.
+ * [againInDays] when the session lengthened its rest: the days until it comes again.
  */
 data class FinishedPassage(
     val id: String,
@@ -238,4 +254,5 @@ data class FinishedPassage(
     val timeMs: Long,
     val worthRepeating: Boolean,
     val slippedWords: List<String>,
+    val againInDays: Int? = null,
 )

@@ -154,4 +154,22 @@ class FinishSummaryTest {
         val fresh = john.copy(levelReachedAt = mapOf(PassageLevel.ONE to 2_000_000L))
         assertNull(summaryOf(fresh, test("john", at = 1_000_000)).passages.single { it.id == "john" }.newLevel)
     }
+
+    @Test
+    fun aPassageWhoseRestLengthenedSaysWhenItComesNextAndOnlyThatOne() {
+        val day = 86_400_000L
+        val zone = java.time.ZoneOffset.UTC
+        val earlier = listOf(com.calmted.biblebyheart.data.TestOutcome(day, false), com.calmted.biblebyheart.data.TestOutcome(2 * day, false))
+        val session = test("john", at = 5 * day + 1_000)
+        val outcomes = mapOf("john" to earlier + com.calmted.biblebyheart.data.TestOutcome(session.createdAt, false))
+        val summary = FinishSummary.of(
+            listOf(session, test("psalm", at = 5 * day + 2_000)), listOf(john, psalm), streak, testedElsewhere(emptyList()),
+            textOf = { it.text }, nameOf = { it.id },
+            restGrewTo = { FinishSummary.restGrewTo(it, outcomes[it.id].orEmpty(), session.createdAt, session.createdAt, zone) },
+        )
+        assertEquals(7, summary.passages.first { it.id == "john" }.againInDays)
+        assertNull("trained the first time: no rest grew", summary.passages.first { it.id == "psalm" }.againInDays)
+        val ownDays = RepeatEvery.set(john, 2)
+        assertNull("the person's own days stay", FinishSummary.restGrewTo(ownDays, outcomes.getValue("john"), session.createdAt, session.createdAt, zone))
+    }
 }

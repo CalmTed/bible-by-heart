@@ -7,7 +7,6 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
-import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkView
@@ -36,7 +35,7 @@ class WelcomeSection(val heading: Int, val points: List<WelcomePoint>)
  * The welcome a person with no passages sees: the sword in color, on the screen's own
  * background, over at most [PICTURE_SHARE] of the screen's height, then an optional [title] and
  * [intro], the [sections], each a heading with its lines, and the ways on at the bottom. The first action is the
- * likely one and gets the filled button. The bug in the picture's corner runs [report].
+ * likely one and gets the filled button.
  *
  * With [opening], the first time the screen shows, the sword starts in the middle of the screen,
  * where the starting window's icon stood, and settles into its place while the words and then the
@@ -51,7 +50,6 @@ class WelcomeScreen(
     private val intro: Int?,
     private val sections: List<WelcomeSection>,
     val actions: List<Action>,
-    val report: () -> Unit,
 ) : Screen() {
     private var parts: List<View> = emptyList()
 
@@ -69,15 +67,10 @@ class WelcomeScreen(
         }
         val pictureHeight = (context.resources.displayMetrics.heightPixels * PICTURE_SHARE).toInt() - theme.dp(TopInset.GAP)
         val sword = ArtworkView(context, Sword.of(true, p.accent), pictureHeight)
-        val bug = ReportButton(context, theme, clock, report)
         val picture = FrameLayout(context).apply {
             // The opening starts the sword in the middle of the screen, outside its own room.
             clipChildren = !opening
             addView(sword, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            addView(
-                bug,
-                FrameLayout.LayoutParams(theme.dp(ReportButton.SIZE), theme.dp(ReportButton.SIZE), Gravity.TOP or Gravity.END),
-            )
         }
         column.addView(picture, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pictureHeight))
         title?.let { column.addView(Label(context, theme, TextStyle.TITLE).apply { setText(it) }, spaced(theme, Metrics.SPACE_XXL)) }
@@ -108,7 +101,7 @@ class WelcomeScreen(
         val words = parts.drop(1).dropLast(actions.size + 1)
         if (!opened) {
             opened = true
-            open(sword, words, buttons + bug, theme)
+            open(sword, words, buttons, theme)
         }
         return ScreenScroll(context).apply {
             setBackgroundColor(p.background)
@@ -188,6 +181,6 @@ class WelcomeScreen(
         fun buttonsAfter(words: Int): Long = wordsAfter() + words * Motion.STEP_MS + Motion.INTRO_BUTTONS_GAP_MS
 
         /** The share of the screen's height the picture takes at most, counted from the top. */
-        private const val PICTURE_SHARE = 0.4f
+        private const val PICTURE_SHARE = 0.22f
     }
 }

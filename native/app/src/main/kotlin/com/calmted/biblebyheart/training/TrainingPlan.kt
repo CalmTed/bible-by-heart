@@ -5,12 +5,14 @@ import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.HistoryStore
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.RecordId
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.translations.TranslationNames
+import java.time.ZoneId
 import kotlin.random.Random
 
 /**
@@ -115,8 +117,8 @@ object TrainingPlan {
     /**
      * The session of [mode] for [passages], whose text [textOf] gives, the archive tags
      * [archiveTagIds] and the tests [historyOf] gives for the passages asked, with the books
-     * named as [languageOf] says; the passages due by [lastTrainedAt] at [now] first, as the mode
-     * orders them, those with recent [slips] sooner.
+     * named as [languageOf] says; the passages as the mode orders them, by their [turns] in the
+     * daily session when it trains the oldest trained first.
      */
     fun session(
         passages: List<Passage>,
@@ -126,14 +128,12 @@ object TrainingPlan {
         languageOf: (Passage) -> BookNameLanguage,
         random: Random,
         mode: TrainMode,
-        lastTrainedAt: Map<String, Long> = emptyMap(),
-        now: Long = 0L,
+        turns: Map<String, Turn> = emptyMap(),
         developerMode: Boolean = false,
-        slips: Map<String, Int> = emptyMap(),
     ): Session {
         val withText = withText(passages, textOf)
         val trainable = withText.filter { passage -> passage.tagIds.none { it in archiveTagIds } }
-        val picked = TrainModePassages.pick(mode, trainable, lastTrainedAt, now, developerMode, random, slips)
+        val picked = TrainModePassages.pick(mode, trainable, developerMode, random, turns)
         val history = historyOf(picked)
         val maker = Maker(passages, withText, history, textOf, languageOf, random)
         val tests = picked.map { passage -> maker.at(passage, mode.testAsLevel ?: passage.level, LevelStanding.of(passage, history), developerMode) }
@@ -193,12 +193,13 @@ object TrainingPlan {
      * The session for the passages saved in [parts]: the [saved] one again when it can be built
      * again, else of the passages [passageIds] alone when any are given, else of the train mode
      * chosen last, the first one turned on when that one is not, or [EVERY_PASSAGE] when none is.
-     * Disk work: run it through [Storage].
+     * Passages are due as of [now] in [zone]. Disk work: run it through [Storage].
      */
     fun load(
         parts: Storage.Parts,
         interfaceLanguage: BookNameLanguage,
         now: Long,
+        zone: ZoneId,
         passageIds: List<String> = emptyList(),
         saved: SavedTraining? = null,
         random: Random = Random.Default,
@@ -223,13 +224,14 @@ object TrainingPlan {
         val modes = parts.trainModes.all().filter { it.enabled }
         val mode = modes.firstOrNull { it.id == settings.activeTrainModeId } ?: modes.firstOrNull() ?: EVERY_PASSAGE
         val archiveTagIds = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
-        return session(
-            passages, archiveTagIds, history, textOf, languageOf, random,
-            mode = mode,
-            lastTrainedAt = parts.history.lastTrainedAt(),
-            now = now,
-            developerMode = settings.developerMode,
-            slips = parts.history.recentSlips(Slipping.RECENT_TESTS),
+        val turns = if (mode.order != PassageOrder.OLDEST_TRAINED) emptyMap() else DailyMix.turns(
+            passages,
+            parts.history.outcomes(passages.map { it.id }),
+            parts.history.lastTrainedAt(),
+            parts.history.recentSlips(DailyMix.RECENT_TESTS),
+            now,
+            zone,
         )
+        return session(passages, archiveTagIds, history, textOf, languageOf, random, mode = mode, turns = turns, developerMode = settings.developerMode)
     }
 }

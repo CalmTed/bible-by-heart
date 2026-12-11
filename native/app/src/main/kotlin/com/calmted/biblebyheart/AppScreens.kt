@@ -268,7 +268,6 @@ class AppScreens(
             Action(R.string.welcome_choose_passages) { navigator.push(onboarding()) },
             Action(R.string.welcome_go_home) { navigator.replace(listOf(home())) },
         ),
-        report = reportFrom(WELCOME),
     )
 
     /**

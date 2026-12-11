@@ -100,23 +100,21 @@ class TrainModePassagesTest {
         )
     }
 
-    private val day = 24 * 60 * 60 * 1000L
-
-    private fun dated(id: String, created: Long = 1L, every: Int? = null, address: Address = Address(42, 3, 16), level: PassageLevel = PassageLevel.ONE) =
-        passage(id, maxLevel = level).copy(createdAt = created, repeatEveryDays = every, repeatReminderOn = every != null, address = address)
+    private fun dated(id: String, created: Long = 1L, address: Address = Address(42, 3, 16), level: PassageLevel = PassageLevel.ONE) =
+        passage(id, maxLevel = level).copy(createdAt = created, address = address)
 
     @Test
-    fun oldestTrainedTakesTheDuePassagesFirstThenTheOnesTrainedLongestAgo() {
-        val now = 10 * day + 5
-        val due = dated("due", every = 2)
-        val notDue = dated("notDue", every = 30)
-        val old = dated("old")
-        val fresh = dated("fresh")
-        val last = mapOf("due" to 7 * day, "notDue" to 1 * day, "old" to 2 * day, "fresh" to 9 * day)
-        val picked = TrainModePassages.pick(mode(sessionLength = 2), listOf(fresh, old, notDue, due), last, now, false, kotlin.random.Random(0))
-        assertEquals(setOf("due", "notDue"), picked.map { it.id }.toSet())
-        val three = TrainModePassages.pick(mode(sessionLength = 3), listOf(fresh, old, notDue, due), last, now, false, kotlin.random.Random(0))
-        assertEquals(setOf("due", "notDue", "old"), three.map { it.id }.toSet())
+    fun oldestTrainedTakesThePassagesAsTheDailySessionDoes() {
+        val due = dated("due")
+        val near = dated("near")
+        val far = dated("far")
+        val turns = mapOf(
+            "due" to Turn(due = true, trained = true, restPassed = 1.5, slips = 0),
+            "near" to Turn(due = false, trained = true, restPassed = 0.9, slips = 0),
+            "far" to Turn(due = false, trained = true, restPassed = 0.1, slips = 0),
+        )
+        val picked = TrainModePassages.pick(mode(sessionLength = 2), listOf(far, near, due), false, kotlin.random.Random(0), turns)
+        assertEquals(setOf("due", "near"), picked.map { it.id }.toSet())
     }
 
     @Test
@@ -126,7 +124,7 @@ class TrainModePassagesTest {
         val jude = dated("jude", created = 2L, address = Address(64, 1, 1), level = PassageLevel.TWO)
         val all = listOf(john, jude, genesis)
         fun first(order: PassageOrder) =
-            TrainModePassages.pick(mode(sessionLength = 1).copy(order = order), all, emptyMap(), 0L, false, kotlin.random.Random(0)).single().id
+            TrainModePassages.pick(mode(sessionLength = 1).copy(order = order), all, false, kotlin.random.Random(0)).single().id
         assertEquals("genesis", first(PassageOrder.ADDRESS))
         assertEquals("john", first(PassageOrder.RECENTLY_CREATED))
         assertEquals("john", first(PassageOrder.LEVEL))
@@ -137,54 +135,8 @@ class TrainModePassagesTest {
     fun pickTakesOnlyWhatTheModeTakesAndNothingWhenItIsOff() {
         val kept = passage("kept", tags = listOf("a"))
         val left = passage("left")
-        val picked = TrainModePassages.pick(mode(include = listOf("a")), listOf(kept, left), emptyMap(), 0L, false, kotlin.random.Random(0))
+        val picked = TrainModePassages.pick(mode(include = listOf("a")), listOf(kept, left), false, kotlin.random.Random(0))
         assertEquals(listOf("kept"), picked.map { it.id })
-        assertTrue(TrainModePassages.pick(mode(enabled = false), listOf(kept, left), emptyMap(), 0L, false, kotlin.random.Random(0)).isEmpty())
-    }
-
-    @Test
-    fun aPassageThatSlippedLatelyComesBeforeOneThatWaitedLongerWithNoSlip() {
-        val now = 10 * day
-        val clean = dated("clean")
-        val slipped = dated("slipped")
-        val last = mapOf("clean" to 2 * day, "slipped" to 5 * day)
-        fun first(slips: Map<String, Int>) =
-            TrainModePassages.pick(mode(sessionLength = 1), listOf(clean, slipped), last, now, false, kotlin.random.Random(0), slips).single().id
-        assertEquals("clean", first(emptyMap()))
-        assertEquals("slipped", first(mapOf("slipped" to 1)))
-        assertEquals("the due come first, slips or not", "due", TrainModePassages.pick(
-            mode(sessionLength = 1), listOf(dated("due", every = 1), slipped), last + ("due" to 8 * day), now, false, kotlin.random.Random(0), mapOf("slipped" to 5),
-        ).single().id)
-    }
-
-    @Test
-    fun overManySessionsPassagesComeAsOftenAsTheySlip() {
-        val passages = (0 until 30).map { dated("p$it") }
-        val slips = mapOf("p0" to 2, "p1" to 1)
-        val last = HashMap<String, Long>()
-        val times = HashMap<String, Int>()
-        val random = kotlin.random.Random(5)
-        for (session in 1..600) {
-            val now = session * day
-            // Each test of a session a minute after the one before, in the order asked.
-            TrainModePassages.pick(mode(sessionLength = 3), passages, last, now, false, random, slips).forEachIndexed { i, passage ->
-                last[passage.id] = now + i * 60_000L
-                times.merge(passage.id, 1, Int::plus)
-            }
-        }
-        val clean = (2 until 30).map { times.getValue("p$it") }
-        assertTrue("the clean ones take turns evenly: $clean", clean.max() - clean.min() <= 5)
-        val each = clean.average()
-        assertEquals("two slips: about three times as often", 3.0, times.getValue("p0") / each, 0.5)
-        assertEquals("one slip: about twice as often", 2.0, times.getValue("p1") / each, 0.3)
-    }
-
-    @Test
-    fun slipsShortenTheWaitAndNeverTrainedWaitsLongest() {
-        assertEquals(10L, Slipping.waited(lastTrainedAt = 90L, slips = 0, now = 100L))
-        assertEquals(30L, Slipping.waited(lastTrainedAt = 90L, slips = 2, now = 100L))
-        assertEquals("slips beyond the tests counted count as all of them", 60L, Slipping.waited(90L, 99, 100L))
-        assertEquals("a clock set back waits nothing", 0L, Slipping.waited(120L, 3, 100L))
-        assertEquals(Long.MAX_VALUE, Slipping.waited(null, 0, 100L))
+        assertTrue(TrainModePassages.pick(mode(enabled = false), listOf(kept, left), false, kotlin.random.Random(0)).isEmpty())
     }
 }

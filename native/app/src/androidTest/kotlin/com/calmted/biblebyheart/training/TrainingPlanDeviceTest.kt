@@ -18,7 +18,7 @@ class TrainingPlanDeviceTest {
         var result: Result<Boolean>? = null
         storage.run({ parts ->
             parts.settings.save(Settings(developerMode = developerMode))
-            TrainingPlan.load(parts, BookNameLanguage.ENGLISH, 1L, passageIds).developerMode
+            TrainingPlan.load(parts, BookNameLanguage.ENGLISH, 1L, java.time.ZoneOffset.UTC, passageIds).developerMode
         }) { result = it }
         return result!!.getOrThrow()
     }

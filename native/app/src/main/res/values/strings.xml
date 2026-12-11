@@ -33,12 +33,12 @@
     <string name="copy_moved_report_intro">The latest data from the earlier version of the app could not be read, so its daily copy was moved. What the app found:</string>
     <string name="welcome_title">Hello</string>
     <string name="welcome_greeting">Good that you are here.</string>
-    <string name="welcome_for">What it is for</string>
+    <string name="welcome_for">What this app is for</string>
     <string name="welcome_for_offline">Offline first: it works with no account; an account is only for syncing.</string>
     <string name="welcome_for_gradual">Gradual learning: from the address to every word.</string>
     <string name="welcome_for_daily">A few minutes a day, and passages that slip come back more often.</string>
-    <string name="welcome_not">What it is not</string>
-    <string name="welcome_not_game">Not a game that only gives a feeling of learning.</string>
+    <string name="welcome_not">What this app is not for</string>
+    <string name="welcome_not_game">Not just a feeling of learning: it helps to learn for real, and shows what is actually known.</string>
     <string name="welcome_not_reader">Not a Bible reader: only the passages chosen to learn are kept here.</string>
     <string name="welcome_choose_passages">Choose passages</string>
     <string name="welcome_go_home">Go to home</string>
@@ -333,6 +333,10 @@
     <string name="finish_trained">Trained</string>
     <string name="finish_worth_repeating">Worth repeating soon</string>
     <string name="finish_slipped_words">To look at again: %1$s</string>
+    <plurals name="finish_again_in">
+        <item quantity="one">Next time in %1$d day</item>
+        <item quantity="other">Next time in %1$d days</item>
+    </plurals>
     <string name="finish_repeat_one">Repeat %1$s again</string>
     <plurals name="finish_repeat_these">
         <item quantity="one">Repeat this %1$d again</item>

@@ -5,11 +5,11 @@ import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.HistoryDays
+import com.calmted.biblebyheart.training.DailyMix
 import com.calmted.biblebyheart.training.ErrorWords
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.PerfectRun
 import com.calmted.biblebyheart.training.SessionLevels
-import com.calmted.biblebyheart.training.Slipping
 import com.calmted.biblebyheart.training.TestedElsewhere
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.translations.TranslationNames
@@ -52,8 +52,15 @@ class HistoryReadsDeviceTest {
 
     /** How many of each passage's latest tests slipped, counted from [all] its entries; passages that did not slip left out. */
     private fun slipsOf(all: List<HistoryEntry>): Map<String, Int> = all.groupBy { it.passageId }
-        .mapValues { (_, tests) -> tests.asReversed().take(Slipping.RECENT_TESTS).count { it.errorCount > 0 } }
+        .mapValues { (_, tests) -> tests.asReversed().take(DailyMix.RECENT_TESTS).count { it.errorCount > 0 } }
         .filterValues { it > 0 }
+
+    /** Each passage's tests as scheduling reads them, from [all] its entries. */
+    private fun outcomesOf(all: List<HistoryEntry>): Map<String, List<TestOutcome>> =
+        all.groupBy { it.passageId }.mapValues { (_, tests) -> tests.map { TestOutcome(it.createdAt, it.errorCount > 0) } }
+
+    /** When each passage was last trained, from [all] its entries. */
+    private fun lastTrainedOf(all: List<HistoryEntry>): Map<String, Long> = all.groupBy { it.passageId }.mapValues { (_, tests) -> tests.maxOf { it.createdAt } }
 
     private fun sessionOf(all: List<HistoryEntry>) = { id: String -> all.filter { it.sessionId == id } }
 
@@ -83,7 +90,17 @@ class HistoryReadsDeviceTest {
         val expected = slipsOf(parts.history.all())
         assertTrue("the sample has passages that slipped lately", expected.isNotEmpty())
         assertTrue("and passages that did not", expected.size < parts.history.lastTrainedAt().size)
-        assertEquals(expected, parts.history.recentSlips(Slipping.RECENT_TESTS))
+        assertEquals(expected, parts.history.recentSlips(DailyMix.RECENT_TESTS))
+    }
+
+    @Test
+    fun outcomesAreEachPassagesTestsAsEveryEntryGivesThem() {
+        val parts = lived("reads-outcomes").parts
+        val all = parts.history.all()
+        val ids = parts.passages.all().map { it.id }
+        val expected = outcomesOf(all).filterKeys { it in ids }
+        assertTrue("the sample has slipped and clean tests", expected.values.flatten().map { it.slipped }.toSet().size == 2)
+        assertEquals(expected, parts.history.outcomes(ids + "gone"))
     }
 
     @Test
@@ -105,11 +122,11 @@ class HistoryReadsDeviceTest {
         val parts = lived.parts
         val textOf = FinishSummary.textOf(parts)
         val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, BookNameLanguage.ENGLISH) }
-        val planned = TrainingPlan.load(parts, BookNameLanguage.ENGLISH, lived.now, random = Random(5)).tests
+        val planned = TrainingPlan.load(parts, BookNameLanguage.ENGLISH, lived.now, zone, random = Random(5)).tests
         val all = parts.history.all()
         val expected = TrainingPlan.session(
             parts.passages.all(), emptySet(), { all }, textOf, languageOf, Random(5), TrainingPlan.EVERY_PASSAGE,
-            lastTrainedAt = parts.history.lastTrainedAt(), now = lived.now, slips = slipsOf(all),
+            turns = DailyMix.turns(parts.passages.all(), outcomesOf(all), lastTrainedOf(all), slipsOf(all), lived.now, zone),
         ).tests
         assertTrue(planned.isNotEmpty())
         assertEquals(expected, planned)

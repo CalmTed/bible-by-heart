@@ -126,6 +126,26 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
         }
 
     /**
+     * When each test of [passageIds] was made and whether it slipped, oldest first, by passage id;
+     * a passage with no history is left out. Only two small columns are read, never a test's tries.
+     */
+    fun outcomes(passageIds: Collection<String>): Map<String, List<TestOutcome>> {
+        val byPassage = HashMap<String, MutableList<TestOutcome>>()
+        for (ids in passageIds.distinct().chunked(IDS_AT_ONCE)) {
+            db.rawQuery(
+                "SELECT passage_id, created_at, error_count > 0 FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) " +
+                    "ORDER BY created_at, rowid",
+                ids.toTypedArray(),
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    byPassage.getOrPut(cursor.getString(0)) { ArrayList() } += TestOutcome(cursor.getLong(1), cursor.getInt(2) == 1)
+                }
+            }
+        }
+        return byPassage
+    }
+
+    /**
      * The newest entries of [passageId], newest first, down to and with the first for which
      * [last] is true; every one of them when none is.
      */
