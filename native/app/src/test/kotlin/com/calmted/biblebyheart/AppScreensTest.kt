@@ -786,11 +786,8 @@ class AppScreensTest {
     }
 
     @Test
-    fun theWelcomeAndOnboardingHaveTheBugToo() {
+    fun theOnboardingHasTheBugToo() {
         val navigator = start(screens.welcome())
-        (navigator.top as WelcomeScreen).report()
-        assertEquals(AppScreens.WELCOME, (navigator.top as ReportScreen).from)
-        navigator.back()
         navigator.pressWelcome(R.string.welcome_choose_passages)
         (navigator.top as OnboardingScreen).report()
         assertEquals(AppScreens.ONBOARDING, (navigator.top as ReportScreen).from)

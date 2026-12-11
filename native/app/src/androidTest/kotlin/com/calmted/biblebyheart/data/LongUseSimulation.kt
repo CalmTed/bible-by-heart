@@ -86,7 +86,7 @@ class LongUseSimulation {
                     val statsLatestMs = timed { parts.history.latestSessions(parts.passages.all().map { it.id }) }
                     val dayMs = timed { DaySummary.load(parts, start.plusDays(day.toLong()), BookNameLanguage.ENGLISH, zone, now) }
                     val calendarMs = timed { TrainedTime.of(parts.history.days(zone, testsFrom = null)) }
-                    val planMs = timed { TrainingPlan.load(parts, BookNameLanguage.ENGLISH, now, random = Random(1)) }
+                    val planMs = timed { TrainingPlan.load(parts, BookNameLanguage.ENGLISH, now, zone, random = Random(1)) }
                     val finishMs = timed { FinishSummary.load(parts, life.lastSession.orEmpty(), BookNameLanguage.ENGLISH, now, zone) }
                     val listMs = timed { PassageList.load(parts, BookNameLanguage.ENGLISH, "Selected") }
                     val reminderMs = timed { ReminderPlan.load(parts, parts.settings.read(), Instant.ofEpochMilli(now), zone) }

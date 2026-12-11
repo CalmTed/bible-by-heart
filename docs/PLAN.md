@@ -23,7 +23,7 @@
 
 ---
 
-- Spaced repetition: after clean runs a passage's gap grows (1, 3, 7, 14, 30, 60 days…), a slip shortens it; a daily session of about ten minutes takes the due and the weakest, mixed with stronger ones so it never feels like a list of failures; the finish screen says when a passage's gap grew; one shared function with unit tests over months of simulated history; en + uk strings; emulator check
+- Interface language decides every default (Fedir): with the interface switched to Ukrainian on an English phone, the suggestions picker lists Турконяк first yet shows its passages in the KJV; the automatic translation of new passages, the suggestions and their topics, the add flow and every default follow the interface language, not the phone's; a passage's own translation names only its address and text; the default read again after a language change (it is read once at build now); VISION's Translations rule says interface, not phone; test that fails without the fix
 - Text to learn: a quote mark with no pair and a psalm title the translation numbers apart from verse 1 are dropped from the text to learn; one shared function for every level and the bundled suggestion texts; unit tests
 - Store screenshots (Fedir): new mockups for the Play listing like the current ones (`.claude/state/image.png`, Ukrainian `image-1.png`): similar screens from the current app, the same striped background, our own phone frame drawn after `.claude/state/vecteezy_…png` (Fedir: no licence needed then), en + uk sets as PNGs for Fedir to upload
 STOP WAIT FOR PUBLICATION

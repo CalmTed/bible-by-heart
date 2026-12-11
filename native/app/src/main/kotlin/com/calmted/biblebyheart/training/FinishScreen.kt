@@ -470,7 +470,10 @@ class FinishScreen(
         }
     }
 
-    /** One trained passage: its address, its level as small steps and its minutes; a red line if worth repeating. */
+    /**
+     * One trained passage: its address, its level as small steps and its minutes; when its rest
+     * lengthened, when it comes next; a red line if worth repeating.
+     */
     private fun row(context: Context, theme: Theme, passage: FinishedPassage): View {
         val p = theme.palette
         val row = Row(context, clock).apply {
@@ -497,6 +500,14 @@ class FinishScreen(
             LinearLayout.LayoutParams(theme.dp(TIME_WIDTH), LinearLayout.LayoutParams.WRAP_CONTENT),
         )
         row.addView(top)
+        passage.againInDays?.let { days ->
+            row.addView(
+                Label(context, theme, TextStyle.CAPTION, p.textSecond).apply {
+                    text = resources.getQuantityString(R.plurals.finish_again_in, days, days)
+                },
+                spaced(theme, Metrics.SPACE_XS),
+            )
+        }
         if (passage.worthRepeating) {
             row.addView(
                 Label(context, theme, TextStyle.CAPTION_STRONG, p.attention).apply { setText(R.string.finish_worth_repeating) },

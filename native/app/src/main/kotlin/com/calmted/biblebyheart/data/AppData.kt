@@ -263,7 +263,7 @@ class AppData(context: Context) {
      */
     fun planTraining(passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) {
         val now = System.currentTimeMillis()
-        storage.runFor(Storage.TRAINING_TAG, { TrainingPlan.load(it, interfaceLanguage, now, passageIds, saved) }, onPlanned)
+        storage.runFor(Storage.TRAINING_TAG, { TrainingPlan.load(it, interfaceLanguage, now, ZoneId.systemDefault(), passageIds, saved) }, onPlanned)
     }
 
     /** Stores what training records, one result after another; a failed write is only logged. */

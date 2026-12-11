@@ -49,31 +49,25 @@ object TrainModePassages {
 
     /**
      * The passages of [passages] a session of [mode] trains, as many as it [count]s, in an order
-     * left to chance: the first ones in the mode's order. Oldest trained puts the passages due ([RepeatEvery.due])
-     * first, then the ones that waited longest, by [lastTrainedAt] at [now], a passage's recent
-     * [slips] making it come sooner ([Slipping.waited]); never trained counts as longest ago.
+     * left to chance: the first ones in the mode's order. Oldest trained takes them as the daily
+     * session does ([DailyMix.order]), by their [turns].
      */
     fun pick(
         mode: TrainMode,
         passages: List<Passage>,
-        lastTrainedAt: Map<String, Long>,
-        now: Long,
         developerMode: Boolean,
         random: Random,
-        slips: Map<String, Int> = emptyMap(),
+        turns: Map<String, Turn> = emptyMap(),
     ): List<Passage> {
         val taken = passages.filter { takes(mode, it, developerMode) }
+        val count = count(mode, passages, developerMode)
         val ordered = when (mode.order) {
             PassageOrder.ADDRESS -> taken.sortedBy { it.address }
             PassageOrder.RECENTLY_CREATED -> taken.sortedByDescending { it.createdAt }
             PassageOrder.LEVEL -> taken.sortedByDescending { it.level }
             PassageOrder.MAX_LEVEL -> taken.sortedByDescending { it.maxLevel }
-            PassageOrder.OLDEST_TRAINED -> taken.sortedWith(
-                compareBy<Passage> { !RepeatEvery.due(it, lastTrainedAt[it.id], now) }
-                    .thenByDescending { Slipping.waited(lastTrainedAt[it.id], slips[it.id] ?: 0, now) }
-                    .thenBy { lastTrainedAt[it.id] ?: 0L },
-            )
+            PassageOrder.OLDEST_TRAINED -> DailyMix.order(taken, count, turns)
         }
-        return ordered.take(count(mode, passages, developerMode)).shuffled(random)
+        return ordered.take(count).shuffled(random)
     }
 }
