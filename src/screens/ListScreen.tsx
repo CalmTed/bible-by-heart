@@ -3,19 +3,22 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   FlatList,
   Pressable,
   TextInput,
   StyleProp,
-  TextStyle,
-  Animated,
-  Vibration
+  TextStyle
 } from "react-native";
+import Animated, {
+  SharedValue,
+  useAnimatedStyle
+} from "react-native-reanimated";
 import {
+  ANIMATION,
   ARCHIVED_NAME,
-  LANGCODE,
-  PASSAGELEVEL,
+  NO_TAGS_NAME,
+  ADDRESSLANG,
+  LAYOUT,
   SORTINGOPTION,
   SCREEN
 } from "../constants";
@@ -31,20 +34,27 @@ import { Button, IconButton } from "../components/Button";
 import { Icon, IconName } from "../components/Icon";
 import { createAddress, createPassage } from "../initials";
 import { AddressPicker } from "../components/AddressPicker";
-import { createT } from "../l10n";
-import addressToString from "../utils/addressToString";
-import { Swipeable } from "react-native-gesture-handler";
+import { createAddressT } from "../addressLanguage";
+import { Address } from "../utils/address";
+import { Passage } from "../utils/passage";
+import ReanimatedSwipeable, {
+  SwipeableMethods
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 import { reduce } from "../utils/reduce";
-import { MiniModal } from "../components/MiniModal";
+import { SelectModal } from "../components/SelectModal";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { timeToString } from "../utils/formatDateTime";
-import { getNumberOfVersesInEnglish } from "../utils/getNumberOfEnglishVerses";
 import { useAppContext } from "../context/AppContext";
-import { getAddresOrder } from "../utils/addressOrder";
 import { logger } from "../utils/logger";
 import toastShow from "../utils/toastShow";
-import addressFromString from "../utils/addressFromString";
-import { sanitizeSharedText } from "../utils/sanitizeSharedText";
+import { parseSharedPassage } from "../utils/parseSharedPassage";
+import { getTranslationChoice } from "../utils/getTranslationChoice";
+import { feedback } from "../utils/feedback";
+
+// The add-passage flow is a sequence of steps, not a pair of independent
+// modals: translation -> address -> editor. One value says where the user is,
+// so no two steps can be open at once and "back" always has somewhere to go.
+type AddFlowStep = "closed" | "translation" | "address";
 
 export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
   route,
@@ -53,11 +63,26 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
   const { state, setState, t, theme } = useAppContext();
 
   const [selectedAddress, setSelectedAddress] = useState(createAddress);
+  const translationChoice = getTranslationChoice(state.settings.translations);
   const addingFirstPassage = state.passages.length === 0;
-  const [isAPOpen, setAPOpen] = useState(addingFirstPassage);
+  // Where the add-passage flow stands. Translation comes BEFORE the address
+  //: translations disagree on verse numbering, so which numbering the
+  // picker shows has to be decided before a single chapter or verse number is
+  // on screen. The step is still skipped silently when the answer is not in
+  // doubt — one translation, or none, is chosen for the user.
+  const firstAddStep: AddFlowStep = translationChoice.needsChoice
+    ? "translation"
+    : "address";
+  const [addFlowStep, setAddFlowStep] = useState<AddFlowStep>(
+    addingFirstPassage ? firstAddStep : "closed"
+  );
+  // The translation the flow carries to the editor: preselected by
+  // getTranslationChoice, replaced by the user's pick when the step is shown.
+  const [flowTranslationId, setFlowTranslationId] = useState<
+    number | undefined
+  >(translationChoice.translationId);
 
   const [searchText, setSearch] = useState("");
-  const [isFiltersOpen, setOpenFilters] = useState(false);
   const [isSortingOpen, setOpenSorting] = useState(false);
   const [passageIdToRemove, setPassageIdToRemove] = useState<number | null>(
     null
@@ -68,37 +93,49 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
   // Destructuring it directly crashes the screen — guard with a default.
   const { passageText } = route.params ?? {};
 
-  const handleAPOpen = () => {
-    setAPOpen(true);
+  const handleAddFlowStart = () => {
+    setFlowTranslationId(translationChoice.translationId);
+    setAddFlowStep(firstAddStep);
   };
+  const handleTranslationSelect = (value: string) => {
+    setFlowTranslationId(parseInt(value, 10));
+    setAddFlowStep("address");
+  };
+  // Backing out of the picker returns to the step in front of it, so the flow
+  // has a real back stack; with the translation step skipped there is nothing
+  // behind the picker and the flow simply closes.
   const handleAPCancel = () => {
-    setAPOpen(false);
+    setAddFlowStep(translationChoice.needsChoice ? "translation" : "closed");
     setSelectedAddress(createAddress);
   };
   const handleAPSubmit = (address: AddressType) => {
-    setAPOpen(false);
+    setAddFlowStep("closed");
     const newPassage = createPassage(
       address,
       "",
-      state.settings.translations.find((tr) => tr.isDefault)?.id,
+      flowTranslationId,
       state.userData.uuid !== null ? state.userData.uuid : undefined
     );
-    const versesInEnglish = getNumberOfVersesInEnglish(
+    const versesInEnglish = Passage.countEnglishVerses(
       state.settings.translations,
       [...state.passages, newPassage]
     );
-    if (versesInEnglish < 500) {
-      // Open the editor screen to add a passage at this address. Nothing is
-      // persisted until the user taps Save there (momentary/draft edit).
-      navigation.navigate(SCREEN.passage, { address });
-    } else {
+    if (versesInEnglish >= 500) {
       logger.write("English verses number limit reached");
       toastShow(t("ErrorCantAddMoreEngVerses"), 10000);
+      return;
     }
+    // Open the editor screen to add a passage at this address, with the
+    // translation the flow has already settled. Nothing is persisted until the
+    // user taps Save there (momentary/draft edit).
+    navigation.navigate(SCREEN.passage, {
+      address,
+      translationId: flowTranslationId
+    });
   };
   // Row-facing handlers are wrapped in useCallback so their identities stay
   // stable across renders — this is what lets the React.memo'd ListItem skip
-  // re-rendering rows whose data didn't change (8.1.1 finding #4/c). setState /
+  // re-rendering rows whose data didn't change. setState /
   // navigation / setPassageIdToRemove are all referentially stable.
   const handlePESubmit = useCallback(
     (passage: PassageModel) => {
@@ -141,7 +178,7 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
   );
   const handleListItemLongPress = useCallback(
     (passage: PassageModel) => {
-      Vibration.vibrate(30);
+      feedback(state.settings, "longPress");
       handlePESubmit({
         ...passage,
         isCollapsed: !passage.isCollapsed
@@ -163,6 +200,7 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
     []
   );
   const handleSortChange = (option: SORTINGOPTION) => {
+    setOpenSorting(false);
     setState((prv) => {
       const newState = reduce(prv, {
         name: ActionName.setSorting,
@@ -171,137 +209,140 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
       return newState ? newState : prv;
     });
   };
-  const handleFilterChange: (arg: {
-    tag?: string;
-    selectedLevel?: PASSAGELEVEL;
-    maxLevel?: PASSAGELEVEL;
-    translation?: number;
-  }) => void = ({ tag, selectedLevel, maxLevel, translation }) => {
-    setState((prv) => {
-      const newState = reduce(prv, {
-        name: ActionName.toggleFilter,
-        payload: {
-          tag: tag,
-          selectedLevel: selectedLevel,
-          maxLevel: maxLevel,
-          translationId: translation
-        }
-      });
-      return newState ? newState : prv;
-    });
-  };
   const handleTextFromIntent: (rawText: string) => void = (rawText) => {
-    // Shared text comes from arbitrary apps (YouVersion etc.): normalize
-    // untypable chars, strip URLs and wrapping quotes/punctuation before parsing
-    // the address — the typing test later demands the exact character (8.1.4).
-    const text = sanitizeSharedText(rawText);
-    const parsedAddressResult = addressFromString(text);
-    const passageAddress =
-      parsedAddressResult !== false
-        ? parsedAddressResult.address
-        : createAddress();
-    const passageTranslation =
-      parsedAddressResult !== false
-        ? parsedAddressResult.language !== null
-          ? typeof state.settings.translations.find(
-              (tr) => tr.addressLanguage === parsedAddressResult.language
-            ) !== "undefined"
-            ? state.settings.translations.find(
-                (tr) => tr.addressLanguage === parsedAddressResult.language
-              )?.id
-            : undefined
-          : undefined
-        : undefined;
-    const passageText =
-      parsedAddressResult !== false
-        ? text.replace(parsedAddressResult.addressString, "").trim()
-        : text.trim();
+    // Shared text comes from arbitrary apps (YouVersion, MyBible…): reference,
+    // translation stamp, link and verse in one blob, in untypable characters.
+    // `parseSharedPassage` takes it apart — the typing test later demands the
+    // exact character.
+    const shared = parseSharedPassage(rawText, state.settings.translations);
     // Open the editor screen with the parsed address + verse text (the "confirm
     // before add" step). Nothing is persisted until Save. Passing the parsed
     // fields as small route params — not app state — is the deep-link-friendly
     // path (also reused by the address picker's plain add).
-    setAPOpen(false);
+    setAddFlowStep("closed");
     navigation.navigate(SCREEN.passage, {
-      address: passageAddress,
-      passageText,
-      translationId: passageTranslation
+      address: shared.address,
+      passageText: shared.passageText,
+      translationId: shared.translationId
     });
   };
-  // Run once when shared/intent text arrives (route param), NOT on every render —
-  // handleTextFromIntent calls setSelectedPassage with a fresh object, so calling it
-  // during render would re-trigger renders endlessly.
+  // Shared/intent text arrives as a route param, which is an external system
+  // handing the screen something: the effect is where it is read, once per
+  // arrival. Nothing is navigated or dispatched from the render body.
   useEffect(() => {
     if (typeof passageText !== "undefined") {
+      // The one state write on the way out is closing the add flow, and it has
+      // to happen: the list stays mounted under the pushed editor, so a modal
+      // left open is one the user comes back to. A single write with a
+      // navigation behind it is not the render cascade the rule looks for.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       handleTextFromIntent(passageText);
     }
   }, [passageText]);
-  const allTags = useMemo(
+  // Memoized on what it actually reads. Every dispatch hands each consumer a new
+  // context value, so a memo keyed on the context refilters the whole library on
+  // state changes that have nothing to do with it.
+  const searchLower = searchText.toLowerCase();
+  const filteredPassages = useMemo(
     () =>
-      state.passages
-        .map((p) => p.tags)
-        .flat()
-        .filter((v, i, arr) => !arr.slice(0, i).includes(v)),
-    [state.passages]
-  );
-  const filteredPassages = state.passages.filter((p) => {
-    //strat 1: JSON.stringify(invertedTags) === JSON.stringify(p.tags)
-    //strat 2: p.tags.includes(at least one of invertedTags[]) exept Archived
-    const invertedTags = allTags.filter(
-      (at) => !state.filters.tags.includes(at)
-    );
-    // const isTagFilteringShown = JSON.stringify(invertedTags) === JSON.stringify(p.tags)
-    const isTagFilteringShown =
-      invertedTags.length > 0
-        ? invertedTags.find((it) => p.tags.includes(it))
-        : state.filters.tags.length === allTags.length
-          ? !p.tags.includes(ARCHIVED_NAME)
+      state.passages.filter((p) => {
+        // A hide-list, exactly like the three below it: a passage is hidden
+        // because it carries a tag the user chose to hide, and for no other
+        // reason. Never the inverse - shown only if it carries at least one
+        // NON-hidden tag - which makes an untagged passage vanish the moment any
+        // tag exists anywhere in the library.
+        const isTagFilteringShown = p.tags.length
+          ? !p.tags.some((tag) => state.filters.tags.includes(tag))
+          : !state.filters.tags.includes(NO_TAGS_NAME);
+        const isSelectedLevelFilteringShown =
+          state.filters.selectedLevels.filter(
+            (SLFilter) => p.selectedLevel === SLFilter
+          ).length === 0;
+        const isMaxLevelFilteringShown =
+          state.filters.maxLevels.filter((MLFilter) => p.maxLevel === MLFilter)
+            .length === 0;
+        const isTranslationsFilteringShown =
+          state.filters.translations.filter(
+            (TFilter) => p.verseTranslation === TFilter
+          ).length === 0;
+        const isSearchMetFilteringNeeded = !!searchLower.length;
+        const isSearchFilteringShown = isSearchMetFilteringNeeded
+          ? p.verseText.toLowerCase().includes(searchLower) ||
+            Address.format(p.address, t).toLowerCase().includes(searchLower) ||
+            p.tags.join("").toLowerCase().includes(searchLower)
           : true;
-    const isSelectedLevelFilteringShown =
-      state.filters.selectedLevels.filter(
-        (SLFilter) => p.selectedLevel === SLFilter
-      ).length === 0;
-    const isMaxLevelFilteringShown =
-      state.filters.maxLevels.filter((MLFilter) => p.maxLevel === MLFilter)
-        .length === 0;
-    const isTranslationsFilteringShown =
-      state.filters.translations.filter(
-        (TFilter) => p.verseTranslation === TFilter
-      ).length === 0;
-    const isSearchMetFilteringNeeded = !!searchText.length;
-    const isSearchFilteringShown = isSearchMetFilteringNeeded
-      ? p.verseText.toLowerCase().includes(searchText.toLowerCase()) ||
-        addressToString(p.address, t)
-          .toLowerCase()
-          .includes(searchText.toLowerCase()) ||
-        p.tags.join("").toLowerCase().includes(searchText.toLowerCase())
-      : true;
-    return (
-      isTagFilteringShown &&
-      isSearchFilteringShown &&
-      isSelectedLevelFilteringShown &&
-      isMaxLevelFilteringShown &&
-      isTranslationsFilteringShown
-    );
-  });
-  const sortedPassages = [...filteredPassages].sort((a, b) => {
-    switch (state.sort) {
-      case SORTINGOPTION.address:
-        return getAddresOrder(b.address) - getAddresOrder(a.address);
-      case SORTINGOPTION.maxLevel:
-        return b.maxLevel - a.maxLevel;
-      case SORTINGOPTION.selectedLevel:
-        return b.selectedLevel - a.selectedLevel;
-      case SORTINGOPTION.resentlyCreated:
-        return b.dateCreated - a.dateCreated;
-      case SORTINGOPTION.oldestToTrain:
-        return a.dateTested - b.dateTested;
-      default:
-        return 0;
-    }
-  });
-  const archivedPassages = state.passages.filter((p) =>
-    p.tags.includes(ARCHIVED_NAME)
+        return (
+          isTagFilteringShown &&
+          isSearchFilteringShown &&
+          isSelectedLevelFilteringShown &&
+          isMaxLevelFilteringShown &&
+          isTranslationsFilteringShown
+        );
+      }),
+    [state.passages, state.filters, searchLower, t]
   );
+  // The FlatList's `data`: a fresh array on every render defeats every
+  // memoization below it, so it moves with the filter.
+  const sortedPassages = useMemo(
+    () =>
+      [...filteredPassages].sort((a, b) => {
+        switch (state.sort) {
+          case SORTINGOPTION.address:
+            return Address.order(b.address) - Address.order(a.address);
+          case SORTINGOPTION.maxLevel:
+            return b.maxLevel - a.maxLevel;
+          case SORTINGOPTION.selectedLevel:
+            return b.selectedLevel - a.selectedLevel;
+          case SORTINGOPTION.resentlyCreated:
+            return b.dateCreated - a.dateCreated;
+          case SORTINGOPTION.oldestToTrain:
+            return a.dateTested - b.dateTested;
+          default:
+            return 0;
+        }
+      }),
+    [filteredPassages, state.sort]
+  );
+  // What is actually narrowing the list, named. A list shorter than the library
+  // has to say why, and "Archived" is a reason like any other - hiding it is
+  // only the default, not an absence of filtering.
+  const activeFilterNames = useMemo(() => {
+    const names: string[] = [];
+    if (state.filters.tags.includes(ARCHIVED_NAME)) {
+      names.push(t("Archived"));
+    }
+    if (state.filters.tags.includes(NO_TAGS_NAME)) {
+      names.push(t("FilterNoTags"));
+    }
+    if (
+      state.filters.tags.some(
+        (tag) => tag !== ARCHIVED_NAME && tag !== NO_TAGS_NAME
+      )
+    ) {
+      names.push(t("Tags"));
+    }
+    if (state.filters.selectedLevels.length) {
+      names.push(t("SelectedLevel"));
+    }
+    if (state.filters.maxLevels.length) {
+      names.push(t("MaxLevel"));
+    }
+    if (state.filters.translations.length) {
+      names.push(t("Translations"));
+    }
+    if (searchLower.length) {
+      names.push(t("Search"));
+    }
+    return names;
+  }, [state.filters, searchLower, t]);
+  // The dot means "you have set something", so the default archived-hidden
+  // does not light it. Comparing two counts instead lights the dot for any
+  // archived passage that a search has also hidden.
+  const isAnyFilterSet =
+    state.filters.tags.some((tag) => tag !== ARCHIVED_NAME) ||
+    !!state.filters.selectedLevels.length ||
+    !!state.filters.maxLevels.length ||
+    !!state.filters.translations.length;
   const listStyle = StyleSheet.create({
     searchView: {
       flexDirection: "row",
@@ -317,48 +358,42 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
     },
     listView: {
       width: "100%",
-      flex: 1
+      flex: 1,
+      // Search field and rows are one column, so they stop growing together
+      //. Unfolded, a row otherwise runs a verse across the whole panel
+      // and the sort/filter icons end up a hand's width from the search field.
+      // The Header stays full-width on purpose - a bar spans, a column does not.
+      maxWidth: LAYOUT.maxContentWidth
     },
     passagesList: {
       flex: 1
     },
+    passagesListContent: {
+      // The last row scrolls clear of the screen edge instead of ending flush
+      // against it, which reads as cut off rather than finished. The number is
+      // LAYOUT's, where every other scrolling surface reads it too.
+      paddingBottom: LAYOUT.scrollBottomGap
+    },
     hiddenLabel: {
       ...theme.theme.subText,
       textAlign: "center",
-      paddingVertical: 10
+      paddingTop: 10
+    },
+    hiddenReasonLabel: {
+      ...theme.theme.subText,
+      textAlign: "center",
+      paddingBottom: 10
     },
     devStatsView: {
       margin: 20
-    },
-    listHeader: {
-      ...theme.theme.text,
-      marginTop: 20,
-      marginBottom: 10
-    },
-    optionsView: {
-      ...theme.theme.rowView,
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 10
     }
   });
   return (
     <View style={{ ...theme.theme.screen, ...theme.theme.view }}>
       <Header
-        navigation={navigation}
-        showBackButton={false}
-        alignChildren="space-between"
-        additionalChildren={[
-          <IconButton
-            key="back"
-            icon={IconName.back}
-            onPress={() => navigation.navigate(SCREEN.home)}
-          />,
-          <Text key="title" style={theme.theme.headerText}>
-            {t("listScreenTitle")}
-          </Text>,
-          <IconButton key="add" icon={IconName.add} onPress={handleAPOpen} />
-        ]}
+        title={t("listScreenTitle")}
+        onBack={() => navigation.navigate(SCREEN.home)}
+        right={<IconButton icon={IconName.add} onPress={handleAddFlowStart} />}
       />
       <View style={listStyle.listView}>
         <View style={listStyle.searchView}>
@@ -378,12 +413,9 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
           />
           <IconButton
             icon={IconName.filter}
-            onPress={() => setOpenFilters(true)}
+            onPress={() => navigation.navigate(SCREEN.listFilters)}
             color={theme.colors.textSecond}
-            dot={
-              state.passages.length - filteredPassages.length >
-              archivedPassages.length
-            }
+            dot={isAnyFilterSet}
           />
         </View>
         <FlatList
@@ -409,208 +441,66 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
           )}
           ListFooterComponent={
             state.passages.length > sortedPassages.length ? (
-              <Text style={listStyle.hiddenLabel}>{`${t("PassagesHidden")} ${
-                state.passages.length - sortedPassages.length
-              }`}</Text>
+              <View>
+                <Text style={listStyle.hiddenLabel}>{`${t(
+                  "PassagesHidden"
+                )} ${state.passages.length - sortedPassages.length}`}</Text>
+                {!!activeFilterNames.length && (
+                  <Text style={listStyle.hiddenReasonLabel}>{`${t(
+                    "FilteredBy"
+                  )}: ${activeFilterNames.join(", ")}`}</Text>
+                )}
+              </View>
             ) : null
           }
           initialNumToRender={10}
           windowSize={11}
           removeClippedSubviews
+          contentContainerStyle={listStyle.passagesListContent}
+          // Scroll feel. The list sits directly under a search field, so
+          // dragging it is the natural way to put the keyboard away - and a tap
+          // on a row while the keyboard is up should open that row instead of
+          // being spent dismissing it, which is what `handled` buys.
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          // One less thing moving over a list whose rows already swipe.
+          showsVerticalScrollIndicator={false}
         />
-        {/* {state.settings.devModeEnabled && (
-          <View style={listStyle.devStatsView}>
-            <Text style={theme.theme.text}>
-              {t("NumberOfPassages")}: {state.passages.length} {"( "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l1)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l2)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l3)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l4)
-                  .length
-              }{" "}
-              {", "}
-              {
-                state.passages.filter((p) => p.maxLevel === PASSAGELEVEL.l5)
-                  .length
-              }{" "}
-              {")"}
-            </Text>
-            <Text style={theme.theme.text}>
-              {t("NumberOfVerses")}:{" "}
-              {state.passages.reduce((ps, p) => ps + p.versesNumber, 0)} {"( "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l1)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l2)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l3)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l4)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {", "}
-              {state.passages
-                .filter((p) => p.maxLevel === PASSAGELEVEL.l5)
-                .reduce((ps, p) => ps + p.versesNumber, 0)}{" "}
-              {")"}
-            </Text>
-            <Text style={theme.theme.text}>
-              {t("NumberOfVersesLeanredAddress")}
-              {": "}
-              {state.passages
-                .filter((p) =>
-                  [PASSAGELEVEL.l3, PASSAGELEVEL.l4, PASSAGELEVEL.l5].includes(
-                    p.maxLevel
-                  )
-                )
-                .reduce((ps, p) => ps + p.versesNumber, 0)}
-            </Text>
-            <Text style={theme.theme.text}>
-              {t("NumberOfVersesLeanredText")}
-              {": "}
-              {state.passages
-                .filter((p) => [PASSAGELEVEL.l5].includes(p.maxLevel))
-                .reduce((ps, p) => ps + p.versesNumber, 0)}
-            </Text>
-          </View>
-        )} */}
       </View>
-      <MiniModal
-        shown={isSortingOpen}
-        handleClose={() => setOpenSorting(false)}
-      >
-        <Text style={theme.theme.headerText}>{t("TitleSort")}</Text>
-        {Object.values(SORTINGOPTION).map((option) => (
-          <Button
-            key={option}
-            type="outline"
-            color={option === state.sort ? "green" : "gray"}
-            title={t(option)}
-            onPress={() => handleSortChange(option)}
-          />
-        ))}
-        <Button title={t("Close")} onPress={() => setOpenSorting(false)} />
-      </MiniModal>
-      <MiniModal
-        shown={isFiltersOpen}
-        handleClose={() => setOpenFilters(false)}
-      >
-        <Text style={theme.theme.headerText}>{t("TitleFilters")}</Text>
-        <ScrollView style={{}}>
-          <Text style={listStyle.listHeader}>{t("SelectedLevel")}</Text>
-          <View style={listStyle.optionsView}>
-            {[
-              PASSAGELEVEL.l1,
-              PASSAGELEVEL.l2,
-              PASSAGELEVEL.l3,
-              PASSAGELEVEL.l4,
-              PASSAGELEVEL.l5
-            ].map((sl) => (
-              <Button
-                key={sl}
-                type="outline"
-                color={
-                  state.filters.selectedLevels.includes(sl) ? "gray" : "green"
-                }
-                title={sl.toString()}
-                onPress={() => handleFilterChange({ selectedLevel: sl })}
-              />
-            ))}
-          </View>
-          <Text style={listStyle.listHeader}>{t("MaxLevel")}</Text>
-          <View style={listStyle.optionsView}>
-            {[
-              PASSAGELEVEL.l1,
-              PASSAGELEVEL.l2,
-              PASSAGELEVEL.l3,
-              PASSAGELEVEL.l4,
-              PASSAGELEVEL.l5
-            ].map((ml) => (
-              <Button
-                key={ml}
-                type="outline"
-                color={state.filters.maxLevels.includes(ml) ? "gray" : "green"}
-                title={ml.toString()}
-                onPress={() => handleFilterChange({ maxLevel: ml })}
-              />
-            ))}
-          </View>
-          {!!allTags.length && (
-            <View>
-              <Text style={listStyle.listHeader}>{t("Tags")}</Text>
-              <View style={listStyle.optionsView}>
-                {allTags.map((option) => (
-                  <Button
-                    key={option}
-                    type="outline"
-                    color={
-                      option === ARCHIVED_NAME &&
-                      state.filters.tags.length === allTags.length
-                        ? "red"
-                        : state.filters.tags.includes(option)
-                          ? "gray"
-                          : "green"
-                    }
-                    title={
-                      option === ARCHIVED_NAME
-                        ? t("Archived")
-                        : option.slice(0, 20)
-                    }
-                    onPress={() => handleFilterChange({ tag: option })}
-                  />
-                ))}
-              </View>
-            </View>
-          )}
-          {!allTags.length && (
-            <Text style={listStyle.listHeader}>{t("NoTagsFound")}</Text>
-          )}
-          <View>
-            <Text style={listStyle.listHeader}>{t("Translations")}</Text>
-            <View style={listStyle.optionsView}>
-              {state.settings.translations.map((option) => (
-                <Button
-                  key={option.id}
-                  type="outline"
-                  color={
-                    state.filters.translations.includes(option.id)
-                      ? "gray"
-                      : "green"
-                  }
-                  title={option.name.slice(0, 20)}
-                  onPress={() =>
-                    handleFilterChange({
-                      translation: option.id
-                    })
-                  }
-                />
-              ))}
-            </View>
-          </View>
-        </ScrollView>
-        <Button title={t("Close")} onPress={() => setOpenFilters(false)} />
-      </MiniModal>
+      {/* A short list of choices is a dialog, never an anchored popup: options
+          each centred at their own width, with nothing dimmed behind them and
+          no visible control they came from, read as broken. SelectModal draws
+          it the way every other picker in the app is drawn - titled, dimmed,
+          centred, one left edge. */}
+      <SelectModal
+        isShown={isSortingOpen}
+        title={t("TitleSort")}
+        options={Object.values(SORTINGOPTION).map((option) => ({
+          value: option,
+          label: t(option)
+        }))}
+        selectedIndex={Object.values(SORTINGOPTION).indexOf(state.sort)}
+        onSelect={(value) => handleSortChange(value as SORTINGOPTION)}
+        onCancel={() => setOpenSorting(false)}
+      />
+      {/* the add-passage flow, in the order the user walks it */}
+      <SelectModal
+        isShown={addFlowStep === "translation"}
+        title={t("SelectTranslationTitle")}
+        options={state.settings.translations.map((tr) => ({
+          label: tr.name,
+          value: tr.id.toString()
+        }))}
+        selectedIndex={state.settings.translations.findIndex(
+          (tr) => tr.id === flowTranslationId
+        )}
+        onSelect={handleTranslationSelect}
+        onCancel={() => setAddFlowStep("closed")}
+      />
       <AddressPicker
-        visible={isAPOpen}
+        visible={addFlowStep === "address"}
         address={selectedAddress}
+        translationId={flowTranslationId}
         onCancel={handleAPCancel}
         onConfirm={handleAPSubmit}
       />
@@ -631,18 +521,63 @@ export const ListScreen: FC<ScreenPropsModel<SCREEN.listPassage>> = ({
   );
 };
 
+// The action revealed behind a swiped row. It is a real component, not an
+// element returned from the render callback, because it holds a hook —
+// ReanimatedSwipeable CALLS renderLeftActions/renderRightActions rather than
+// rendering them as a component, so a useAnimatedStyle written inline there
+// would be a hook in a plain function. Module level, so it is one type for the
+// whole list rather than a fresh one per render.
+//
+// `progress` is 0 closed, 1 open, and above 1 while overshooting. Clamping it is
+// what keeps the button from growing past its own size when the row is dragged
+// further than the panel is wide.
+const SwipeActionPanel: FC<{
+  progress: SharedValue<number>;
+  side: "left" | "right";
+  children: React.ReactNode;
+}> = ({ progress, side, children }) => {
+  const revealStyle = useAnimatedStyle(() => {
+    const shown = Math.min(1, progress.value);
+    return {
+      opacity: shown,
+      transform: [
+        // it trails the row it is coming out from under, instead of already
+        // being there in full the instant the finger moves
+        {
+          translateX:
+            (1 - shown) *
+            (side === "left" ? -ANIMATION.riseDistance : ANIMATION.riseDistance)
+        },
+        { scale: ANIMATION.riseScale + shown * (1 - ANIMATION.riseScale) }
+      ]
+    };
+  });
+  return (
+    <Animated.View style={[swipeActionStyle.panel, revealStyle]}>
+      {children}
+    </Animated.View>
+  );
+};
+
+const swipeActionStyle = StyleSheet.create({
+  panel: {
+    justifyContent: "center",
+    height: "100%"
+  }
+});
+
 // React.memo: the passage list re-renders on every dispatch AND on every search
-// keystroke (local state). With stable `t`/`theme` from context (8.1.2), stable
+// keystroke (local state). With stable `t`/`theme` from context, stable
 // callbacks, and primitive props (sort/leftSwipeTag/addressLanguage) instead of
 // the whole `state` object, a row only re-renders when its OWN passage data
-// changes — search typing and unrelated edits now skip untouched rows (8.1.1
-// finding #4/c). Callbacks receive the passage so the parent can keep one stable
-// reference instead of a fresh closure per row.
+// changes — search typing and unrelated edits skip untouched rows. Callbacks
+// receive the passage so the parent can keep one stable reference instead of a
+// fresh closure per row.
 const ListItemBase: FC<{
   data: PassageModel;
   sort: SORTINGOPTION;
   leftSwipeTag: string;
-  addressLanguage: LANGCODE;
+  addressLanguage: ADDRESSLANG;
   onPress: (passage: PassageModel) => void;
   onToggleTag: (passage: PassageModel) => void;
   onRemove: (passage: PassageModel) => void;
@@ -678,10 +613,6 @@ const ListItemBase: FC<{
       color: theme.colors.textSecond,
       fontSize: 16
     },
-    swipeableAnimatedView: {
-      justifyContent: "center",
-      height: "100%"
-    },
     listItemView: {
       backgroundColor: theme.colors.bgSecond,
       paddingVertical: 15,
@@ -712,53 +643,52 @@ const ListItemBase: FC<{
       : data.tags.includes(leftSwipeTag)
         ? limitLegth(`${t("Remove")}  ${leftSwipeTag}`)
         : limitLegth(`${t("Add")} ${leftSwipeTag}`);
-  const renderLeftActions = () => {
-    return (
-      <Animated.View
-        style={[
-          {
-            ...listItemStyle.swipeableAnimatedView
-          }
-        ]}
-      >
-        <Button title={tagName} onPress={() => onToggleTag(data)} />
-      </Animated.View>
-    );
-  };
-  const renderRightActions = () => {
-    if (data.tags.includes(ARCHIVED_NAME)) {
-      return (
-        <Animated.View
-          style={[
-            {
-              ...listItemStyle.swipeableAnimatedView
-            }
-          ]}
-        >
-          <Button
-            title={t("Remove")}
-            onPress={() => onRemove(data)}
-            color="red"
-          />
-        </Animated.View>
-      );
-    }
-    return (
-      <Animated.View
-        style={[
-          {
-            ...listItemStyle.swipeableAnimatedView
-          }
-        ]}
-      >
+  // An action closes the panel it was tapped in. Every one of them rewrites the
+  // row's own label - "Archive" becomes "Unarchive", the tag button flips to
+  // "Remove <tag>" - so leaving the panel open would leave the user staring at
+  // a button that has silently become its own opposite.
+  const renderLeftActions = (
+    progress: SharedValue<number>,
+    _translation: SharedValue<number>,
+    swipeable: SwipeableMethods
+  ) => (
+    <SwipeActionPanel progress={progress} side="left">
+      <Button
+        title={tagName}
+        onPress={() => {
+          swipeable.close();
+          onToggleTag(data);
+        }}
+      />
+    </SwipeActionPanel>
+  );
+  const renderRightActions = (
+    progress: SharedValue<number>,
+    _translation: SharedValue<number>,
+    swipeable: SwipeableMethods
+  ) => (
+    <SwipeActionPanel progress={progress} side="right">
+      {data.tags.includes(ARCHIVED_NAME) ? (
+        <Button
+          title={t("Remove")}
+          onPress={() => {
+            swipeable.close();
+            onRemove(data);
+          }}
+          color="red"
+        />
+      ) : (
         <Button
           title={t("Archive")}
-          onPress={() => onArchive(data)}
+          onPress={() => {
+            swipeable.close();
+            onArchive(data);
+          }}
           color="green"
         />
-      </Animated.View>
-    );
-  };
+      )}
+    </SwipeActionPanel>
+  );
   const getSecondaryOptions = (
     sortType: SORTINGOPTION,
     passage: PassageModel
@@ -774,22 +704,26 @@ const ListItemBase: FC<{
         return `${passage.dateTested ? timeToString(passage.dateTested) : t("Never")}`;
     }
   };
-  const customT = createT(addressLanguage);
+  const customT = createAddressT(addressLanguage);
+  // The Pressable sits INSIDE the swipeable, wrapping the row and nothing else.
+  // The other way round, wrapping the whole `Swipeable`, puts the action
+  // panels inside the row's press area, so a tap on the empty part of a
+  // revealed panel opened the editor instead of doing nothing.
   return (
-    <Pressable
-      onPress={() => onPress(data)}
-      onLongPress={() => onLongPress(data)}
+    <ReanimatedSwipeable
+      friction={2}
+      overshootFriction={10}
+      renderLeftActions={renderLeftActions}
+      renderRightActions={renderRightActions}
     >
-      <Swipeable
-        friction={2}
-        overshootFriction={10}
-        renderLeftActions={renderLeftActions}
-        renderRightActions={renderRightActions}
+      <Pressable
+        onPress={() => onPress(data)}
+        onLongPress={() => onLongPress(data)}
       >
         <View style={listItemStyle.listItemView}>
           <View style={listItemStyle.headerGroup}>
             <Text style={listItemStyle.listItemAddress}>
-              {addressToString(data.address, customT)}
+              {Address.format(data.address, customT)}
             </Text>
             <Text style={listItemStyle.secondaryHeader}>
               {getSecondaryOptions(sort, data)}
@@ -806,8 +740,8 @@ const ListItemBase: FC<{
             {data.verseText}
           </Text>
         </View>
-      </Swipeable>
-    </Pressable>
+      </Pressable>
+    </ReanimatedSwipeable>
   );
 };
 const ListItem = React.memo(ListItemBase);

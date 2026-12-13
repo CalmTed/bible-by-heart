@@ -1,39 +1,100 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import {
   Modal,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  Vibration,
   View
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { AddressType } from "../models";
 import { Button, IconButton } from "./Button";
+import { Header } from "./Header";
 import { IconName } from "./Icon";
 import { WORD } from "../l10n";
+import { createAddressT } from "../addressLanguage";
 import { bibleReference } from "../bibleReference";
 import { createAddress } from "../initials";
-import { getNumberOfVerses } from "../utils/getNumberOfVerses";
-import { VIBRATION_PATTERNS } from "../constants";
+import {
+  getChapterNumbers,
+  getChapterVerses,
+  getTranslationNumbering
+} from "../translationNumbering";
+import { Address } from "../utils/address";
 import { useAppContext } from "../context/AppContext";
+import { feedback } from "../utils/feedback";
 
 interface AddressPickerModel {
   visible: boolean;
   onCancel: () => void;
   onConfirm: (address: AddressType) => void;
   address?: AddressType;
+  // The translation the address is being picked in - the app's own id, the one
+  // a passage stores in `verseTranslation`. It decides how many chapters a book
+  // has and how many verses a chapter has, because the translations disagree
+  // (Joel runs to three chapters or four), and it decides what the books are
+  // CALLED, because an address is written in its own language. Left out
+  // (nothing chosen yet, a translation the user typed themselves) the KJV table
+  // and the interface language answer instead.
+  translationId?: number | null;
+  // What the primary footer button says. It defaults to "Add", which is true
+  // when the picker is adding a passage - but a level screen opens the same
+  // picker to ANSWER a test, and "Add" is a lie there.
+  confirmTitle?: WORD;
 }
 
 const bookList = bibleReference.map((book) => book.titleShort);
 
-export const AddressPicker: FC<AddressPickerModel> = ({
-  visible,
+//the title describes what has been PICKED, not which part is being edited — the
+//picker stops on the start verse, so a part-index-driven title could never show
+//it. NaN = not picked yet; a complete address goes to Address.format.
+//
+//Two dictionaries, because the title is two different things: `t` is the
+//interface, and `addressT` is the language the address itself is written in.
+//A passage picked in the Синодальний is named "Иоанна 3:16" everywhere else in
+//the app, so naming it "John" here made the picker the one place that disagreed.
+const getPickerTitle: (
+  address: AddressType,
+  t: (word: WORD) => string,
+  addressT: (word: WORD) => string
+) => string = (address, t, addressT) => {
+  const book = bibleReference[address.bookIndex];
+  if (isNaN(address.bookIndex) || !book) {
+    return t("APSelectBook");
+  }
+  const bookTitle = addressT(book.longTitle);
+  if (isNaN(address.startChapterNum)) {
+    return bookTitle;
+  }
+  if (isNaN(address.startVerseNum)) {
+    return `${bookTitle} ${address.startChapterNum + 1}`;
+  }
+  const start = `${bookTitle} ${address.startChapterNum + 1}:${
+    address.startVerseNum + 1
+  }`;
+  //endChapterNum / endVerseNum are nullable in the model, and unpicked is NaN
+  const endChapter = address.endChapterNum;
+  if (endChapter === null || isNaN(endChapter)) {
+    return start;
+  }
+  if (address.endVerseNum === null || isNaN(address.endVerseNum)) {
+    return `${start}-${endChapter + 1}`;
+  }
+  return Address.format(address, addressT);
+};
+
+// What the picker IS, mounted only while it is open - which is what makes the
+// draft address start from the one it was handed every time, with no effect to
+// put it back.
+const AddressPickerBody: FC<Omit<AddressPickerModel, "visible">> = ({
+  confirmTitle = "APAddVerse",
   address,
+  translationId,
   onCancel,
   onConfirm
 }) => {
-  const { theme, t } = useAppContext();
+  const { state, theme, t } = useAppContext();
   const isNoAddress = !address;
   const isAddressNull =
     address?.bookIndex === null ||
@@ -54,21 +115,28 @@ export const AddressPicker: FC<AddressPickerModel> = ({
       ? Object.keys(tempAddress)[Object.keys(tempAddress).length - 1]
       : Object.keys(tempAddress)[0]
   );
-  useEffect(() => {
-    setAddressPart(
-      isAddressProvided
-        ? Object.keys(tempAddress)[Object.keys(tempAddress).length - 1]
-        : Object.keys(tempAddress)[0]
-    );
-    setAddress(isAddressProvided ? address : createAddress());
-  }, [visible]); //dont change this list please:)
-  const chaptersNumber = bibleReference[tempAddress.bookIndex]?.chapters.length;
-  const versesNumber =
-    bibleReference[tempAddress.bookIndex]?.chapters[
-      tempAddress[
-        addressPart === "startVerseNum" ? "startChapterNum" : "endChapterNum"
-      ] || tempAddress.startChapterNum
-    ];
+  const translation = state.settings.translations.find(
+    (tr) => tr.id === translationId
+  );
+  const sourceId = translation?.sourceId;
+  // the books are named in the language the ADDRESS is written in, not the one
+  // the interface is in - the same table the display, the export and the parser
+  // share. A translation the user typed themselves has no language of its own,
+  // so the interface answers for it.
+  const addressT = createAddressT(
+    translation?.addressLanguage || state.settings.langCode
+  );
+  const numbering = getTranslationNumbering(sourceId);
+  // Chapter numbers, not a count: a translation with one chapter more than
+  // another may not renumber the ones after it.
+  const chapterNumbers = getChapterNumbers(numbering, tempAddress.bookIndex);
+  const versesNumber = getChapterVerses(
+    numbering,
+    tempAddress.bookIndex,
+    tempAddress[
+      addressPart === "startVerseNum" ? "startChapterNum" : "endChapterNum"
+    ] || tempAddress.startChapterNum
+  );
   const handleBack = () => {
     const curPartIndex = Object.keys(tempAddress).indexOf(addressPart);
     switch (curPartIndex) {
@@ -93,7 +161,7 @@ export const AddressPicker: FC<AddressPickerModel> = ({
       return { ...prv, [addressPart]: index };
     });
     //after the start verse is picked, stop and let the footer offer a primary
-    //"add one verse" action with a secondary "extend range" affordance (8.1.7).
+    //"add one verse" action with a secondary "extend range" affordance.
     if (addressPart === "startVerseNum") {
       return;
     }
@@ -121,7 +189,7 @@ export const AddressPicker: FC<AddressPickerModel> = ({
     } else {
       handleListButtonPress(index);
     }
-    Vibration.vibrate(VIBRATION_PATTERNS.APSelectVerse);
+    feedback(state.settings, "APSelectVerse");
   };
 
   const handleConfirm: (a: AddressType) => void = (address) => {
@@ -133,73 +201,46 @@ export const AddressPicker: FC<AddressPickerModel> = ({
     }
     onConfirm(address);
   };
+  // Both sides of the "more than half the book" guard below are counted in the
+  // numbering the picker is offering, so the span and the book it is held
+  // against are measured by the same table.
+  const bookChapters = numbering.chapters[tempAddress.bookIndex] ?? [];
   const allBookAddress: AddressType = {
     bookIndex: tempAddress.bookIndex,
     startChapterNum: 0,
     startVerseNum: 0,
-    endChapterNum: chaptersNumber,
-    endVerseNum:
-      bibleReference[tempAddress.bookIndex]?.chapters[chaptersNumber - 1]
+    endChapterNum: bookChapters.length,
+    endVerseNum: bookChapters[bookChapters.length - 1]
   };
   const isDoneDisabled =
     isNaN(tempAddress.bookIndex) ||
     isNaN(tempAddress.startChapterNum) ||
     isNaN(tempAddress.startVerseNum) ||
-    // (!tempAddress.endChapterNum || !tempAddress.endVerseNum) ||
-    getNumberOfVerses(tempAddress) > 500 ||
+    Address.versesCount(tempAddress, sourceId) > 500 ||
     //if more then one chapter and more then half of the book
     (tempAddress.endChapterNum !== tempAddress.startChapterNum &&
-      getNumberOfVerses(tempAddress) > getNumberOfVerses(allBookAddress) / 2);
-  //once a start verse is chosen, a single verse is already a valid passage — show
-  //the primary "add" / secondary "extend range" footer (8.1.7).
+      Address.versesCount(tempAddress, sourceId) >
+        Address.versesCount(allBookAddress, sourceId) / 2);
+  //once a start verse is chosen, a single verse is already a valid passage —
+  //show the primary "add" / secondary "extend range" footer.
   const isStartVerseSelected =
     addressPart === "startVerseNum" && !isNaN(tempAddress.startVerseNum);
 
-  const TitleLabel: (a: {
-    addressPart: string;
-    tempAddress: AddressType;
-  }) => React.JSX.Element = ({ addressPart, tempAddress }) => {
-    const curPartIndex = Object.keys(tempAddress).indexOf(addressPart);
-    const book =
-      curPartIndex < 1
-        ? t("APSelectBook")
-        : t(bibleReference[tempAddress.bookIndex]?.longTitle as WORD);
-    const startChapter =
-      curPartIndex < 2 ? "" : tempAddress?.startChapterNum + 1;
-    const startVerse = curPartIndex < 3 ? "" : tempAddress?.startVerseNum + 1;
-    const endChapter =
-      curPartIndex < 4
-        ? ""
-        : (tempAddress?.endChapterNum || tempAddress.startChapterNum) + 1;
-    const endVerse =
-      curPartIndex < 5
-        ? ""
-        : (tempAddress?.endVerseNum || tempAddress.startVerseNum) + 1;
-    return (
-      <Text style={{ ...APstyle.headerTitle, color: theme.colors.text }}>
-        {book} {startChapter}:{startVerse} - {endChapter}:{endVerse}
-      </Text>
-    );
-  };
   return (
-    <Modal visible={visible}>
-      {/* HEADER */}
-      <View style={{ ...theme.theme.view, ...APstyle.headerView }}>
-        <IconButton
-          style={APstyle.headerBotton}
-          icon={IconName.back}
-          onPress={handleBack}
-        />
-        <TitleLabel addressPart={addressPart} tempAddress={tempAddress} />
-        <IconButton
-          style={APstyle.headerBotton}
-          icon={IconName.done}
-          onPress={() => {
-            handleConfirm(tempAddress);
-          }}
-          disabled={isDoneDisabled}
-        />
-      </View>
+    <View style={{ ...APstyle.root, backgroundColor: theme.colors.bg }}>
+      <Header
+        title={getPickerTitle(tempAddress, t, addressT)}
+        onBack={handleBack}
+        right={
+          <IconButton
+            icon={IconName.done}
+            onPress={() => {
+              handleConfirm(tempAddress);
+            }}
+            disabled={isDoneDisabled}
+          />
+        }
+      />
       {/* LIST */}
       <View
         style={{
@@ -207,88 +248,87 @@ export const AddressPicker: FC<AddressPickerModel> = ({
           backgroundColor: theme.colors.bgSecond
         }}
       >
-        <ScrollView>
-          <View style={APstyle.listView}>
-            {addressPart === "bookIndex" &&
-              bookList.map((bookItem, i) => {
-                const title = bookItem as WORD;
+        <ScrollView contentContainerStyle={APstyle.listContent}>
+          {addressPart === "bookIndex" &&
+            bookList.map((bookItem, i) => {
+              const title = bookItem as WORD;
+              return (
+                <ListButton
+                  key={title}
+                  title={addressT(title)}
+                  onPress={() => handleListButtonPress(i)}
+                />
+              );
+            })}
+          {["startChapterNum"].includes(addressPart) &&
+            chapterNumbers.map((chapterNum) => {
+              const title = (chapterNum + 1).toString();
+              return (
+                <ListButton
+                  key={title}
+                  title={title}
+                  onPress={() => handleListButtonPress(chapterNum)}
+                />
+              );
+            })}
+          {["endChapterNum"].includes(addressPart) &&
+            chapterNumbers.map((chapterNum) => {
+              const title = (chapterNum + 1).toString();
+              if (chapterNum < tempAddress.startChapterNum) {
+                return;
+              }
+              return (
+                <ListButton
+                  key={title}
+                  title={title}
+                  onPress={() => handleListButtonPress(chapterNum)}
+                />
+              );
+            })}
+          {["startVerseNum"].includes(addressPart) &&
+            Array.from({ length: versesNumber }, (v, i) => i).map(
+              (verse, i) => {
+                const title = (verse + 1).toString();
                 return (
                   <ListButton
                     key={title}
-                    title={t(title)}
+                    title={title}
+                    onPress={() => handleListButtonPress(i)}
+                    onLongPress={() => handleListButtonLongPress(i)}
+                    selected={
+                      isStartVerseSelected && i === tempAddress.startVerseNum
+                    }
+                  />
+                );
+              }
+            )}
+          {["endVerseNum"].includes(addressPart) &&
+            Array.from({ length: versesNumber }, (v, i) => i).map(
+              (verse, i) => {
+                const title = (verse + 1).toString();
+                if (
+                  tempAddress.startChapterNum === tempAddress.endChapterNum &&
+                  i < tempAddress.startVerseNum
+                ) {
+                  return;
+                }
+                return (
+                  <ListButton
+                    key={title}
+                    title={title}
                     onPress={() => handleListButtonPress(i)}
                   />
                 );
-              })}
-            {["startChapterNum"].includes(addressPart) &&
-              Array.from({ length: chaptersNumber }, (v, i) => i).map(
-                (chapter, i) => {
-                  const title = (chapter + 1).toString();
-                  return (
-                    <ListButton
-                      key={title}
-                      title={title}
-                      onPress={() => handleListButtonPress(i)}
-                    />
-                  );
-                }
-              )}
-            {["endChapterNum"].includes(addressPart) &&
-              Array.from({ length: chaptersNumber }, (v, i) => i).map(
-                (chapter, i) => {
-                  const title = (chapter + 1).toString();
-                  if (i < tempAddress.startChapterNum) {
-                    return;
-                  }
-                  return (
-                    <ListButton
-                      key={title}
-                      title={title}
-                      onPress={() => handleListButtonPress(i)}
-                    />
-                  );
-                }
-              )}
-            {["startVerseNum"].includes(addressPart) &&
-              Array.from({ length: versesNumber }, (v, i) => i).map(
-                (verse, i) => {
-                  const title = (verse + 1).toString();
-                  return (
-                    <ListButton
-                      key={title}
-                      title={title}
-                      onPress={() => handleListButtonPress(i)}
-                      onLongPress={() => handleListButtonLongPress(i)}
-                      selected={
-                        isStartVerseSelected && i === tempAddress.startVerseNum
-                      }
-                    />
-                  );
-                }
-              )}
-            {["endVerseNum"].includes(addressPart) &&
-              Array.from({ length: versesNumber }, (v, i) => i).map(
-                (verse, i) => {
-                  const title = (verse + 1).toString();
-                  if (
-                    tempAddress.startChapterNum === tempAddress.endChapterNum &&
-                    i < tempAddress.startVerseNum
-                  ) {
-                    return;
-                  }
-                  return (
-                    <ListButton
-                      key={title}
-                      title={title}
-                      onPress={() => handleListButtonPress(i)}
-                    />
-                  );
-                }
-              )}
-          </View>
+              }
+            )}
         </ScrollView>
       </View>
-      {/* SINGLE-VERSE FOOTER — one verse is enough by default (8.1.7) */}
+      {/* SINGLE-VERSE FOOTER — one verse is enough by default. A real row in
+            the layout flow rather than an absolute overlay, so it takes room
+            from the verse list instead of covering its last row.
+            The two actions are stacked, not side by side: the primary spans the
+            footer and the secondary sits under it, so the wider label of the
+            two cannot squeeze the other into two lines. */}
       {isStartVerseSelected && (
         <View
           style={{
@@ -299,26 +339,40 @@ export const AddressPicker: FC<AddressPickerModel> = ({
           <Button
             type="main"
             color="green"
-            title={t("APAddVerse")}
+            title={t(confirmTitle)}
             style={APstyle.footerPrimary}
             onPress={() => handleConfirm(tempAddress)}
           />
-          <Button
-            type="transparent"
-            title={t("APExtendRange")}
-            onPress={() =>
-              setAddressPart(
-                Object.keys(tempAddress)[
-                  Object.keys(tempAddress).indexOf("startVerseNum") + 1
-                ]
-              )
-            }
-          />
+          <View style={APstyle.footerSecondary}>
+            <Button
+              type="transparent"
+              title={t("APExtendRange")}
+              onPress={() =>
+                setAddressPart(
+                  Object.keys(tempAddress)[
+                    Object.keys(tempAddress).indexOf("startVerseNum") + 1
+                  ]
+                )
+              }
+            />
+          </View>
         </View>
       )}
-    </Modal>
+    </View>
   );
 };
+
+export const AddressPicker: FC<AddressPickerModel> = ({
+  visible,
+  ...props
+}) => (
+  // `statusBarTranslucent` for the same reason a full-screen dialog needs it:
+  // without it Android lays the modal out *below* the status bar, and the
+  // Header's inset would then be counted a second time.
+  <Modal visible={visible} statusBarTranslucent>
+    {visible && <AddressPickerBody {...props} />}
+  </Modal>
+);
 
 const ListButton: FC<{
   title: string;
@@ -327,58 +381,53 @@ const ListButton: FC<{
   selected?: boolean;
 }> = ({ title, onPress, onLongPress = () => {}, selected = false }) => {
   const { theme } = useAppContext();
+  const label = (
+    <Text style={{ ...APstyle.listButtonLabel, color: theme.colors.text }}>
+      {title}
+    </Text>
+  );
   return (
     <TouchableOpacity onPress={onPress} onLongPress={onLongPress}>
-      <View
-        style={{
-          ...APstyle.listButton,
-          ...(selected
-            ? {
-                backgroundColor: theme.colors.mainColor,
-                borderRadius: 33
-              }
-            : {})
-        }}
-      >
-        <Text
-          style={{
-            ...APstyle.listButtonLabel,
-            color: selected ? theme.colors.bg : theme.colors.text
-          }}
+      {selected ? (
+        //the app's selected idiom is a gradient ring over bgSecond, the same
+        //one `Button type="outline"` draws — not a flat mainColor fill.
+        <LinearGradient
+          colors={[theme.colors.gradient1, theme.colors.gradient2] as const}
+          start={{ x: 0.0, y: 0 }}
+          end={{ x: 0.0, y: 1.0 }}
+          locations={[0, 1]}
+          style={APstyle.listButtonSelected}
         >
-          {title}
-        </Text>
-      </View>
+          <View
+            style={{
+              ...APstyle.listButtonSelectedInner,
+              backgroundColor: theme.colors.bgSecond
+            }}
+          >
+            {label}
+          </View>
+        </LinearGradient>
+      ) : (
+        <View style={APstyle.listButton}>{label}</View>
+      )}
     </TouchableOpacity>
   );
 };
 const APstyle = StyleSheet.create({
-  headerView: {
-    height: 100,
-    paddingTop: 50,
-    alignContent: "center",
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  headerTitle: {
+  root: {
     flex: 1,
-    fontSize: 18,
-    textTransform: "uppercase",
-    fontWeight: "500",
-    paddingHorizontal: 10
-  },
-  headerBotton: {
-    height: "100%",
-    aspectRatio: 1
+    width: "100%"
   },
   listView: {
-    height: "93%",
-    width: "100%",
+    flex: 1,
+    width: "100%"
+  },
+  listContent: {
     flexDirection: "row",
     flexWrap: "wrap",
-    alignContent: "stretch",
-    justifyContent: "space-evenly"
+    alignContent: "flex-start",
+    justifyContent: "space-evenly",
+    paddingVertical: 8
   },
   listButton: {
     width: 66,
@@ -386,21 +435,37 @@ const APstyle = StyleSheet.create({
     alignItems: "center",
     aspectRatio: 1
   },
+  listButtonSelected: {
+    width: 66,
+    aspectRatio: 1,
+    borderRadius: 33,
+    padding: 2
+  },
+  listButtonSelectedInner: {
+    flex: 1,
+    borderRadius: 31,
+    justifyContent: "center",
+    alignItems: "center"
+  },
   listButtonLabel: {
     textTransform: "capitalize",
     fontSize: 15
   },
   footerView: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: "center",
+    flexDirection: "column",
+    paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 24,
     gap: 4
   },
+  // The primary takes the whole footer width. `flexGrow` and not a percentage,
+  // because the style lands on the button's gradient and the row around it is
+  // sized by its content: a percentage there has nothing to resolve against.
   footerPrimary: {
-    paddingHorizontal: 40
+    flexGrow: 1
+  },
+  // the secondary keeps its own width, centred under the primary
+  footerSecondary: {
+    alignItems: "center"
   }
 });

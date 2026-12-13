@@ -3,6 +3,7 @@ import { StyleSheet, View, TextInput } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Icon, IconName } from "./Icon";
 import { useAppContext } from "../context/AppContext";
+import { GradientColors } from "../models";
 
 interface InputModel {
   onChange: (value: string) => void;
@@ -18,6 +19,13 @@ interface InputModel {
   style?: StyleSheet.NamedStyles<object>;
   textStyle?: StyleSheet.NamedStyles<object>;
   multiline?: boolean;
+  // Fill the height the parent gives instead of the text's own. The two outer
+  // views are the input's own layout, so only the component can put a `flex` on
+  // them - a wrapperStyle reaches the gradient inside them and grows nothing.
+  // Every level that asks the user to TYPE the passage needs this, and without
+  // it the input is a 100px band with the bottom half of the screen empty under
+  // it.
+  grow?: boolean;
   numberOfLines?: number;
   selectTextOnFocus?: boolean;
   autoComplete?:
@@ -108,6 +116,7 @@ export const Input: FC<InputModel> = ({
   icon,
   color = "gray",
   multiline = false,
+  grow = false,
   numberOfLines = undefined,
   selectTextOnFocus,
   autoCapitalize = "none",
@@ -123,7 +132,7 @@ export const Input: FC<InputModel> = ({
   iconColor
 }) => {
   const { theme } = useAppContext();
-  const gradientColors =
+  const gradientColors: GradientColors =
     type === "transparent"
       ? ["transparent", "transparent"]
       : color === "gray"
@@ -138,11 +147,13 @@ export const Input: FC<InputModel> = ({
       height: "auto"
     },
     touch: {
-      flexDirection: "row"
+      flexDirection: "row",
+      ...(grow ? { flex: 1 } : {})
     },
     innerTouch: {
       flexDirection: "row",
-      opacity: disabled ? 0.5 : 1
+      opacity: disabled ? 0.5 : 1,
+      ...(grow ? { flex: 1 } : {})
     },
     InputStyle: {
       borderRadius: 22,
@@ -184,7 +195,6 @@ export const Input: FC<InputModel> = ({
       <View style={InputStyles.innerTouch}>
         {
           <LinearGradient
-            //@ts-ignore
             colors={gradientColors}
             start={{ x: 0.0, y: 0 }}
             end={{ x: 0.0, y: 1.0 }}

@@ -10,7 +10,7 @@ import {
 } from "../constants";
 import { ActionName, ScreenPropsModel } from "../models";
 import { createT } from "../l10n";
-import { Button, IconButton } from "../components/Button";
+import { Button } from "../components/Button";
 import { reduce } from "../utils/reduce";
 import { Header } from "../components/Header";
 import { Icon, IconName } from "../components/Icon";
@@ -24,9 +24,12 @@ import { logger } from "../utils/logger";
 export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
   navigation
 }) => {
-  const { state, setState, t, theme } = useAppContext();
+  const { state, setState, dispatch, t, theme } = useAppContext();
   const [loadingState, setLoadingState] = useState(false);
 
+  // The INTERFACE languages only - every one of them has an l10n dictionary
+  // behind it. The address languages a translation may be written in are a
+  // wider list, offered in the translations screen.
   const languageOptions = Object.entries(LANGCODE).map(([k, v]) => {
     const customT = createT(v);
     return {
@@ -45,11 +48,11 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
     const logingoutResult = await fetchAPI({
       link: API_LINK.logout,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
       logoutMethods: {
-        state,
         setState,
         navigation,
         screen: SCREEN.settings
@@ -62,15 +65,13 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
     switch (logingoutResult.response.status) {
       case 200:
         logger.write(`Logged out manualy from ${state.userData.userName}`);
-        const newState = reduce(state, {
-          name: ActionName.resetUserData
-        });
-        if (newState === null) {
-          return logger.error(`Unknown error: Unable to reset user data`);
-        }
         await SecureStore.deleteItemAsync(ACCESS_TOKEN_NAME);
         await SecureStore.deleteItemAsync(REFRESH_TOKEN_NAME);
-        setState(newState);
+        // dispatch, not reduce(state) + setState. `state` here was read before
+        // the request was awaited, so writing the whole object back put every
+        // change made in between - a language, a passage, an answer - back the
+        // way it was.
+        dispatch({ name: ActionName.resetUserData });
         break;
       case 401:
         Alert.alert(
@@ -93,6 +94,7 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
     await fetchAPI({
       link: API_LINK.editUserData,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
@@ -103,7 +105,6 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
         appLanguage: newLangCode
       },
       logoutMethods: {
-        state,
         setState,
         navigation,
         screen: SCREEN.settings
@@ -120,21 +121,13 @@ export const SettingsScreen: FC<ScreenPropsModel<SCREEN.settings>> = ({
   return (
     <View style={{ ...theme.theme.screen, ...theme.theme.view }}>
       <Header
-        navigation={navigation}
-        showBackButton={false}
-        alignChildren="flex-start"
-        additionalChildren={[
-          <IconButton
-            key="back"
-            icon={IconName.back}
-            onPress={() => navigation.navigate(SCREEN.home)}
-          />,
-          <Text key="title" style={theme.theme.headerText}>
-            {t("settingsScreenTitle")} {loadingState ? "⏳" : ""}
-          </Text>
-        ]}
+        title={`${t("settingsScreenTitle")}${loadingState ? " ⏳" : ""}`}
+        onBack={() => navigation.navigate(SCREEN.home)}
       />
-      <ScrollView style={settingsStyle.scrollView}>
+      <ScrollView
+        style={settingsStyle.scrollView}
+        contentContainerStyle={theme.theme.scrollContent}
+      >
         <View style={settingsStyle.topUserDataView}>
           <View style={{ ...settingsStyle.userImageView }}>
             <Icon

@@ -1,0 +1,128 @@
+import React, { FC, useState } from "react";
+import { AddressType, LevelComponentModel } from "../../models";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { Address } from "../../utils/address";
+import { Passage } from "../../utils/passage";
+import { Button } from "../Button";
+import { NoOptions } from "./NoOptions";
+import { useAppContext } from "../../context/AppContext";
+import { feedback } from "../../utils/feedback";
+import { levelLayout } from "./levelLayout";
+
+// Level 1, first half: read the verse, pick its address out of four options.
+
+const levelComponentStyle = StyleSheet.create({
+  verseCard: {
+    ...levelLayout.promptCard,
+    ...levelLayout.verseText
+  }
+});
+
+export const L10: FC<LevelComponentModel> = ({ test, state, submitTest }) => {
+  const { theme, t } = useAppContext();
+  const [errorValue, setErrorValue] = useState(null as AddressType | null);
+  const rightPassage = state.passages.filter((p) => p.id === test.pi)[0];
+  const handleErrorSubmit = (value: AddressType) => {
+    submitTest({
+      isRight: false,
+      modifiedTest: {
+        ...test,
+        en: (test.en || 0) + 1,
+        et: [...test.et, "wrongAddressToVerse"],
+        wa: [...test.wa, value]
+      }
+    });
+    setErrorValue(null);
+  };
+  const handleOptionSelect = (value: AddressType) => {
+    if (!rightPassage) {
+      return;
+    }
+    if (Address.equals(rightPassage.address, value)) {
+      feedback(state.settings, "testRight");
+      submitTest({
+        isRight: true,
+        modifiedTest: {
+          ...test
+        }
+      });
+    } else {
+      feedback(state.settings, "testWrong");
+      setErrorValue(value);
+    }
+  };
+  // A test pointing at a deleted passage renders nothing and says nothing about
+  // the answer — TestsScreen's focus-gated effect is what leaves the session.
+  // Reaching for `.verseText` on a passage that is not there throws into the
+  // ErrorBoundary instead.
+  if (!rightPassage) {
+    return <View />;
+  }
+  const levelFinished = test.f;
+  const verseText = Passage.getRangeDisplayText(
+    rightPassage.verseText,
+    test.d?.sentenceRange
+  );
+  return (
+    <View style={levelLayout.screen}>
+      <ScrollView
+        style={levelLayout.prompt}
+        contentContainerStyle={levelLayout.promptContent}
+      >
+        <Text
+          style={{
+            ...theme.theme.text,
+            ...levelComponentStyle.verseCard,
+            backgroundColor: theme.colors.bgSecond
+          }}
+        >
+          {verseText}
+        </Text>
+      </ScrollView>
+      <View style={levelLayout.answer}>
+        {!test.d.addressOptions?.length && <NoOptions />}
+        {test.d.addressOptions &&
+          test.d.addressOptions.map((op) => {
+            if (!errorValue) {
+              return (
+                <Button
+                  key={JSON.stringify(op)}
+                  title={Address.format(op, t)}
+                  type="outline"
+                  color="green"
+                  onPress={() => handleOptionSelect(op)}
+                  disabled={levelFinished}
+                />
+              );
+            } else {
+              //if there is an error
+              const isRightAddress = Address.equals(op, rightPassage.address);
+              const isErroredAddress = Address.equals(op, errorValue);
+              return (
+                <Button
+                  key={JSON.stringify(op)}
+                  title={Address.format(op, t)}
+                  type="outline"
+                  color={
+                    isRightAddress ? "green" : isErroredAddress ? "red" : "gray"
+                  }
+                  onPress={() => {}}
+                  disabled={levelFinished}
+                />
+              );
+            }
+          })}
+      </View>
+      <View style={levelLayout.action}>
+        {!!errorValue && (
+          <Button
+            title={t("ButtonContinue")}
+            type="main"
+            color="green"
+            onPress={() => handleErrorSubmit(errorValue)}
+          />
+        )}
+      </View>
+    </View>
+  );
+};

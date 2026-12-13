@@ -8,25 +8,27 @@ import {
   Animated,
   LayoutAnimation
 } from "react-native";
-import { DAY, MINUTE, PASSAGELEVEL, SCREEN, THEMETYPE } from "../constants";
+import {
+  DAY,
+  LAYOUT,
+  MINUTE,
+  PASSAGELEVEL,
+  SCREEN,
+  THEMETYPE
+} from "../constants";
 import { Header } from "../components/Header";
 import { IconButton } from "../components/Button";
 import { IconName } from "../components/Icon";
-import { ScreenPropsModel } from "../models";
+import { GradientColors, ScreenPropsModel } from "../models";
 import { useAppContext } from "../context/AppContext";
 import { getAppStats, getTimeBoundStats } from "../utils/getStats";
 import { dateToString, timeStringFromMS } from "../utils/formatDateTime";
-import { WORD, createT } from "../l10n";
-import addressToString from "../utils/addressToString";
+import { WORD } from "../l10n";
+import { createAddressT } from "../addressLanguage";
+import { Address } from "../utils/address";
 import { testLevelToPassageLevel } from "../utils/levelsConvertion";
 import { LinearGradient } from "expo-linear-gradient";
 import { PanGestureHandler } from "react-native-gesture-handler";
-
-// const {UIManager} = NativeModules;
-
-// if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-//     UIManager.setLayoutAnimationEnabledExperimental(true);
-// }
 
 export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
   navigation
@@ -39,9 +41,12 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
   const [selectedDay, setSelectedDay] = useState(null as null | number);
 
   const calendarStyle = StyleSheet.create({
+    // `height: "100%"` under a Header pushed the whole day view down by the
+    // header's height and off the bottom of the screen by the same amount, so
+    // the last tests of a day could not be scrolled to.
     listView: {
       width: "100%",
-      height: "100%"
+      flex: 1
     },
     buttons: {
       flexDirection: "row",
@@ -120,7 +125,9 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
       flexWrap: "wrap",
       flexDirection: "row",
       width: "100%",
-      marginBottom: 100
+      // the shared bottom gap, not a guessed margin: the scroll area above takes
+      // its height from flex, so there is no lost room to stand in for
+      paddingBottom: LAYOUT.scrollBottomGap
     },
     testsListItemWrapperFullWidth: {
       width: "100%"
@@ -152,7 +159,7 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
   });
   // getAppStats is O(history); this screen re-renders on every day/month
   // selection (local state) — memoize so the walk only reruns when state
-  // changes, not per interaction (8.1.1 finding #4/d).
+  // changes, not per interaction.
   const daysStats = useMemo(() => getAppStats(state), [state]).allDaysStats;
   const monthDaysArr = new Array(
     new Date(
@@ -269,7 +276,6 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
   };
   const handleCalendarSwipe = (evt: any) => {
     const { nativeEvent } = evt;
-    // LayoutAnimation.easeInEaseOut()
     if (nativeEvent.velocityX > 0) {
       handleSetPreviusMonth();
     } else {
@@ -326,36 +332,14 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
     <View style={{ ...theme.theme.screen, ...theme.theme.view }}>
       {!selectedDay && (
         <Header
-          navigation={navigation}
-          showBackButton={false}
-          alignChildren="flex-start"
-          additionalChildren={[
-            <IconButton
-              key="back"
-              icon={IconName.back}
-              onPress={() => navigation.navigate(SCREEN.stats)}
-            />,
-            <Text key="title" style={theme.theme.headerText}>
-              {t("calendarScreenTitle")}
-            </Text>
-          ]}
+          title={t("calendarScreenTitle")}
+          onBack={() => navigation.navigate(SCREEN.stats)}
         />
       )}
       {selectedDay && (
         <Header
-          navigation={navigation}
-          showBackButton={false}
-          alignChildren="flex-start"
-          additionalChildren={[
-            <IconButton
-              key="back"
-              icon={IconName.back}
-              onPress={() => setSelectedDay(null)}
-            />,
-            <Text key="title" style={theme.theme.headerText}>
-              {t("dayStatsTitle")}
-            </Text>
-          ]}
+          title={t("dayStatsTitle")}
+          onBack={() => setSelectedDay(null)}
         />
       )}
 
@@ -388,7 +372,7 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                   0.05;
                 const weekday = new Date(selectedMonth).getDay();
                 const marginLeft = weekday ? weekday - 1 : 6;
-                const gradientColors =
+                const dayGradient: GradientColors =
                   state.settings.theme === THEMETYPE.light
                     ? [
                         `rgba(127,222,52,${dayRatio})`,
@@ -398,15 +382,17 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                         `rgba(63,111,26,${dayRatio})`,
                         `rgba(26,134,158,${dayRatio})`
                       ];
+                const emptyDayGradient: GradientColors = [
+                  theme.colors.bg,
+                  theme.colors.bg
+                ];
+                const gradientColors: GradientColors = dayStats
+                  ? dayGradient
+                  : emptyDayGradient;
                 return (
                   <LinearGradient
                     key={day}
-                    //@ts-ignore
-                    colors={
-                      !!dayStats
-                        ? gradientColors
-                        : [theme.colors.bg, theme.colors.bg]
-                    }
+                    colors={gradientColors}
                     start={{ x: 0.0, y: 0 }}
                     end={{ x: 0.0, y: 1.0 }}
                     locations={[0, 1]}
@@ -558,7 +544,9 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                       (translation) =>
                         translation.id === targetPassage.verseTranslation
                     )[0];
-                    const tempT = createT(tagetTranslation.addressLanguage);
+                    const tempT = createAddressT(
+                      tagetTranslation.addressLanguage
+                    );
                     const promotionTime =
                       targetPassage.upgradeDates?.[
                         (testLevelToPassageLevel(test.l) + 1) as PASSAGELEVEL
@@ -616,7 +604,7 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                           }}
                         >
                           <Text style={calendarStyle.testsListItemContentTitle}>
-                            {addressToString(targetPassage.address, tempT)}
+                            {Address.format(targetPassage.address, tempT)}
                           </Text>
                           <Text
                             style={{
@@ -658,11 +646,11 @@ export const CalendarScreen: FC<ScreenPropsModel<SCREEN.calendar>> = ({
                                   }}
                                 >
                                   {test.wa
-                                    .map((wa) => addressToString(wa, tempT))
+                                    .map((wa) => Address.format(wa, tempT))
                                     .join(", ")}
                                   {test.wp
                                     .map((wp) =>
-                                      addressToString(
+                                      Address.format(
                                         state.passages.filter(
                                           (p) => p.id === wp
                                         )[0].address,

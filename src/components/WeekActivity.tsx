@@ -1,19 +1,19 @@
 import React, { FC, useMemo } from "react";
 import { View, Text, StyleSheet, DimensionValue } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { AppStateModel } from "../models";
+import { AppStateModel, GradientColors } from "../models";
 import { getWeeklyStats } from "../utils/getStats";
 import { WORD } from "../l10n";
 import { useAppContext } from "../context/AppContext";
 
 // React.memo: home re-renders on every local state change (e.g. opening the
-// train-modes picker); `t`/`theme` now come from context (stable identities,
-// 8.1.2), so this skips re-rendering while state is unchanged (8.1.1 #4/c).
+// train-modes picker); `t`/`theme` come from context (stable identities), so
+// this skips re-rendering while state is unchanged.
 export const WeekActivity: FC<{
   state: AppStateModel;
 }> = React.memo(({ state }) => {
   const { t } = useAppContext();
-  // getWeeklyStats walks history; recompute only when history changes (#4/d).
+  // getWeeklyStats walks history; recompute only when history changes.
   const weekActivityData = useMemo(
     () => getWeeklyStats(state),
     [state.testsHistory]
@@ -55,7 +55,7 @@ const DayActivityBar: FC<{
 }> = React.memo(({ value, maxValue, label, isToday }) => {
   const { theme } = useAppContext();
   const barHeight = `${(80 / maxValue) * value + 20}%` as DimensionValue;
-  const gradientColors = value
+  const gradientColors: GradientColors = value
     ? [theme.colors.gradient1, theme.colors.gradient2]
     : [theme.colors.bgSecond, theme.colors.bgSecond];
   const DayActivityBarStyles = StyleSheet.create({
@@ -85,7 +85,6 @@ const DayActivityBar: FC<{
   return (
     <View style={DayActivityBarStyles.dayItemGroup}>
       <LinearGradient
-        //@ts-ignore
         colors={gradientColors}
         start={{ x: 0.0, y: 0 }}
         end={{ x: 0.0, y: 1.0 }}

@@ -1,8 +1,8 @@
 import React, { FC, useState } from "react";
-import { View, Text, StyleSheet, Alert, ScrollView } from "react-native";
+import { View, StyleSheet, Alert, ScrollView } from "react-native";
 import { useAppContext } from "../context/AppContext";
 import { Header } from "../components/Header";
-import { Button, IconButton } from "../components/Button";
+import { Button } from "../components/Button";
 import { IconName } from "../components/Icon";
 import {
   ACCESS_TOKEN_NAME,
@@ -20,7 +20,7 @@ import { reduce } from "../utils/reduce";
 export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
   navigation
 }) => {
-  const { state, t, setState, theme } = useAppContext();
+  const { t, setState, theme } = useAppContext();
 
   const [tempEmail, setTempEmail] = useState("");
   const [tempPassword, setTempPassword] = useState("");
@@ -39,6 +39,7 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
         const result = await fetchAPI({
           link: API_LINK.login,
           method: "POST",
+          t,
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json"
@@ -48,7 +49,6 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
             password
           },
           logoutMethods: {
-            state,
             setState,
             navigation,
             screen: SCREEN.settings
@@ -69,11 +69,11 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
               const userData = await fetchAPI({
                 link: API_LINK.getUserData,
                 method: "GET",
+                t,
                 headers: {
                   Authorization: `Bearer ${result.data.token}`
                 },
                 logoutMethods: {
-                  state,
                   setState,
                   navigation,
                   screen: SCREEN.settings
@@ -90,42 +90,39 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
                     keyof AppStateModel["userData"] | "appLanguage",
                     any
                   >;
-                  const newState = reduce(state, {
-                    name: ActionName.setUserData,
-                    payload: {
-                      uuid: udd.uuid,
-                      email: udd.email,
-                      registrationDate: udd.registrationDate,
-                      isEmailConfirmed: udd.isEmailConfirmed,
-                      //setting user data update time automaticaly
-                      userName: udd.userName,
-                      userTitle: udd.userTitle,
-                      userPicture: udd.userPicture,
-                      birthDate: udd.birthDate,
-                      userRights: udd.userRights,
-                      isProfilePublic: udd.isProfilePublic,
-                      isDataPublic: udd.isDataPublic,
-                      friendRequests: udd.friendRequests,
-                      friends: udd.friends,
-                      blockedUsers: udd.blockedUsers,
-                      sessions: udd.sessions,
-                      applang:
-                        state.settings.langCode !== udd.appLanguage
-                          ? udd.appLanguage
-                          : undefined //set app lang if different
-                    }
-                  });
-                  if (newState === null) {
-                    logger.error(
-                      `Login : Unable to update user data. User data: ${JSON.stringify(udd)}`
-                    );
-                    return Alert.alert(
-                      t("netUnknownError"),
-                      t("netUnableToSaveUserData")
-                    );
-                  }
                   logger.write(`Authinicated as ${userData?.data?.userName}`);
-                  setState(newState);
+                  // Functional updater, not reduce(state) + setState: this runs
+                  // two awaited requests after `state` was read, and `applang`
+                  // has to compare against the language the app is in NOW
+                  // rather than the one it was in when the login started.
+                  setState(
+                    (prev) =>
+                      reduce(prev, {
+                        name: ActionName.setUserData,
+                        payload: {
+                          uuid: udd.uuid,
+                          email: udd.email,
+                          registrationDate: udd.registrationDate,
+                          isEmailConfirmed: udd.isEmailConfirmed,
+                          //setting user data update time automaticaly
+                          userName: udd.userName,
+                          userTitle: udd.userTitle,
+                          userPicture: udd.userPicture,
+                          birthDate: udd.birthDate,
+                          userRights: udd.userRights,
+                          isProfilePublic: udd.isProfilePublic,
+                          isDataPublic: udd.isDataPublic,
+                          friendRequests: udd.friendRequests,
+                          friends: udd.friends,
+                          blockedUsers: udd.blockedUsers,
+                          sessions: udd.sessions,
+                          applang:
+                            prev.settings.langCode !== udd.appLanguage
+                              ? udd.appLanguage
+                              : undefined //set app lang if different
+                        }
+                      }) ?? prev
+                  );
                   navigation.navigate(SCREEN.settings);
                   break;
                 case 400:
@@ -242,19 +239,8 @@ export const LoginScreen: FC<ScreenPropsModel<SCREEN.login>> = ({
       contentContainerStyle={{ ...theme.theme.view, ...theme.theme.screen }}
     >
       <Header
-        navigation={navigation}
-        showBackButton={false}
-        alignChildren="flex-start"
-        additionalChildren={[
-          <IconButton
-            key="back"
-            icon={IconName.back}
-            onPress={() => navigation.navigate(SCREEN.settings)}
-          />,
-          <Text key="title" style={theme.theme.headerText}>
-            {t("loginScreenTitle")}
-          </Text>
-        ]}
+        title={t("loginScreenTitle")}
+        onBack={() => navigation.navigate(SCREEN.settings)}
       />
       <View style={{ ...theme.theme.view, ...loginStyle.inputView }}>
         <Input
@@ -312,7 +298,6 @@ const loginStyle = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     height: "70%"
-    // paddingTop: "50%",
   },
   passwordRulesLabel: {}
 });

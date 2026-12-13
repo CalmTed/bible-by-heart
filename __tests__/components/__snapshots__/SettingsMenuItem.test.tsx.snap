@@ -377,10 +377,43 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
         }
       >
         <View
-          style={
+          collapsable={false}
+          jestAnimatedProps={
             {
-              "flexDirection": "row",
+              "value": {},
             }
+          }
+          jestAnimatedStyle={
+            {
+              "value": {
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+            }
+          }
+          jestInlineStyle={
+            [
+              {
+                "flexDirection": "row",
+              },
+            ]
+          }
+          style={
+            [
+              {
+                "flexDirection": "row",
+              },
+              {
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+            ]
           }
         >
           <View
@@ -559,20 +592,57 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
       >
         <Text
           style={
-            {
-              "color": "#ECECEC",
-              "fontSize": 16,
-            }
+            [
+              {
+                "color": "#ECECEC",
+              },
+              {
+                "fontSize": 16,
+              },
+            ]
           }
         >
            
           tag1
         </Text>
         <View
-          style={
+          collapsable={false}
+          jestAnimatedProps={
             {
-              "flexDirection": "row",
+              "value": {},
             }
+          }
+          jestAnimatedStyle={
+            {
+              "value": {
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+            }
+          }
+          jestInlineStyle={
+            [
+              {
+                "flexDirection": "row",
+              },
+            ]
+          }
+          style={
+            [
+              {
+                "flexDirection": "row",
+              },
+              {
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+            ]
           }
         >
           <View
@@ -751,20 +821,57 @@ exports[`testing settings menu item renders tagList correctly 1`] = `
       >
         <Text
           style={
-            {
-              "color": "#ECECEC",
-              "fontSize": 16,
-            }
+            [
+              {
+                "color": "#ECECEC",
+              },
+              {
+                "fontSize": 16,
+              },
+            ]
           }
         >
            
           tag2
         </Text>
         <View
-          style={
+          collapsable={false}
+          jestAnimatedProps={
             {
-              "flexDirection": "row",
+              "value": {},
             }
+          }
+          jestAnimatedStyle={
+            {
+              "value": {
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+            }
+          }
+          jestInlineStyle={
+            [
+              {
+                "flexDirection": "row",
+              },
+            ]
+          }
+          style={
+            [
+              {
+                "flexDirection": "row",
+              },
+              {
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+            ]
           }
         >
           <View

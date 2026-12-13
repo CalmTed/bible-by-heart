@@ -9,10 +9,9 @@ import { logger } from "./logger";
 import { convertState } from "./stateVersionConvert";
 
 // The boot path's two safety-net operations, kept out of App.tsx so they can be
-// unit-tested without mounting the app (8.1.8). Both are deliberately
-// total: they log and resolve instead of throwing, because every caller sits on
-// the cold-start path where an unhandled rejection means the app never becomes
-// ready at all.
+// unit-tested without mounting the app. Both are deliberately total: they log
+// and resolve instead of throwing, because every caller sits on the cold-start
+// path where an unhandled rejection means the app never becomes ready at all.
 
 // The slice of `src/storage.ts` (react-native-storage) these helpers use.
 // Injected so tests can drive the empty/present/failing cases directly.
@@ -25,7 +24,7 @@ export interface BackupStorageModel {
  * What a read of the persisted state slot turned out to be. The distinction is
  * the whole point: "empty" is a fresh install and may be overwritten with a
  * blank state, "failed" must NEVER be, because the key is probably still there
- * and simply unreadable right now (8.1.9a).
+ * and simply unreadable right now.
  */
 export type StoredStateModel =
   | { status: "found"; raw: unknown }
@@ -113,11 +112,11 @@ export const savePreConvertSnapshot: (
 /**
  * Turn whatever sits in a backup slot into a state this build can actually run.
  *
- * The emergency restore used to hard-reject anything whose version !== VERSION,
- * which made it refuse the pre-conversion snapshot it had just saved - i.e.
- * restore was unreachable exactly when it was needed, right after a bad
- * conversion. An older snapshot is now converted forward through the same
- * chain the normal boot path uses.
+ * Version-tolerant on purpose. Hard-rejecting anything whose version !== VERSION
+ * makes the emergency restore refuse the pre-conversion snapshot it just saved,
+ * i.e. unreachable exactly when it is needed, right after a bad conversion. An
+ * older snapshot is converted forward through the same chain the normal boot
+ * path uses.
  *
  * @returns the runnable state, or null if the input is not a state at all or
  *          its version is too old for the converter chain to reach.

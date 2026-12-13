@@ -21,13 +21,13 @@ import { reduce } from "../utils/reduce";
 import { fetchAPI } from "../services/fetch";
 import { logger } from "../utils/logger";
 
-// User / account settings — was a MiniModal rendered inline in the settings list.
-// Now a stack screen reached from settingsScreen (only when authorized). The
-// delete-account confirmation stays a MiniModal (it is a dialog, not a sub-menu).
+// User / account settings — a stack screen reached from settingsScreen, and only
+// when authorized. The delete-account confirmation stays a MiniModal, because it
+// is a dialog rather than a sub-menu.
 export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
   navigation
 }) => {
-  const { state, setState, t, theme } = useAppContext();
+  const { state, setState, dispatch, t, theme } = useAppContext();
 
   const [isDeletionConfirmationModalShown, setDeletionConfirmationModalShown] =
     useState(false);
@@ -57,16 +57,15 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     if (!/^[A-Za-z0-9\s ]{0,50}$/.test(newValue)) {
       return;
     }
-    const newState = reduce(state, {
+    // dispatch rather than reduce(state) + setState, here and below: a
+    // whole-snapshot write is a rollback of everything that changed since the
+    // snapshot was read.
+    dispatch({
       name: ActionName.setUserData,
       payload: {
         userTitle: newValue
       }
     });
-    if (newState === null) {
-      return;
-    }
-    setState(newState);
   };
 
   const updateUserData = async () => {
@@ -76,11 +75,11 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     const userData = await fetchAPI({
       link: API_LINK.getUserData,
       method: "GET",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
       logoutMethods: {
-        state,
         setState,
         navigation,
         screen: SCREEN.settings
@@ -96,38 +95,39 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
           keyof AppStateModel["userData"] | "appLanguage",
           any
         >;
-        const newState = reduce(state, {
-          name: ActionName.setUserData,
-          payload: {
-            uuid: udd.uuid,
-            email: udd.email,
-            registrationDate: udd.registrationDate,
-            isEmailConfirmed: udd.isEmailConfirmed,
-            //setting user data update time automaticaly
-            userName: udd.userName,
-            userTitle: udd.userTitle,
-            userPicture: udd.userPicture,
-            birthDate: udd.birthDate,
-            userRights: udd.userRights,
-            isProfilePublic: udd.isProfilePublic,
-            isDataPublic: udd.isDataPublic,
-            friendRequests: udd.friendRequests,
-            friends: udd.friends,
-            blockedUsers: udd.blockedUsers,
-            sessions: udd.sessions,
-            applang:
-              state.settings.langCode !== udd.appLanguage
-                ? udd.appLanguage
-                : undefined //set app lang if different
-          }
-        });
-        if (newState === null) {
-          return Alert.alert(
-            t("netUnknownError"),
-            t("netUnableToSaveUserData")
-          );
-        }
-        setState(newState);
+        // A functional updater rather than a dispatch, because the payload reads
+        // the state too: `applang` compares the server's language against the
+        // one the app is CURRENTLY in, and this runs after an awaited request
+        //. Reading it off a captured `state` compares against whatever
+        // the language was before the call.
+        setState(
+          (prev) =>
+            reduce(prev, {
+              name: ActionName.setUserData,
+              payload: {
+                uuid: udd.uuid,
+                email: udd.email,
+                registrationDate: udd.registrationDate,
+                isEmailConfirmed: udd.isEmailConfirmed,
+                //setting user data update time automaticaly
+                userName: udd.userName,
+                userTitle: udd.userTitle,
+                userPicture: udd.userPicture,
+                birthDate: udd.birthDate,
+                userRights: udd.userRights,
+                isProfilePublic: udd.isProfilePublic,
+                isDataPublic: udd.isDataPublic,
+                friendRequests: udd.friendRequests,
+                friends: udd.friends,
+                blockedUsers: udd.blockedUsers,
+                sessions: udd.sessions,
+                applang:
+                  prev.settings.langCode !== udd.appLanguage
+                    ? udd.appLanguage
+                    : undefined //set app lang if different
+              }
+            }) ?? prev
+        );
         break;
       case 400:
         Alert.alert(
@@ -158,6 +158,7 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     await fetchAPI({
       link: API_LINK.editUserData,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
@@ -173,7 +174,6 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
         //need to add on API side: userName
       },
       logoutMethods: {
-        state,
         setState,
         navigation,
         screen: SCREEN.settings
@@ -187,32 +187,24 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
   const handleIsProfilePublicChange = (
     isPublic: AppStateModel["userData"]["isProfilePublic"]
   ) => {
-    const newState = reduce(state, {
+    dispatch({
       name: ActionName.setUserData,
       payload: {
         isProfilePublic: isPublic || undefined
       }
     });
-    if (newState === null) {
-      return;
-    }
-    setState(newState);
     syncUserData();
   };
 
   const handleIsDataPublicChange = (
     isPublic: AppStateModel["userData"]["isDataPublic"]
   ) => {
-    const newState = reduce(state, {
+    dispatch({
       name: ActionName.setUserData,
       payload: {
         isDataPublic: isPublic || undefined
       }
     });
-    if (newState === null) {
-      return;
-    }
-    setState(newState);
     syncUserData();
   };
 
@@ -225,11 +217,11 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     const requestEmailConfirmationResult = await fetchAPI({
       link: API_LINK.requestEmailComfirmation,
       method: "POST",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
       logoutMethods: {
-        state,
         setState,
         navigation,
         screen: SCREEN.settings
@@ -261,6 +253,7 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
     const requestEmailConfirmationResult = await fetchAPI({
       link: API_LINK.removeUser,
       method: "DELETE",
+      t,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
@@ -270,20 +263,14 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
         uuid: state.userData.uuid
       },
       logoutMethods: {
-        state,
         setState,
         navigation,
         screen: SCREEN.settings
       }
     });
     if (requestEmailConfirmationResult?.response?.status === 200) {
-      const newState = reduce(state, {
-        name: ActionName.resetUserData
-      });
-      if (newState === null) {
-        return logger.error(`Unknown error: Unable to reset user data`);
-      }
-      setState(newState);
+      logger.write(`Local user data cleared after account deletion`);
+      dispatch({ name: ActionName.resetUserData });
       await SecureStore.deleteItemAsync(ACCESS_TOKEN_NAME);
       await SecureStore.deleteItemAsync(REFRESH_TOKEN_NAME);
       navigation.navigate(SCREEN.settings);
@@ -303,7 +290,10 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
       title={`${t("settsUserHeader")}${loadingState ? " ⏳" : ""}`}
       onBack={() => navigation.goBack()}
     >
-      <ScrollView style={userSettingsStyle.scrollView}>
+      <ScrollView
+        style={userSettingsStyle.scrollView}
+        contentContainerStyle={theme.theme.scrollContent}
+      >
         <SettingsMenuItem
           type="label"
           header={`${t("settsUserEmail")}: ${state.userData.email?.replace(/(\w{3})[\w.-]+@([\w.]+\w)/, "$1***@$2")}`}
@@ -401,14 +391,15 @@ export const UserSettingsScreen: FC<ScreenPropsModel<SCREEN.settingsUser>> = ({
         style={userSettingsStyle.deletionMiniModal}
       >
         <View style={userSettingsStyle.deletionModalHeader}>
-          <IconButton
-            icon={IconName.back}
-            onPress={() => handleClosingDeletionConfirmationModal()}
-          />
-          <Text style={theme.theme.headerText}>
+          <Text style={{ ...theme.theme.headerText, ...theme.theme.flexOne }}>
             {t("settsUserConfirmDeleteAccountHeader")}{" "}
             {loadingState ? "⏳" : ""}
           </Text>
+          {/* a dialog is dismissed, not navigated back out of */}
+          <IconButton
+            icon={IconName.cross}
+            onPress={() => handleClosingDeletionConfirmationModal()}
+          />
         </View>
         <View style={{ ...theme.theme.view, gap: 12 }}>
           <Text style={{ ...theme.theme.text, fontSize: 16 }}>
@@ -448,13 +439,13 @@ const userSettingsStyle = StyleSheet.create({
     width: "100%",
     paddingHorizontal: 20
   },
+  // This is a confirmation, so it is a dialog and is sized like one: as tall as
+  // what it says. A width/height of 100% would make it a screen wearing a
+  // modal's clothes.
   deletionMiniModal: {
-    width: "100%",
-    height: "100%",
-    paddingTop: 50
+    width: "90%"
   },
   deletionModalHeader: {
-    height: 60,
     flexWrap: "nowrap",
     flexDirection: "row",
     width: "100%",

@@ -17,6 +17,8 @@ import * as SecureStore from "expo-secure-store";
 import { isTokenExpired } from "../utils/isTokenExpired";
 import storage from "../storage";
 import { Alert } from "react-native";
+import { isApiVersionCompatible } from "bbh-shared";
+import { WORD } from "../l10n";
 
 const HOST = Constants.expoConfig?.extra?.HOST || "";
 if (HOST === "") {
@@ -29,9 +31,20 @@ interface fetchResponseModel {
 export const fetchAPI: (a: {
   link: API_LINK;
   method: "POST" | "GET" | "DELETE";
+  /**
+   * Mandatory, like `logoutMethods`: this is the one place in the service layer
+   * that can put a dialog in front of the user, and a dialog is UI. Every caller
+   * is a screen and already holds a `t`, so the alternative - reading the
+   * language back out of storage down here - would be a second source of truth
+   * for something the caller knows for certain.
+   */
+  t: (word: WORD) => string;
+  // Mandatory, in case of an invalid refresh token. It carries NO `state`
+  //: a request is awaited, so any snapshot handed in here is one or
+  // more state changes old by the time the logout runs, and writing it back
+  // rolled the whole app one step backwards - which is how picking a language
+  // silently undid itself.
   logoutMethods: {
-    //mandatory, in case of invalid refresh token
-    state: AppStateModel;
     setState: React.Dispatch<React.SetStateAction<AppStateModel>>;
     navigation: RootStackNavigationModel;
     screen: SCREEN;
@@ -41,30 +54,29 @@ export const fetchAPI: (a: {
 }) => Promise<fetchResponseModel | undefined> = async ({
   link,
   method,
+  t,
   logoutMethods,
   headers,
   body
 }) => {
   try {
     const initiateLogout: (
-      state: AppStateModel,
       setState: React.Dispatch<React.SetStateAction<AppStateModel>>,
       navigation: RootStackNavigationModel,
       screen: SCREEN
-    ) => Promise<void> = async (state, setState, navigation, screen) => {
-      const newState = reduce(state, {
-        name: ActionName.resetUserData
-      });
-      if (newState === null) {
-        return logger.error(`Unknown error: Unable to reset user data`);
-      }
-      setState(newState);
+    ) => Promise<void> = async (setState, navigation, screen) => {
+      // Functional updater, never a captured snapshot. React hands the reducer
+      // whatever the state IS at the moment this runs, which is the only thing
+      // that can be true after an awaited request.
+      setState(
+        (prev) => reduce(prev, { name: ActionName.resetUserData }) ?? prev
+      );
       await SecureStore.deleteItemAsync(ACCESS_TOKEN_NAME);
       await SecureStore.deleteItemAsync(REFRESH_TOKEN_NAME);
       // State lives in AppContext now (setState above already reset it); just
       // navigate — no state travels through route params. `screen` is the whole
       // SCREEN union rather than one literal, which typed `navigate()` can't
-      // resolve; the equivalent dispatch takes a plain name (8.1.14).
+      // resolve; the equivalent dispatch takes a plain name.
       navigation.dispatch(CommonActions.navigate(screen));
       logger.write(`Logging out b.c. of invalid token`);
     };
@@ -121,7 +133,6 @@ export const fetchAPI: (a: {
         } else {
           //refresh token expired too → logging out
           initiateLogout(
-            logoutMethods.state,
             logoutMethods.setState,
             logoutMethods.navigation,
             logoutMethods.screen
@@ -155,7 +166,11 @@ export const fetchAPI: (a: {
           key: APIVERSION_LAST_CHECK,
           data: new Date().getTime()
         });
-        const isVersionValid = versionData.version === API_VERSION;
+        // The shared contract decides, not string equality: it keeps the table
+        // of which server versions an app of this version may talk to, so a
+        // release that changes the contract without breaking older apps does
+        // not lock every one of them out.
+        const isVersionValid = isApiVersionCompatible(versionData.version);
         await storage.save({
           key: APIVERSION_STATUS,
           data: isVersionValid
@@ -164,10 +179,7 @@ export const fetchAPI: (a: {
           logger.error(
             `Trying to fetch data with an outdated app: app expects APIVersion: ${API_VERSION}, current APIVersion: ${versionData.version}`
           );
-          Alert.alert(
-            "Версія застосунку застаріла, будь ласка, онови",
-            "API version in incompatible with the app. Please update the app"
-          );
+          Alert.alert(t("OutdatedAppTitle"), t("OutdatedAppText"));
           return; ///ABORTING THE FETCH
         }
       } else {
@@ -186,10 +198,7 @@ export const fetchAPI: (a: {
         });
       if (apiVersionStatus === false) {
         logger.error(`Trying to fetch data with an outdated app again...`);
-        Alert.alert(
-          "Версія застосунку застаріла, будь ласка, онови",
-          "API version in incompatible with the app. Please update the app"
-        );
+        Alert.alert(t("OutdatedAppTitle"), t("OutdatedAppText"));
         return; /////ABORTING THE FETCH
       }
     }

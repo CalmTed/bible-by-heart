@@ -1,4 +1,11 @@
-import { TESTLEVEL, PASSAGELEVEL, SORTINGOPTION, DAY } from "../../constants";
+import {
+  TESTLEVEL,
+  PASSAGELEVEL,
+  SORTINGOPTION,
+  DAY,
+  MIN_TEST_OPTIONS,
+  STUDY_ONE_REPEATS
+} from "../../constants";
 import { createTest } from "../../initials";
 import {
   AppStateModel,
@@ -6,7 +13,7 @@ import {
   TestModel,
   TrainModeModel
 } from "../../models";
-import { getAddresOrder } from "../addressOrder";
+import { Address } from "../address";
 import { logger } from "../logger";
 import { createL10Test, CreateTestMethodModel } from "./createL10Test";
 import { createL11Test } from "./createL11Tests";
@@ -14,6 +21,24 @@ import { createL20Test, createL21Test } from "./createL2XTest";
 import { createL30Test } from "./createL30Test";
 import { createL40Test } from "./createL40Test";
 import { createL50Test } from "./createL50Test";
+
+// When each passage was last tested, in ONE pass over the history. Filtering AND
+// sorting the whole history once per passage to recover a single number is the
+// delay before a session starts; a maximum needs no sort. Exported so the
+// agreement test can hold it against the naive form.
+export const getLastTestedByPassage: (
+  history: TestModel[]
+) => Map<number, number> = (history) => {
+  const lastTested = new Map<number, number>();
+  history.forEach((t) => {
+    const testedAt = t?.td?.[0]?.[1] || 0;
+    const known = lastTested.get(t.pi);
+    if (known === undefined || testedAt > known) {
+      lastTested.set(t.pi, testedAt);
+    }
+  });
+  return lastTested;
+};
 
 export const getPassagesByTrainMode: (
   state: AppStateModel,
@@ -31,14 +56,13 @@ export const getPassagesByTrainMode: (
     return [];
   }
 
+  const lastTestedByPassage = getLastTestedByPassage(state.testsHistory);
+
   const passagesDueTo = state.passages.filter((p) => {
     if (p.minIntervalDaysNum === null || !p.isReminderOn) {
       return false;
     }
-    const lastTastedDate =
-      [...state.testsHistory.filter((t) => t.pi === p.id)].sort(
-        (a, b) => (b?.td?.[0]?.[1] || 0) - (a?.td?.[0]?.[1] || 0)
-      )[0]?.td?.[0]?.[1] || 0;
+    const lastTastedDate = lastTestedByPassage.get(p.id) || 0;
     const dayinMs = DAY * 1000;
     const targetNextTest =
       Math.floor((lastTastedDate + p.minIntervalDaysNum * dayinMs) / dayinMs) *
@@ -46,12 +70,10 @@ export const getPassagesByTrainMode: (
     return new Date().getTime() > targetNextTest;
   });
 
-  const isDueTo = (p: PassageModel, dueToList: PassageModel[]) => {
-    if (!dueToList || !dueToList.length) {
-      return false;
-    }
-    return !!dueToList.find((dtlp) => dtlp.id === p.id);
-  };
+  // Membership, not a scan: `isDueTo` is called from inside the sort comparator,
+  // where a linear `find` costs O(P² log P).
+  const passagesDueToIds = new Set(passagesDueTo.map((p) => p.id));
+  const isDueTo = (p: PassageModel) => passagesDueToIds.has(p.id);
 
   return [
     ...[
@@ -86,7 +108,7 @@ export const getPassagesByTrainMode: (
       .sort((a, b) => {
         switch (trainMode.sort) {
           case SORTINGOPTION.address:
-            return getAddresOrder(b.address) - getAddresOrder(a.address);
+            return Address.order(b.address) - Address.order(a.address);
           case SORTINGOPTION.maxLevel:
             return b.maxLevel - a.maxLevel;
           case SORTINGOPTION.selectedLevel:
@@ -95,10 +117,10 @@ export const getPassagesByTrainMode: (
             return b.dateCreated - a.dateCreated;
           case SORTINGOPTION.oldestToTrain:
             //if due to
-            if (isDueTo(a, passagesDueTo)) {
+            if (isDueTo(a)) {
               return -Infinity;
             }
-            if (isDueTo(b, passagesDueTo)) {
+            if (isDueTo(b)) {
               return Infinity;
             }
             return a.dateTested - b.dateTested;
@@ -138,6 +160,79 @@ export const generateTests: (
   return tests;
 };
 
+/**
+ * "Study this one" — a session that drills ONE passage, repeated `repeats`
+ * times, instead of a slice of the library.
+ *
+ * It is a transient session, not a stored `TrainModeModel`: a train mode is a
+ * *filter* over the library (tags, translation, sort, length) and has no way to
+ * name a single passage, so storing one would mean a state-model change for a
+ * mode that targets a passage the user just created and will never reuse.
+ * Nothing here touches `trainModesList` or `activeTrainModeId` — the user's
+ * normal practice setup survives a drill untouched.
+ *
+ * Each repeat is generated separately, so the per-level randomness the library
+ * already has (l10 vs l11, l20 vs l21, which words go missing, which decoy
+ * addresses appear) makes the repeats differ from one another.
+ */
+export const generateStudyOneTests: (
+  state: AppStateModel,
+  passageId: number,
+  repeats?: number
+) => TestModel[] = (state, passageId, repeats = STUDY_ONE_REPEATS) => {
+  const targetPassage = state.passages.find((p) => p.id === passageId);
+  if (!targetPassage) {
+    logger.error(`No passage ${passageId} to study`);
+    return [];
+  }
+  // A passage with no text cannot be tested at any level.
+  if (!targetPassage.verseText.trim().length) {
+    logger.write(`Passage ${passageId} has no text to study`);
+    return [];
+  }
+  const sessionId = Math.round(Math.random() * 10000000);
+  return Array.from({ length: Math.max(repeats, 1) }, () =>
+    generateATest(
+      createTest(sessionId, targetPassage.id, targetPassage.selectedLevel),
+      state.passages,
+      null,
+      state.testsHistory
+    )
+  );
+};
+
+/**
+ * The rule for every level that asks the user to PICK a passage out of a list
+ * (l11 and l21), decided once.
+ *
+ * Their options are other passages, so the library is the only place a decoy
+ * can come from: a library that cannot supply `MIN_TEST_OPTIONS - 1` of them
+ * offers the answer alone, which cannot be got wrong and is still recorded as a
+ * pass. Levels that ask about the ADDRESS (l10, l20) have no such limit - the
+ * address space is infinite, so l10 synthesizes its decoys and l20 asks for the
+ * address in the picker - so each option-picking level falls back to the other
+ * half of its own level rather than being dropped. A session therefore never
+ * loses a test, it only changes which half of the level it asks.
+ *
+ * Counted inside the target's own translation, because that is the pool the
+ * options are actually drawn from - four passages across two translations look
+ * like enough and are not.
+ */
+export const canOfferPassageOptions: (
+  passages: PassageModel[],
+  passageId: number
+) => boolean = (passages, passageId) => {
+  const targetPassage = passages.find((p) => p.id === passageId);
+  if (!targetPassage) {
+    return false;
+  }
+  return (
+    passages.filter(
+      (p) => p.verseTranslation === targetPassage.verseTranslation
+    ).length >= MIN_TEST_OPTIONS
+  );
+};
+
 //generate a test
 //require passages list
 //get initial test or generate one
@@ -155,12 +250,27 @@ export const generateATest: (
     errorNumber: null,
     errorType: null
   } as TestModel;
-  const testTenghtSafeTest: TestModel =
-    passages.length > 3
-      ? littleClearerInitialTest
-      : littleClearerInitialTest.l === TESTLEVEL.l11
-        ? { ...littleClearerInitialTest, l: TESTLEVEL.l10 }
-        : littleClearerInitialTest;
+  // An option-picking level the library cannot fill becomes the other half of
+  // its own level. Both halves are guarded, and the count is taken inside the
+  // translation the options come from rather than over the whole library:
+  // otherwise a one-passage library gets a "pick the verse" test whose only
+  // option is the answer.
+  const canPickFromOptions = canOfferPassageOptions(
+    passages,
+    littleClearerInitialTest.pi
+  );
+  const optionSafeLevel: Partial<Record<TESTLEVEL, TESTLEVEL>> = {
+    [TESTLEVEL.l11]: TESTLEVEL.l10,
+    [TESTLEVEL.l21]: TESTLEVEL.l20
+  };
+  const testTenghtSafeTest: TestModel = canPickFromOptions
+    ? littleClearerInitialTest
+    : {
+        ...littleClearerInitialTest,
+        l:
+          optionSafeLevel[littleClearerInitialTest.l] ||
+          littleClearerInitialTest.l
+      };
   //filling test data here
   const testCreationList: Record<TESTLEVEL, CreateTestMethodModel> = {
     [TESTLEVEL.l10]: createL10Test,
@@ -174,17 +284,19 @@ export const generateATest: (
   const randBool = Math.random() > 0.5;
   const onlyLevelFunctions: Record<PASSAGELEVEL, CreateTestMethodModel> = {
     [PASSAGELEVEL.l1]:
-      randBool || passages.length < 4 ? createL10Test : createL11Test,
-    [PASSAGELEVEL.l2]: randBool ? createL20Test : createL21Test,
+      randBool || !canPickFromOptions ? createL10Test : createL11Test,
+    [PASSAGELEVEL.l2]:
+      randBool || !canPickFromOptions ? createL20Test : createL21Test,
     [PASSAGELEVEL.l3]: createL30Test,
     [PASSAGELEVEL.l4]: createL40Test,
     [PASSAGELEVEL.l5]: createL50Test
   };
   const onlyLevelTestLevels: Record<PASSAGELEVEL, TESTLEVEL> = {
-    //l11 cant be created without 4 passages minimum
+    //l11 and l21 cant be created without MIN_TEST_OPTIONS passages to draw from
     [PASSAGELEVEL.l1]:
-      randBool || passages.length < 4 ? TESTLEVEL.l10 : TESTLEVEL.l11,
-    [PASSAGELEVEL.l2]: randBool ? TESTLEVEL.l20 : TESTLEVEL.l21,
+      randBool || !canPickFromOptions ? TESTLEVEL.l10 : TESTLEVEL.l11,
+    [PASSAGELEVEL.l2]:
+      randBool || !canPickFromOptions ? TESTLEVEL.l20 : TESTLEVEL.l21,
     [PASSAGELEVEL.l3]: TESTLEVEL.l30,
     [PASSAGELEVEL.l4]: TESTLEVEL.l40,
     [PASSAGELEVEL.l5]: TESTLEVEL.l50

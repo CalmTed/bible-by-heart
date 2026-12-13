@@ -1,0 +1,3480 @@
+[
+  {
+    "index": 1,
+    "file": "PXL_20261207_184930063.jpg",
+    "passages": [
+      {
+        "book": "Exo",
+        "from": "19:19",
+        "to": "20:19"
+      }
+    ],
+    "differences": 95,
+    "done": true
+  },
+  {
+    "index": 2,
+    "file": "PXL_20261207_185011105.jpg",
+    "passages": [
+      {
+        "book": "Lev",
+        "from": "11:44",
+        "to": "11:44"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 3,
+    "file": "PXL_20261207_185039322.jpg",
+    "passages": [
+      {
+        "book": "Num",
+        "from": "23:19",
+        "to": "23:19"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 4,
+    "file": "PXL_20261207_185130013.jpg",
+    "passages": [
+      {
+        "book": "Deu",
+        "from": "30:14",
+        "to": "31:15"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 5,
+    "file": "PXL_20261207_185148335.jpg",
+    "passages": [
+      {
+        "book": "Josh",
+        "from": "1:1",
+        "to": "1:18"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 6,
+    "file": "PXL_20261207_185238553.jpg",
+    "passages": [
+      {
+        "book": "1Sam",
+        "from": "15:21",
+        "to": "16:8"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 7,
+    "file": "PXL_20261207_185341825.jpg",
+    "passages": [
+      {
+        "book": "2Sam",
+        "from": "22:8",
+        "to": "22:48"
+      }
+    ],
+    "differences": 76,
+    "done": true
+  },
+  {
+    "index": 8,
+    "file": "PXL_20261207_185402262.jpg",
+    "passages": [
+      {
+        "book": "1Kin",
+        "from": "2:2",
+        "to": "2:4"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 9,
+    "file": "PXL_20261207_185415808.jpg",
+    "passages": [
+      {
+        "book": "1Kin",
+        "from": "2:43",
+        "to": "3:20"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 10,
+    "file": "PXL_20261207_185508031.jpg",
+    "passages": [
+      {
+        "book": "2Chr",
+        "from": "15:15",
+        "to": "17:1"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 11,
+    "file": "PXL_20261207_185534560.jpg",
+    "passages": [
+      {
+        "book": "Neh",
+        "from": "8:8",
+        "to": "8:17"
+      },
+      {
+        "book": "Neh",
+        "from": "9:2",
+        "to": "9:2"
+      }
+    ],
+    "differences": 6,
+    "done": true
+  },
+  {
+    "index": 12,
+    "file": "PXL_20261207_185559106.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "1:1",
+        "to": "1:9"
+      },
+      {
+        "book": "Job",
+        "from": "1:12",
+        "to": "1:12"
+      },
+      {
+        "book": "Job",
+        "from": "1:15",
+        "to": "1:15"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 13,
+    "file": "PXL_20261207_185604373.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "2:7",
+        "to": "3:1"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 14,
+    "file": "PXL_20261207_185621111.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "13:5",
+        "to": "13:19"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 15,
+    "file": "PXL_20261207_185632232.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "19:19",
+        "to": "20:2"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 16,
+    "file": "PXL_20261207_185700010.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "27:14",
+        "to": "29:2"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 17,
+    "file": "PXL_20261207_185706391.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "29:12",
+        "to": "29:12"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 18,
+    "file": "PXL_20261207_185716884.jpg",
+    "passages": [
+      {
+        "book": "Job",
+        "from": "31:1",
+        "to": "31:1"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 19,
+    "file": "PXL_20261207_185738766.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "1:1",
+        "to": "1:6"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 20,
+    "file": "PXL_20261207_185802042.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "2:8",
+        "to": "5:11"
+      }
+    ],
+    "differences": 10,
+    "done": true
+  },
+  {
+    "index": 22,
+    "file": "PXL_20261207_185810178.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "8:5",
+        "to": "9:30"
+      }
+    ],
+    "differences": 99,
+    "done": true
+  },
+  {
+    "index": 23,
+    "file": "PXL_20261207_185817404.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "9:31",
+        "to": "13:2"
+      }
+    ],
+    "differences": 21,
+    "done": true
+  },
+  {
+    "index": 24,
+    "file": "PXL_20261207_185820430.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "13:3",
+        "to": "16:12"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 25,
+    "file": "PXL_20261207_185831838.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "16:13",
+        "to": "17:33"
+      }
+    ],
+    "differences": 12,
+    "done": true
+  },
+  {
+    "index": 26,
+    "file": "PXL_20261207_185835739.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "17:34",
+        "to": "19:5"
+      }
+    ],
+    "differences": 8,
+    "done": true
+  },
+  {
+    "index": 27,
+    "file": "PXL_20261207_185846700.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "19:6",
+        "to": "21:20"
+      }
+    ],
+    "differences": 32,
+    "done": true
+  },
+  {
+    "index": 28,
+    "file": "PXL_20261207_185852680.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "21:21",
+        "to": "24:4"
+      }
+    ],
+    "differences": 10,
+    "done": true
+  },
+  {
+    "index": 29,
+    "file": "PXL_20261207_185905666.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "24:5",
+        "to": "26:6"
+      }
+    ],
+    "differences": 15,
+    "done": true
+  },
+  {
+    "index": 30,
+    "file": "PXL_20261207_185911647.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "26:7",
+        "to": "29:7"
+      }
+    ],
+    "differences": 93,
+    "done": true
+  },
+  {
+    "index": 31,
+    "file": "PXL_20261207_185918505.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "29:8",
+        "to": "31:2"
+      }
+    ],
+    "differences": 50,
+    "done": true
+  },
+  {
+    "index": 32,
+    "file": "PXL_20261207_185922240.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "31:3",
+        "to": "31:11"
+      },
+      {
+        "book": "Ps",
+        "from": "33:2",
+        "to": "33:2"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 33,
+    "file": "PXL_20261207_185929476.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "33:8",
+        "to": "34:19"
+      }
+    ],
+    "differences": 27,
+    "done": true
+  },
+  {
+    "index": 34,
+    "file": "PXL_20261207_185932797.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "34:20",
+        "to": "36:14"
+      }
+    ],
+    "differences": 3,
+    "done": true
+  },
+  {
+    "index": 35,
+    "file": "PXL_20261207_185939752.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "36:15",
+        "to": "37:16"
+      }
+    ],
+    "differences": 26,
+    "done": true
+  },
+  {
+    "index": 36,
+    "file": "PXL_20261207_185943020.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "37:17",
+        "to": "39:11"
+      }
+    ],
+    "differences": 41,
+    "done": true
+  },
+  {
+    "index": 37,
+    "file": "PXL_20261207_185951489.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "41:2",
+        "to": "41:12"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 38,
+    "file": "PXL_20261207_185955929.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "42:1",
+        "to": "44:2"
+      }
+    ],
+    "differences": 31,
+    "done": true
+  },
+  {
+    "index": 39,
+    "file": "PXL_20261207_190002542.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "44:3",
+        "to": "46:9"
+      }
+    ],
+    "differences": 29,
+    "done": true
+  },
+  {
+    "index": 40,
+    "file": "PXL_20261207_190007267.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "46:10",
+        "to": "48:20"
+      }
+    ],
+    "differences": 10,
+    "done": true
+  },
+  {
+    "index": 41,
+    "file": "PXL_20261207_190017624.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "48:21",
+        "to": "50:15"
+      }
+    ],
+    "differences": 44,
+    "done": true
+  },
+  {
+    "index": 42,
+    "file": "PXL_20261207_190021721.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "50:16",
+        "to": "53:9"
+      }
+    ],
+    "differences": 17,
+    "done": true
+  },
+  {
+    "index": 43,
+    "file": "PXL_20261207_190028418.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "54:1",
+        "to": "55:13"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 44,
+    "file": "PXL_20261207_190031227.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "55:14",
+        "to": "58:4"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 45,
+    "file": "PXL_20261207_190044527.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "58:5",
+        "to": "60:8"
+      }
+    ],
+    "differences": 10,
+    "done": true
+  },
+  {
+    "index": 46,
+    "file": "PXL_20261207_190048836.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "60:9",
+        "to": "63:11"
+      }
+    ],
+    "differences": 25,
+    "done": true
+  },
+  {
+    "index": 48,
+    "file": "PXL_20261207_190149374.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "72:1",
+        "to": "72:28"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 50,
+    "file": "PXL_20261207_190230813.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "80:12",
+        "to": "82:2"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 52,
+    "file": "PXL_20261207_190310357.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "88:41",
+        "to": "90:5"
+      }
+    ],
+    "differences": 27,
+    "done": true
+  },
+  {
+    "index": 53,
+    "file": "PXL_20261207_190313599.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "90:6",
+        "to": "90:16"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 54,
+    "file": "PXL_20261207_190345623.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "91:11",
+        "to": "94:2"
+      }
+    ],
+    "differences": 4,
+    "done": true
+  },
+  {
+    "index": 55,
+    "file": "PXL_20261207_190408309.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "102:1",
+        "to": "102:5"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 56,
+    "file": "PXL_20261207_190419753.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "102:18",
+        "to": "104:13"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 57,
+    "file": "PXL_20261207_190440763.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "108:4",
+        "to": "109:3"
+      }
+    ],
+    "differences": 9,
+    "done": true
+  },
+  {
+    "index": 58,
+    "file": "PXL_20261207_190449649.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "109:4",
+        "to": "113:8"
+      }
+    ],
+    "differences": 41,
+    "done": true
+  },
+  {
+    "index": 59,
+    "file": "PXL_20261207_190456387.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "113:9",
+        "to": "117:3"
+      }
+    ],
+    "differences": 77,
+    "done": true
+  },
+  {
+    "index": 60,
+    "file": "PXL_20261207_190501282.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "117:9",
+        "to": "117:9"
+      },
+      {
+        "book": "Ps",
+        "from": "117:24",
+        "to": "117:24"
+      },
+      {
+        "book": "Ps",
+        "from": "118:11",
+        "to": "118:11"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 61,
+    "file": "PXL_20261207_190504817.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "118:18",
+        "to": "118:56"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 62,
+    "file": "PXL_20261207_190510314.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "118:57",
+        "to": "118:94"
+      }
+    ],
+    "differences": 36,
+    "done": true
+  },
+  {
+    "index": 63,
+    "file": "PXL_20261207_190513807.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "118:95",
+        "to": "118:134"
+      }
+    ],
+    "differences": 35,
+    "done": true
+  },
+  {
+    "index": 64,
+    "file": "PXL_20261207_190524253.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "118:135",
+        "to": "118:174"
+      }
+    ],
+    "differences": 95,
+    "done": true
+  },
+  {
+    "index": 65,
+    "file": "PXL_20261207_190527228.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "120:1",
+        "to": "120:8"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 66,
+    "file": "PXL_20261207_190551803.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "123:6",
+        "to": "128:8"
+      }
+    ],
+    "differences": 38,
+    "done": true
+  },
+  {
+    "index": 67,
+    "file": "PXL_20261207_190554553.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "129:1",
+        "to": "132:3"
+      }
+    ],
+    "differences": 6,
+    "done": true
+  },
+  {
+    "index": 68,
+    "file": "PXL_20261207_190632401.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "134:18",
+        "to": "136:9"
+      }
+    ],
+    "differences": 6,
+    "done": true
+  },
+  {
+    "index": 69,
+    "file": "PXL_20261207_190635370.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "137:1",
+        "to": "138:12"
+      }
+    ],
+    "differences": 2,
+    "done": true
+  },
+  {
+    "index": 70,
+    "file": "PXL_20261207_190646143.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "138:13",
+        "to": "140:7"
+      }
+    ],
+    "differences": 58,
+    "done": true
+  },
+  {
+    "index": 71,
+    "file": "PXL_20261207_190646288.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "138:13",
+        "to": "140:7"
+      }
+    ],
+    "differences": 62,
+    "done": true
+  },
+  {
+    "index": 72,
+    "file": "PXL_20261207_190650357.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "140:8",
+        "to": "143:10"
+      }
+    ],
+    "differences": 109,
+    "done": true
+  },
+  {
+    "index": 73,
+    "file": "PXL_20261207_190707612.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "144:18",
+        "to": "144:18"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 75,
+    "file": "PXL_20261207_190717832.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "150:1",
+        "to": "150:6"
+      },
+      {
+        "book": "Prov",
+        "from": "1:1",
+        "to": "1:25"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 76,
+    "file": "PXL_20261207_190733073.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "1:26",
+        "to": "3:12"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 77,
+    "file": "PXL_20261207_190737632.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "3:13",
+        "to": "4:19"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 78,
+    "file": "PXL_20261207_190740563.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "4:20",
+        "to": "6:9"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 79,
+    "file": "PXL_20261207_190746256.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "6:10",
+        "to": "7:16"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 80,
+    "file": "PXL_20261207_190748762.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "7:17",
+        "to": "8:31"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 81,
+    "file": "PXL_20261207_190753405.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "8:32",
+        "to": "10:17"
+      }
+    ],
+    "differences": 3,
+    "done": true
+  },
+  {
+    "index": 82,
+    "file": "PXL_20261207_190756826.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "10:18",
+        "to": "11:24"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 83,
+    "file": "PXL_20261207_190802721.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "12:9",
+        "to": "12:9"
+      },
+      {
+        "book": "Prov",
+        "from": "12:15",
+        "to": "12:15"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 84,
+    "file": "PXL_20261207_190805947.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "13:10",
+        "to": "13:10"
+      },
+      {
+        "book": "Prov",
+        "from": "13:20",
+        "to": "13:20"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 85,
+    "file": "PXL_20261207_190812769.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "14:18",
+        "to": "15:19"
+      }
+    ],
+    "differences": 4,
+    "done": true
+  },
+  {
+    "index": 86,
+    "file": "PXL_20261207_190814907.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "15:20",
+        "to": "16:27"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 87,
+    "file": "PXL_20261207_190819774.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "16:28",
+        "to": "17:27"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 88,
+    "file": "PXL_20261207_190821805.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "17:28",
+        "to": "19:12"
+      }
+    ],
+    "differences": 3,
+    "done": true
+  },
+  {
+    "index": 89,
+    "file": "PXL_20261207_190825994.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "19:14",
+        "to": "19:14"
+      },
+      {
+        "book": "Prov",
+        "from": "20:3",
+        "to": "20:3"
+      },
+      {
+        "book": "Prov",
+        "from": "20:13",
+        "to": "20:13"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 90,
+    "file": "PXL_20261207_190827554.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "20:21",
+        "to": "21:26"
+      }
+    ],
+    "differences": 6,
+    "done": true
+  },
+  {
+    "index": 91,
+    "file": "PXL_20261207_190831579.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "21:27",
+        "to": "23:4"
+      }
+    ],
+    "differences": 3,
+    "done": true
+  },
+  {
+    "index": 92,
+    "file": "PXL_20261207_190834124.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "23:5",
+        "to": "24:9"
+      }
+    ],
+    "differences": 7,
+    "done": true
+  },
+  {
+    "index": 93,
+    "file": "PXL_20261207_190838654.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "24:10",
+        "to": "25:13"
+      }
+    ],
+    "differences": 6,
+    "done": true
+  },
+  {
+    "index": 95,
+    "file": "PXL_20261207_190841267.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "25:14",
+        "to": "26:25"
+      }
+    ],
+    "differences": 37,
+    "done": true
+  },
+  {
+    "index": 96,
+    "file": "PXL_20261207_190847009.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "26:26",
+        "to": "28:4"
+      }
+    ],
+    "differences": 10,
+    "done": true
+  },
+  {
+    "index": 97,
+    "file": "PXL_20261207_190849390.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "28:5",
+        "to": "29:11"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 98,
+    "file": "PXL_20261207_190854627.jpg",
+    "passages": [
+      {
+        "book": "Prov",
+        "from": "29:12",
+        "to": "30:16"
+      }
+    ],
+    "differences": 4,
+    "done": true
+  },
+  {
+    "index": 101,
+    "file": "PXL_20261207_190910370.jpg",
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "1:16",
+        "to": "2:20"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 102,
+    "file": "PXL_20261207_190931247.jpg",
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "2:21",
+        "to": "4:3"
+      }
+    ],
+    "differences": 24,
+    "done": true
+  },
+  {
+    "index": 103,
+    "file": "PXL_20261207_190934749.jpg",
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "4:4",
+        "to": "5:12"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 104,
+    "file": "PXL_20261207_190951806.jpg",
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "6:6",
+        "to": "8:8"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 105,
+    "file": "PXL_20261207_191008178.jpg",
+    "passages": [
+      {
+        "book": "Eccl",
+        "from": "11:9",
+        "to": "11:9"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 106,
+    "file": "PXL_20261207_191043656.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "26:1",
+        "to": "26:10"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 107,
+    "file": "PXL_20261207_191113308.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "39:4",
+        "to": "40:24"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 108,
+    "file": "PXL_20261207_191116940.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "40:25",
+        "to": "41:20"
+      }
+    ],
+    "differences": 9,
+    "done": true
+  },
+  {
+    "index": 109,
+    "file": "PXL_20261207_191155213.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "52:12",
+        "to": "54:5"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 110,
+    "file": "PXL_20261207_191158917.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "54:6",
+        "to": "56:1"
+      }
+    ],
+    "differences": 9,
+    "done": true
+  },
+  {
+    "index": 111,
+    "file": "PXL_20261207_191203897.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "58:5",
+        "to": "58:13"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 112,
+    "file": "PXL_20261207_191210025.jpg",
+    "passages": [
+      {
+        "book": "Isa",
+        "from": "58:14",
+        "to": "59:21"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 113,
+    "file": "PXL_20261207_191249813.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "1:11",
+        "to": "1:19"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 114,
+    "file": "PXL_20261207_191315073.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "6:16",
+        "to": "6:16"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 115,
+    "file": "PXL_20261207_191336932.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "16:14",
+        "to": "17:12"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 116,
+    "file": "PXL_20261207_191357995.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "36:8",
+        "to": "36:15"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 117,
+    "file": "PXL_20261207_191415615.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "37:24",
+        "to": "38:9"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 118,
+    "file": "PXL_20261207_191438763.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "29:7",
+        "to": "29:7"
+      },
+      {
+        "book": "Jer",
+        "from": "31:1",
+        "to": "31:10"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 119,
+    "file": "PXL_20261207_191457766.jpg",
+    "passages": [
+      {
+        "book": "Lam",
+        "from": "3:11",
+        "to": "3:27"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 120,
+    "file": "PXL_20261207_191505238.jpg",
+    "passages": [
+      {
+        "book": "Lam",
+        "from": "3:9",
+        "to": "3:53"
+      }
+    ],
+    "differences": 4,
+    "done": true
+  },
+  {
+    "index": 122,
+    "file": "PXL_20261207_191546939.jpg",
+    "passages": [
+      {
+        "book": "Ezek",
+        "from": "13:10",
+        "to": "13:10"
+      },
+      {
+        "book": "Ezek",
+        "from": "14:3",
+        "to": "14:3"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 123,
+    "file": "PXL_20261207_191557473.jpg",
+    "passages": [
+      {
+        "book": "Ezek",
+        "from": "14:6",
+        "to": "14:6"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 124,
+    "file": "PXL_20261207_191628079.jpg",
+    "passages": [
+      {
+        "book": "Mic",
+        "from": "6:6",
+        "to": "7:8"
+      }
+    ],
+    "differences": 2,
+    "done": true
+  },
+  {
+    "index": 125,
+    "file": "PXL_20261207_191644291.jpg",
+    "passages": [
+      {
+        "book": "Hab",
+        "from": "3:3",
+        "to": "3:19"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 126,
+    "file": "PXL_20261207_191704851.jpg",
+    "passages": [
+      {
+        "book": "Zech",
+        "from": "8:14",
+        "to": "9:12"
+      }
+    ],
+    "differences": 2,
+    "done": true
+  },
+  {
+    "index": 127,
+    "file": "PXL_20261207_191723328.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "1:1",
+        "to": "2:3"
+      }
+    ],
+    "differences": 55,
+    "done": true
+  },
+  {
+    "index": 128,
+    "file": "PXL_20261207_191732027.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "2:4",
+        "to": "3:6"
+      }
+    ],
+    "differences": 83,
+    "done": true
+  },
+  {
+    "index": 129,
+    "file": "PXL_20261207_191740534.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "3:7",
+        "to": "4:20"
+      }
+    ],
+    "differences": 67,
+    "done": true
+  },
+  {
+    "index": 130,
+    "file": "PXL_20261207_191750085.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "5:1",
+        "to": "5:10"
+      },
+      {
+        "book": "Mat",
+        "from": "5:14",
+        "to": "5:16"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 131,
+    "file": "PXL_20261207_191754160.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "5:23",
+        "to": "6:1"
+      }
+    ],
+    "differences": 79,
+    "done": true
+  },
+  {
+    "index": 132,
+    "file": "PXL_20261207_191813876.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "6:2",
+        "to": "6:29"
+      }
+    ],
+    "differences": 74,
+    "done": true
+  },
+  {
+    "index": 133,
+    "file": "PXL_20261207_191832006.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "6:30",
+        "to": "7:26"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 134,
+    "file": "PXL_20261207_191836407.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "7:27",
+        "to": "8:26"
+      }
+    ],
+    "differences": 69,
+    "done": true
+  },
+  {
+    "index": 135,
+    "file": "PXL_20261207_191853487.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "9:37",
+        "to": "11:5"
+      }
+    ],
+    "differences": 103,
+    "done": true
+  },
+  {
+    "index": 136,
+    "file": "PXL_20261207_191906760.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "11:6",
+        "to": "12:6"
+      }
+    ],
+    "differences": 73,
+    "done": true
+  },
+  {
+    "index": 137,
+    "file": "PXL_20261207_191920067.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "13:1",
+        "to": "13:31"
+      }
+    ],
+    "differences": 50,
+    "done": true
+  },
+  {
+    "index": 138,
+    "file": "PXL_20261207_191940421.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "18:15",
+        "to": "18:17"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 139,
+    "file": "PXL_20261207_191950793.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "19:25",
+        "to": "21:4"
+      }
+    ],
+    "differences": 90,
+    "done": true
+  },
+  {
+    "index": 140,
+    "file": "PXL_20261207_192003928.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "21:34",
+        "to": "22:18"
+      }
+    ],
+    "differences": 60,
+    "done": true
+  },
+  {
+    "index": 141,
+    "file": "PXL_20261207_192008259.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "22:19",
+        "to": "23:7"
+      }
+    ],
+    "differences": 47,
+    "done": true
+  },
+  {
+    "index": 142,
+    "file": "PXL_20261207_192022938.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "24:1",
+        "to": "24:35"
+      }
+    ],
+    "differences": 54,
+    "done": true
+  },
+  {
+    "index": 143,
+    "file": "PXL_20261207_192025854.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "24:36",
+        "to": "25:21"
+      }
+    ],
+    "differences": 79,
+    "done": true
+  },
+  {
+    "index": 144,
+    "file": "PXL_20261207_192038578.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "28:18",
+        "to": "28:20"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 146,
+    "file": "PXL_20261207_192127457.jpg",
+    "passages": [
+      {
+        "book": "Mar",
+        "from": "8:29",
+        "to": "9:19"
+      }
+    ],
+    "differences": 89,
+    "done": true
+  },
+  {
+    "index": 147,
+    "file": "PXL_20261207_192139776.jpg",
+    "passages": [
+      {
+        "book": "Mar",
+        "from": "9:50",
+        "to": "10:44"
+      }
+    ],
+    "differences": 100,
+    "done": true
+  },
+  {
+    "index": 148,
+    "file": "PXL_20261207_192148455.jpg",
+    "passages": [
+      {
+        "book": "Mar",
+        "from": "10:45",
+        "to": "11:6"
+      }
+    ],
+    "differences": 73,
+    "done": true
+  },
+  {
+    "index": 149,
+    "file": "PXL_20261207_192154531.jpg",
+    "passages": [
+      {
+        "book": "Mar",
+        "from": "11:7",
+        "to": "12:1"
+      }
+    ],
+    "differences": 83,
+    "done": true
+  },
+  {
+    "index": 150,
+    "file": "PXL_20261207_192221343.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "4:1",
+        "to": "4:32"
+      }
+    ],
+    "differences": 87,
+    "done": true
+  },
+  {
+    "index": 151,
+    "file": "PXL_20261207_192226560.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "4:33",
+        "to": "5:16"
+      }
+    ],
+    "differences": 97,
+    "done": true
+  },
+  {
+    "index": 152,
+    "file": "PXL_20261207_192240541.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "5:17",
+        "to": "6:5"
+      }
+    ],
+    "differences": 82,
+    "done": true
+  },
+  {
+    "index": 153,
+    "file": "PXL_20261207_192248633.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "6:27",
+        "to": "6:36"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 154,
+    "file": "PXL_20261207_192250994.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "6:37",
+        "to": "7:15"
+      }
+    ],
+    "differences": 52,
+    "done": true
+  },
+  {
+    "index": 155,
+    "file": "PXL_20261207_192314913.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "11:52",
+        "to": "12:25"
+      }
+    ],
+    "differences": 71,
+    "done": true
+  },
+  {
+    "index": 156,
+    "file": "PXL_20261207_192316595.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "12:35",
+        "to": "12:40"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 157,
+    "file": "PXL_20261207_192322510.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "12:42",
+        "to": "13:9"
+      }
+    ],
+    "differences": 66,
+    "done": true
+  },
+  {
+    "index": 158,
+    "file": "PXL_20261207_192333401.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "14:32",
+        "to": "15:26"
+      }
+    ],
+    "differences": 79,
+    "done": true
+  },
+  {
+    "index": 159,
+    "file": "PXL_20261207_192336606.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "15:27",
+        "to": "16:8"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 160,
+    "file": "PXL_20261207_192347434.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "16:9",
+        "to": "17:5"
+      }
+    ],
+    "differences": 63,
+    "done": true
+  },
+  {
+    "index": 161,
+    "file": "PXL_20261207_192357905.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "21:13",
+        "to": "22:9"
+      }
+    ],
+    "differences": 61,
+    "done": true
+  },
+  {
+    "index": 162,
+    "file": "PXL_20261207_192403498.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "22:10",
+        "to": "22:41"
+      }
+    ],
+    "differences": 85,
+    "done": true
+  },
+  {
+    "index": 163,
+    "file": "PXL_20261207_192405808.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "22:42",
+        "to": "23:3"
+      }
+    ],
+    "differences": 52,
+    "done": true
+  },
+  {
+    "index": 164,
+    "file": "PXL_20261207_192414396.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "23:4",
+        "to": "23:38"
+      }
+    ],
+    "differences": 72,
+    "done": true
+  },
+  {
+    "index": 165,
+    "file": "PXL_20261207_192416693.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "23:39",
+        "to": "24:16"
+      }
+    ],
+    "differences": 43,
+    "done": true
+  },
+  {
+    "index": 166,
+    "file": "PXL_20261207_192428151.jpg",
+    "passages": [
+      {
+        "book": "Luk",
+        "from": "24:17",
+        "to": "24:53"
+      }
+    ],
+    "differences": 67,
+    "done": true
+  },
+  {
+    "index": 167,
+    "file": "PXL_20261207_192431740.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "1:1",
+        "to": "1:32"
+      }
+    ],
+    "differences": 57,
+    "done": true
+  },
+  {
+    "index": 168,
+    "file": "PXL_20261207_192447930.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "3:1",
+        "to": "3:21"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 169,
+    "file": "PXL_20261207_192452894.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "3:22",
+        "to": "4:18"
+      }
+    ],
+    "differences": 92,
+    "done": true
+  },
+  {
+    "index": 170,
+    "file": "PXL_20261207_192504439.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "4:19",
+        "to": "4:50"
+      }
+    ],
+    "differences": 87,
+    "done": true
+  },
+  {
+    "index": 171,
+    "file": "PXL_20261207_192518723.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "6:32",
+        "to": "6:44"
+      }
+    ],
+    "differences": 21,
+    "done": true
+  },
+  {
+    "index": 172,
+    "file": "PXL_20261207_192537360.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "10:11",
+        "to": "10:11"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 173,
+    "file": "PXL_20261207_192551630.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "10:26",
+        "to": "11:20"
+      }
+    ],
+    "differences": 75,
+    "done": true
+  },
+  {
+    "index": 174,
+    "file": "PXL_20261207_192602869.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "11:57",
+        "to": "12:27"
+      }
+    ],
+    "differences": 56,
+    "done": true
+  },
+  {
+    "index": 175,
+    "file": "PXL_20261207_192606671.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "12:28",
+        "to": "13:10"
+      }
+    ],
+    "differences": 76,
+    "done": true
+  },
+  {
+    "index": 176,
+    "file": "PXL_20261207_192620455.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "13:11",
+        "to": "14:6"
+      }
+    ],
+    "differences": 95,
+    "done": true
+  },
+  {
+    "index": 177,
+    "file": "PXL_20261207_192624378.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "14:7",
+        "to": "15:7"
+      }
+    ],
+    "differences": 76,
+    "done": true
+  },
+  {
+    "index": 178,
+    "file": "PXL_20261207_192628282.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "15:8",
+        "to": "16:14"
+      }
+    ],
+    "differences": 65,
+    "done": true
+  },
+  {
+    "index": 179,
+    "file": "PXL_20261207_192639827.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "16:15",
+        "to": "17:11"
+      }
+    ],
+    "differences": 65,
+    "done": true
+  },
+  {
+    "index": 180,
+    "file": "PXL_20261207_192642901.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "17:12",
+        "to": "18:19"
+      }
+    ],
+    "differences": 90,
+    "done": true
+  },
+  {
+    "index": 181,
+    "file": "PXL_20261207_192655708.jpg",
+    "passages": [
+      {
+        "book": "Acts",
+        "from": "1:8",
+        "to": "1:8"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 182,
+    "file": "PXL_20261207_192707490.jpg",
+    "passages": [
+      {
+        "book": "Acts",
+        "from": "4:12",
+        "to": "4:12"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 183,
+    "file": "PXL_20261207_192723483.jpg",
+    "passages": [
+      {
+        "book": "Acts",
+        "from": "20:6",
+        "to": "20:35"
+      }
+    ],
+    "differences": 72,
+    "done": true
+  },
+  {
+    "index": 184,
+    "file": "PXL_20261207_192727512.jpg",
+    "passages": [
+      {
+        "book": "Acts",
+        "from": "20:36",
+        "to": "21:25"
+      }
+    ],
+    "differences": 51,
+    "done": true
+  },
+  {
+    "index": 185,
+    "file": "PXL_20261207_192745156.jpg",
+    "passages": [
+      {
+        "book": "Acts",
+        "from": "28:20",
+        "to": "28:31"
+      },
+      {
+        "book": "Rom",
+        "from": "1:1",
+        "to": "1:12"
+      }
+    ],
+    "differences": 22,
+    "done": true
+  },
+  {
+    "index": 186,
+    "file": "PXL_20261207_192748280.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "1:13",
+        "to": "2:11"
+      }
+    ],
+    "differences": 84,
+    "done": true
+  },
+  {
+    "index": 187,
+    "file": "PXL_20261207_192752659.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "2:12",
+        "to": "3:17"
+      }
+    ],
+    "differences": 72,
+    "done": true
+  },
+  {
+    "index": 188,
+    "file": "PXL_20261207_192754989.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "3:18",
+        "to": "4:16"
+      }
+    ],
+    "differences": 76,
+    "done": true
+  },
+  {
+    "index": 189,
+    "file": "PXL_20261207_192803327.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "5:6",
+        "to": "5:11"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 190,
+    "file": "PXL_20261207_192807885.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "6:2",
+        "to": "7:8"
+      }
+    ],
+    "differences": 92,
+    "done": true
+  },
+  {
+    "index": 191,
+    "file": "PXL_20261207_192822763.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "7:9",
+        "to": "8:19"
+      }
+    ],
+    "differences": 47,
+    "done": true
+  },
+  {
+    "index": 192,
+    "file": "PXL_20261207_192825220.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "8:20",
+        "to": "9:15"
+      }
+    ],
+    "differences": 44,
+    "done": true
+  },
+  {
+    "index": 193,
+    "file": "PXL_20261207_192840341.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "9:16",
+        "to": "10:15"
+      }
+    ],
+    "differences": 79,
+    "done": true
+  },
+  {
+    "index": 194,
+    "file": "PXL_20261207_192843468.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "10:16",
+        "to": "11:24"
+      }
+    ],
+    "differences": 78,
+    "done": true
+  },
+  {
+    "index": 195,
+    "file": "PXL_20261207_192846647.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "11:33",
+        "to": "12:2"
+      },
+      {
+        "book": "Rom",
+        "from": "12:9",
+        "to": "12:21"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 196,
+    "file": "PXL_20261207_192855898.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "13:2",
+        "to": "14:16"
+      }
+    ],
+    "differences": 61,
+    "done": true
+  },
+  {
+    "index": 197,
+    "file": "PXL_20261207_192900255.jpg",
+    "passages": [
+      {
+        "book": "Rom",
+        "from": "14:17",
+        "to": "15:23"
+      }
+    ],
+    "differences": 73,
+    "done": true
+  },
+  {
+    "index": 199,
+    "file": "PXL_20261207_192925547.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "6:12",
+        "to": "7:21"
+      }
+    ],
+    "differences": 63,
+    "done": true
+  },
+  {
+    "index": 200,
+    "file": "PXL_20261207_192936096.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "8:1",
+        "to": "8:1"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 201,
+    "file": "PXL_20261207_192947683.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "8:11",
+        "to": "9:25"
+      }
+    ],
+    "differences": 77,
+    "done": true
+  },
+  {
+    "index": 202,
+    "file": "PXL_20261207_192949679.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "9:26",
+        "to": "10:33"
+      }
+    ],
+    "differences": 68,
+    "done": true
+  },
+  {
+    "index": 203,
+    "file": "PXL_20261207_192953172.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "11:1",
+        "to": "12:2"
+      }
+    ],
+    "differences": 77,
+    "done": true
+  },
+  {
+    "index": 204,
+    "file": "PXL_20261207_192955938.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "12:3",
+        "to": "12:11"
+      },
+      {
+        "book": "1Cor",
+        "from": "12:22",
+        "to": "12:22"
+      },
+      {
+        "book": "1Cor",
+        "from": "12:31",
+        "to": "12:31"
+      },
+      {
+        "book": "1Cor",
+        "from": "13:4",
+        "to": "13:7"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 205,
+    "file": "PXL_20261207_193001803.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "13:8",
+        "to": "13:10"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 206,
+    "file": "PXL_20261207_193013379.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "15:3",
+        "to": "15:4"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 207,
+    "file": "PXL_20261207_193016653.jpg",
+    "passages": [
+      {
+        "book": "1Cor",
+        "from": "15:22",
+        "to": "16:1"
+      }
+    ],
+    "differences": 75,
+    "done": true
+  },
+  {
+    "index": 208,
+    "file": "PXL_20261207_193031082.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "4:7",
+        "to": "5:2"
+      }
+    ],
+    "differences": 5,
+    "done": true
+  },
+  {
+    "index": 209,
+    "file": "PXL_20261207_193041660.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "4:6",
+        "to": "5:20"
+      }
+    ],
+    "differences": 53,
+    "done": true
+  },
+  {
+    "index": 210,
+    "file": "PXL_20261207_193050967.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "7:12",
+        "to": "9:1"
+      }
+    ],
+    "differences": 93,
+    "done": true
+  },
+  {
+    "index": 211,
+    "file": "PXL_20261207_193053078.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "9:2",
+        "to": "10:16"
+      }
+    ],
+    "differences": 99,
+    "done": true
+  },
+  {
+    "index": 212,
+    "file": "PXL_20261207_193101533.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "11:30",
+        "to": "13:3"
+      }
+    ],
+    "differences": 65,
+    "done": true
+  },
+  {
+    "index": 213,
+    "file": "PXL_20261207_193109241.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "13:4",
+        "to": "13:13"
+      },
+      {
+        "book": "Gal",
+        "from": "1:1",
+        "to": "1:13"
+      }
+    ],
+    "differences": 42,
+    "done": true
+  },
+  {
+    "index": 214,
+    "file": "PXL_20261207_193117956.jpg",
+    "passages": [
+      {
+        "book": "Gal",
+        "from": "2:16",
+        "to": "2:16"
+      },
+      {
+        "book": "Gal",
+        "from": "2:20",
+        "to": "2:20"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 215,
+    "file": "PXL_20261207_193138170.jpg",
+    "passages": [
+      {
+        "book": "Gal",
+        "from": "5:6",
+        "to": "6:14"
+      }
+    ],
+    "differences": 81,
+    "done": true
+  },
+  {
+    "index": 216,
+    "file": "PXL_20261207_193154304.jpg",
+    "passages": [
+      {
+        "book": "Eph",
+        "from": "2:1",
+        "to": "2:10"
+      }
+    ],
+    "differences": 82,
+    "done": true
+  },
+  {
+    "index": 217,
+    "file": "PXL_20261207_193201647.jpg",
+    "passages": [
+      {
+        "book": "Eph",
+        "from": "4:1",
+        "to": "4:22"
+      }
+    ],
+    "differences": 54,
+    "done": true
+  },
+  {
+    "index": 218,
+    "file": "PXL_20261207_193205275.jpg",
+    "passages": [
+      {
+        "book": "Eph",
+        "from": "4:23",
+        "to": "4:24"
+      },
+      {
+        "book": "Eph",
+        "from": "4:32",
+        "to": "4:32"
+      },
+      {
+        "book": "Eph",
+        "from": "5:15",
+        "to": "5:21"
+      }
+    ],
+    "differences": 75,
+    "done": true
+  },
+  {
+    "index": 219,
+    "file": "PXL_20261207_193218962.jpg",
+    "passages": [
+      {
+        "book": "Eph",
+        "from": "6:10",
+        "to": "6:18"
+      }
+    ],
+    "differences": 50,
+    "done": true
+  },
+  {
+    "index": 220,
+    "file": "PXL_20261207_193227964.jpg",
+    "passages": [
+      {
+        "book": "Phil",
+        "from": "1:21",
+        "to": "1:21"
+      }
+    ],
+    "differences": 68,
+    "done": true
+  },
+  {
+    "index": 221,
+    "file": "PXL_20261207_193230788.jpg",
+    "passages": [
+      {
+        "book": "Phil",
+        "from": "2:5",
+        "to": "2:11"
+      },
+      {
+        "book": "Phil",
+        "from": "2:14",
+        "to": "2:16"
+      }
+    ],
+    "differences": 65,
+    "done": true
+  },
+  {
+    "index": 222,
+    "file": "PXL_20261207_193242880.jpg",
+    "passages": [
+      {
+        "book": "Phil",
+        "from": "3:13",
+        "to": "3:14"
+      },
+      {
+        "book": "Phil",
+        "from": "4:4",
+        "to": "4:9"
+      },
+      {
+        "book": "Phil",
+        "from": "4:13",
+        "to": "4:13"
+      }
+    ],
+    "differences": 79,
+    "done": true
+  },
+  {
+    "index": 223,
+    "file": "PXL_20261207_193244937.jpg",
+    "passages": [
+      {
+        "book": "Phil",
+        "from": "4:19",
+        "to": "4:19"
+      },
+      {
+        "book": "Col",
+        "from": "1:15",
+        "to": "1:17"
+      }
+    ],
+    "differences": 52,
+    "done": true
+  },
+  {
+    "index": 224,
+    "file": "PXL_20261207_193257900.jpg",
+    "passages": [
+      {
+        "book": "Col",
+        "from": "3:12",
+        "to": "3:17"
+      },
+      {
+        "book": "Col",
+        "from": "3:23",
+        "to": "3:23"
+      }
+    ],
+    "differences": 65,
+    "done": true
+  },
+  {
+    "index": 225,
+    "file": "PXL_20261207_193310902.jpg",
+    "passages": [
+      {
+        "book": "1Ths",
+        "from": "4:16",
+        "to": "5:10"
+      }
+    ],
+    "differences": 73,
+    "done": true
+  },
+  {
+    "index": 226,
+    "file": "PXL_20261207_193326878.jpg",
+    "passages": [
+      {
+        "book": "1Ths",
+        "from": "5:14",
+        "to": "5:23"
+      }
+    ],
+    "differences": 21,
+    "done": true
+  },
+  {
+    "index": 227,
+    "file": "PXL_20261207_193340709.jpg",
+    "passages": [
+      {
+        "book": "1Tim",
+        "from": "4:16",
+        "to": "4:16"
+      }
+    ],
+    "differences": 78,
+    "done": true
+  },
+  {
+    "index": 228,
+    "file": "PXL_20261207_193351205.jpg",
+    "passages": [
+      {
+        "book": "1Tim",
+        "from": "5:24",
+        "to": "5:25"
+      },
+      {
+        "book": "1Tim",
+        "from": "6:6",
+        "to": "6:12"
+      }
+    ],
+    "differences": 72,
+    "done": true
+  },
+  {
+    "index": 229,
+    "file": "PXL_20261207_193401433.jpg",
+    "passages": [
+      {
+        "book": "2Tim",
+        "from": "1:6",
+        "to": "2:10"
+      }
+    ],
+    "differences": 78,
+    "done": true
+  },
+  {
+    "index": 230,
+    "file": "PXL_20261207_193414141.jpg",
+    "passages": [
+      {
+        "book": "2Tim",
+        "from": "2:11",
+        "to": "3:5"
+      },
+      {
+        "book": "2Tim",
+        "from": "3:16",
+        "to": "3:17"
+      }
+    ],
+    "differences": 81,
+    "done": true
+  },
+  {
+    "index": 231,
+    "file": "PXL_20261207_193423104.jpg",
+    "passages": [
+      {
+        "book": "2Tim",
+        "from": "4:2",
+        "to": "4:2"
+      },
+      {
+        "book": "2Tim",
+        "from": "4:7",
+        "to": "4:7"
+      }
+    ],
+    "differences": 36,
+    "done": true
+  },
+  {
+    "index": 232,
+    "file": "PXL_20261207_193436280.jpg",
+    "passages": [
+      {
+        "book": "Tit",
+        "from": "3:5",
+        "to": "3:5"
+      }
+    ],
+    "differences": 32,
+    "done": true
+  },
+  {
+    "index": 233,
+    "file": "PXL_20261207_193456879.jpg",
+    "passages": [
+      {
+        "book": "Heb",
+        "from": "2:18",
+        "to": "2:18"
+      }
+    ],
+    "differences": 43,
+    "done": true
+  },
+  {
+    "index": 234,
+    "file": "PXL_20261207_193508479.jpg",
+    "passages": [
+      {
+        "book": "Heb",
+        "from": "4:12",
+        "to": "4:16"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 235,
+    "file": "PXL_20261207_193514511.jpg",
+    "passages": [
+      {
+        "book": "Heb",
+        "from": "8:10",
+        "to": "8:12"
+      }
+    ],
+    "differences": 79,
+    "done": true
+  },
+  {
+    "index": 236,
+    "file": "PXL_20261207_193519780.jpg",
+    "passages": [
+      {
+        "book": "Heb",
+        "from": "11:1",
+        "to": "11:3"
+      },
+      {
+        "book": "Heb",
+        "from": "11:6",
+        "to": "11:6"
+      }
+    ],
+    "differences": 67,
+    "done": true
+  },
+  {
+    "index": 237,
+    "file": "PXL_20261207_193525009.jpg",
+    "passages": [
+      {
+        "book": "Heb",
+        "from": "12:1",
+        "to": "12:6"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 238,
+    "file": "PXL_20261207_193534711.jpg",
+    "passages": [
+      {
+        "book": "Heb",
+        "from": "13:5",
+        "to": "13:5"
+      },
+      {
+        "book": "Heb",
+        "from": "13:8",
+        "to": "13:8"
+      }
+    ],
+    "differences": 71,
+    "done": true
+  },
+  {
+    "index": 239,
+    "file": "PXL_20261207_193540261.jpg",
+    "passages": [
+      {
+        "book": "Jam",
+        "from": "1:2",
+        "to": "1:8"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 240,
+    "file": "PXL_20261207_193553058.jpg",
+    "passages": [
+      {
+        "book": "Jam",
+        "from": "1:19",
+        "to": "1:19"
+      },
+      {
+        "book": "Jam",
+        "from": "1:22",
+        "to": "1:22"
+      },
+      {
+        "book": "Jam",
+        "from": "1:27",
+        "to": "1:27"
+      }
+    ],
+    "differences": 59,
+    "done": true
+  },
+  {
+    "index": 241,
+    "file": "PXL_20261207_193612535.jpg",
+    "passages": [
+      {
+        "book": "Jam",
+        "from": "3:17",
+        "to": "3:18"
+      }
+    ],
+    "differences": 1,
+    "done": true
+  },
+  {
+    "index": 242,
+    "file": "PXL_20261207_193632465.jpg",
+    "passages": [
+      {
+        "book": "Jam",
+        "from": "4:7",
+        "to": "4:10"
+      }
+    ],
+    "differences": 64,
+    "done": true
+  },
+  {
+    "index": 243,
+    "file": "PXL_20261207_193643421.jpg",
+    "passages": [
+      {
+        "book": "Jam",
+        "from": "5:16",
+        "to": "5:16"
+      }
+    ],
+    "differences": 51,
+    "done": true
+  },
+  {
+    "index": 244,
+    "file": "PXL_20261207_193657562.jpg",
+    "passages": [
+      {
+        "book": "1Pet",
+        "from": "2:1",
+        "to": "2:3"
+      },
+      {
+        "book": "1Pet",
+        "from": "2:18",
+        "to": "2:18"
+      }
+    ],
+    "differences": 61,
+    "done": true
+  },
+  {
+    "index": 245,
+    "file": "PXL_20261207_193706898.jpg",
+    "passages": [
+      {
+        "book": "1Pet",
+        "from": "3:13",
+        "to": "3:17"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 246,
+    "file": "PXL_20261207_193710369.jpg",
+    "passages": [
+      {
+        "book": "1Pet",
+        "from": "4:8",
+        "to": "4:8"
+      },
+      {
+        "book": "1Pet",
+        "from": "4:12",
+        "to": "4:14"
+      },
+      {
+        "book": "1Pet",
+        "from": "5:5",
+        "to": "5:11"
+      }
+    ],
+    "differences": 73,
+    "done": true
+  },
+  {
+    "index": 247,
+    "file": "PXL_20261207_193723745.jpg",
+    "passages": [
+      {
+        "book": "2Pet",
+        "from": "1:2",
+        "to": "1:9"
+      }
+    ],
+    "differences": 76,
+    "done": true
+  },
+  {
+    "index": 248,
+    "file": "PXL_20261207_193727230.jpg",
+    "passages": [
+      {
+        "book": "2Pet",
+        "from": "2:7",
+        "to": "3:11"
+      }
+    ],
+    "differences": 83,
+    "done": true
+  },
+  {
+    "index": 249,
+    "file": "PXL_20261207_193732809.jpg",
+    "passages": [
+      {
+        "book": "1Jn",
+        "from": "1:9",
+        "to": "1:9"
+      },
+      {
+        "book": "1Jn",
+        "from": "2:3",
+        "to": "2:3"
+      }
+    ],
+    "differences": 44,
+    "done": true
+  },
+  {
+    "index": 250,
+    "file": "PXL_20261207_193748965.jpg",
+    "passages": [
+      {
+        "book": "1Jn",
+        "from": "2:15",
+        "to": "2:17"
+      }
+    ],
+    "differences": 78,
+    "done": true
+  },
+  {
+    "index": 251,
+    "file": "PXL_20261207_193755215.jpg",
+    "passages": [
+      {
+        "book": "1Jn",
+        "from": "3:18",
+        "to": "3:23"
+      },
+      {
+        "book": "1Jn",
+        "from": "4:4",
+        "to": "4:4"
+      },
+      {
+        "book": "1Jn",
+        "from": "4:7",
+        "to": "4:11"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 252,
+    "file": "PXL_20261207_193758178.jpg",
+    "passages": [
+      {
+        "book": "1Jn",
+        "from": "4:18",
+        "to": "4:19"
+      },
+      {
+        "book": "1Jn",
+        "from": "5:14",
+        "to": "5:14"
+      }
+    ],
+    "differences": 96,
+    "done": true
+  },
+  {
+    "index": 253,
+    "file": "PXL_20261207_193824783.jpg",
+    "passages": [
+      {
+        "book": "Rev",
+        "from": "3:20",
+        "to": "3:20"
+      }
+    ],
+    "differences": 103,
+    "done": true
+  },
+  {
+    "index": 254,
+    "file": "PXL_20261207_193843862.jpg",
+    "passages": [
+      {
+        "book": "Rev",
+        "from": "21:4",
+        "to": "21:4"
+      },
+      {
+        "book": "Rev",
+        "from": "21:22",
+        "to": "21:22"
+      }
+    ],
+    "differences": 83,
+    "done": true
+  },
+  {
+    "index": 255,
+    "file": "PXL_20261207_193845803.jpg",
+    "passages": [
+      {
+        "book": "Rev",
+        "from": "21:23",
+        "to": "22:9"
+      }
+    ],
+    "differences": 88,
+    "done": true
+  },
+  {
+    "index": 256,
+    "file": "PXL_20261207_193859703.jpg",
+    "passages": [
+      {
+        "book": "Rev",
+        "from": "22:10",
+        "to": "22:21"
+      }
+    ],
+    "differences": 36,
+    "done": true
+  },
+  {
+    "index": 257,
+    "file": "PXL_20261210_173404438.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "99:1",
+        "to": "99:5"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 259,
+    "file": "PXL_20261210_173506986.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "77:1",
+        "to": "77:22"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 260,
+    "file": "PXL_20261210_173513539.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "77:23",
+        "to": "77:63"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 261,
+    "file": "PXL_20261210_173517934.jpg",
+    "passages": [
+      {
+        "book": "Ps",
+        "from": "77:64",
+        "to": "77:72"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 263,
+    "file": "PXL_20261210_173718040.jpg",
+    "passages": [
+      {
+        "book": "Jer",
+        "from": "40:3",
+        "to": "40:3"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 265,
+    "file": "PXL_20261210_173744431.jpg",
+    "passages": [
+      {
+        "book": "Mat",
+        "from": "25:22",
+        "to": "25:46"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 267,
+    "file": "PXL_20261210_173851766.jpg",
+    "passages": [
+      {
+        "book": "John",
+        "from": "11:25",
+        "to": "11:26"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 269,
+    "file": "PXL_20261210_173925440.jpg",
+    "passages": [
+      {
+        "book": "2Cor",
+        "from": "4:1",
+        "to": "4:5"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 270,
+    "file": "PXL_20261210_173941053.jpg",
+    "passages": [
+      {
+        "book": "Col",
+        "from": "2:6",
+        "to": "2:10"
+      }
+    ],
+    "done": true
+  },
+  {
+    "index": 272,
+    "file": "PXL_20261210_174001931.jpg",
+    "passages": [
+      {
+        "book": "1Tim",
+        "from": "3:1",
+        "to": "3:13"
+      }
+    ],
+    "done": true
+  }
+]

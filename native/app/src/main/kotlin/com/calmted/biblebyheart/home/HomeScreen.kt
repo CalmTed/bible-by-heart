@@ -1,0 +1,420 @@
+package com.calmted.biblebyheart.home
+
+import android.content.Context
+import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.Space
+import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.WeeklyMetric
+import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.stats.DaysInARow
+import com.calmted.biblebyheart.stats.Milestone
+import com.calmted.biblebyheart.stats.MilestoneText
+import com.calmted.biblebyheart.ui.art.SettingsIcon
+import com.calmted.biblebyheart.ui.art.TapArtworkView
+import com.calmted.biblebyheart.ui.kit.BottomInset
+import com.calmted.biblebyheart.ui.kit.Confetti
+import com.calmted.biblebyheart.ui.kit.HappyVibration
+import com.calmted.biblebyheart.ui.kit.IconButton
+import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.SystemBars
+import com.calmted.biblebyheart.ui.kit.TapTick
+import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.motion.AnimatedValue
+import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
+import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Theme
+import java.time.LocalDate
+
+/**
+ * Home: the picture (see [HomePicture]), in color once today is trained and only its outline
+ * before, the app's name and the days trained in a row under it; settings and the bug at the top; the toolbar at the
+ * bottom (see [HomeToolbar]). This week's bars fill the room between the name and the toolbar
+ * (see [WeekBars]), with a summary line under them once a day of the week is trained. On a day a
+ * milestone is reached, a celebration block naming it stands in place of that line; a tap on it
+ * bursts confetti with a happy vibration, as often as it is tapped.
+ *
+ * [loadSummary] hands over what it shows, on the main thread; it is asked each time home comes
+ * into sight, so a session just finished shows at once. Train runs [train], or [addPassages]
+ * when there are no passages to train. With more than one train mode turned on, Train first
+ * grows into a sheet of them (see [TrainModeSheet]) and runs [train] with the chosen mode's id;
+ * otherwise it runs [train] with null, for the active mode. Passages runs [passages], Stats
+ * [stats], the sliders [settings] and the bug [report]. A long press on a trained day's bar runs [openDay]
+ * with that day.
+ */
+class HomeScreen(
+    override val kind: String,
+    private val theme: () -> Theme,
+    private val clock: FrameClock,
+    private val loadSummary: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
+    val train: (trainModeId: String?) -> Unit,
+    val addPassages: () -> Unit,
+    val passages: () -> Unit,
+    val stats: () -> Unit,
+    val openDay: (LocalDate) -> Unit,
+    val settings: () -> Unit,
+    val report: () -> Unit,
+) : Screen() {
+    private var parts: List<View> = emptyList()
+
+    /** What home shows; null until it is first loaded. */
+    var summary: HomeSummary? = null
+        private set
+
+    /** Counts the loads asked for, so only the newest one's answer is shown. */
+    private var loads = 0
+
+    private var builtTheme: Theme? = null
+    private var picture: FrameLayout? = null
+    private var days: Label? = null
+    private var weekBars: WeekBars? = null
+    private var weekLine: Label? = null
+    private var celebration: CelebrationLabel? = null
+    private var confetti: Confetti? = null
+    private var toolbar: HomeToolbar? = null
+    private var root: FrameLayout? = null
+    private var modeSheet: TrainModeSheet? = null
+
+    /** The picture on screen, and whether it is the trained-today one. */
+    private var pictureKind: HomePicture.Kind? = null
+    private var pictureTrained = false
+
+    /**
+     * Starts training, asking first which train mode when there is more than one, or opens the
+     * passages to add some when there is nothing to train.
+     */
+    fun trainOrAdd() {
+        val summary = summary
+        when {
+            summary?.hasPassages == false -> addPassages()
+            summary?.choosesTrainMode == true -> showTrainModes(summary)
+            else -> train(null)
+        }
+    }
+
+    /** Starts training with the train mode [id]. */
+    fun chooseTrainMode(id: String) = train(id)
+
+    /** Grows the Train button into the sheet of train modes; one sheet at a time. */
+    private fun showTrainModes(summary: HomeSummary) {
+        val root = root ?: return
+        val toolbar = toolbar ?: return
+        val theme = builtTheme ?: return
+        if (modeSheet?.let { it.isAttachedToWindow && !it.isClosing } == true) return
+        val bottom = (toolbar.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin ?: 0
+        modeSheet = TrainModeSheet(
+            root.context, theme, clock, summary.trainModes, summary.activeTrainModeId, toolbar.trainButton, ::chooseTrainMode,
+        ).also { it.showIn(root, theme.dp(Metrics.SPACE_L), bottom) }
+    }
+
+    /** Shows [summary]: the picture's look, the days in a row, and what Train does. */
+    fun show(summary: HomeSummary) {
+        this.summary = summary
+        showPicture(summary.streak.today)
+        days?.let { line ->
+            line.text = DaysInARow.text(line.resources, summary.streak.days)
+            line.visibility = View.VISIBLE
+        }
+        toolbar?.showTrain(summary.hasPassages)
+        summary.week?.let(::showWeek)
+        showMilestone(summary.milestone)
+    }
+
+    /** Puts the block celebrating [milestone] in place of the week's summary line; null brings the line back. */
+    private fun showMilestone(milestone: Milestone?) {
+        val block = celebration ?: return
+        val line = weekLine ?: return
+        if (milestone == null) {
+            block.visibility = View.GONE
+            line.visibility = if (line.text.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
+            return
+        }
+        block.text = MilestoneText.celebration(block.resources, milestone)
+        block.visibility = View.VISIBLE
+        line.visibility = View.GONE
+    }
+
+    /** Bursts confetti from the celebration block, with a happy vibration when the person lets the app vibrate. */
+    fun celebrate() {
+        val block = celebration ?: return
+        val confetti = confetti ?: return
+        confetti.burstFrom(block, block.touch)
+        if (summary?.haptics != false) HappyVibration.play(block.context)
+    }
+
+    /** Shows [week]'s bars and its summary line, which keeps its room while there is nothing to sum up. */
+    private fun showWeek(week: HomeWeek) {
+        weekBars?.let { bars ->
+            bars.show(week, summary?.haptics != false)
+            bars.visibility = View.VISIBLE
+        }
+        weekLine?.let { line ->
+            val text = weekSummary(line, week)
+            line.text = text
+            line.visibility = if (text == null) View.INVISIBLE else View.VISIBLE
+        }
+    }
+
+    /**
+     * What [week] adds up to and the days trained; null before any day of the week is trained.
+     */
+    private fun weekSummary(view: View, week: HomeWeek): String? {
+        if (week.daysTrained == 0) return null
+        val resources = view.resources
+        val totals = when (week.metric) {
+            WeeklyMetric.VERSES -> R.plurals.home_week_verses
+            WeeklyMetric.MINUTES -> R.plurals.home_week_minutes
+            WeeklyMetric.SESSIONS -> R.plurals.home_week_sessions
+        }
+        val total = resources.getQuantityString(totals, week.total, week.total)
+        val days = resources.getQuantityString(R.plurals.home_week_days, week.daysTrained, week.daysTrained)
+        return resources.getString(R.string.home_week_summary, total, days)
+    }
+
+    /**
+     * Draws today's picture in color when [trainedToday], else its outline. Its paths are long, so
+     * the picture is built again only when it or its look changes.
+     */
+    private fun showPicture(trainedToday: Boolean) {
+        val theme = builtTheme ?: return
+        val holder = picture ?: return
+        val kind = HomePicture.kind(LocalDate.now())
+        if (holder.childCount == 0 || pictureKind != kind || pictureTrained != trainedToday) {
+            holder.removeAllViews()
+            val effect = HomePicture.tapEffect(kind, trainedToday, theme.palette.text)
+            val tapped = TapArtworkView(holder.context, clock, effect) {
+                if (summary?.haptics != false) TapTick.play(holder.context)
+            }
+            holder.addView(tapped, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            pictureKind = kind
+            pictureTrained = trainedToday
+        }
+        if (holder.visibility != View.VISIBLE) settleIn(holder)
+        holder.visibility = View.VISIBLE
+    }
+
+    /** Lets the picture, shown for the first time, settle from a little larger to its size. */
+    private fun settleIn(picture: View) {
+        AnimatedValue(clock, 1f, threshold = 0.001f) { scale ->
+            picture.scaleX = scale
+            picture.scaleY = scale
+        }.apply {
+            snapTo(Motion.PICTURE_START_SCALE)
+            animateTo(1f, Motion.GENTLE)
+        }
+    }
+
+    override fun createView(context: Context): View {
+        val theme = theme()
+        builtTheme = theme
+        val edge = theme.dp(Metrics.SCREEN_EDGE)
+
+        val picture = FrameLayout(context).apply { visibility = View.INVISIBLE }
+        this.picture = picture
+        val root = object : FrameLayout(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                // The picture is a share of the screen, so it is a picture on a small phone and
+                // not a stamp on a tablet; its size follows the screen's, before anything is measured.
+                var height = logoHeight(
+                    MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec), theme.dp(1f),
+                )
+                sizePicture(height)
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                // On a short screen the picture gives up room first, so the week's bars still fit
+                // above the toolbar. The room it frees is shared with the space above it, so the
+                // measure is repeated a few times.
+                val bars = weekBars ?: return
+                repeat(SHRINK_TRIES) {
+                    val shrunk = shrunkLogo(height, bars.measuredHeight, bars.leastHeight, theme.dp(LOGO_GONE).toInt())
+                    if (shrunk == height) return
+                    height = shrunk
+                    sizePicture(height)
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
+            }
+
+            /** Gives the picture [height] for the next measure. */
+            private fun sizePicture(height: Int) {
+                picture.layoutParams.height = height
+                picture.layoutParams.width = (height * HomePicture.RATIO).toInt()
+                // A view asked for a size it was measured at before answers from its cache and
+                // leaves its children as they were: the bars are read right after, so the picture
+                // and the bars, and the views around them, are measured afresh.
+                weekBars?.let(::measureAfresh)
+                measureAfresh(picture)
+            }
+
+            private fun measureAfresh(view: View) {
+                var next: View? = view
+                while (next != null && next !== this) {
+                    next.forceLayout()
+                    next = next.parent as? View
+                }
+            }
+        }
+        root.setBackgroundColor(theme.palette.background)
+        this.root = root
+
+        // The picture settling from a little larger draws past its own room.
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+        }
+        root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val sliders = IconButton(context, theme, clock, SettingsIcon.of(theme.palette.textSecond), R.string.home_settings, settings)
+        val top = ReportButton.titleRow(context, theme, clock, Space(context), report, listOf(sliders))
+        column.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = edge
+            marginEnd = edge
+        })
+        column.addView(Space(context), LinearLayout.LayoutParams(0, 0, ABOVE))
+
+        val name = Label(context, theme, TextStyle.DISPLAY).apply {
+            setText(R.string.app_name)
+            gravity = Gravity.CENTER
+        }
+        val days = Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {
+            gravity = Gravity.CENTER
+            visibility = View.INVISIBLE
+        }
+        this.days = days
+        val block = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(picture, LinearLayout.LayoutParams(0, 0))
+            addView(name, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_S)
+            })
+            addView(days, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_XS)
+            })
+        }
+        column.addView(block, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = edge
+            marginEnd = edge
+        })
+        val bars = WeekBars(context, theme, clock) { day -> openDay(day.date) }.apply { visibility = View.INVISIBLE }
+        this.weekBars = bars
+        val line = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
+            gravity = Gravity.CENTER
+            visibility = View.INVISIBLE
+        }
+        this.weekLine = line
+        val celebration = CelebrationLabel(context, theme, clock).apply {
+            visibility = View.GONE
+            setOnClickListener { celebrate() }
+        }
+        this.celebration = celebration
+        val week = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(bars, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_S)
+            })
+            addView(celebration, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = theme.dp(Metrics.SPACE_M)
+            })
+        }
+        column.addView(week, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, BELOW).apply {
+            marginStart = edge
+            marginEnd = edge
+            topMargin = theme.dp(Metrics.SPACE_XXL)
+            bottomMargin = theme.dp(Metrics.SPACE_L)
+        })
+
+        val toolbar = HomeToolbar(context, theme, clock, passages, ::trainOrAdd, stats)
+        this.toolbar = toolbar
+        val side = theme.dp(Metrics.SPACE_L)
+        val toolbarParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, theme.dp(HomeToolbar.HEIGHT), Gravity.BOTTOM).apply {
+            leftMargin = side
+            rightMargin = side
+        }
+        root.addView(toolbar, toolbarParams)
+        val confetti = Confetti(context, theme, clock)
+        this.confetti = confetti
+        root.addView(confetti, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        // The window reaches under the system bars from Android 15 on: the toolbar sits above the navigation bar.
+        SystemBars.follow(root) { top, bar, _ ->
+            toolbarParams.bottomMargin = theme.dp(BottomInset.GAP) + bar
+            toolbar.layoutParams = toolbarParams
+            column.setPadding(0, top + theme.dp(TopInset.GAP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
+        }
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = load()
+
+            override fun onViewDetachedFromWindow(view: View) {}
+        })
+
+        parts = listOf(top, block, week, toolbar)
+        summary?.let(::show)
+        return root
+    }
+
+    override fun parts(): List<View> = parts
+
+    private fun load() {
+        val load = ++loads
+        loadSummary { loaded ->
+            if (load != loads) return@loadSummary
+            loaded.onSuccess(::show).onFailure { error ->
+                Log.w(LOG_TAG, "Home summary not loaded", error)
+                // Home is never left without its picture: the outline until a load succeeds.
+                if (summary == null) showPicture(trainedToday = false)
+            }
+        }
+    }
+
+    companion object {
+        private const val LOG_TAG = "Home"
+
+        /** The room left over goes a quarter above the picture and the rest to this week below it. */
+        private const val ABOVE = 1f
+        private const val BELOW = 3f
+
+        /** The picture's share of the screen's height. */
+        private const val LOGO_SHARE = 0.2f
+
+        /** The smallest the picture gets, in dp, so on a short phone it is still a picture. */
+        private const val LOGO_MIN = 96f
+
+        /** The widest the column around the picture gets, in dp, as on an unfolded foldable. */
+        private const val CONTENT_MAX = 560f
+
+        /** At least this much room beside the picture, in dp. */
+        private const val LOGO_SIDE = 20f
+
+        /**
+         * The picture's height on a screen of [width] by [height] pixels at [density] pixels per
+         * dp: a fifth of the height, narrower than the column it stands in, never under [LOGO_MIN].
+         */
+        fun logoHeight(width: Int, height: Int, density: Float): Int {
+            val byWidth = (minOf(width.toFloat(), CONTENT_MAX * density) - LOGO_SIDE * 2 * density) / HomePicture.RATIO
+            return maxOf(LOGO_MIN * density, minOf(height * LOGO_SHARE, byWidth)).toInt()
+        }
+
+        /** Below this height, in dp, the picture would be a stamp: it is left out instead. */
+        private const val LOGO_GONE = 48f
+
+        /** How many times the picture is shrunk and the screen measured again, at most. */
+        private const val SHRINK_TRIES = 4
+
+        /**
+         * The picture's height when the week's bars measured [bars] pixels and need [least]: the
+         * picture [logo] high gives up what the bars lack, and is left out (0) once under [gone].
+         */
+        fun shrunkLogo(logo: Int, bars: Int, least: Int, gone: Int): Int {
+            if (bars >= least || logo == 0) return logo
+            val shrunk = logo - (least - bars)
+            return if (shrunk < gone) 0 else shrunk
+        }
+    }
+}

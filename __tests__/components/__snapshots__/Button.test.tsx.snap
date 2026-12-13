@@ -2,10 +2,43 @@
 
 exports[`testing button Button renders correctly 1`] = `
 <View
-  style={
+  collapsable={false}
+  jestAnimatedProps={
     {
-      "flexDirection": "row",
+      "value": {},
     }
+  }
+  jestAnimatedStyle={
+    {
+      "value": {
+        "transform": [
+          {
+            "scale": 1,
+          },
+        ],
+      },
+    }
+  }
+  jestInlineStyle={
+    [
+      {
+        "flexDirection": "row",
+      },
+    ]
+  }
+  style={
+    [
+      {
+        "flexDirection": "row",
+      },
+      {
+        "transform": [
+          {
+            "scale": 1,
+          },
+        ],
+      },
+    ]
   }
 >
   <View

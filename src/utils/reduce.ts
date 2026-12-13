@@ -14,16 +14,32 @@ import {
   TestModel,
   TrainModeModel
 } from "../models";
-import { getPerfectTestsNumber } from "./getPerfectTests";
+import { getPerfectTestsNumbers } from "./getPerfectTests";
 import { checkSchedule } from "./notifications";
 import {
   generateATest,
+  generateStudyOneTests,
   generateTests,
   getPassagesByTrainMode
 } from "./generateTests";
 import { createAppState, createTest } from "../initials";
+import { sortTranslations } from "./translation";
 import { logger } from "./logger";
-import toastShow from "./toastShow";
+
+// A try is a [start] the user is still inside, or a [start, finish] they are
+// not. One entry with one number is the whole of "the clock is running".
+const hasOpenTry: (test: TestModel) => boolean = (test) =>
+  test.td.some((tryTimes) => tryTimes.length === 1);
+
+const closeOpenTry: (test: TestModel, at: number) => TestModel = (test, at) =>
+  hasOpenTry(test)
+    ? {
+        ...test,
+        td: test.td.map((tryTimes) =>
+          tryTimes.length === 1 ? [...tryTimes, at] : tryTimes
+        )
+      }
+    : test;
 
 export const reduce: (
   state: AppStateModel,
@@ -34,6 +50,12 @@ export const reduce: (
     case ActionName.setLang:
       let defaultLangChanged = false; //this flag is to set new default translation only once, if there are few translations in the same language
       const noPassages = !state.passages.length;
+      // Changing the interface language moves the default translation to one
+      // written in it. An address language the interface does not speak can
+      // never be the same as it, so a translation like the Синодальний is never
+      // picked as a default by this rule and never un-defaulted by it either -
+      // it simply is not in the running, which is the whole reason the address
+      // language is a wider type than the interface one.
       const updatedTranslations = state.settings.translations.map(
         (translation) => {
           const isDefault = translation.isDefault;
@@ -57,10 +79,16 @@ export const reduce: (
           )?.[0]?.addressLanguage; //seting undefined if there are no corresponding translation
           const isModeLangSameAsInterface =
             action.payload === modeTranslationLangauge;
-          const defaultTranslation = updatedTranslations.filter(
+          const defaultTranslation = updatedTranslations.find(
             (translation) => translation.isDefault
-          )[0];
-          if (isDefault && !isModeLangSameAsInterface) {
+          );
+          // There may be no default to move to: the rule above only ever marks
+          // one written in the new interface language, and the user may have
+          // deleted every translation in it. The mode then keeps the
+          // translation it had, which is the one thing that is certainly still
+          // there - reaching for `.id` on nothing crashes the language switch
+          // itself.
+          if (isDefault && !isModeLangSameAsInterface && defaultTranslation) {
             return { ...trainMode, translation: defaultTranslation.id };
           } else {
             return trainMode;
@@ -117,31 +145,9 @@ export const reduce: (
             : p
         );
 
-        //why do we get teags only from changes passages
-        //why do we need to cahnge tags at all??
-        // const newTags = changedPassages
-        // const newTags = state.passages
-        //   .map((p) => p.tags)
-        //   .flat()
-        //   //saving only unique
-        //   .filter((v, i, arr) => !arr.slice(0, i).includes(v));
-        // //blocking to add more then 500 verses on english
-        // if (
-        //   getNumberOfVersesInEnglish(
-        //     state.settings.translations,
-        //     changedPassages
-        //   ) > 500
-        // ) {
-        //   return state;
-        // }
-        // (JSON.stringify(newTags), JSON.stringify(state.filters.tags))
         changedState = {
           ...state,
           passages: changedPassages
-          // filters: {
-          // ...state.filters,
-          //tags: JSON.stringify(newTags) !== JSON.stringify(state.filters.tags) ? newTags : state.filters.tags
-          // }
         };
       } else {
         changedState = {
@@ -241,16 +247,59 @@ export const reduce: (
         logger.error("Unable to generate tests");
       }
       break;
+    case ActionName.generateStudyOneTests:
+      //a drill of one passage: only testsActive changes, so the active train
+      //mode and the modes list survive it untouched
+      const studyOneTests = generateStudyOneTests(
+        state,
+        action.payload.passageId
+      );
+      if (studyOneTests.length) {
+        changedState = { ...state, testsActive: studyOneTests };
+      } else {
+        logger.error(
+          `Unable to generate a study session for passage ${action.payload.passageId}`
+        );
+      }
+      break;
+    case ActionName.startTestTry:
+      const shownTest = state.testsActive.find(
+        (t) => t.i === action.payload.testId
+      );
+      // One try is one ATTEMPT, not one visit: leaving a test half-answered and
+      // coming back to it is still the same attempt, and the clock the app can
+      // honestly keep starts when the question was first put and stops when it
+      // is answered. So an attempt already under way is left alone, and a
+      // finished test is never re-timed - reading back an answer is not another
+      // go at it. Returning null here leaves the state object identical, which
+      // costs neither a re-render nor a write.
+      if (!shownTest || shownTest.f || hasOpenTry(shownTest)) {
+        break;
+      }
+      const tryOpenedAt = new Date().getTime();
+      changedState = {
+        ...state,
+        testsActive: state.testsActive.map((t) =>
+          t.i === action.payload.testId
+            ? { ...t, td: [...t.td, [tryOpenedAt]] }
+            : t
+        )
+      };
+      break;
     case ActionName.updateTest:
+      const answeredAt = new Date().getTime();
       const updatedTests = [
         ...state.testsActive.map((t) => {
           if (t.i === action.payload.test.i) {
             return {
               ...action.payload.test,
               f: action.payload.isRight ? true : t.f,
-              td: action.payload.test.td.map((td, i, a) =>
-                i === a.length - 1 ? [...td, new Date().getTime()] : td
-              )
+              // An answer ends the attempt, and nothing here starts the next
+              // one: a wrong answer sends the user to the back of the queue, so
+              // opening it now would time every test they meet on the way back.
+              // Only an OPEN try is closed - appending to whatever entry came
+              // last puts a third number into an already-closed pair.
+              td: closeOpenTry(action.payload.test, answeredAt).td
             };
           }
           return t;
@@ -348,6 +397,45 @@ export const reduce: (
         passages: updatedPassages
       };
       break;
+    case ActionName.restartTestAtLevel:
+      const passageToRelevel = state.passages.find(
+        (p) => p.id === action.payload.test.pi
+      );
+      const testToRelevel = state.testsActive.find(
+        (t) => t.i === action.payload.test.i
+      );
+      if (!passageToRelevel || !testToRelevel) {
+        break;
+      }
+      // A level the passage has not earned is refused here as well as in the
+      // picker: the reducer is the only thing sync will ever replay.
+      if (
+        action.payload.level > passageToRelevel.maxLevel ||
+        action.payload.level === passageToRelevel.selectedLevel
+      ) {
+        break;
+      }
+      const releveledTest: TestModel = generateATest(
+        createTest(testToRelevel.si, testToRelevel.pi, action.payload.level),
+        state.passages,
+        action.payload.level,
+        state.testsHistory
+      );
+      changedState = {
+        ...state,
+        passages: state.passages.map((p) =>
+          p.id === action.payload.test.pi
+            ? { ...p, selectedLevel: action.payload.level }
+            : p
+        ),
+        // The replaced test is dropped rather than filed: it was never answered, and
+        // a history record with no answer in it is an error the user did not
+        // make. What they get instead is the same passage asked another way.
+        testsActive: state.testsActive.map((t) =>
+          t.i === action.payload.test.i ? releveledTest : t
+        )
+      };
+      break;
     case ActionName.finishTesting:
       //updating last test finish time is finished flag
       const finishingTime = new Date().getTime();
@@ -363,10 +451,13 @@ export const reduce: (
       });
       //updating history
       const newHistory = [...state.testsHistory, ...testsWithUpdatedLastTest];
+      // One pass over the history for ALL passages: the single-passage form
+      // filters and sorts the whole history once per passage.
+      const perfectTests = getPerfectTestsNumbers(newHistory, state.passages);
       const newPassages = state.passages.map((p) => {
         //updating passages max level
         //updating passages new level awalible
-        const perfectTestsNumber = getPerfectTestsNumber(newHistory, p);
+        const perfectTestsNumber = perfectTests.get(p.id) || 0;
         const hasErrorFromLastThreeTests =
           perfectTestsNumber <= PERFECT_TESTS_TO_PROCEED;
         const nextLevel = {
@@ -583,34 +674,56 @@ export const reduce: (
   }
   if (changedState) {
     const timeOfChange = new Date().getTime();
+    // Copy-on-write from here down. Every branch above builds a NEW top-level
+    // object, but most of them keep the previous state's `settings` object, so
+    // assigning into `changedState.settings` writes into the state React has
+    // already rendered. The reducer ends in no deep clone, so that is a live
+    // shared reference. Build a new settings object only when a heal fires.
+    let settings = changedState.settings;
     if (
-      changedState.settings.devModeActivationTime &&
-      changedState.settings.devModeActivationTime + DAY * 1000 < timeOfChange
+      settings.devModeActivationTime &&
+      settings.devModeActivationTime + DAY * 1000 < timeOfChange
     ) {
-      changedState.settings.devModeActivationTime = null;
-      changedState.settings.devModeEnabled = false;
+      settings = {
+        ...settings,
+        devModeActivationTime: null,
+        devModeEnabled: false
+      };
     }
     // Heal a dangling left-swipe tag. Tags have no registry — they exist only
     // as long as some passage carries them — so removing a tag from every
     // passage can leave settings.leftSwipeTag pointing at a tag that no longer
-    // exists. ARCHIVED_NAME is always available, so fall back to it. Centralized
-    // here so it covers every passage-mutating action (STRATEGY §3).
-    const swipeTag = changedState.settings.leftSwipeTag;
+    // exists. ARCHIVED_NAME is always available, so fall back to it.
+    // Centralized here so it covers every passage-mutating action. The scan is
+    // O(passages), so run it only when something could have stranded the tag:
+    // the passages changed, or settings did (setLeftSwipeTag).
+    const swipeTag = settings.leftSwipeTag;
     if (
+      (changedState.passages !== state.passages ||
+        changedState.settings !== state.settings) &&
       swipeTag !== ARCHIVED_NAME &&
       !changedState.passages.some((p) => p.tags.includes(swipeTag))
     ) {
-      changedState.settings.leftSwipeTag = ARCHIVED_NAME;
+      settings = { ...settings, leftSwipeTag: ARCHIVED_NAME };
     }
+    // Put the translations back in the order every list offers them in. It is
+    // healed here rather than converted once, because the order is not a state
+    // MODEL change - no shape moves, no id changes - and a state written by an
+    // older build, restored from a backup or merged from the catalogue arrives
+    // in whatever order it was written in. `sortTranslations` hands the SAME
+    // array back when nothing moves, so the common case allocates nothing.
+    const orderedTranslations = sortTranslations(settings.translations);
+    if (orderedTranslations !== settings.translations) {
+      settings = { ...settings, translations: orderedTranslations };
+    }
+    // Safe to assign: `changedState` is always a fresh top-level object.
+    changedState.settings = settings;
     changedState.lastChange = timeOfChange;
   }
-  try {
-    //checking if not corrapted
-    const safeObject: AppStateModel = JSON.parse(JSON.stringify(changedState));
-    return safeObject;
-  } catch (err) {
-    logger.error(`Cant change app state ${err}`);
-    toastShow("Cant change app state " + err, 10000);
-    return state;
-  }
+  // No deep clone here. It cost a full JSON round-trip of passages + history on
+  // EVERY action, which is what made the app feel slow. The only failure it
+  // caught — a state that cannot be serialized — is caught by the persist path
+  // in AppContext, which stringifies the very same object and already logs and
+  // toasts.
+  return changedState;
 };

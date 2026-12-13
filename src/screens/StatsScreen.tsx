@@ -78,9 +78,6 @@ export const StatsScreen: FC<ScreenPropsModel<SCREEN.stats>> = ({
     },
     masonaryItemView: {
       flexBasis: "50%",
-      // borderColor: "#f00",
-      // borderWidth: 2,
-      // aspectRatio: 1,
       display: "flex",
       flexDirection: "column",
       height: 100,
@@ -116,7 +113,7 @@ export const StatsScreen: FC<ScreenPropsModel<SCREEN.stats>> = ({
     }
   });
   // getAppStats is O(history); recompute only when state changes, not on every
-  // re-render (e.g. opening the hint modal) — 8.1.1 finding #4/d.
+  // re-render (e.g. opening the hint modal).
   const statsData = useMemo(() => getAppStats(state), [state]);
   const relativeScoreColor =
     statsData.relativeScore === 0
@@ -127,26 +124,19 @@ export const StatsScreen: FC<ScreenPropsModel<SCREEN.stats>> = ({
   return (
     <View style={{ ...theme.theme.screen, ...theme.theme.view }}>
       <Header
-        navigation={navigation}
-        showBackButton={false}
-        alignChildren="flex-start"
-        additionalChildren={[
+        title={t("statsScreenTitle")}
+        onBack={() => navigation.navigate(SCREEN.home)}
+        right={
           <IconButton
-            key="back"
-            icon={IconName.back}
-            onPress={() => navigation.navigate(SCREEN.home)}
-          />,
-          <Text key="title" style={theme.theme.headerText}>
-            {t("statsScreenTitle")}
-          </Text>,
-          <IconButton
-            key="calendar"
             icon={IconName.clock}
             onPress={() => navigation.navigate(SCREEN.calendar)}
           />
-        ]}
+        }
       />
-      <ScrollView style={statsStyle.listView}>
+      <ScrollView
+        style={statsStyle.listView}
+        contentContainerStyle={theme.theme.scrollContent}
+      >
         <View style={statsStyle.mainScoreView}>
           <View style={statsStyle.absoluteScoreTextView}>
             <Text style={statsStyle.absoluteScoreTextNumber}>

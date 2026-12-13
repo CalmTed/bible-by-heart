@@ -1,0 +1,74 @@
+package com.calmted.biblebyheart.stats
+
+import com.calmted.biblebyheart.address.Numbering
+import com.calmted.biblebyheart.data.Passage
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.roundToInt
+
+/** The tests taken at one passage level and the time they took. */
+data class LevelTotal(val tests: Int, val timeMs: Long)
+
+/**
+ * An average over the days trained, never over the ones skipped. [changePercent] says how
+ * far this month moved it: (now − before) / before, the average before this month as the base;
+ * null when nothing was trained before this month, so a first month never reads as a change.
+ */
+data class Average(val ms: Long, val changePercent: Int?)
+
+/**
+ * The totals of all training, for the stats screen. Error counts are never part of them.
+ *
+ * [score] grows as passages climb levels: each passage adds its verses × (its highest level − 1) × 2.
+ * [scoreChange] is how much it grew over the last month, the score now against the score at the
+ * same moment of the month before.
+ */
+data class AppTotals(
+    val timeMs: Long,
+    val sessions: Int,
+    val dayAverage: Average,
+    val score: Int,
+    val scoreChange: Int,
+) {
+    companion object {
+        private const val SCORE_PER_LEVEL = 2
+
+        /**
+         * The totals of [history] and [passages] as of [now] in [zone]. A deleted passage's tests
+         * still count; the deleted passage itself adds nothing to the score.
+         */
+        fun of(history: HistoryDays, passages: List<Passage>, now: Long, zone: ZoneId): AppTotals {
+            val byDay = history.time
+            val timeMs = byDay.values.sum()
+            val monthStart = dateOf(now, zone).withDayOfMonth(1)
+            val monthBefore = Instant.ofEpochMilli(now).atZone(zone).minusMonths(1).toInstant().toEpochMilli()
+            val score = score(passages, now)
+            return AppTotals(
+                timeMs = timeMs,
+                sessions = history.sessions,
+                dayAverage = average(byDay) { it < monthStart },
+                score = score,
+                scoreChange = score - score(passages, monthBefore),
+            )
+        }
+
+        private fun average(totals: Map<LocalDate, Long>, beforeThisMonth: (LocalDate) -> Boolean): Average {
+            val now = average(totals.values.sum(), totals.size)
+            val before = totals.filterKeys(beforeThisMonth).values
+            val then = average(before.sum(), before.size)
+            if (then == 0L) return Average(now, null)
+            return Average(now, (100.0 * (now - then) / then).roundToInt())
+        }
+
+        private fun average(sum: Long, count: Int): Long = if (count == 0) 0 else sum / count
+
+        /** The score as it stood at [at]: the passages added by then, at the levels reached by then. */
+        internal fun score(passages: List<Passage>, at: Long): Int = passages
+            .filter { !it.deleted && it.createdAt < at }
+            .sumOf { passage ->
+                val level = passage.levelReachedAt.filterValues { it < at }.keys.maxOfOrNull { it.number } ?: 1
+                passage.address.verseCount(Numbering.of(passage.translationId)) * (level - 1) * SCORE_PER_LEVEL
+            }
+    }
+}

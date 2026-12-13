@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { FC } from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { useAppContext } from "../context/AppContext";
+import { GradientColors } from "../models";
 
 interface TestNavDotModel {
   isCurrent: boolean;
@@ -15,7 +16,7 @@ export const TestNavDot: FC<TestNavDotModel> = ({
   onPress
 }) => {
   const { theme } = useAppContext();
-  const colors =
+  const colors: GradientColors =
     color === "gray"
       ? [theme.colors.textSecond, theme.colors.textSecond]
       : color === "red"
@@ -24,12 +25,19 @@ export const TestNavDot: FC<TestNavDotModel> = ({
           ? [theme.colors.text, theme.colors.textSecond]
           : [theme.colors.gradient1, theme.colors.gradient2];
   const testNavDottStyles = StyleSheet.create({
+    // The Pressable IS the dot, carrying this size itself. Nothing unsized may
+    // stand between it and the gradient: the gradient's height: "100%" resolves
+    // against its parent, so a middle view sized by its 13px child parks the dot
+    // off-centre in the wrapper, and a CURRENT dot, which has no child at all,
+    // comes out sized to nothing.
     wrapper: {
       width: 18,
       aspectRatio: 1,
       borderRadius: 100,
       overflow: "hidden",
-      marginHorizontal: 5
+      marginHorizontal: 5,
+      alignItems: "center",
+      justifyContent: "center"
     },
     gradientView: {
       height: "100%",
@@ -46,19 +54,19 @@ export const TestNavDot: FC<TestNavDotModel> = ({
     }
   });
   return (
-    <View style={testNavDottStyles.wrapper}>
-      <Pressable onPress={() => (onPress ? onPress() : null)}>
-        <LinearGradient
-          //@ts-ignore
-          colors={colors}
-          start={{ x: 0.0, y: 0 }}
-          end={{ x: 0.0, y: 1.0 }}
-          locations={[0, 1]}
-          style={testNavDottStyles.gradientView}
-        >
-          {!isCurrent && <View style={testNavDottStyles.inner} />}
-        </LinearGradient>
-      </Pressable>
-    </View>
+    <Pressable
+      style={testNavDottStyles.wrapper}
+      onPress={() => (onPress ? onPress() : null)}
+    >
+      <LinearGradient
+        colors={colors}
+        start={{ x: 0.0, y: 0 }}
+        end={{ x: 0.0, y: 1.0 }}
+        locations={[0, 1]}
+        style={testNavDottStyles.gradientView}
+      >
+        {!isCurrent && <View style={testNavDottStyles.inner} />}
+      </LinearGradient>
+    </Pressable>
   );
 };

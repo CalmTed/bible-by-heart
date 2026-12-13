@@ -1,8 +1,13 @@
 import { AddressType, PassageModel, TestModel } from "../../models";
 import { getPerfectTestsNumber } from "../getPerfectTests";
-import { SENTENCE_SEPARATOR } from "../../constants";
+import {
+  MINIMUM_SENTENCE_LENGTH,
+  MIN_TEST_OPTIONS,
+  TESTLEVEL
+} from "../../constants";
 import { randomItem, randomRange } from "../randomizers";
-import { getAddressDifference } from "../addressDifference";
+import { Address } from "../address";
+import { Passage } from "../passage";
 import { bibleReference } from "../../bibleReference";
 
 export interface CreateTestInputModel {
@@ -18,15 +23,13 @@ export const createL10Test: CreateTestMethodModel = ({
   history
 }) => {
   const targetPassage = passages.find((ps) => ps.id === initialTest.pi); //targetPassage
-  const optionsLength = 4;
+  const optionsLength = MIN_TEST_OPTIONS;
   if (!targetPassage) {
     return initialTest;
   }
 
   const successStroke = getPerfectTestsNumber(history, targetPassage);
-  const sentases = targetPassage.verseText
-    .split(SENTENCE_SEPARATOR)
-    .filter((s) => s.length > 1);
+  const sentases = Passage.getSentences(targetPassage.verseText);
   const randomSentenceStart = randomRange(
     1,
     sentases.length > 1 ? sentases.length - 1 : 1
@@ -38,7 +41,9 @@ export const createL10Test: CreateTestMethodModel = ({
   const shouldntSlice =
     !successStroke ||
     sentases.length < 2 ||
-    sentases.slice(randomSentenceStart, randomSentenceEnd).join().length < 20 ||
+    Passage.joinSentences(
+      sentases.slice(randomSentenceStart, randomSentenceEnd)
+    ).length < MINIMUM_SENTENCE_LENGTH ||
     Math.random() > 0.5;
   const sentenceRange = shouldntSlice
     ? []
@@ -49,7 +54,7 @@ export const createL10Test: CreateTestMethodModel = ({
     .map((h) => h.wa)
     .flat();
   let uniqueErrorAddresses = errorAddresses.filter((a, i, arr) => {
-    return arr.filter((a2) => getAddressDifference(a, a2)).length === 1;
+    return arr.filter((a2) => Address.equals(a, a2)).length === 1;
   });
   const neigborsAddresses = passages
     .filter(
@@ -61,8 +66,8 @@ export const createL10Test: CreateTestMethodModel = ({
     .map((np) => np.address);
   let uniqueNeigborsAddresses = neigborsAddresses.filter(
     (a) =>
-      uniqueErrorAddresses.filter((a2) => getAddressDifference(a, a2))
-        .length === 0 && !getAddressDifference(a, targetPassage.address)
+      uniqueErrorAddresses.filter((a2) => Address.equals(a, a2)).length === 0 &&
+      !Address.equals(a, targetPassage.address)
   );
   const probabilityOptionError = errorAddresses.length ? 0.5 : 0;
   const probabilityOptionNeigbor = neigborsAddresses.length
@@ -142,7 +147,7 @@ export const createL10Test: CreateTestMethodModel = ({
       endVerseNum: randomEndVerseNumber
     };
     //call itself to regenerate other random address
-    if (exept.find((e) => getAddressDifference(e, justRandomAddress))) {
+    if (exept.find((e) => Address.equals(e, justRandomAddress))) {
       return getRandomAddress(target, exept);
     }
     return justRandomAddress;
@@ -154,7 +159,7 @@ export const createL10Test: CreateTestMethodModel = ({
       const selectedErrorItem = randomItem(uniqueErrorAddresses) as AddressType;
       addressOptions.push(selectedErrorItem);
       uniqueErrorAddresses = uniqueErrorAddresses.filter(
-        (a) => !getAddressDifference(a, selectedErrorItem)
+        (a) => !Address.equals(a, selectedErrorItem)
       );
     } else if (
       Math.random() < probabilityOptionNeigbor &&
@@ -165,7 +170,7 @@ export const createL10Test: CreateTestMethodModel = ({
       ) as AddressType;
       addressOptions.push(selectedNeigborItem);
       uniqueNeigborsAddresses = uniqueNeigborsAddresses.filter(
-        (a) => !getAddressDifference(a, selectedNeigborItem)
+        (a) => !Address.equals(a, selectedNeigborItem)
       );
     } else {
       addressOptions.push(
@@ -179,6 +184,13 @@ export const createL10Test: CreateTestMethodModel = ({
   }
   return {
     ...initialTest,
+    // The level is stamped, never inherited. This generator is also L11's
+    // fallback for a library too small to offer four verses, so a test that kept
+    // the `l11` label would carry an L10 payload — `addressOptions`, never
+    // `passagesOptions`. TestsScreen dispatches on `l`, so it would render L11,
+    // which maps over `undefined` and draws the address with nothing under it.
+    // A generator writes the payload, so it owns the label.
+    l: TESTLEVEL.l10,
     d: {
       ...initialTest.d,
       addressOptions: [...addressOptions].sort(() =>

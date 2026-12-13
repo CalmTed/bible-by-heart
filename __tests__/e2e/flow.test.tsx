@@ -1,15 +1,15 @@
 /**
- * 8.1.16a — end-to-end flow guard, the release guard before the first store push
- * in a year: create state -> add passages -> generate tests -> answer with errors
+ * End-to-end flow guard, the release guard before the first store push in a
+ * year: create state -> add passages -> generate tests -> answer with errors
  * -> finish -> stats correct -> error counts never rendered.
  *
  * The loop itself is driven PURELY (reducer + test generators + getStats, no
- * screens): the whole UI is rewritten in 0.3.0, so a screen-driven e2e would
- * break constantly, while the reducer/generator/stats contract is what actually
- * has to survive the release.
+ * screens): the whole UI is being rewritten, so a screen-driven e2e would break
+ * constantly, while the reducer/generator/stats contract is what actually has
+ * to survive the release.
  *
- * The philosophy rule it guards (ARCHITECTURE §2.2 — errors are recorded in full
- * but their COUNT is never shown) gets its own targeted assertion at the bottom:
+ * The philosophy rule it guards (errors are recorded in full but their COUNT is
+ * never shown) gets its own targeted assertion at the bottom:
  * the surfaces that are fed error counts are rendered against the state the pure
  * loop produced, and every error-derived number is asserted absent from the
  * rendered text.
@@ -145,18 +145,22 @@ const apply = (state: AppStateModel, action: ActionModel): AppStateModel => {
 };
 
 /**
- * testsScreen hands the level component a test with an open try appended; the
- * reducer closes that try when the answer is submitted. Mirrored here so the
- * history the flow produces has the same shape the app writes.
+ * TestsScreen says which test it is showing and the reducer starts that test's
+ * clock; submitting an answer stops it. Mirrored here so the history the flow
+ * produces has the same shape the app writes. The action answers null when an
+ * attempt at this test is already running, which is what a second visit to a
+ * half-answered test looks like — hence `?? state` rather than `apply`.
  */
-const openTry = (test: TestModel): TestModel => ({
-  ...test,
-  td: [...test.td, [new Date().getTime()]]
-});
+const showTest = (state: AppStateModel, testId: number): AppStateModel =>
+  reduce(state, { name: ActionName.startTestTry, payload: { testId } }) ?? state;
+
+/** the test as it now stands in state, with whatever try was just opened on it */
+const testInState = (state: AppStateModel, testId: number): TestModel =>
+  state.testsActive.find((test) => test.i === testId) as TestModel;
 
 /** L10.handleErrorSubmit — a wrong address option was picked */
 const wrongAddressAnswer = (test: TestModel): TestModel => ({
-  ...openTry(test),
+  ...test,
   en: (test.en || 0) + 1,
   et: [...test.et, "wrongAddressToVerse"],
   wa: [...test.wa, WRONG_ADDRESS]
@@ -164,7 +168,7 @@ const wrongAddressAnswer = (test: TestModel): TestModel => ({
 
 /** L50.handleTextSubmit — the user ran out of tries on a word */
 const wrongWordAnswer = (test: TestModel): TestModel => ({
-  ...openTry(test),
+  ...test,
   en: (test.en || 0) + 1,
   et: [...test.et, "wrongWord"],
   ww: [...test.ww, [1, "loved"]]
@@ -199,13 +203,16 @@ const playSession = (
     if (!currentTest) {
       break;
     }
+    // the screen shows it, which is what starts the clock on this attempt
+    state = showTest(state, currentTest.i);
+    const shownTest = testInState(state, currentTest.i);
     const errorsOwed = errorsLeft.get(currentTest.pi) || 0;
     if (errorsOwed > 0) {
       errorsLeft.set(currentTest.pi, errorsOwed - 1);
       const answeredTest =
         errorsOwed === 1
-          ? wrongWordAnswer(currentTest)
-          : wrongAddressAnswer(currentTest);
+          ? wrongWordAnswer(shownTest)
+          : wrongAddressAnswer(shownTest);
       jest.advanceTimersByTime(ANSWER_MS);
       state = apply(state, {
         name: ActionName.updateTest,
@@ -215,7 +222,7 @@ const playSession = (
     }
     const isLastUnfinished =
       state.testsActive.filter((test) => !test.f).length === 1;
-    const answeredTest = openTry(currentTest);
+    const answeredTest = shownTest;
     jest.advanceTimersByTime(ANSWER_MS);
     if (isLastUnfinished) {
       state = apply(state, {
@@ -314,7 +321,7 @@ const collectRenderedText = (node: unknown): string[] => {
 
 // Inert `{ route, navigation }` for a screen rendered outside a navigator. The
 // cast is the only honest option — a real StackNavigationProp has ~20 methods
-// none of these surfaces call (8.1.14 made the shape typed, not fakeable).
+// none of these surfaces call, and the typed shape is not fakeable.
 const makeScreenProps = <T extends keyof RootStackParamList>(name: T) =>
   ({
     navigation: {
@@ -332,7 +339,7 @@ const safeAreaMetrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 }
 };
 
-describe("end-to-end learning flow (8.1.16a)", () => {
+describe("end-to-end learning flow", () => {
   it("creates a state, adds passages, generates and answers tests with errors, finishes and reports correct stats", () => {
     const flow = runFlow();
 
@@ -425,8 +432,11 @@ describe("end-to-end learning flow (8.1.16a)", () => {
       expect(passage.maxLevel).toBe(PASSAGELEVEL.l2);
       expect(passage.isNewLevelAwalible).toBe(true);
       expect(passage.upgradeDates[PASSAGELEVEL.l2]).toBeGreaterThan(0);
-      // autoIncreaseLevel is off by default: the user still chooses when to move
-      expect(passage.selectedLevel).toBe(PASSAGELEVEL.l1);
+      // autoIncreaseLevel is ON for new installs, and this flow starts from
+      // createAppState - so reaching a new maxLevel also moves the selected
+      // one. An existing user converting from an older state keeps their own
+      // setting, so both outcomes are live in the wild.
+      expect(passage.selectedLevel).toBe(PASSAGELEVEL.l2);
     });
     expect(erroredPassage?.maxLevel).toBe(PASSAGELEVEL.l1);
     expect(erroredPassage?.isNewLevelAwalible).toBe(false);
@@ -536,7 +546,7 @@ describe("end-to-end learning flow (8.1.16a)", () => {
     expect(surfaces.stats).toContain(String(final.passages.length));
     expect(surfaces.weekActivity).toContain(t("dayMO"));
 
-    // ...and none of them says how many errors were made (ARCHITECTURE §2.2)
+    //...and none of them says how many errors were made
     Object.entries(surfaces).forEach(([name, text]) => {
       errorCounts.forEach((value) => {
         expect(`${name}: ${text}`).not.toContain(String(value));

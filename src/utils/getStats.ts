@@ -1,9 +1,8 @@
 import { AddressType, AppStateModel, PassageModel, TestModel } from "../models";
 import addZero from "./addZero";
 import { DAY, PASSAGELEVEL, SETTINGS, STATSMETRICS } from "../constants";
-import { addressDistance } from "./addressDistance";
+import { Address } from "./address";
 import { testLevelToPassageLevel } from "./levelsConvertion";
-import { getNumberOfVerses } from "./getNumberOfVerses";
 import { logger } from "./logger";
 
 const dayInMs = DAY * 1000;
@@ -12,41 +11,90 @@ const dayInMs = DAY * 1000;
 // cap it so a long history can't produce an unbounded array.
 const TOP_ADDRESS_ERRORS_LIMIT = 10;
 
+// The local calendar day a test was finished on, as a sortable string. Shared by
+// getStroke and getMaxStroke so the two cannot drift on what "a day" means.
+const testDayKey = (t: TestModel): string => {
+  const d = new Date(t.td[t.td.length - 1][1] || 0);
+  return `${addZero(d.getFullYear(), 4)}-${addZero(d.getMonth() + 1)}-${addZero(
+    d.getDate()
+  )}`;
+};
+
+// Which calendar day a moment falls on, counted in whole days rather than
+// milliseconds. Days do not all last `dayInMs`: an hour goes missing or comes
+// back twice at every daylight-saving change, so a gap measured in milliseconds
+// makes neighbouring days look one apart on one side of the year and not on the
+// other. Counting days answers "was that yesterday" the way a calendar does.
+//
+// `Date.UTC` of the LOCAL year/month/date is the trick: it takes the calendar
+// fields the user sees and puts them on a timeline where every day is the same
+// length, so the subtraction is exact and the offset cancels out.
+const localDayNumber = (at: number): number =>
+  Date.UTC(
+    new Date(at).getFullYear(),
+    new Date(at).getMonth(),
+    new Date(at).getDate()
+  ) / dayInMs;
+
+// The same, for a day key `testDayKey` produced.
+const dayKeyNumber = (key: string): number => {
+  const [year, month, day] = key.split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / dayInMs;
+};
+
+// Unique days, first occurrence first — a Set, never an
+// `arr.slice(0, i).includes(v)` per element: that allocates an array per record
+// and compares O(n²) times (42 ms at 5 000 records on a desktop, and this runs
+// on the home screen on every state change).
+const uniqueInOrder = (values: string[]): string[] => {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  values.forEach((v) => {
+    if (!seen.has(v)) {
+      seen.add(v);
+      unique.push(v);
+    }
+  });
+  return unique;
+};
+
 export const getStroke = (testHistory: TestModel[]) => {
-  const nowD = new Date().getTime();
-  const allDays = [...testHistory]
-    .sort((a, b) => Math.max(...b.td.flat()) - Math.max(...a.td.flat()))
-    .map((t) => {
-      //there should be at least two data points: finishinh tes and finishing session
-      const d = new Date(t.td[t.td.length - 1][1] || 0);
-      return `${addZero(d.getFullYear(), 4)}-${addZero(
-        d.getMonth() + 1
-      )}-${addZero(d.getDate())}`;
-    });
-  // GET UNIQUE
-  const uniqueDays = allDays.filter(
-    (v, i, arr) => !arr.slice(0, i).includes(v)
-  ); //unique
-  const isToday = nowD - new Date(uniqueDays[0]).getTime() < dayInMs;
-  const isYesterday =
-    !isToday && nowD - new Date(uniqueDays[0]).getTime() < dayInMs * 2;
-  const unbrokenSeries = uniqueDays
-    .map((v, i, arr) => {
-      const d2 = new Date(v).getTime();
-      if (!i) {
-        //last test was finished less then 24h before
-        return isToday || isYesterday;
-      } else {
-        //if there are no false - then there is an unbroken series
-        const prvD = new Date(arr[i - 1]).getTime();
-        return prvD - d2 <= dayInMs;
-      }
-    })
-    .filter((v, i, arr) => {
-      return !arr.slice(0, i + 1).includes(false);
-    });
+  // Sort by a precomputed key, so the comparator does not re-flatten both
+  // operands on every comparison.
+  const allDays = testHistory
+    .map((t) => ({ at: Math.max(...t.td.flat()), day: testDayKey(t) }))
+    .sort((a, b) => b.at - a.at)
+    .map((v) => v.day);
+  const uniqueDays = uniqueInOrder(allDays);
+  if (!uniqueDays.length) {
+    return { length: 0, today: false };
+  }
+  // Whole days apart, not milliseconds apart. The day key names a LOCAL day but
+  // `now` is a real moment, so subtracting one from the other measures the
+  // user's distance from UTC as well as their distance from yesterday: west of
+  // Greenwich a session at 8pm then reads as "not today" and the stroke counts
+  // the day as missed.
+  const today = localDayNumber(new Date().getTime());
+  const dayNumbers = uniqueDays.map(dayKeyNumber);
+  const isToday = dayNumbers[0] === today;
+  const isYesterday = dayNumbers[0] === today - 1;
+  // The stroke is the leading run of consecutive days, counted in one pass with
+  // no allocation: building the whole boolean array and then dropping everything
+  // from the first false on costs another O(n²) slice-includes for the same
+  // answer.
+  let strokeLength = 0;
+  for (let i = 0; i < dayNumbers.length; i++) {
+    const isUnbroken =
+      i === 0
+        ? isToday || isYesterday
+        : dayNumbers[i - 1] - dayNumbers[i] === 1;
+    if (!isUnbroken) {
+      break;
+    }
+    strokeLength++;
+  }
   return {
-    length: unbrokenSeries.length,
+    length: strokeLength,
     today: isToday
   };
 };
@@ -57,24 +105,17 @@ export const getStroke = (testHistory: TestModel[]) => {
 export const getMaxStroke: (testHistory: TestModel[]) => number = (
   testHistory
 ) => {
-  const uniqueDayTimes = [...testHistory]
-    .map((t) => {
-      const d = new Date(t.td[t.td.length - 1][1] || 0);
-      return `${addZero(d.getFullYear(), 4)}-${addZero(
-        d.getMonth() + 1
-      )}-${addZero(d.getDate())}`;
-    })
-    .filter((v, i, arr) => !arr.slice(0, i).includes(v)) //unique days
-    .map((v) => new Date(v).getTime())
+  const uniqueDayNumbers = uniqueInOrder(testHistory.map(testDayKey))
+    .map(dayKeyNumber)
     .sort((a, b) => a - b);
-  if (!uniqueDayTimes.length) {
+  if (!uniqueDayNumbers.length) {
     return 0;
   }
   let maxStroke = 1;
   let currentStroke = 1;
-  for (let i = 1; i < uniqueDayTimes.length; i++) {
-    const gap = uniqueDayTimes[i] - uniqueDayTimes[i - 1];
-    if (gap > 0 && gap <= dayInMs) {
+  for (let i = 1; i < uniqueDayNumbers.length; i++) {
+    const gap = uniqueDayNumbers[i] - uniqueDayNumbers[i - 1];
+    if (gap === 1) {
       currentStroke++;
     } else {
       currentStroke = 1;
@@ -132,9 +173,18 @@ export const getWeeklyStats: (state: AppStateModel) => WeeklyStatsModel = (
       if (!passage) {
         return partialSum;
       }
+      // the stored number is what the passage was saved with and stays that
+      // way; only a passage that never got one is counted here, and then in its
+      // own translation's numbering
       return (
         partialSum +
-        (passage.versesNumber || getNumberOfVerses(passage.address))
+        (passage.versesNumber ||
+          Address.versesCount(
+            passage.address,
+            state.settings.translations.find(
+              (tr) => tr.id === passage.verseTranslation
+            )?.sourceId
+          ))
       );
     }, 0);
     const minutesNumber = Math.ceil(
@@ -236,7 +286,7 @@ export const getPassageStats: (
       if (th.wa.length) {
         th.wa.forEach((a) => {
           const match = mostOftenAdressErrors.find(
-            ({ address }) => addressDistance(a, address) === 0
+            ({ address }) => Address.distance(a, address) === 0
           );
           if (match) {
             const indexMatch = mostOftenAdressErrors.indexOf(match);
@@ -254,7 +304,7 @@ export const getPassageStats: (
           const a = state.passages.find((passage) => passage.id === p)?.address;
           const match = a
             ? mostOftenAdressErrors.find(
-                ({ address }) => addressDistance(a, address) === 0
+                ({ address }) => Address.distance(a, address) === 0
               )
             : false;
           if (match) {

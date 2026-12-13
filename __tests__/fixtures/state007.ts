@@ -5,11 +5,10 @@
  * 0.0.7 -> 0.0.8 hop (and of the whole chain) can be asserted exactly.
  *
  * Note the `autoIncreeseLevel` key: that misspelling is what a real 0.0.7/0.0.8
- * state carries on disk — `SETTINGS.autoIncreeseLevel` was the enum member until
- * it was renamed to `autoIncreaseLevel` (commit eb86923, 0.0.9 era). The
- * archived models keep the old key behind a `@ts-ignore`, which degrades it to a
- * numeric index signature, so the fixture re-declares it in an intersection
- * instead of casting.
+ * state carries on disk, and no SETTINGS member spells it that way — the current
+ * spelling is `autoIncreaseLevel`. A `@ts-ignore` over it degrades the settings
+ * object to a numeric index signature, so the fixture re-declares the key in an
+ * intersection instead of casting.
  */
 import {
   ARCHIVED_NAME,
@@ -222,7 +221,9 @@ const makeHistory007: () => TestModel007[] = () => [
   }
 ];
 
-const makeTranslations007: () => TranslationModel[] = () => [
+// No `sourceId` on purpose: a 0.0.7 translation had none - the field arrives
+// with 0.1.1, and giving the fixture one would hide what `to011` has to do.
+const makeTranslations007: () => Omit<TranslationModel, "sourceId">[] = () => [
   {
     id: 1,
     editable: false,

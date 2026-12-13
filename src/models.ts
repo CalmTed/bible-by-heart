@@ -1,4 +1,5 @@
 import {
+  ADDRESSLANG,
   LANGCODE,
   PASSAGELEVEL,
   SCREEN,
@@ -181,7 +182,14 @@ export interface TranslationModel {
   editable: boolean;
   isDefault: boolean;
   name: string;
-  addressLanguage: LANGCODE;
+  // The language this translation's ADDRESSES are written in, which the
+  // interface need not speak - the Синодальний names its books in Russian
+  // whatever language the app is in.
+  addressLanguage: ADDRESSLANG;
+  // Which text source the API knows this translation as (>=0.1.1). `null` is a
+  // translation the user made up: its text is typed, never fetched. `id` stays
+  // the app's own numbering because every passage stores it.
+  sourceId: string | null;
 }
 export interface TrainModeModel {
   //>=0.0.7
@@ -202,6 +210,17 @@ export interface OptionModel {
   label: string; // not WORD because it could be user provided value
 }
 
+/**
+ * The two stops of one of the app's gradients.
+ *
+ * expo-linear-gradient types its `colors` prop as a tuple of at least two
+ * entries, and a ternary over theme colors infers plain `string[]` - which does
+ * not satisfy it. Annotating the constant with this is what makes the prop
+ * typecheck; the alternative is a suppression comment over every gradient prop
+ * in the app, which also hides any real mistake in one.
+ */
+export type GradientColors = readonly [string, string];
+
 export interface AddressType {
   bookIndex: number;
   startChapterNum: number;
@@ -210,7 +229,7 @@ export interface AddressType {
   endVerseNum: number | null; //COULD BE NULL
 }
 
-// --- Navigation (8.1.14) ---------------------------------------------------
+// --- Navigation ---------------------------------------------------
 // App state does NOT travel through route params - it lives in AppContext.
 // Params carry only small identifying args, so every entry below is either
 // `undefined` or a tiny object.
@@ -237,7 +256,7 @@ export interface ListScreenParamsModel {
  * The one map of screen name -> its params. Everything navigation-typed keys
  * off this: the stack, the linking config, `navigationRef` and each screen's
  * props. Adding a screen to `SCREEN` without a line here is a type error, which
- * is the point - it replaced `route: any` (8.1.14).
+ * is the point - it replaced `route: any`.
  */
 export type RootStackParamList = {
   [SCREEN.home]: undefined;
@@ -250,6 +269,7 @@ export type RootStackParamList = {
   [SCREEN.calendar]: undefined;
   [SCREEN.login]: undefined;
   [SCREEN.register]: undefined;
+  [SCREEN.listFilters]: undefined;
   [SCREEN.settingsList]: undefined;
   [SCREEN.settingsTests]: undefined;
   [SCREEN.settingsNotifications]: undefined;
@@ -259,6 +279,7 @@ export type RootStackParamList = {
   [SCREEN.settingsTranslations]: undefined;
   [SCREEN.settingsReminders]: undefined;
   [SCREEN.settingsTrainModes]: undefined;
+  [SCREEN.settingsLog]: undefined;
 };
 
 /**
@@ -276,6 +297,20 @@ export type ScreenPropsModel<T extends keyof RootStackParamList> =
  */
 export type RootStackNavigationModel = StackNavigationProp<RootStackParamList>;
 
+/**
+ * Props of a level component (`src/components/levels/L10..L50.tsx`) — the same
+ * four for every level, which is what lets `TestsScreen` dispatch to them
+ * through one `Record<TESTLEVEL, FC<LevelComponentModel>>`. It lived inside
+ * `Level1.tsx`, so every other level imported its own props type from the file
+ * of an unrelated level.
+ */
+export interface LevelComponentModel {
+  test: TestModel;
+  state: AppStateModel;
+  submitTest: (data: { isRight: boolean; modifiedTest: TestModel }) => void;
+  dispatch: (action: ActionModel) => void;
+}
+
 export enum ActionName {
   setLang = "setLang",
   setTheme = "setTheme",
@@ -285,8 +320,11 @@ export enum ActionName {
   removePassage = "removePassage",
   clearActiveTests = "clearActiveTests",
   generateTests = "generateTests",
+  generateStudyOneTests = "generateStudyOneTests",
   updateTest = "updateTest",
+  startTestTry = "startTestTry",
   downgradePassage = "downgradePassage",
+  restartTestAtLevel = "restartTestAtLevel",
   finishTesting = "finishTesting",
   setPassageLevel = "setPassageLevel",
   disableNewLevelFlag = "disableNewLevelFlag",
@@ -341,6 +379,17 @@ export type ActionModel =
       trainModeId?: number;
     }
   | {
+      /**
+       * "Study this one": a transient session drilling a single passage.
+       * Carries no train mode — it deliberately leaves the user's practice
+       * setup alone.
+       */
+      name: ActionName.generateStudyOneTests;
+      payload: {
+        passageId: number;
+      };
+    }
+  | {
       name: ActionName.updateTest;
       payload: {
         test: TestModel;
@@ -348,9 +397,35 @@ export type ActionModel =
       };
     }
   | {
+      /**
+       * The test with this id is the one being asked now, so start its clock -
+       * unless an attempt at it is already running, or it is already answered.
+       * The session's timing lives in the reducer rather than in the screen,
+       * because a duration measured in a render body is the gap between two
+       * renders and nothing else.
+       */
+      name: ActionName.startTestTry;
+      payload: {
+        testId: number;
+      };
+    }
+  | {
       name: ActionName.downgradePassage;
       payload: {
         test: TestModel;
+      };
+    }
+  | {
+      /**
+       * Swap the level of the one test on screen, up or down, and regenerate it
+       * there and then. Unlike `downgradePassage` this is a choice rather than a
+       * failure: it records no error, writes nothing to history and leaves
+       * `maxLevel` where it was.
+       */
+      name: ActionName.restartTestAtLevel;
+      payload: {
+        test: TestModel;
+        level: PASSAGELEVEL;
       };
     }
   | {
@@ -573,13 +648,17 @@ export interface AppStateModel008 {
   settings: {
     [SETTINGS.langCode]: LANGCODE;
     [SETTINGS.theme]: THEMETYPE;
-    devMode: boolean; //just devMode settings name was removed
+    devMode: boolean; //a plain key: SETTINGS has no member of this name
     [SETTINGS.chapterNumbering]: "eastern" | "vestern"; //not implemented yet
     [SETTINGS.hapticsEnabled]: boolean;
     [SETTINGS.soundsEnabled]: boolean; //not implemented yet
     [SETTINGS.compressOldTestsData]: boolean; //not implemented yet
-    //@ts-ignore
-    [SETTINGS.autoIncreeseLevel]: boolean;
+    // Spelled the way a device of this version has it on disk. No SETTINGS member
+    // spells it that way - the current spelling is autoIncreaseLevel - so this is
+    // a plain key, not a computed one. A suppression comment here degrades the
+    // whole settings object to a numeric index signature, which is worse than the
+    // misspelling it hides.
+    autoIncreeseLevel: boolean;
     [SETTINGS.leftSwipeTag]: string;
 
     [SETTINGS.remindersEnabled]: boolean;
@@ -653,8 +732,12 @@ export interface AppStateModel007 {
     [SETTINGS.hapticsEnabled]: boolean;
     [SETTINGS.soundsEnabled]: boolean;
     [SETTINGS.compressOldTestsData]: boolean;
-    //@ts-ignore
-    [SETTINGS.autoIncreeseLevel]: boolean;
+    // Spelled the way a device of this version has it on disk. No SETTINGS member
+    // spells it that way - the current spelling is autoIncreaseLevel - so this is
+    // a plain key, not a computed one. A suppression comment here degrades the
+    // whole settings object to a numeric index signature, which is worse than the
+    // misspelling it hides.
+    autoIncreeseLevel: boolean;
     [SETTINGS.leftSwipeTag]: string; // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
     [SETTINGS.remindersEnabled]: boolean;
@@ -699,9 +782,8 @@ export interface TestModel006 {
   sessionId: number; //tests are created before every session and deleted if not finished
   passageId: number;
   userId: number | null;
-  // triesDuration: [number, number][]// start and finish
-  dateStarted: number; //was non array in <0.0.7
-  dateFinished: number; //was non array in <0.0.7
+  dateStarted: number; //one number here; 0.0.7 and later store an array
+  dateFinished: number; //one number here; 0.0.7 and later store an array
   level: TESTLEVEL;
   testData: {
     addressOptions?: AddressType[];

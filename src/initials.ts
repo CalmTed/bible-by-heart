@@ -11,7 +11,8 @@ import {
   THEMETYPE,
   VERSION,
   ARCHIVED_NAME,
-  DEFAULT_TRAINMODE_ID
+  DEFAULT_TRAINMODE_ID,
+  BUNDLED_TRANSLATION_SOURCES
 } from "./constants";
 import {
   AddressType,
@@ -29,15 +30,26 @@ import {
   TranslationModel
 } from "./models";
 import { createT } from "./l10n";
-import { getNumberOfVerses } from "./utils/getNumberOfVerses";
+import { Address } from "./utils/address";
 
-const genId: () => number = () => {
+export const genId: () => number = () => {
   return Math.round(Math.random() * 1000000000);
 };
 
+// The interface language a fresh install opens in. Russian is not one of them -
+// the app has no Russian dictionary and deliberately never will, because
+// `LANGCODE` is what builds the interface picker - but a Russian-speaking phone
+// is far better served by Ukrainian than by English, and the Синодальний is
+// there to read in either case. Everything else opens in English.
+const getInitialLangCode: () => LANGCODE = () => {
+  const phoneLangCode = getLocales()[0]?.languageCode;
+  return phoneLangCode === "uk" || phoneLangCode === "ru"
+    ? LANGCODE.ua
+    : LANGCODE.en;
+};
+
 export const createAppState010: () => AppStateModel010 = () => {
-  const phoneLangCode = getLocales()[0].languageCode;
-  const langCode = phoneLangCode === "uk" ? LANGCODE.ua : LANGCODE.en;
+  const langCode = getInitialLangCode();
   return {
     version: VERSION,
     apiVersion: API_VERSION,
@@ -93,7 +105,9 @@ export const createAppState010: () => AppStateModel010 = () => {
       [SETTINGS.hapticsEnabled]: true,
       [SETTINGS.soundsEnabled]: true,
       [SETTINGS.compressOldTestsData]: true,
-      [SETTINGS.autoIncreaseLevel]: false,
+      // On for new installs only (Fedir): a converted state keeps whatever the
+      // user had - stateVersionConvert carries this field across untouched.
+      [SETTINGS.autoIncreaseLevel]: true,
       [SETTINGS.leftSwipeTag]: ARCHIVED_NAME, // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
       [SETTINGS.remindersEnabled]: true,
@@ -178,24 +192,37 @@ export const createAppState: () => AppStateModel = () => {
   }
 };
 
+// A shipped translation's local id is stored on every passage that uses it
+// (`verseTranslation`), so these numbers are a promise: 1 and 2 are what every
+// install made before 0.1.1 already carries and can never be renumbered, and a
+// new source takes the next free number. Ids the user's own translations get
+// come from `genId`, which cannot reach down here.
+export const SHIPPED_TRANSLATION_IDS: Record<string, number> = {
+  esv: 1,
+  "ukr-hom": 3,
+  "ukr-kul": 4,
+  "ukr-ogi": 5,
+  "ukr-turk": 6,
+  "rus-syn": 7
+};
+
+// The translation list a fresh install starts with: every bundled source, in
+// the catalogue's own order, which is the order every list of them is offered
+// in. Only an English install marks a default (ESV); a Ukrainian one leaves the
+// choice open, because the add-passage flow asks which translation to use
+// anyway - and the first entry is what it preselects, which is why the order is
+// the catalogue's rather than each screen's.
 export const getDefaultTranslations: (lang: LANGCODE) => TranslationModel[] = (
   lang
-) => [
-  {
-    id: 1,
+) =>
+  BUNDLED_TRANSLATION_SOURCES.map((source) => ({
+    id: SHIPPED_TRANSLATION_IDS[source.sourceId],
     editable: false,
-    name: "ESV®",
-    addressLanguage: LANGCODE.en,
-    isDefault: lang === LANGCODE.en
-  },
-  {
-    id: 2,
-    editable: false,
-    name: "UCVNTR",
-    addressLanguage: LANGCODE.ua,
-    isDefault: lang === LANGCODE.ua
-  }
-];
+    name: source.title,
+    sourceId: source.sourceId,
+    addressLanguage: source.language,
+    isDefault: source.sourceId === "esv" && lang === LANGCODE.en
+  }));
 
 export const getDefaultTrainModes: (lang: LANGCODE) => TrainModeModel[] = (
   lang
@@ -227,7 +254,11 @@ export const createPassage009: (
     id: genId(),
     ownerId: ownerId || null,
     address: address,
-    versesNumber: getNumberOfVerses(address),
+    // `translation` is one of the user's translation ids, and the source it
+    // names is only resolvable against their settings, which a factory does not
+    // have. So this is the KJV count, and `PassageEditor` - the one place a
+    // passage's address is actually picked - writes the real one.
+    versesNumber: Address.versesCount(address, null),
     verseText: text || "",
     verseTranslation: translation || null,
     dateCreated: birthTime,
@@ -307,7 +338,9 @@ export const createTranslation: (lang?: LANGCODE) => TranslationModel = (
     addressLanguage: lang,
     name: createT(lang)("NewTranslationName"),
     editable: true,
-    isDefault: false
+    isDefault: false,
+    //a translation the user names has no text source: its verses are typed
+    sourceId: null
   };
 };
 
@@ -359,7 +392,9 @@ export const createPassage008: (
     id: genId(),
     ownerId: ownerId || null,
     address: address,
-    versesNumber: getNumberOfVerses(address),
+    // an archived factory: it reproduces what a version-008 passage was, so it
+    // counts the way that version counted and is not brought up to date
+    versesNumber: Address.versesCount(address, null),
     verseText: text || "",
     verseTranslation: translation || null,
     dateCreated: birthTime,
@@ -404,8 +439,8 @@ export const createAppState008: () => AppStateModel008 = () => {
       [SETTINGS.hapticsEnabled]: true,
       [SETTINGS.soundsEnabled]: true,
       [SETTINGS.compressOldTestsData]: true,
-      //@ts-ignore
-      [SETTINGS.autoIncreeseLevel]: false,
+      // The pre-rename spelling this version stored; not an enum member any more.
+      autoIncreeseLevel: false,
       [SETTINGS.leftSwipeTag]: ARCHIVED_NAME, // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
       [SETTINGS.remindersEnabled]: true,
@@ -449,8 +484,8 @@ export const createAppState007: () => AppStateModel007 = () => {
       [SETTINGS.hapticsEnabled]: true,
       [SETTINGS.soundsEnabled]: true,
       [SETTINGS.compressOldTestsData]: true,
-      //@ts-ignore
-      [SETTINGS.autoIncreeseLevel]: false,
+      // The pre-rename spelling this version stored; not an enum member any more.
+      autoIncreeseLevel: false,
       [SETTINGS.leftSwipeTag]: ARCHIVED_NAME, // options from existing tags; archived by default. Dangling tag is healed in reduce.ts
 
       [SETTINGS.remindersEnabled]: true,
