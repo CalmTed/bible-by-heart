@@ -24,8 +24,8 @@
 ---
 
 
-- STOP WAIT FOR PUBLICATION
 
+- STOP WAIT FOR PUBLICATION
 
 - Account, after signing in (Fedir): the user button updates at once, not only when the screen is opened again (and every other place that shows the account); the account block in settings looks like the hero on top, with a place for a picture and the email hidden like asad*@asd.asd; the name can be changed if bbh-api allows it (its edit call takes a title, not the user name, so far); a test that fails without the fix, en + uk, emulator check
 - Screens, motion and training (Fedir): the little opening animation runs every time a screen is opened, not only the first; after a test is completed the whole passage text is shown; one shared function each, emulator check

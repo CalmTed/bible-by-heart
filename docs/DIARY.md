@@ -717,3 +717,6 @@ Done: admin Server page: what needs a look, disk, memory, load, backup age, requ
 
 ### 2026-12-13 21:52
 Done: admin Blocked page (block, unblock, one tap from Sign-ins; IPv6 by /64; never the proxy's or own address), 403 before anything is read; limits count IPv6 by /64; reports removed for good (text and email erased, id kept). Caddy limits and four fail2ban jails in bbh-api/server with steps. Checked in a browser, phone and desktop. Not done: fail2ban and Caddy config never run on a real server; only the filter rules are tested. Found: STOP line had no dash, so the commit script would skip it; fixed. Feedback folded below STOP. Friction: no Linux here.
+
+### 2026-12-13 22:12
+Done (Fedir asked live, so it went above STOP): the GitHub check of bbh-api failed because the admin menu test opened the Server page without creating request_hours; here it passed only because data/test.db was kept from earlier runs. The test creates the table; jest now deletes test.db before every run. Every suite also run alone on an empty database: no other fails. The server itself was right, it creates the table at start. Not done: not pushed, so not seen green on GitHub. Friction: none.
