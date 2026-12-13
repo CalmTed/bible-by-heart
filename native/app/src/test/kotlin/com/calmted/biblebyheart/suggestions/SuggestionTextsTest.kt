@@ -10,6 +10,7 @@ import com.calmted.biblebyheart.json.JsonArray
 import com.calmted.biblebyheart.json.JsonNull
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
+import com.calmted.biblebyheart.text.textToLearn
 import com.calmted.biblebyheart.translations.Fetched
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationText
@@ -164,6 +165,21 @@ class SuggestionTextsTest {
                 val written = ((override ?: row["address"]) as JsonString).value
                 val at = (texts[id] as? JsonObject)?.get("at") as? JsonString
                 assertEquals("$translation $id: run scripts/bundleSuggestionTexts.mjs", written, at?.value)
+            }
+        }
+    }
+
+    @Test
+    fun everyRememberedPartIsStillInTheTextToLearn() {
+        val bundle = apiBundle
+        assumeTrue("bbh-api is not beside this repository", bundle != null)
+        val parts = Json.decode(File("../../../bbh-api/src/suggestions/suggestion-parts.json").readText()) as JsonObject
+        bundle?.members?.forEach { (translation, texts) ->
+            (texts as JsonObject).members.forEach { (id, entry) ->
+                val text = textToLearn(((entry as JsonObject)["text"] as JsonString).value)
+                val part = ((parts[translation] as JsonObject)[id] as JsonString).value
+                assertTrue("$translation $id: $part", SuggestionTexts.isWordsOf(part, text))
+                if (System.getenv("DUMP") != null && text != (entry["text"] as JsonString).value) File(System.getenv("DUMP")).appendText("$translation $id\n  ${(entry["text"] as JsonString).value}\n  $text\n")
             }
         }
     }

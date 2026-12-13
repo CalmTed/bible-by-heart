@@ -78,7 +78,7 @@ data class FinishSummary(
             val end = session.maxOfOrNull { it.createdAt } ?: 0L
             val summary = of(
                 session, parts.passages.all(), streakAt(days, now), parts.history::testedInOtherSession,
-                textOf = textOf(parts),
+                textOf = textsToLearn(parts),
                 nameOf = nameOf(interfaceLanguage),
                 restGrewTo = { passage -> restGrewTo(passage, outcomes[passage.id].orEmpty(), start, end, zone) },
             )
@@ -129,11 +129,6 @@ data class FinishSummary(
          */
         internal fun restGrewTo(passage: Passage, outcomes: List<TestOutcome>, start: Long, end: Long, zone: ZoneId): Int? =
             if (RepeatEvery.days(passage) != null) null else SpacedGap.grewTo(outcomes, start, end, zone)
-
-        /** A passage's text: its own, or the translation's stored for its address. Disk work. */
-        internal fun textOf(parts: Storage.Parts): (Passage) -> String = { passage ->
-            passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
-        }
 
         /** A passage's address as shown, named as [interfaceLanguage] says for own text. */
         internal fun nameOf(interfaceLanguage: BookNameLanguage): (Passage) -> String =

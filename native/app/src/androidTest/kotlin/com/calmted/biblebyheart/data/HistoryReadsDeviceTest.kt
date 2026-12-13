@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.training.PerfectRun
 import com.calmted.biblebyheart.training.SessionLevels
 import com.calmted.biblebyheart.training.TestedElsewhere
 import com.calmted.biblebyheart.training.TrainingPlan
+import com.calmted.biblebyheart.training.textsToLearn
 import com.calmted.biblebyheart.translations.TranslationNames
 import java.time.LocalDate
 import java.time.ZoneId
@@ -120,7 +121,7 @@ class HistoryReadsDeviceTest {
     fun theTrainingPlanIsTheSameAsFromEveryEntry() {
         val lived = lived("reads-plan")
         val parts = lived.parts
-        val textOf = FinishSummary.textOf(parts)
+        val textOf = textsToLearn(parts)
         val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, BookNameLanguage.ENGLISH) }
         val planned = TrainingPlan.load(parts, BookNameLanguage.ENGLISH, lived.now, zone, random = Random(5)).tests
         val all = parts.history.all()
@@ -147,7 +148,7 @@ class HistoryReadsDeviceTest {
             val session = all.filter { it.sessionId == sessionId }
             val expected = FinishSummary.of(
                 session, passages, streakAt(everyDay, lived.now), elsewhere(all),
-                FinishSummary.textOf(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
+                textsToLearn(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
             ).copy(milestone = FinishSummary.milestoneOf(everyDay, session, all, sessionOf(all), withDeleted, streakAt, lived.now, zone))
             val loaded = FinishSummary.load(parts, sessionId, BookNameLanguage.ENGLISH, lived.now, zone)
             assertEquals(sessionId, expected, loaded.copy(haptics = expected.haptics, askNotifications = expected.askNotifications))
@@ -163,7 +164,7 @@ class HistoryReadsDeviceTest {
         val loaded = (0 until days step 2).map { start.plusDays(it.toLong()) }.map { day ->
             val expected = DaySummary.of(
                 everyDay, all, sessionOf(all), elsewhere(all), parts.passages.allWithDeleted(), day, zone, lived.now,
-                FinishSummary.textOf(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
+                textsToLearn(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
             )
             DaySummary.load(parts, day, BookNameLanguage.ENGLISH, zone, lived.now).also { assertEquals(day.toString(), expected, it) }
         }

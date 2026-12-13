@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.text.PassageText
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.TestedElsewhere
+import com.calmted.biblebyheart.training.textsToLearn
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -56,7 +57,7 @@ data class DaySummary(
                 parts.history.days(zone, testsFrom = null), parts.history.between(start, end),
                 parts.history::session, parts.history::testedInOtherSession,
                 parts.passages.allWithDeleted(), day, zone, now,
-                textOf = FinishSummary.textOf(parts),
+                textOf = textsToLearn(parts),
                 nameOf = FinishSummary.nameOf(interfaceLanguage),
             )
         }

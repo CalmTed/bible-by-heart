@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.oldapp.OldAppCopy
 import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.textsToLearn
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -56,7 +57,7 @@ data class StatsSummary(
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
             val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
-            return of(history, latest, passages, kept, now, zone, FinishSummary.textOf(parts), FinishSummary.nameOf(interfaceLanguage))
+            return of(history, latest, passages, kept, now, zone, textsToLearn(parts), FinishSummary.nameOf(interfaceLanguage))
         }
 
         /** The first day the heatmap of [today] shows. */

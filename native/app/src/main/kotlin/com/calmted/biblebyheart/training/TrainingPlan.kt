@@ -204,9 +204,7 @@ object TrainingPlan {
         saved: SavedTraining? = null,
         random: Random = Random.Default,
     ): Session {
-        val textOf = { passage: Passage ->
-            passage.text.ifEmpty { passage.translationId?.let { parts.passageTexts.get(it, passage.address) }.orEmpty() }
-        }
+        val textOf = textsToLearn(parts)
         val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, interfaceLanguage) }
         val passages = parts.passages.all()
         val history = { asked: List<Passage> -> historyOf(parts.history, asked) }

@@ -476,7 +476,7 @@ class OnboardingScreen(
 
     /** The text of [key] when it has arrived, from either source. */
     private fun textOf(key: SuggestionKey): SuggestionText? =
-        suggestionTexts.value(key) ?: texts.text(key.translationId, key.address)?.let { SuggestionText(it, null) }
+        suggestionTexts.value(key) ?: texts.text(key.translationId, key.address)?.let(SuggestionText::plain)
 
     /**
      * Asks for the text of [key] from [suggestionTexts], and from [texts] once that is found to have
@@ -484,7 +484,7 @@ class OnboardingScreen(
      */
     private fun askText(key: SuggestionKey, onText: (SuggestionText) -> Unit) {
         fun byAddress() {
-            texts.ask(key.translationId, key.address) { onText(SuggestionText(it, null)) }?.let(waits::add)
+            texts.ask(key.translationId, key.address) { onText(SuggestionText.plain(it)) }?.let(waits::add)
         }
         var bundled: TextWait? = null
         bundled = suggestionTexts.ask(key, onMissing = {
@@ -594,7 +594,7 @@ class OnboardingScreen(
         lateinit var card: SuggestionCard
         card = SuggestionCard(
             columns[FOR_YOU].context, theme(), clock, TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage),
-            passage.passage.text?.let { SuggestionText(it, null) },
+            passage.passage.text?.let(SuggestionText::plain),
         ) {
             added = added.mapIndexed { i, other -> if (i == index) other.copy(chosen = !other.chosen) else other }
             card.isSelected = added[index].chosen

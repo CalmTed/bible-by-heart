@@ -14,13 +14,19 @@ import com.calmted.biblebyheart.data.required
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonException
 import com.calmted.biblebyheart.text.Typeable
+import com.calmted.biblebyheart.text.textToLearn
 import com.calmted.biblebyheart.translations.Fetched
 
 /**
  * A suggested passage's [text] in a translation, and the [part] of it people remember it by (`so
  * loved the world`, not always its first words): a run of whole words of the text, or null.
  */
-data class SuggestionText(val text: String, val part: String?)
+data class SuggestionText(val text: String, val part: String?) {
+    companion object {
+        /** A [text] with no remembered part written for it, as it is learned. */
+        fun plain(text: String) = SuggestionText(textToLearn(text), null)
+    }
+}
 
 /** A suggested passage asked for in a translation, at its [address] there. */
 data class SuggestionKey(val translationId: String, val passageId: String, val address: Address)
@@ -28,11 +34,11 @@ data class SuggestionKey(val translationId: String, val passageId: String, val a
 /**
  * The suggested passages' text, served by bbh-api from its bundle in every translation it has a
  * file of (not the ESV, whose passages are fetched address by address), many passages a request.
- * The text is exactly what bbh-api serves for the same address. The call blocks: run it on the
+ * The text is what bbh-api serves for the same address, as [textToLearn] leaves it. The call blocks: run it on the
  * task executor, never on the main thread.
  *
  * A character outside its language's [Typeable] whitelist is reported through [report], as for
- * any fetched text, and the text handed on as served.
+ * any fetched text, and the text handed on with it.
  */
 class SuggestionTexts(
     private val api: ApiClient,
@@ -83,7 +89,7 @@ class SuggestionTexts(
             if (language == null) report("Suggestion texts in $translationId not checked: language $languageCode has no typeable whitelist")
             return answer.required("texts").asObject().members.mapValues { (id, entry) ->
                 val fields = entry.asObject()
-                val text = fields.required("text").asString()
+                val text = textToLearn(fields.required("text").asString())
                 if (text.isBlank()) throw StoredDataException("$translationId $id: blank text")
                 if (language != null) {
                     val untypeable = Typeable.untypeable(text, language)
