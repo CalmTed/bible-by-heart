@@ -1,7 +1,8 @@
 // Writes the text of every suggested passage in every translation bbh-api has a file of (all the
 // onboarding picker offers but the ESV) into bbh-api's src/suggestions/suggestion-texts.json,
 // which bbh-api serves to the picker. The text is taken from bbh-api's translation files and
-// made typeable by bbh-api's own normalizeVerseText, verse by verse, then joined with a space:
+// made typeable by bbh-api's own normalizeVerseText, verse by verse, the verses that are only a
+// psalm's title left out by its withoutPsalmTitles, then joined with a space:
 // exactly the text the API serves for the same address. A passage no longer suggested keeps the
 // text it has there, as apps already installed still ask for it. The list itself is copied beside
 // it as suggestions.json: bbh-api serves that one until it is changed on its admin page.
@@ -19,6 +20,8 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const api = join(root, "../bbh-api/src");
 const { normalizeVerseText } = await import(new URL(`file:///${join(api, "utils/normalizeVerseText.ts")}`).href);
+
+const { withoutPsalmTitles } = await import(new URL(`file:///${join(api, "utils/psalmTitles.ts")}`).href);
 
 const assets = join(root, "native/app/src/main/assets");
 const dataset = JSON.parse(readFileSync(join(assets, "suggestions.json"), "utf8"));
@@ -49,7 +52,7 @@ function parse(address) {
 }
 
 /** The verses of an address in a file's numbering, collected as bbh-api collects them. */
-function verses(file, address) {
+function verses(id, file, address) {
   const { code, start, end } = parse(address);
   const book = file.verses[code] ?? {};
   const collected = [];
@@ -61,10 +64,10 @@ function verses(file, address) {
     Object.keys(chapterVerses).map(Number)
       .filter((verse) => verse >= from && verse <= to)
       .sort((a, b) => a - b)
-      .forEach((verse) => collected.push({ where: `${code} ${chapter}:${verse}`, text: chapterVerses[String(verse)] }));
+      .forEach((verse) => collected.push({ chapterNum: chapter - 1, verseNum: verse - 1, where: `${code} ${chapter}:${verse}`, text: chapterVerses[String(verse)] }));
   }
   if (!book[start[0]]?.[start[1]] || !book[end[0]]?.[end[1]]) throw new Error(`${address}: a verse is missing`);
-  return collected;
+  return withoutPsalmTitles(id, code, collected);
 }
 
 const textsFile = join(api, "suggestions", "suggestion-texts.json");
@@ -80,7 +83,7 @@ for (const { id, numbering } of translations) {
     if (address === null) continue;
     texts[passage.id] = {
       at: address,
-      text: verses(file, address).map(({ where, text }) => {
+      text: verses(id, file, address).map(({ where, text }) => {
         const clean = normalizeVerseText(text, file.meta.language);
         if (clean.untypeable.length > 0) throw new Error(`${id} ${where}: untypeable ${clean.untypeable.join(" ")}`);
         return clean.text;

@@ -23,7 +23,6 @@
 
 ---
 
-- Text to learn: a quote mark with no pair and a psalm title the translation numbers apart from verse 1 are dropped from the text to learn; one shared function for every level and the bundled suggestion texts; unit tests
 - Store screenshots (Fedir): new mockups for the Play listing like the current ones (`.claude/state/image.png`, Ukrainian `image-1.png`): similar screens from the current app, the same striped background, our own phone frame drawn after `.claude/state/vecteezy_…png` (Fedir: no licence needed then), en + uk sets as PNGs for Fedir to upload
 - [api] Admin web panel with 2FA, base (Fedir): the sign-in (password + TOTP), Reports and Suggestions exist as plain pages; first check a free ready-made tool for logs, stats and blocking (Fedir) and propose it if it fits; one look in the app's colors that works on a phone, a menu, the last sign-ins and refused tries shown, sign out everywhere; failure tests
 - [api] Admin web panel, server page: API and Caddy logs with a filter, requests over time, slow and failing addresses, disk, memory and CPU, the age of the last database backup, container versions; no secret or personal data in what it shows; failure tests

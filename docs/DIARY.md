@@ -702,3 +702,6 @@ Done: new passages' default translation follows the interface language (chosen i
 
 ### 2026-12-13 20:37
 Done: Google sign-in on both account forms through Credential Manager (GoogleSignIn only), shared types, Kotlin mirror; label «Увійти через Google» (Fedir, live). Emulator: Google accepts the debug app; closed sheet and offline return calmly; R8 build works, cold start 371 ms. Also commits the live session's work. Not done: a real sign-in to the end (no account on the emulator). Asked: unconfirmed email linking. Found: rotating during the sheet leaves the form open; register sends no language. Friction: googleid 1.2 needs a newer Kotlin; piping emulator start hangs.
+
+### 2026-12-13 20:58
+Done: textToLearn drops quote marks with no pair at every level, in slipped words and on suggestion cards (64 bundled texts had one); bbh-api leaves out psalm titles: title-only verses in four translations (246, checked against KJV counts), ESV titles and Psalm 119 letter names (checked live on all 150 psalms). Emulator: level 1. Not done: passages saved before keep their title. Asked: titles inside verse 1. Found: ESV still sends "Selah"; HistoryReadsDeviceTest's finish test fails since the rests came (againInDays). Friction: none.

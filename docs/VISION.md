@@ -70,6 +70,10 @@ place it names, through the one function that holds it.
 - **Topic names** follow the translation's language, not the interface: English for an English
   translation, Ukrainian for Турконяк and the other Ukrainian ones, and Ukrainian for the Synodal
   (no Russian interface).
+- **The text to learn** has no quote mark without its pair and no psalm title numbered apart from
+  verse 1 (a title printed inside verse 1 stays). The app drops the marks through `textToLearn`
+  for every level, the words that slipped and the suggestion cards; bbh-api drops the titles from
+  the text it serves. The saved text itself is never changed.
 - **Error counts** are stored, never rendered.
 - **Durations:** under a minute shows seconds ("45 s"); a minute or more shows minutes and
   seconds ("1 min 5 s"); an hour or more shows hours and minutes ("2 h 5 min"). Stats, finish
