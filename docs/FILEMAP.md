@@ -39,6 +39,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (the suggestion texts bbh-api serves; rerun when the dataset
 or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses across
 numberings), `playUpload.mjs` (CI upload to Play),
+`storeScreenshots.mjs` (the Play listing's pictures in `docs/store`, from screens captured on the emulator),
 `turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text).
 
 ---

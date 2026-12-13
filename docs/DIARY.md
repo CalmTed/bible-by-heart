@@ -705,3 +705,6 @@ Done: Google sign-in on both account forms through Credential Manager (GoogleSig
 
 ### 2026-12-13 20:58
 Done: textToLearn drops quote marks with no pair at every level, in slipped words and on suggestion cards (64 bundled texts had one); bbh-api leaves out psalm titles: title-only verses in four translations (246, checked against KJV counts), ESV titles and Psalm 119 letter names (checked live on all 150 psalms). Emulator: level 1. Not done: passages saved before keep their title. Asked: titles inside verse 1. Found: ESV still sends "Selah"; HistoryReadsDeviceTest's finish test fails since the rests came (againInDays). Friction: none.
+
+### 2026-12-13 21:18
+Done: store screenshots, five in en and five in uk, 1080 × 1920, in docs/store: today's screens (dark, sample data), the striped background, our own drawn phone, the five levels as turned phones reaching into the neighbours. Captions are the current listing's, one comma added. scripts/storeScreenshots.mjs draws them from emulator captures kept in native/build/store-screens. Asked: the feature graphic's «граючи». Found: lines between rows in the train mode editor start at an icon's indent though there are no icons. Friction: Edge's launcher returns before the picture is written.
