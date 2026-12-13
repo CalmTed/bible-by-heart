@@ -51,6 +51,7 @@ import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.suggestions.SuggestionKey
 import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.SuggestionTexts
+import com.calmted.biblebyheart.suggestions.SuggestionList
 import com.calmted.biblebyheart.suggestions.Suggestions
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.SavedTraining
@@ -61,6 +62,7 @@ import com.calmted.biblebyheart.translations.PassageTextCache
 import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.TextRequests
 import com.calmted.biblebyheart.translations.TranslationText
+import com.calmted.biblebyheart.ui.AppLanguage
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -471,11 +473,12 @@ class AppData(context: Context) {
     }
 
     /**
-     * Joins the passage [otherId] into the passage [firstId] ([PassageJoin]), then calls
-     * [onJoined] on the main thread with the first as stored, or null when either is gone.
+     * Joins the passages [firstId] and [otherId] into a new one ([PassageJoin]), then calls
+     * [onJoined] on the main thread with it, or null when they can no longer be joined.
      */
     fun joinPassages(firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { PassageJoin.join(it, firstId, otherId) }) { joined ->
+        val now = System.currentTimeMillis()
+        storage.runFor(Storage.PASSAGES_TAG, { PassageJoin.join(it, firstId, otherId, now) }) { joined ->
             joined.onSuccess { if (it != null) storage.logEvent(Storage.PASSAGES_TAG, "passages joined") }
             onJoined(joined)
         }
@@ -484,6 +487,13 @@ class AppData(context: Context) {
     /** Signs in with [email] (or a user name) and [password]; [onResult] hears of it on the main thread. */
     fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
         accounts.logIn(email, password, onResult)
+
+    /**
+     * Signs in with the [idToken] Google made for this app, making the account when there is none;
+     * [onResult] hears of it on the main thread.
+     */
+    fun logInWithGoogle(idToken: String, onResult: (AccountResult<Unit>) -> Unit) =
+        accounts.logInWithGoogle(idToken, AppLanguage.of(interfaceLanguage.code), onResult)
 
     /** Makes an account, which is not signed in until [logIn]; [onResult] hears of it on the main thread. */
     fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
@@ -530,16 +540,21 @@ class AppData(context: Context) {
     }
 
     /**
-     * Hands [onLoaded] the bundled suggestions: at once when this process has read them, else
-     * read on a worker and handed over on the main thread.
+     * Hands [onLoaded] the suggestions on the main thread: those bbh-api serves, or the ones the
+     * app ships when it does not answer (see [SuggestionList]).
      */
     fun loadSuggestions(onLoaded: (Result<Suggestions>) -> Unit) {
-        suggestions?.let { return onLoaded(Result.success(it)) }
-        val assets = appContext.assets
-        executor.run({ Suggestions.load(assets) }) { loaded ->
-            loaded.onSuccess { suggestions = it }
-            onLoaded(loaded)
+        val list = suggestions ?: run {
+            val assets = appContext.assets
+            val main = Handler(Looper.getMainLooper())
+            SuggestionList(
+                serve = { onAnswer -> executor.run({ SuggestionList.fetch(api) }, onAnswer) },
+                ship = { onRead -> executor.run({ Suggestions.load(assets) }, onRead) },
+                later = { millis, work -> main.postDelayed(work, millis) },
+                report = { message, error -> Log.w(LOG_TAG, message, error) },
+            ).also { suggestions = it }
         }
+        list.load(onLoaded)
     }
 
     /**
@@ -620,7 +635,7 @@ class AppData(context: Context) {
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private val api: ApiClient by lazy { ApiClient(ApiHost.URL) }
         private val reports: ReportQueue by lazy { ReportQueue(ReportSender(api)::send) }
-        private var suggestions: Suggestions? = null
+        private var suggestions: SuggestionList? = null
         private var texts: TextRequests? = null
         private var suggestionTexts: Requests<SuggestionKey, SuggestionText>? = null
 

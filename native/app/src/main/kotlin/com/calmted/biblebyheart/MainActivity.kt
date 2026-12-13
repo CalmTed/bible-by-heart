@@ -18,6 +18,8 @@ import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.calmted.biblebyheart.account.AccountForm
+import com.calmted.biblebyheart.account.GoogleOutcome
+import com.calmted.biblebyheart.account.GoogleSignIn
 import com.calmted.biblebyheart.data.AppData
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.Settings
@@ -158,6 +160,7 @@ class MainActivity : Activity() {
             data::setPassageTagged,
             data::logIn,
             data::createAccount,
+            ::logInWithGoogle,
             data::requestPasswordReset,
             data::confirmPasswordReset,
             data::logOut,
@@ -417,6 +420,14 @@ class MainActivity : Activity() {
             return true
         }
         return super.onKeyUp(keyCode, event)
+    }
+
+    /** Opens Google's sign-in sheet and signs in with what it gives; [onEnded] hears of it on the main thread. */
+    private fun logInWithGoogle(onEnded: (GoogleOutcome) -> Unit) = GoogleSignIn(this).ask { answer ->
+        when (answer) {
+            is GoogleSignIn.Answer.Token -> data.logInWithGoogle(answer.idToken) { onEnded(GoogleOutcome.of(it)) }
+            is GoogleSignIn.Answer.Ended -> onEnded(answer.outcome)
+        }
     }
 
     /** Opens the system file picker for a backup; [onPicked] gets the file's address, or null when none was picked. */

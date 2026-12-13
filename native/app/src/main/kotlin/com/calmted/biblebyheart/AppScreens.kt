@@ -8,6 +8,7 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.account.AccountSummary
+import com.calmted.biblebyheart.account.GoogleOutcome
 import com.calmted.biblebyheart.account.PasswordResetConfirmScreen
 import com.calmted.biblebyheart.account.PasswordResetRequestScreen
 import com.calmted.biblebyheart.account.RegisterScreen
@@ -140,7 +141,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The translation new passages start in is chosen on a page of its own, which stores it through the same two.
  * The developer group of settings opens what a person seldom reaches, to try it: home and a finished
  * session celebrating a sample milestone, the welcome, and the notes about the old app's data.
- * The sign-in and register forms make their calls through [logIn] and [createAccount], which call back on the main thread.
+ * The sign-in and register forms make their calls through [logIn], [createAccount] and [logInWithGoogle], which call back on the main thread.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -203,6 +204,7 @@ class AppScreens(
     private val setPassageTagged: (tagId: String, passageId: String, on: Boolean, onStored: () -> Unit) -> Unit,
     private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val logInWithGoogle: (onEnded: (GoogleOutcome) -> Unit) -> Unit,
     private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val confirmPasswordReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
@@ -453,7 +455,19 @@ class AppScreens(
             leave = { if (navigator.top === editor) navigator.pop() },
             delete = { onDeleted -> passageId?.let { id -> changePassage(id, PassageChange.Removed, onDeleted) } },
             loadJoinChoices = { onLoaded -> passageId?.let { id -> loadPassages { loaded -> onLoaded(loaded.map { PassageJoin.choices(id, it.passages) }) } } },
-            join = { otherId, onJoined -> passageId?.let { id -> joinPassages(id, otherId, onJoined) } },
+            join = { otherId, onJoined ->
+                passageId?.let { id ->
+                    joinPassages(id, otherId) { result ->
+                        onJoined(result)
+                        val joined = result.getOrNull()
+                        if (joined != null && navigator.top === editor) {
+                            val below = navigator.screens.dropLast(1)
+                            val shown = if (below.lastOrNull()?.kind == PASSAGE_LIST) below.dropLast(1) + passageList() else below
+                            navigator.replace(shown + passageEditor(passageId = joined.id))
+                        }
+                    }
+                }
+            },
             restoredScrollY = restoredScrollY,
         )
         return editor
@@ -651,12 +665,17 @@ class AppScreens(
      * The sign-in form; a sign-in that works goes back to settings, Create account opens the register
      * form and Forgot your password opens the reset request.
      */
-    fun signIn(): Screen = SignInScreen(
-        SIGN_IN, theme, clock, logIn,
-        openRegister = { navigator.push(register()) },
-        openReset = { navigator.push(passwordReset()) },
-        done = { navigator.back() },
-    )
+    fun signIn(): Screen {
+        lateinit var form: Screen
+        form = SignInScreen(
+            SIGN_IN, theme, clock, logIn, logInWithGoogle,
+            openRegister = { navigator.push(register()) },
+            openReset = { navigator.push(passwordReset()) },
+            // The answer takes a moment; the person may have gone elsewhere meanwhile.
+            done = { if (navigator.top === form) navigator.pop() },
+        )
+        return form
+    }
 
     /** The reset request: an email gets the link; its next step opens the form for the code. */
     fun passwordReset(): Screen = PasswordResetRequestScreen(
@@ -674,11 +693,20 @@ class AppScreens(
         prefilled = code,
     )
 
-    /** The form for a new account; its Sign in button goes back to the sign-in form it was opened from. */
-    fun register(): Screen = RegisterScreen(
-        REGISTER, theme, clock, createAccount,
-        signIn = { navigator.back() },
-    )
+    /**
+     * The form for a new account, opened from the sign-in form: its Sign in button goes back there,
+     * and a sign-in with Google goes back to where that form was opened from.
+     */
+    fun register(): Screen {
+        lateinit var form: Screen
+        form = RegisterScreen(
+            REGISTER, theme, clock, createAccount, logInWithGoogle,
+            signIn = { navigator.back() },
+            // The answer takes a moment; the person may have gone elsewhere meanwhile.
+            done = { if (navigator.top === form) navigator.pop() && navigator.pop() },
+        )
+        return form
+    }
 
     /**
      * The report form, opened from the screen of kind [from]; [sent] once the report is kept,

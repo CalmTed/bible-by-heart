@@ -13,11 +13,4 @@ data class HomeWeek(val days: List<DayTotal>, val metric: WeeklyMetric, val toda
     val total: Int get() = days.sumOf { it.total }
 
     val daysTrained: Int get() = days.count { it.trained }
-
-    /** The one day with more than any other; null when no day has any or the most is shared. */
-    val bestDay: DayTotal?
-        get() {
-            val most = days.maxOfOrNull { it.total } ?: return null
-            return days.singleOrNull { it.total == most }?.takeIf { most > 0 }
-        }
 }

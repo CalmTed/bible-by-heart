@@ -61,6 +61,12 @@ place it names, through the one function that holds it.
   stats.
 - **Suggestions:** a suggested passage that shares verses with a saved or chosen passage is not
   offered: not in the recommendations, the topics or the Bible order. Unchoosing brings it back.
+  The dataset itself holds each verse once; only some psalms are there both whole and as their
+  main verse (15, 19, 37, 139).
+- **Joining passages** is offered only between passages of one translation whose verses follow one
+  another (John 3:16 and 3:17, or the end of a chapter and the start of the next); with no such
+  neighbor nothing offers it. The two become one new passage with both texts, the tags of both and
+  the lower of the two levels; both go to the archive with their history.
 - **Topic names** follow the translation's language, not the interface: English for an English
   translation, Ukrainian for Турконяк and the other Ukrainian ones, and Ukrainian for the Synodal
   (no Russian interface).
@@ -84,8 +90,10 @@ place it names, through the one function that holds it.
   interface's language, never the phone's; a passage's own translation decides only its address
   and its text (and, for now, the suggestion topic names, as above).
 - **Language:** every string in English and Ukrainian. Ukrainian says «ти», never «ви», and is
-  passive or impersonal in form: no «давай», «покажу», «спробуй», «тобі варто», no "let me" or
-  "you should" in either language, and no gendered form for the person («забув», «ти просив»).
+  passive or impersonal in form: no «давай», «покажу», «тобі варто», no "let me" or
+  "you should" in either language, and no gendered form for the person («ти просив»). Fedir's
+  exceptions: «Спробуй пізніше» ("Try again later") and «Забув пароль?». The English says the
+  same as the Ukrainian, which Fedir writes.
   The app states what happens; it does not speak of its own acts. In Ukrainian a tag is a
   «категорія», never a «тег» or a «мітка».
   No Russian interface; a Russian phone opens in Ukrainian.
@@ -101,7 +109,8 @@ place it names, through the one function that holds it.
 
 1. **Native parity**, prettier and fast on old small phones up to tablets and foldables.
 2. **First minutes are fast:** on first launch the app suggests passages in the
-   interface's language from a bundled curated dataset (popularity, topics, "learned together"); their text
+   interface's language from a curated dataset (popularity, topics, "learned together") the server
+   gives, or the bundled copy offline; their text
    comes from the server for the cards in sight, and offline a passage's own text can always be
    typed. The person starts learning in a few taps. It opens on recommendations; topics
    and the whole list are one switch away; "Add your own" adds by hand.
@@ -195,7 +204,7 @@ the one screen it was told about instead of the rule behind it.
 | Platform | Android only, native Kotlin. |
 | Dependencies | Kotlin + Android SDK at runtime only; JUnit in tests. Exceptions: Credential Manager for Google sign-in, Play Billing for purchases. |
 | Old app data | Moved on first start, checked record by record. Missing records: a calm screen, "Try again" and "Send a report"; old data never deleted. Only the day-old copy readable: moved, streak kept, a calm note with its date. |
-| Suggestions | Bundled curated dataset; the server keeps aggregate "learned together" stats only from phones that turned on anonymous statistics (off by default). The suggested passages' text is not bundled: bbh-api serves it, many passages a request, fetched only for the cards near sight. |
+| Suggestions | Curated dataset served by bbh-api, changed on its admin page (add, remove, reorder); the app shows its bundled copy only when the server does not answer. The server keeps aggregate "learned together" stats only from phones that turned on anonymous statistics (off by default). The suggested passages' text is not bundled: bbh-api serves it, many passages a request, fetched only for the cards near sight. |
 | Backup | Silent snapshot before every migration; export through the share sheet; restore accepts older versions. No Android cloud backup. |
 | Android SDK | Compile and target SDK 36. |
 | Text sources | bbh-api serves every translation, and the suggested passages' text with its remembered part; the app ships no Bible text and never holds the ESV key. ESV text kept on the phone: at most 500 verses and half of any book, typed-by-hand ESV verses included; archived passages' ESV text is dropped first. Sync carries an ESV passage's address, never its text. |

@@ -11,6 +11,7 @@ enum class ApiEndpoint(val path: String) {
     ICON("static/logo.png"),
     CREATE_USER("api/user/create"),
     LOGIN("api/user/login"),
+    OAUTH_LOGIN("api/user/oauth"),
     REFRESH_TOKEN("api/user/refreshToken"),
     LOGOUT("api/user/logout"),
     GET_USER_DATA("api/user/get"),
@@ -21,6 +22,7 @@ enum class ApiEndpoint(val path: String) {
     REQUEST_PASSWORD_RESET("api/user/requestPaswordReset"),
     CONFIRM_PASSWORD_RESET("api/user/confirmPasswordReset"),
     TRANSLATION_PASSAGE("api/translation/getPassage"),
+    SUGGESTION_LIST("api/suggestions/getList"),
     SUGGESTION_TEXTS("api/suggestions/getTexts"),
     FEEDBACK_REPORT("api/feedback/report"),
 }

@@ -1,8 +1,10 @@
 package com.calmted.biblebyheart.account
 
 import com.calmted.biblebyheart.api.ApiClient
+import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.ui.AppLanguage
 
 /**
  * The account calls as the screens make them. The call runs on [executor] and its answer reaches
@@ -15,11 +17,18 @@ class AccountFlows(
     private val storage: Storage,
 ) {
     /** Signs in with [email] (or a user name) and [password]. */
-    fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) {
+    fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
+        signIn(onResult) { it.logIn(email, password) }
+
+    /** Signs in with the [idToken] Google made for this app, making the account, with mails in [language], when there is none. */
+    fun logInWithGoogle(idToken: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) =
+        signIn(onResult) { it.logInWithGoogle(idToken, language) }
+
+    private fun signIn(onResult: (AccountResult<Unit>) -> Unit, call: (AccountClient) -> AccountResult<LoginResponse>) {
         var answered: Session? = null
         executor.run({
             val client = AccountClient(api) { answered = it }
-            val outcome = client.logIn(email, password)
+            val outcome = call(client)
             val session = answered
             if (outcome is AccountResult.Done && session != null) {
                 // The name and email are kept with the tokens, so the settings can show them without a call.

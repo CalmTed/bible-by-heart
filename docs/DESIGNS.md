@@ -329,7 +329,10 @@ user name, person for a user name on register, lock for passwords), and a link t
 form at the foot. Strings unchanged. Fields are centered in the space above the buttons, lower
 than the middle, so they sit in thumb reach. Fedir's answer: the register form has the
 agreement switch, "I agree with the Privacy policy and the Terms of use" (links open the pages),
-and Create account stays off until it is on. Not built: the Google and Facebook buttons.
+and Create account stays off until it is on. Not built: the
+Facebook button. **Google:** one outlined button with Google's mark under the main one, on both
+forms, labelled **«Увійти через Google»** (Fedir; English "Sign in with Google"); it hides while
+the keyboard is open. On register it waits for the agreement switch, as Create account does.
 
 ## Look values — decided
 

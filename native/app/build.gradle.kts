@@ -82,6 +82,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "API_SERVER", "\"$releaseApiServer\"")
             if (uploadKey.isNotEmpty()) signingConfig = signingConfigs.getByName("upload")
         }
@@ -114,6 +115,13 @@ android {
 
 
 dependencies {
+    // Sign-in with Google only, used by account.GoogleSignIn alone. The second brings the sheet to
+    // phones before Android 14, through Google Play services.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    // 1.2 is built by a newer Kotlin than this build's compiler reads.
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("junit:junit:4.13.2")
 }

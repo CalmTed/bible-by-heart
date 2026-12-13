@@ -49,7 +49,7 @@ import kotlin.math.abs
  * address and text depend on it: [translationId] starts as the one the phone's language
  * suggests, and every other of [translations] is in a row under the title, a single tap away.
  *
- * Under it the suggested passages, from the bundled list [loadSuggestions] hands over (see
+ * Under it the suggested passages, from the list [loadSuggestions] hands over (see
  * [PassagePicker]), lie on three pages side by side, swiped between or picked with the switch
  * above them: For you, the recommendations, more of them on request; Topics, each with its most
  * learned passages and "All N ›" that opens it in place to all of them; All, in Bible order. A
@@ -300,7 +300,7 @@ class OnboardingScreen(
         layOut()
     }
 
-    /** The bundled suggestions could not be read: a calm line in their place, and nothing to choose. */
+    /** The suggestions could not be read: a calm line in their place, and nothing to choose. */
     private fun showMissing(context: Context, theme: Theme, error: Throwable) {
         Log.e(LOG_TAG, "Suggestions could not be read", error)
         columns.getOrNull(FOR_YOU)?.addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply {

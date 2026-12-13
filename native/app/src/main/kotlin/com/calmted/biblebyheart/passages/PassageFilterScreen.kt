@@ -80,11 +80,7 @@ class PassageFilterScreen(
         scroll.addView(column)
         val title = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.passage_filters_title) }
         column.addView(ReportButton.titleRow(context, theme, clock, title, report, emptyList()))
-        column.addView(
-            Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.passage_filters_intro) },
-            spaced(theme, Metrics.SPACE_S),
-        )
-        parts = listOf(column.getChildAt(0), column.getChildAt(1))
+        parts = listOf(column.getChildAt(0))
 
         // The window reaches under the navigation bar from Android 15 on: the last chips scroll clear of it.
         BottomInset.scrollClear(scroll)

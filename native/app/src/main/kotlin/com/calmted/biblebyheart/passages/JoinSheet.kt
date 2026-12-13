@@ -15,7 +15,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * Joins another passage into the passage [firstTitle] names, as [PassageJoin] does: the [choices]
- * as rows, then, for the one picked, what stays and one question; Join closes the sheet and hands
+ * as rows, then, for the one picked, what they become and one question; Join closes the sheet and hands
  * its id to [onJoin]. Back from the question goes back to the rows.
  */
 class JoinSheet(
@@ -26,8 +26,8 @@ class JoinSheet(
     private val choices: List<Choice>,
     private val onJoin: (otherId: String) -> Unit,
 ) : Sheet(context, theme, clock) {
-    /** A passage to join with: its [title], the start of its text as [preview], and the [newTags] the first passage takes from it. */
-    data class Choice(val id: String, val title: String, val preview: String, val newTags: List<String>)
+    /** A passage to join with: its [title], the start of its text as [preview], and the title of the passage the two become. */
+    data class Choice(val id: String, val title: String, val preview: String, val joinedTitle: String)
 
     /** The choice asked about, null while the rows show. */
     var asked: Choice? = null
@@ -68,7 +68,7 @@ class JoinSheet(
         })
     }
 
-    /** What stays when [choice] is joined in, and the question. */
+    /** What joining [choice] makes, and the question. */
     fun ask(choice: Choice) {
         if (isClosing) return
         asked = choice
@@ -76,10 +76,9 @@ class JoinSheet(
         card.addView(Label(context, theme, TextStyle.HEADING).apply {
             text = context.getString(R.string.passage_join_question, choice.title)
         })
-        val lines = listOfNotNull(
-            context.getString(R.string.passage_join_keeps, firstTitle),
-            choice.newTags.takeIf { it.isNotEmpty() }?.let { context.getString(R.string.passage_join_tags, it.joinToString(", ")) },
-            context.getString(R.string.passage_join_archived, choice.title),
+        val lines = listOf(
+            context.getString(R.string.passage_join_becomes, choice.joinedTitle),
+            context.getString(R.string.passage_join_archived, firstTitle, choice.title),
         )
         for (line in lines) {
             card.addView(Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { text = line }, below(Metrics.SPACE_S))

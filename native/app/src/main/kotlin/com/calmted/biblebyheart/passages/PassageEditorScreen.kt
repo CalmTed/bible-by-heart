@@ -99,8 +99,8 @@ import java.time.ZoneId
  * changes; while it is archived, Delete asks first and then hands it to [delete], and [done] runs
  * once it is deleted.
  * Above them, "Join with…" opens a [JoinSheet] over the other passages [loadJoinChoices] hands over,
- * read again each time the editor is shown; the one picked is joined in through [join], which hands
- * back the passage as stored, and the editor puts the tags it took on its own choice.
+ * read again each time the editor is shown; [join] joins the two into a new passage and opens it.
+ * It waits while the editor holds changes not yet saved, as joining takes the passages as saved.
  */
 class PassageEditorScreen(
     override val kind: String,
@@ -294,7 +294,7 @@ class PassageEditorScreen(
             addView(moreNote, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
-            setOnClickListener { openText() }
+            setOnClickListener { toggleText() }
             isClickable = false
         }
         this.card = card
@@ -726,26 +726,21 @@ class PassageEditorScreen(
         val root = root ?: return
         val saved = saved ?: return
         val choices = joinChoices?.takeIf { it.isNotEmpty() } ?: return
-        if (saving || openJoinSheet != null) return
-        val names = savedTags.orEmpty().associate { it.id to it.name }
+        if (saving || changed || openJoinSheet != null) return
         val first = TranslationNames.title(saved.address, saved.translationId, interfaceLanguage)
         joinSheet = JoinSheet(
             root.context, theme(), clock, first,
             choices.map { other ->
                 JoinSheet.Choice(
                     other.id, other.title, JoinSheet.preview(other.text),
-                    other.tagIds.filter { it !in tags.chosenIds }.mapNotNull(names::get),
+                    TranslationNames.title(saved.address.spanWith(other.address), saved.translationId, interfaceLanguage),
                 )
             },
         ) { otherId -> joinNow(otherId) }.also { it.showIn(root) }
     }
 
-    /**
-     * Joins the passage [otherId] into this one through [join]; the tags it brings are put on the
-     * editor's choice too, so the changes not yet saved stay as they are.
-     */
+    /** Joins this passage and [otherId] through [join], which opens the passage they become. */
     fun joinNow(otherId: String) {
-        val other = joinChoices?.firstOrNull { it.id == otherId } ?: return
         if (saving || saved == null) return
         saving = true
         refresh()
@@ -755,14 +750,10 @@ class PassageEditorScreen(
                 Log.e(LOG_TAG, "Passages not joined", error)
                 null
             }
-            if (joined == null) {
-                addButton?.let { Toast.makeText(it.context, R.string.passage_join_failed, Toast.LENGTH_LONG).show() }
-            } else {
-                saved = joined
-                tags = tags.copy(chosenIds = PassageJoin.tagIds(tags.chosenIds, other.tagIds, emptySet()))
-                joinChoices = joinChoices?.filter { it.id != otherId }
-                renderTags()
-                addButton?.let { Toast.makeText(it.context, it.context.getString(R.string.passage_joined, other.title), Toast.LENGTH_LONG).show() }
+            addButton?.context?.let { context ->
+                val title = joined?.let { TranslationNames.title(it.address, it.translationId, interfaceLanguage) }
+                val said = if (title == null) context.getString(R.string.passage_join_failed) else context.getString(R.string.passage_joined, title)
+                Toast.makeText(context, said, Toast.LENGTH_LONG).show()
             }
             refresh()
             reloadJoinChoices()
@@ -848,7 +839,7 @@ class PassageEditorScreen(
         }
         joinButton?.apply {
             visibility = if (joinChoices.isNullOrEmpty()) View.GONE else View.VISIBLE
-            isEnabled = !saving
+            isEnabled = !saving && !changed
         }
     }
 
@@ -1263,19 +1254,22 @@ class PassageEditorScreen(
         refreshButtons()
     }
 
-    /** The note under a text cut short, and the tap on the card that opens it, once the text is laid out. */
+    /** The note under a text longer than its first lines, and the tap on the card that opens and folds it, once the text is laid out. */
     private fun refreshCut(label: Label) {
         val layout = label.layout
         val lines = label.lineCount
         val cut = !textOpen && layout != null && lines > 0 && layout.getEllipsisCount(lines - 1) > 0
-        moreNote?.visibility = if (cut) View.VISIBLE else View.GONE
-        card?.isClickable = cut
+        val long = cut || (textOpen && lines > COLLAPSED_LINES)
+        moreNote?.apply {
+            setText(if (textOpen) R.string.passage_editor_collapse_text else R.string.passage_editor_whole_text)
+            visibility = if (long) View.VISIBLE else View.GONE
+        }
+        card?.isClickable = long
     }
 
-    /** Shows the whole of a long text that is cut short. */
-    fun openText() {
-        if (textOpen) return
-        textOpen = true
+    /** Shows the whole of a long text, or folds it back to its first lines. */
+    private fun toggleText() {
+        textOpen = !textOpen
         refresh()
     }
 

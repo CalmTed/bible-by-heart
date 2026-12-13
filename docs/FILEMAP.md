@@ -21,11 +21,11 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `passages` | passage list, filter, orders, passage editor, tag choice, joining two passages (`PassageJoin`, `JoinSheet`) |
 | `address` | `Address`, book names and aliases, numbering tables, the address picker |
 | `onboarding` | welcome, the suggestions picker, remembered parts |
-| `suggestions` | the bundled dataset (`assets/suggestions.json`), its order and topics; their text and remembered part fetched from bbh-api (`SuggestionTexts`) |
+| `suggestions` | the dataset bbh-api serves, or the bundled one (`assets/suggestions.json`) with no answer (`SuggestionList`), its order and topics; their text and remembered part fetched from bbh-api (`SuggestionTexts`) |
 | `translations` | shipped translations, text requests and cache, the ESV allowance, named translations |
 | `text` | passage text rules: typeable characters, words and sentences |
 | `settings` | the settings page and its sub-screens: train modes, tags, translation default, log, developer, account user screen |
-| `account` | sign-in, register, password reset, session kept sealed by the Android Keystore |
+| `account` | sign-in, register, password reset, Google's sheet (`GoogleSignIn`, the only class on Credential Manager), session kept sealed by the Android Keystore |
 | `api` | HTTP client over our own JSON, endpoints and wire models (mirror of bbh-shared) |
 | `json` | our own JSON reader and writer |
 | `backup` | backup export through the share sheet and restore |
@@ -235,6 +235,8 @@ from the artwork's own ratio.
 | `services/oauth.service.ts` | the provider registry: id → `isConfigured` + `verify`, turning verified claims into `{ provider, subject, email, profileName }`. Google is the only entry today; its client ids are read from the env at request time, and an email the provider has not verified is refused, because an account is linked by email |
 | `services/translation.service.ts` | the bundled translations as a served resource. The loading policy is written at the top of the file: nothing at boot, `meta` + `books` + the generated numbering kept once opened, `verses` in a single hot slot. The catalogue's `chapterCount` and every numbering are counted from the verses rather than read from the meta, which can go stale; the files carry the canon and nothing else, so a numbering has no chapter to leave out |
 | `services/suggestion.service.ts` | the suggested passages' text and remembered parts, from `src/suggestions/suggestion-texts.json` (written by the app repo's `bundleSuggestionTexts.mjs`) and `suggestion-parts.json` (by hand), served by `/api/suggestions/getTexts` |
+| `services/suggestionList.service.ts` | the list of suggested passages: `src/suggestions/suggestions.json` (copied from the app by the same script) until it is changed on the admin page, then the newest row of `suggestion_lists`; adding (checked in every translation), removing, moving, undoing. Served by `/api/suggestions/getList`; a passage with no bundled text has it read from the translation |
+| `controller/admin.controller.ts` / `adminSuggestion.controller.ts` | `/admin` behind a password and a TOTP code (off, 404, without `ADMIN_PASSWORD` and `ADMIN_TOTP_SECRET` in the env file): the reports, and the suggestions with their forms; pages in `utils/adminPage.ts` and `utils/adminSuggestionsPage.ts`, no script in them |
 | `services/esv.service.ts` | ESV as one more catalogue id — a proxy that reads the key at request time and stores nothing. No memo map, deliberately |
 | `utils/normalizeVerseText.ts` | what makes served text typeable: fold → strip apparatus → per-language whitelist, a leftover reported with book/chapter/verse rather than removed quietly |
 | `utils/assetLinks.ts` | `parseFingerprints` (drops anything that is not 32 colon-separated hex pairs, because Android rejects a file with one bad statement) + `buildAssetLinks` |
