@@ -714,3 +714,6 @@ Done: admin panel base: honey look light and dark, menu (bottom bar on a phone),
 
 ### 2026-12-13 21:41
 Done: admin Server page: what needs a look, disk, memory, load, backup age, requests by day, week, month, slow and failing addresses, versions; API and Caddy logs with a filter. Checked in a browser, phone and desktop, light and dark. Logs no longer hold passwords, tokens, emails (failed requests were logged whole). Not done: Caddy's log needs Fedir's steps in bbh-api/server; never run on a real Caddy or in Docker. Proposed: closing public /stats. Friction: the git hook blocks a script that only contains the words of a git command.
+
+### 2026-12-13 21:52
+Done: admin Blocked page (block, unblock, one tap from Sign-ins; IPv6 by /64; never the proxy's or own address), 403 before anything is read; limits count IPv6 by /64; reports removed for good (text and email erased, id kept). Caddy limits and four fail2ban jails in bbh-api/server with steps. Checked in a browser, phone and desktop. Not done: fail2ban and Caddy config never run on a real server; only the filter rules are tested. Found: STOP line had no dash, so the commit script would skip it; fixed. Feedback folded below STOP. Friction: no Linux here.

@@ -23,11 +23,12 @@
 
 ---
 
-- [api] Admin web panel, protection: blocked IP addresses with block and unblock, flood limits and fail2ban prepared as config for Fedir to apply on the VPS; failure tests
 
-STOP WAIT FOR PUBLICATION
+- STOP WAIT FOR PUBLICATION
 
 
+- Account, after signing in (Fedir): the user button updates at once, not only when the screen is opened again (and every other place that shows the account); the account block in settings looks like the hero on top, with a place for a picture and the email hidden like asad*@asd.asd; the name can be changed if bbh-api allows it (its edit call takes a title, not the user name, so far); a test that fails without the fix, en + uk, emulator check
+- Screens, motion and training (Fedir): the little opening animation runs every time a screen is opened, not only the first; after a test is completed the whole passage text is shown; one shared function each, emulator check
 - Level 32 offered by default for longer passages (Fedir): level 3 asks it by chance beside the missing words when the passage is long enough for phrases, out of developer mode; the line of the missing phrase stays a single line; unit tests, emulator check
 - Delete the React Native app: src/, its configs and the Expo workflows go; the scripts that take sharp from its package.json (turkonyakPage.mjs) get their own or go; CLAUDE.md and docs/FILEMAP.md drop the references; only after the production release, when Fedir says so — waits for Fedir
 - [api] Rate-limit the unauthenticated text endpoints per IP address, generous (about 300 requests an hour), as the other limited routes; failure tests
