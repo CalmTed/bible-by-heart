@@ -708,3 +708,6 @@ Done: textToLearn drops quote marks with no pair at every level, in slipped word
 
 ### 2026-12-13 21:18
 Done: store screenshots, five in en and five in uk, 1080 × 1920, in docs/store: today's screens (dark, sample data), the striped background, our own drawn phone, the five levels as turned phones reaching into the neighbours. Captions are the current listing's, one comma added. scripts/storeScreenshots.mjs draws them from emulator captures kept in native/build/store-screens. Asked: the feature graphic's «граючи». Found: lines between rows in the train mode editor start at an icon's indent though there are no icons. Friction: Edge's launcher returns before the picture is written.
+
+### 2026-12-13 21:24
+Done: admin panel base: honey look light and dark, menu (bottom bar on a phone), Sign-ins page with the last 10 sign-ins and 100 refused tries (time, address, device, reason; nothing typed), sign out everywhere. Checked in a browser, phone and desktop. Ready-made tools (Beszel, GoAccess, CrowdSec) not taken: none does logs, stats and blocking together, three more services and sign-ins. Not done: the sword art on sign-in. Found: addresses are right only if TRUSTED_PROXY_HOPS is set on the VPS. Friction: none.
