@@ -16,7 +16,7 @@ class RegisterScreenDeviceTest {
 
     @Test
     fun theUserNameEmailAndPasswordsAreHintedForAutofill() {
-        val screen = RegisterScreen("register", { theme }, FrameClock({}, { 0L }), { _, _, _, _ -> }, {})
+        val screen = RegisterScreen("register", { theme }, FrameClock({}, { 0L }), { _, _, _, _ -> }, {}, {}, {})
         screen.view(context)
 
         val fields = screen.parts().filterIsInstance<Input>()

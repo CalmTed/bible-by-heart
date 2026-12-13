@@ -31,7 +31,6 @@ import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.time.LocalDate
-import java.time.format.TextStyle as DayNameStyle
 
 /**
  * Home: the picture (see [HomePicture]), in color once today is trained and only its outline
@@ -163,8 +162,7 @@ class HomeScreen(
     }
 
     /**
-     * What [week] adds up to, the days trained and, when there are several, the best of them;
-     * null before any day of the week is trained.
+     * What [week] adds up to and the days trained; null before any day of the week is trained.
      */
     private fun weekSummary(view: View, week: HomeWeek): String? {
         if (week.daysTrained == 0) return null
@@ -176,10 +174,7 @@ class HomeScreen(
         }
         val total = resources.getQuantityString(totals, week.total, week.total)
         val days = resources.getQuantityString(R.plurals.home_week_days, week.daysTrained, week.daysTrained)
-        val best = week.bestDay?.takeIf { week.daysTrained > 1 }
-            ?: return resources.getString(R.string.home_week_summary_short, total, days)
-        val name = best.date.dayOfWeek.getDisplayName(DayNameStyle.FULL_STANDALONE, resources.configuration.locales[0])
-        return resources.getString(R.string.home_week_summary, total, days, name)
+        return resources.getString(R.string.home_week_summary, total, days)
     }
 
     /**

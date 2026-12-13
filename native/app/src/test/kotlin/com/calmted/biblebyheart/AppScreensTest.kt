@@ -109,6 +109,7 @@ class AppScreensTest {
         setPassageTagged = { _, _, _, _ -> },
         logIn = { _, _, _ -> },
         createAccount = { _, _, _, _ -> },
+        logInWithGoogle = { },
         requestPasswordReset = { _, _ -> },
         confirmPasswordReset = { _, _, _ -> },
         logOut = { _ -> },

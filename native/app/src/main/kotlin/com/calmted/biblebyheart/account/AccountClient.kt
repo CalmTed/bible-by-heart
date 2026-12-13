@@ -9,6 +9,8 @@ import com.calmted.biblebyheart.api.CreateUserRequest
 import com.calmted.biblebyheart.api.CreateUserResponse
 import com.calmted.biblebyheart.api.LoginRequest
 import com.calmted.biblebyheart.api.LoginResponse
+import com.calmted.biblebyheart.api.OauthLoginRequest
+import com.calmted.biblebyheart.api.OauthProvider
 import com.calmted.biblebyheart.api.RefreshTokenRequest
 import com.calmted.biblebyheart.api.RefreshTokenResponse
 import com.calmted.biblebyheart.api.RequestPasswordResetRequest
@@ -44,8 +46,18 @@ class AccountClient(
         }
 
     /** Signs in and keeps the session. [email] also accepts a user name. */
-    fun logIn(email: String, password: String): AccountResult<LoginResponse> {
-        val result = send(ApiEndpoint.LOGIN, LoginRequest(email, password).toJson()) { LoginResponse.from(Json.decode(it)) }
+    fun logIn(email: String, password: String): AccountResult<LoginResponse> =
+        openSession(ApiEndpoint.LOGIN, LoginRequest(email, password).toJson())
+
+    /**
+     * Signs in with the [idToken] Google made for this app and keeps the session. The server makes
+     * the account when there is none, its mails in [language].
+     */
+    fun logInWithGoogle(idToken: String, language: AppLanguage?): AccountResult<LoginResponse> =
+        openSession(ApiEndpoint.OAUTH_LOGIN, OauthLoginRequest(OauthProvider.GOOGLE, idToken, language).toJson())
+
+    private fun openSession(endpoint: ApiEndpoint, body: JsonObject): AccountResult<LoginResponse> {
+        val result = send(endpoint, body) { LoginResponse.from(Json.decode(it)) }
         if (result is AccountResult.Done) saveSession(Session(result.value.token, result.value.refreshToken))
         return result
     }

@@ -68,6 +68,7 @@ class AuthModelsTest {
         val texts = listOf(
             LoginRequest("a@b.c", "secret").toString(),
             LoginResponse("secret", "secret").toString(),
+            OauthLoginRequest(OauthProvider.GOOGLE, "secret").toString(),
             RefreshTokenRequest("secret", "secret").toString(),
             RefreshTokenResponse("secret", "secret").toString(),
             CreateUserRequest("fedir", "secret", "secret").toString(),

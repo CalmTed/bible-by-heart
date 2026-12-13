@@ -2,7 +2,9 @@
 // onboarding picker offers but the ESV) into bbh-api's src/suggestions/suggestion-texts.json,
 // which bbh-api serves to the picker. The text is taken from bbh-api's translation files and
 // made typeable by bbh-api's own normalizeVerseText, verse by verse, then joined with a space:
-// exactly the text the API serves for the same address.
+// exactly the text the API serves for the same address. A passage no longer suggested keeps the
+// text it has there, as apps already installed still ask for it. The list itself is copied beside
+// it as suggestions.json: bbh-api serves that one until it is changed on its admin page.
 //
 // Usage: node scripts/bundleSuggestionTexts.mjs
 // Run it again whenever suggestions.json or a translation file changes; the app's tests refuse a
@@ -10,7 +12,7 @@
 // served text. The hand-written remembered parts in bbh-api's suggestion-parts.json must stay
 // whole words of this text: bbh-api's tests and the app refuse one that does not.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,6 +67,10 @@ function verses(file, address) {
   return collected;
 }
 
+const textsFile = join(api, "suggestions", "suggestion-texts.json");
+const before = JSON.parse(readFileSync(textsFile, "utf8"));
+const suggested = new Set(dataset.passages.map((passage) => passage.id));
+
 const bundle = {};
 for (const { id, numbering } of translations) {
   const file = JSON.parse(readFileSync(join(api, "translations", `${id}.json`), "utf8"));
@@ -81,6 +87,9 @@ for (const { id, numbering } of translations) {
       }).join(" "),
     };
   }
+  for (const [passage, entry] of Object.entries(before[id] ?? {})) {
+    if (!suggested.has(passage)) texts[passage] = entry;
+  }
   bundle[id] = texts;
 }
 
@@ -89,5 +98,6 @@ const lines = Object.entries(bundle).map(([id, texts]) =>
   `  ${JSON.stringify(id)}: {\n` +
   Object.entries(texts).map(([passage, entry]) => `    ${JSON.stringify(passage)}: ${JSON.stringify(entry)}`).join(",\n") +
   "\n  }");
-writeFileSync(join(api, "suggestions", "suggestion-texts.json"), `{\n${lines.join(",\n")}\n}\n`);
+writeFileSync(textsFile, `{\n${lines.join(",\n")}\n}\n`);
+copyFileSync(join(assets, "suggestions.json"), join(api, "suggestions", "suggestions.json"));
 console.log(Object.entries(bundle).map(([id, texts]) => `${id}: ${Object.keys(texts).length} passages`).join(", "));

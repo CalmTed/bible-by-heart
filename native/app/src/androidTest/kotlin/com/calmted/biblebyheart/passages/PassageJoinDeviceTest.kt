@@ -41,25 +41,30 @@ class PassageJoinDeviceTest {
     }
 
     @Test
-    fun theFirstKeepsItsAddressTextAndLevelAndTakesTheTagsWhileTheOtherIsArchivedWithItsHistory() {
+    fun twoPassagesBecomeANewOneAndBothAreArchivedWithTheirHistory() {
         Database.open(newFile("passage-join"), AppSchema.schema).use { db ->
             val parts = Storage.Parts(db) { now }
             saveBoth(parts)
 
-            val joined = PassageJoin.join(parts, "first", "other")
+            val joined = checkNotNull(PassageJoin.join(parts, "first", "other", now) { "new" })
 
+            assertEquals(joined, parts.passages.get("new"))
+            assertEquals(Address(42, 3, 16, 3, 17), joined.address)
+            assertEquals("For God so loved For God sent not", joined.text)
+            assertEquals(PassageLevel.ONE, joined.level)
+            assertEquals(listOf("hope", "love"), joined.tagIds)
             val first = checkNotNull(parts.passages.get("first"))
-            assertEquals(first, joined)
-            assertEquals(john316, first.address)
-            assertEquals("For God so loved", first.text)
-            assertEquals(PassageLevel.THREE, first.level)
-            assertEquals(listOf("hope", "love"), first.tagIds)
             val archive = parts.tags.all().single { it.name == Tag.ARCHIVED_NAME }
             val other = checkNotNull(parts.passages.get("other"))
+            assertEquals(listOf("hope", archive.id), first.tagIds)
+            assertEquals("For God so loved", first.text)
+            assertEquals(PassageLevel.THREE, first.level)
             assertEquals(listOf("love", "hope", archive.id), other.tagIds)
             assertEquals("For God sent not", other.text)
             assertEquals(500L, parts.history.lastTrainedAt()["other"])
-            assertNull(parts.history.lastTrainedAt()["first"])
+            assertNull(parts.history.lastTrainedAt()["new"])
+            // Archived by the join, the two join nothing again.
+            assertNull(PassageJoin.join(parts, "first", "other", now))
         }
     }
 
@@ -70,10 +75,24 @@ class PassageJoinDeviceTest {
             saveBoth(parts)
             parts.passages.delete("other")
 
-            assertNull(PassageJoin.join(parts, "first", "other"))
-            assertNull(PassageJoin.join(parts, "first", "first"))
+            assertNull(PassageJoin.join(parts, "first", "other", now))
+            assertNull(PassageJoin.join(parts, "first", "first", now))
             assertEquals(listOf("hope"), parts.passages.get("first")?.tagIds)
             assertEquals(emptyList<Tag>(), parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME })
+        }
+    }
+
+    @Test
+    fun passagesWhoseVersesDoNotFollowOneAnotherStayApart() {
+        Database.open(newFile("passage-join-apart"), AppSchema.schema).use { db ->
+            val parts = Storage.Parts(db) { now }
+            saveBoth(parts)
+            val other = checkNotNull(parts.passages.get("other"))
+            parts.passages.save(other.copy(address = Address(42, 3, 18)))
+
+            assertNull(PassageJoin.join(parts, "first", "other", now))
+            assertEquals(listOf("hope"), parts.passages.get("first")?.tagIds)
+            assertEquals(listOf("love", "hope"), parts.passages.get("other")?.tagIds)
         }
     }
 }

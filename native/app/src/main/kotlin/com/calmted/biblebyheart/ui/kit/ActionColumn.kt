@@ -28,6 +28,9 @@ class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(co
     private val lead = Space(context)
     private val gap = Space(context)
 
+    /** The buttons not for the typing, which give their room up while the keyboard is open. */
+    private val underKeyboard = mutableListOf<View>()
+
     /** Runs when the room the navigation bar and the keyboard take at the bottom changes. */
     var onBottomChanged: (() -> Unit)? = null
 
@@ -38,6 +41,7 @@ class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(co
         clear()
         SystemBars.follow(this) { top, bar, keyboard ->
             val bottom = maxOf(bar, keyboard)
+            underKeyboard.forEach { it.visibility = if (keyboard > 0) GONE else VISIBLE }
             if (top != paddingTop) setPadding(0, top, 0, paddingBottom)
             if (bottom != paddingBottom) {
                 setPadding(0, paddingTop, 0, bottom)
@@ -61,12 +65,19 @@ class ActionColumn(context: Context, private val theme: Theme) : ScreenScroll(co
         column.addView(view, spaced(topDp))
     }
 
+    /** Adds [view] as [addAction] does, gone while the keyboard is open: it is not for the typing. */
+    fun addActionUnderKeyboard(view: View, topDp: Int) {
+        underKeyboard += view
+        addAction(view, topDp)
+    }
+
     /** The column's content and buttons, top to bottom, for the screen's parts. */
     fun parts(): List<View> = (0 until column.childCount).map(column::getChildAt).filter { it !== gap && it !== lead }
 
     /** Takes out the content and the buttons. */
     fun clear() {
         column.removeAllViews()
+        underKeyboard.clear()
         column.addView(lead, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         column.addView(gap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }

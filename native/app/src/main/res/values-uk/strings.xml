@@ -4,7 +4,7 @@
 
     <string name="onboarding_title">Обери уривки</string>
     <string name="onboarding_start">Почати вчити · %1$d</string>
-    <string name="onboarding_for_you">Для тебе</string>
+    <string name="onboarding_for_you">Рекомендації</string>
     <string name="onboarding_topics">Теми</string>
     <string name="onboarding_all">Усі</string>
     <string name="onboarding_more">Показати ще</string>
@@ -12,12 +12,12 @@
     <string name="onboarding_choose">Обрати %1$s</string>
     <string name="onboarding_card_open">Показати весь текст</string>
     <string name="onboarding_card_close">Показати менше</string>
-    <string name="onboarding_suggestions_missing">Не вдалося відкрити запропоновані уривки. Свій уривок можна додати нижче.</string>
+    <string name="onboarding_suggestions_missing">Не вдалося відкрити запропоновані уривки. Можеш додати свій уривок нижче.</string>
     <string name="onboarding_add_own">Додати свій уривок</string>
-    <string name="onboarding_not_saved">Не вдалося зберегти обрані уривки. Можна спробувати ще раз.</string>
+    <string name="onboarding_not_saved">Не вдалося зберегти обрані уривки. Можеш спробувати ще раз.</string>
     <string name="suggested_add">Додати · %1$d</string>
     <string name="move_missed_title">Твої уривки в безпеці</string>
-    <string name="move_missed_body">Цього разу застосунок не зміг перенести твої уривки, історію та налаштування зі своєї попередньої версії. Нічого не втрачено: вони лишаються на цьому телефоні недоторкані, і застосунок пробує знову під час кожного запуску.</string>
+    <string name="move_missed_body">Цього разу застосунок не зміг перенести твої уривки, історію та налаштування зі своєї попередньої версії. Нічого не втрачено: вони лишаються на цьому телефоні недоторкані, і застосунок пробує знову при наступному запуску.</string>
     <string name="move_missed_again">Не вдалося й цього разу. Твої дані досі в безпеці.</string>
     <string name="move_missed_try_again">Спробувати знову</string>
     <string name="move_missed_report">Надіслати звіт</string>
@@ -32,14 +32,14 @@
     <string name="copy_moved_report_subject">Біблія напам\'ять: перенеслася лише щоденна копія</string>
     <string name="copy_moved_report_intro">Останні дані з попередньої версії застосунку не вдалося прочитати, тож перенеслася їхня щоденна копія. Що знайшов застосунок:</string>
     <string name="welcome_title">Привіт</string>
-    <string name="welcome_greeting">Добре, що ти тут.</string>
-    <string name="welcome_for">Для чого цей застосунок</string>
-    <string name="welcome_for_offline">Насамперед офлайн: працює без акаунта, а акаунт лише для синхронізації.</string>
-    <string name="welcome_for_gradual">Поступове вивчення: від адреси до кожного слова.</string>
-    <string name="welcome_for_daily">Кілька хвилин на день, а уривки, що вислизають, повертаються частіше.</string>
-    <string name="welcome_not">Для чого він не призначений</string>
-    <string name="welcome_not_game">Не лише відчуття навчання: допомагає вчити по-справжньому і показує, що справді знаєш.</string>
-    <string name="welcome_not_reader">Не читалка Біблії: тут лише обрані для вивчення уривки.</string>
+    <string name="welcome_greeting">Класно, що ти тут</string>
+    <string name="welcome_for">Цей застосунок:</string>
+    <string name="welcome_for_offline">Насамперед офлайн: працює без акаунта та інтернету, акаунт лише для синхронізації.</string>
+    <string name="welcome_for_gradual">Допомагає вчити вірші поступово: починаючи з адреси до окремого слова.</string>
+    <string name="welcome_for_daily">Організує вірші таким чином, що вірші які ти вже знаєш, повторюються рідше.</string>
+    <string name="welcome_not">Він не призначений:</string>
+    <string name="welcome_not_game">Мотивувати, коли ти сам не хочеш: він лише спрощує організацію але не замінює мотивацію.</string>
+    <string name="welcome_not_reader">Читати Біблію: зберігаються лише обрані тобою для вивчення уривки.</string>
     <string name="welcome_choose_passages">Обрати уривки</string>
     <string name="welcome_go_home">На головну</string>
     <string name="home_train">Тренувати</string>
@@ -47,7 +47,7 @@
     <string name="home_settings">Налаштування</string>
     <string name="home_stats">Статистика</string>
     <string name="home_add_passages">Додати уривки</string>
-    <string name="home_train_modes">Як тренуватися</string>
+    <string name="home_train_modes">Режими тренування</string>
     <plurals name="home_train_mode_passages">
         <item quantity="one">%1$d уривок</item>
         <item quantity="few">%1$d уривки</item>
@@ -55,8 +55,7 @@
         <item quantity="other">%1$d уривка</item>
     </plurals>
     <string name="home_week_day">%1$s: %2$d</string>
-    <string name="home_week_summary">%1$s · %2$s · найкращий: %3$s</string>
-    <string name="home_week_summary_short">%1$s · %2$s</string>
+    <string name="home_week_summary">%1$s · %2$s</string>
     <plurals name="home_week_verses">
         <item quantity="one">%1$d вірш</item>
         <item quantity="few">%1$d вірші</item>
@@ -124,9 +123,9 @@
         <item quantity="many">%1$d повторень</item>
         <item quantity="other">%1$d повторення</item>
     </plurals>
-    <string name="home_milestone_first_training">Першу вправу виконано!</string>
+    <string name="home_milestone_first_training">Перше вивчення пройдено!</string>
     <string name="stats_title">Статистика</string>
-    <string name="stats_open_calendar">Відкрити календар</string>
+    <string name="stats_open_calendar">Календар</string>
     <string name="stats_score">Загальна оцінка</string>
     <string name="stats_score_hint_open">Як рахується оцінка</string>
     <string name="stats_score_hint_title">Як рахується оцінка</string>
@@ -135,16 +134,16 @@
     <string name="stats_verses">Вірші</string>
     <string name="stats_top_line">%1$s · %2$s</string>
     <plurals name="stats_verses_by_heart">
-        <item quantity="one">%1$d вірш напам\'ять</item>
-        <item quantity="few">%1$d вірші напам\'ять</item>
-        <item quantity="many">%1$d віршів напам\'ять</item>
-        <item quantity="other">%1$d вірша напам\'ять</item>
+        <item quantity="one">%1$d вірш засвоєно</item>
+        <item quantity="few">%1$d вірші засвоєно</item>
+        <item quantity="many">%1$d віршів засвоєно</item>
+        <item quantity="other">%1$d вірша засвоєно</item>
     </plurals>
     <plurals name="stats_passages_at_top">
-        <item quantity="one">%1$d уривок на 5 рівні</item>
-        <item quantity="few">%1$d уривки на 5 рівні</item>
-        <item quantity="many">%1$d уривків на 5 рівні</item>
-        <item quantity="other">%1$d уривка на 5 рівні</item>
+        <item quantity="one">%1$d уривок вивчено досконало</item>
+        <item quantity="few">%1$d уривки вивчено досконало</item>
+        <item quantity="many">%1$d уривків вивчено досконало</item>
+        <item quantity="other">%1$d уривка вивчено досконало</item>
     </plurals>
     <string name="stats_days">Дні</string>
     <plurals name="longest_streak_caption" tools:ignore="ImpliedQuantity">
@@ -155,15 +154,15 @@
     </plurals>
     <string name="stats_days_trained">днів тренувань</string>
     <string name="stats_heatmap">Дні тренувань за останні тижні, темніші — більше віршів</string>
-    <string name="stats_levels">Де твої уривки</string>
+    <string name="stats_levels">Розподіл уривків</string>
     <string name="stats_level_count">%1$d · %2$s</string>
     <string name="stats_time">Час</string>
-    <string name="stats_day_time">За день тренувань</string>
+    <string name="stats_day_time">Тренувань за день</string>
     <string name="stats_all_time">Разом</string>
     <string name="duration_seconds">%1$d с</string>
     <string name="duration_minutes_seconds">%1$d хв %2$d с</string>
     <string name="duration_hours_minutes">%1$d год %2$d хв</string>
-    <string name="stats_time_spent">Часу витрачено</string>
+    <string name="stats_time_spent">Час вивчення</string>
     <string name="stats_sessions">Кількість підходів</string>
     <string name="stats_level">Рівень %1$d</string>
     <string name="stats_milestones">Віхи</string>
@@ -181,7 +180,7 @@
     <string name="calendar_nothing_trained">%1$s, тренувань немає</string>
     <string name="calendar_day_title">Статистика дня</string>
     <string name="calendar_day_nothing">Цього дня тренувань не було.</string>
-    <string name="calendar_day_not_loaded">Цього разу день не вдалося прочитати.</string>
+    <string name="calendar_day_not_loaded">День не вдалося завантажити.</string>
     <string name="calendar_session">%1$s · %2$s – %3$s</string>
     <string name="calendar_part_morning">Ранок</string>
     <string name="calendar_part_afternoon">День</string>
@@ -189,21 +188,21 @@
     <string name="calendar_part_night">Ніч</string>
     <string name="calendar_test_detail">%1$s · %2$s</string>
     <string name="calendar_level_up">Рівень %1$d → %2$d</string>
-    <string name="calendar_rose_a_level">Піднявся на новий рівень</string>
+    <string name="calendar_rose_a_level">Досягнуто новий рівень</string>
     <string name="dialog_close">Закрити</string>
     <string name="passage_list_title">Уривки</string>
     <string name="passage_list_add">Додати уривок</string>
-    <string name="passage_list_add_suggested">З пропозицій</string>
+    <string name="passage_list_add_suggested">Рекомендовані</string>
     <string name="passage_list_add_by_hand">Вручну</string>
     <string name="passage_list_search">Пошук</string>
-    <string name="passage_list_empty">Уривків ще немає. Додай перший плюсом угорі.</string>
+    <string name="passage_list_empty">Уривків ще немає. Додай перший.</string>
     <string name="passage_list_nothing_found">Нічого не знайдено.</string>
     <string name="passage_list_sort">Сортування</string>
     <string name="passage_list_sort_address">Адреса</string>
     <string name="passage_list_sort_level">Рівень</string>
     <string name="passage_list_sort_max_level">Найвищий рівень</string>
     <string name="passage_list_sort_newest">Найновіші</string>
-    <string name="passage_list_sort_untrained">Найдовше без тренування</string>
+    <string name="passage_list_sort_untrained">Тренувовані найдавніше</string>
     <string name="passage_list_level">Рівень %1$d</string>
     <string name="passage_list_max_level">Найвищий рівень %1$d</string>
     <string name="passage_list_never_trained">Ще не тренувався</string>
@@ -226,17 +225,16 @@
     <string name="passage_swipe_tag_remove">Прибрати %1$s</string>
     <string name="passage_swipe_delete">Видалити</string>
     <string name="passage_delete_title">Видалити цей уривок?</string>
-    <string name="passage_delete_text">Цю дію не можна скасувати.</string>
+    <string name="passage_delete_text">Цю дію неможливо скасувати.</string>
     <string name="dialog_cancel">Скасувати</string>
     <string name="passage_filters_title">Фільтри</string>
-    <string name="passage_filters_intro">Торкнись, щоб сховати уривки зі списку, ще раз — щоб показати.</string>
     <string name="passage_filters_tags">Категорії</string>
     <string name="passage_filters_archived">Архівовано</string>
     <string name="passage_filters_untagged">Без категорій</string>
     <string name="passage_filters_other">Інше</string>
-    <string name="passage_filters_no_tags">Додай категорії уривкам, щоб ховати їх тут.</string>
+    <string name="passage_filters_no_tags">Додай категорії уривкам, щоб редагувати їх тут.</string>
     <string name="passage_filters_translations">Переклади</string>
-    <string name="passage_filters_not_loaded">Не вдалося завантажити фільтри. Можна спробувати пізніше.</string>
+    <string name="passage_filters_not_loaded">Не вдалося завантажити фільтри. Спробуй пізніше.</string>
     <string name="passage_train">Тренувати цей уривок</string>
     <string name="passage_choose_address">Обрати адресу</string>
     <string name="passage_editor_change_address">Змінити адресу: %1$s</string>
@@ -244,25 +242,26 @@
     <string name="passage_editor_text_coming">Текст завантажується. Він з\'явиться, щойно телефон буде в мережі.</string>
     <string name="passage_editor_text_missing">У цьому перекладі немає тексту цього уривка. Торкнися перекладу, щоб обрати інший.</string>
     <string name="passage_editor_add">Додати %1$s</string>
-    <string name="passage_editor_not_saved">Не вдалося зберегти уривок. Можна спробувати ще раз.</string>
+    <string name="passage_editor_not_saved">Не вдалося зберегти уривок. Спробуй пізніше.</string>
     <string name="passage_editor_edit">Змінити</string>
-    <string name="passage_editor_whole_text">Показати весь текст</string>
+    <string name="passage_editor_whole_text">Показати більше</string>
+    <string name="passage_editor_collapse_text">Показати менше</string>
     <string name="passage_editor_done">Готово</string>
-    <string name="passage_editor_text_hint">Набери або встав текст уривка</string>
-    <string name="passage_editor_put_back">Повернути текст %1$s</string>
-    <string name="passage_editor_changed">Змінено вручну: уривок зберігає твій текст.</string>
-    <string name="passage_editor_untypeable">Цього тут не набрати на клавіатурі телефона: %1$s</string>
+    <string name="passage_editor_text_hint">Введи текст уривка</string>
+    <string name="passage_editor_put_back">Підтягнути текст %1$s</string>
+    <string name="passage_editor_changed">Змінено вручну</string>
+    <string name="passage_editor_untypeable">Цих символів немає на клавіатурі: %1$s</string>
     <string name="passage_editor_put_back_title">Повернути текст перекладу?</string>
-    <string name="passage_editor_changes_lost">Твої зміни в тексті зникнуть.</string>
+    <string name="passage_editor_changes_lost">Твої зміни в тексті можуть зникнути.</string>
     <string name="passage_editor_put_back_confirm">Повернути</string>
-    <string name="passage_editor_drop_title">Відкинути набраний текст?</string>
-    <string name="passage_editor_drop_confirm">Відкинути</string>
+    <string name="passage_editor_drop_title">Видалити набраний текст?</string>
+    <string name="passage_editor_drop_confirm">Видалити</string>
     <string name="passage_editor_tags">Категорії</string>
     <string name="passage_editor_level">Рівень</string>
-    <string name="passage_editor_level_ready">Рівень %1$d готовий ›</string>
+    <string name="passage_editor_level_ready">Рівень %1$d досягнуто</string>
     <string name="passage_editor_level_take">Перейти на рівень %1$d</string>
     <string name="passage_editor_level_step">Рівень %1$d</string>
-    <string name="passage_editor_level_chosen">Рівень %1$d, вибраний</string>
+    <string name="passage_editor_level_chosen">Рівень %1$d, обраний</string>
     <string name="passage_editor_level_not_reached">Рівень %1$d, ще не досягнутий</string>
     <string name="passage_editor_new_tag">+ Нова категорія</string>
     <string name="passage_editor_new_tag_hint">Назва нової категорії</string>
@@ -270,12 +269,12 @@
     <string name="passage_editor_tag_take_off">Прибрати %1$s</string>
     <string name="passage_editor_tag_put_on">Додати %1$s</string>
     <string name="passage_editor_save">Зберегти</string>
-    <string name="passage_editor_discard_title">Відкинути зміни?</string>
+    <string name="passage_editor_discard_title">Скасувати зміни?</string>
     <string name="passage_editor_discard_text">Зміни в цьому уривку не збережуться.</string>
-    <string name="passage_editor_discard_confirm">Відкинути</string>
+    <string name="passage_editor_discard_confirm">Скасувати</string>
     <string name="passage_editor_repeat">Повторення</string>
-    <string name="passage_editor_repeat_off">Не повторюється</string>
-    <string name="passage_editor_repeat_daily">Щодня</string>
+    <string name="passage_editor_repeat_off">Без повторення</string>
+    <string name="passage_editor_repeat_daily">Щоденно</string>
     <plurals name="passage_editor_repeat_every">
         <item quantity="one">Кожні %1$d день</item>
         <item quantity="few">Кожні %1$d дні</item>
@@ -286,7 +285,7 @@
     <string name="passage_editor_repeat_today">сьогодні</string>
     <string name="passage_editor_repeat_fewer">На день менше</string>
     <string name="passage_editor_repeat_more">На день більше</string>
-    <string name="passage_editor_about">Про цей уривок</string>
+    <string name="passage_editor_about">Про уривок</string>
     <string name="passage_editor_added">Додано: %1$s</string>
     <string name="passage_editor_last_trained">Останнє тренування: %1$s</string>
     <string name="passage_editor_not_trained">Тренувань ще не було</string>
@@ -301,24 +300,23 @@
     <string name="passage_join">Об\'єднати з…</string>
     <string name="passage_join_title">Об\'єднати %1$s з</string>
     <string name="passage_join_question">Об\'єднати з %1$s?</string>
-    <string name="passage_join_keeps">%1$s зберігає адресу, текст і рівень.</string>
-    <string name="passage_join_tags">До нього переходять категорії %1$s.</string>
-    <string name="passage_join_archived">%1$s переходить в архів разом зі своєю історією.</string>
+    <string name="passage_join_becomes">Лишиться один уривок: %1$s, з обома текстами й нижчим із двох рівнів.</string>
+    <string name="passage_join_archived">%1$s і %2$s переходять в архів разом зі своєю історією.</string>
     <string name="passage_join_confirm">Об\'єднати</string>
-    <string name="passage_joined">%1$s приєднано й архівовано.</string>
-    <string name="passage_join_failed">Не вдалося об\'єднати уривки. Можна спробувати ще раз.</string>
+    <string name="passage_joined">Об\'єднано в %1$s.</string>
+    <string name="passage_join_failed">Не вдалося об\'єднати уривки. Спробуй пізніше.</string>
     <string name="own_text">Власний текст</string>
-    <string name="address_picker_title">Обери книгу</string>
+    <string name="address_picker_title">Книга</string>
     <string name="address_picker_chapter">Розділ</string>
-    <string name="address_picker_verses_of">Вірші розділу %1$d</string>
-    <string name="address_picker_tap_first">Торкнись першого вірша.</string>
-    <string name="address_picker_tap_later">Торкнись пізнішого вірша, щоб узяти кілька.</string>
-    <string name="address_picker_tap_again">Торкнись вірша, щоб почати з нього знову.</string>
-    <string name="address_picker_too_long">Надто довгий, щоб учити одним уривком.</string>
-    <string name="address_picker_go_on">Далі в розділ %1$d ›</string>
+    <string name="address_picker_verses_of">Вірші %1$d розділу</string>
+    <string name="address_picker_tap_first">Обери початковий вірш.</string>
+    <string name="address_picker_tap_later">Обери завершальний вірш.</string>
+    <string name="address_picker_tap_again">Обери вірш.</string>
+    <string name="address_picker_too_long">Ого! Не забагато?</string>
+    <string name="address_picker_go_on">Розділ %1$d ›</string>
     <string name="address_picker_add">Додати %1$s</string>
-    <string name="training_where_written">Де це написано?</string>
-    <string name="training_put_back">Поверни пропущені слова на місця</string>
+    <string name="training_where_written">Де написано?</string>
+    <string name="training_put_back">Постав пропущені слова на місце</string>
     <string name="training_put_in_order">Розстав фрази по порядку</string>
     <string name="training_which_text">Який текст тут написано?</string>
     <string name="training_how_it_begins">Як починається уривок?</string>
@@ -326,10 +324,10 @@
     <string name="training_type_passage">Напиши уривок</string>
     <string name="training_finish_passage">Допиши уривок</string>
     <string name="training_start_typing">Почни писати</string>
-    <string name="training_not_fit">Це поки не збігається з уривком.</string>
-    <string name="training_typed_only">Тут зараховується лише те, що ти набираєш по літері.</string>
+    <string name="training_not_fit">Текст не збігається з уривком.</string>
+    <string name="training_typed_only">Неа.. По літері:)</string>
     <string name="training_check_text">Перевірити</string>
-    <string name="training_goes_on">Майже. Далі йде «%1$s».</string>
+    <string name="training_goes_on">Майже. Наступним іде «%1$s».</string>
     <string name="training_continue">Далі</string>
     <string name="training_back_to_test">Назад до тесту</string>
     <string name="training_pick_address">Обери адресу ›</string>
@@ -340,11 +338,11 @@
     <string name="training_leave">Вийти</string>
     <string name="training_progress">Тест %1$d з %2$d</string>
     <string name="training_nothing">Поки що нема чого тренувати.</string>
-    <string name="training_not_planned">Не вдалося прочитати твої уривки. Можна спробувати трохи пізніше.</string>
+    <string name="training_not_planned">Не вдалося прочитати уривки. Спробуй пізніше.</string>
     <string name="training_level_chip">Рівень %1$d ›</string>
     <string name="training_level_change">Рівень %1$d, змінити рівень</string>
     <string name="training_level_heading">Запитати на рівні</string>
-    <string name="training_level_open">Рівень %1$d уже відкритий для тебе.</string>
+    <string name="training_level_open">Рівень %1$d уже відкритий.</string>
     <plurals name="training_level_runs_left">
         <item quantity="one">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
         <item quantity="few">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
@@ -352,7 +350,7 @@
         <item quantity="other">Ще %1$d проходження без помилок — і відкриється рівень %2$d.</item>
     </plurals>
     <string name="training_level_note">Зміна рівня генерує завдання заново.</string>
-    <string name="training_step_back">Заважко поки що? Повернися на рівень %1$d</string>
+    <string name="training_step_back">Ще заважко? Повернися на рівень %1$d</string>
     <string name="finish_title">Чудова робота</string>
     <string name="finish_continue">Далі</string>
     <string name="finish_time_and_passages">%1$s · %2$s</string>
@@ -377,7 +375,7 @@
     </plurals>
     <string name="finish_trained">Повторено</string>
     <string name="finish_worth_repeating">Варто скоро повторити</string>
-    <string name="finish_slipped_words">Варто глянути ще раз: %1$s</string>
+    <string name="finish_slipped_words">Варто перевірити ще раз: %1$s</string>
     <plurals name="finish_again_in">
         <item quantity="one">Наступного разу через %1$d день</item>
         <item quantity="few">Наступного разу через %1$d дні</item>
@@ -414,7 +412,7 @@
     <string name="finish_at_levels_now">Тепер на нових рівнях</string>
     <string name="finish_row_level">рівень %1$d</string>
     <string name="settings_title">Налаштування</string>
-    <string name="settings_not_loaded">Не вдалося прочитати налаштування. Можна спробувати пізніше.</string>
+    <string name="settings_not_loaded">Не вдалося прочитати налаштування. Спробуй пізніше.</string>
     <string name="settings_training">Тренування</string>
     <string name="settings_train_modes">Режими тренування</string>
     <string name="settings_train_modes_heading">Режими</string>
@@ -440,11 +438,11 @@
     <string name="settings_train_mode_no_tags">Додай категорії уривкам, щоб вибирати їх тут.</string>
     <string name="settings_train_mode_delete">Видалити режим</string>
     <string name="settings_train_mode_delete_title">Видалити цей режим?</string>
-    <string name="settings_train_mode_delete_text">Це не можна скасувати.</string>
+    <string name="settings_train_mode_delete_text">Це неможливо буде скасувати.</string>
     <string name="settings_auto_level_up">Автоматичне підвищення рівня</string>
     <string name="settings_reminders">Нагадування</string>
     <string name="settings_remind_me">Увімкнути сповіщення</string>
-    <string name="settings_remind_me_line">Не в день, коли тренування вже було</string>
+    <string name="settings_remind_me_line">Окрім дня, коли тренування вже було</string>
     <string name="settings_smart_time">Автоматичне визначення зручного часу</string>
     <string name="settings_reminder_time">Час нагадування</string>
     <string name="settings_time_hour">Година</string>
@@ -478,11 +476,11 @@
     <string name="settings_backup">Резервна копія</string>
     <string name="settings_backup_save">Зберегти копію</string>
     <string name="settings_backup_save_line">Надішли копію, щоб зберегти її</string>
-    <string name="settings_backup_failed">Копію не вдалося зробити. Можна спробувати пізніше.</string>
+    <string name="settings_backup_failed">Копію не вдалося зробити. Спробуй пізніше.</string>
     <string name="settings_restore">Відновити з копії</string>
     <string name="settings_restore_line">Файл цього застосунку або старого</string>
     <string name="settings_restore_title">Відновити з цієї копії?</string>
-    <string name="settings_restore_text">Твої вірші, категорії й тренування буде замінено копією. Це не можна скасувати.</string>
+    <string name="settings_restore_text">Твої вірші, категорії й тренування буде замінено копією. Це неможливо буде скасувати.</string>
     <string name="settings_restore_confirm">Відновити</string>
     <string name="settings_restore_failed">Копію не вдалося відновити. Твої дані лишилися як були.</string>
     <string name="settings_language">Мова</string>
@@ -519,19 +517,19 @@
     <string name="settings_remove_passages">Видалити вірші</string>
     <string name="settings_remove_passages_line">Усі вірші; історія лишається</string>
     <string name="settings_remove_passages_title">Видалити всі вірші?</string>
-    <string name="settings_remove_passages_text">Усі вірші буде видалено з телефона. Їхня історія лишиться в статистиці. Це не можна скасувати.</string>
+    <string name="settings_remove_passages_text">Усі вірші буде видалено з телефона. Їхня історія лишиться в статистиці. Це неможливо буде скасувати.</string>
     <string name="settings_remove_history">Видалити історію</string>
     <string name="settings_remove_history_line">Лише на цьому телефоні</string>
     <string name="settings_remove_history_title">Видалити всю історію?</string>
-    <string name="settings_remove_history_text">Усі тести буде видалено з телефона, статистика й календар стануть порожні. Вірші та їхні рівні лишаться. Це не можна скасувати.</string>
+    <string name="settings_remove_history_text">Усі тести буде видалено з телефона, статистика й календар стануть порожні. Вірші та їхні рівні лишаться. Це неможливо буде скасувати.</string>
     <string name="settings_remove_confirm">Видалити</string>
     <string name="settings_remove_failed">Нічого не видалено. Дані лишилися як були.</string>
     <string name="settings_reset_all">Скинути все</string>
     <string name="settings_reset_all_line">Усе на цьому телефоні</string>
     <string name="settings_reset_all_line_account">Усе на цьому телефоні та акаунт у мережі</string>
     <string name="settings_reset_all_title">Скинути все?</string>
-    <string name="settings_reset_all_text">Вірші, історію та налаштування буде видалено з телефона, і застосунок почнеться як новий. Це не можна скасувати.</string>
-    <string name="settings_reset_all_text_account">Акаунт буде видалено з сервера, а вірші, історію та налаштування — з телефона; застосунок почнеться як новий. Це не можна скасувати.</string>
+    <string name="settings_reset_all_text">Вірші, історію та налаштування буде видалено з телефона, і застосунок почнеться як новий. Це неможливо буде скасувати.</string>
+    <string name="settings_reset_all_text_account">Акаунт буде видалено з сервера, а вірші, історію та налаштування — з телефона; застосунок почнеться як новий. Це неможливо буде скасувати.</string>
     <string name="settings_reset_confirm">Скинути</string>
     <string name="settings_reset_failed">Нічого не скинуто. Можливо, телефон не в мережі.</string>
     <string name="settings_log_actions">Поділитися і очистити</string>
@@ -547,111 +545,109 @@
     <string name="suggestion_theme_fear">Страх і тривога</string>
     <string name="suggestion_theme_suffering">Страждання</string>
     <string name="suggestion_theme_purity">Чистота</string>
-    <string name="suggestion_theme_devotion">Відданість Богу</string>
-    <string name="suggestion_theme_prayer">Вчитися молитися</string>
-    <string name="suggestion_theme_praise">Хвала</string>
+    <string name="suggestion_theme_devotion">Посвята</string>
+    <string name="suggestion_theme_prayer">Молитва</string>
+    <string name="suggestion_theme_praise">Поклоніння</string>
     <string name="suggestion_theme_word">Слово в серці</string>
-    <string name="suggestion_theme_others">Любити інших</string>
-    <string name="suggestion_theme_wisdom">Мудрість на щодень</string>
-    <string name="suggestion_theme_work">Праця і гроші</string>
+    <string name="suggestion_theme_others">Любов до інших</string>
+    <string name="suggestion_theme_wisdom">Мудрість</string>
+    <string name="suggestion_theme_work">Робота</string>
     <string name="suggestion_theme_feasts">Різдво і Великдень</string>
-    <string name="suggestion_theme_heaven">Небо і повернення Христа</string>
+    <string name="suggestion_theme_heaven">Майбутнє з Христом</string>
     <string name="report_open">Повідомити про проблему чи побажання</string>
     <string name="report_title">Зворотний зв\'язок</string>
     <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android, а ще твій email, якщо додаси його.</string>
     <string name="report_hint">Що сталося або що допомогло б?</string>
     <string name="report_account_email">Відповісти на email твого акаунта: %1$s</string>
     <string name="report_email_hint">email (необов’язково)</string>
-    <string name="report_email_note">Лише щоб відповісти на цей звіт.</string>
+    <string name="report_email_note">Лише для відповідей</string>
     <string name="report_send">Надіслати</string>
-    <string name="report_not_kept">Звіт не вдалося зберегти. Можна спробувати ще раз.</string>
+    <string name="report_not_kept">Не вдалося зберегти звіт. Спробуй пізніше.</string>
     <string name="report_thanks_title">Дякуємо!</string>
-    <string name="report_thanks">Твій звіт уже в дорозі. Без інтернету він чекає на телефоні й піде, щойно з\'явиться зв\'язок.</string>
+    <string name="report_thanks">Твій звіт відправлено. Дякуємо за зворотний зв\'язок!</string>
     <string name="report_back">Назад</string>
 
     <string name="reminder_channel_name">Нагадування</string>
+    <!-- one title to one body -->
     <string-array name="reminder_titles">
         <item>Кілька хвилин для віршів?</item>
-        <item>Вірші на сьогодні чекають</item>
-        <item>Маєш трохи вільного часу?</item>
-        <item>Час потренуватися у вивченні віршів?</item>
-        <item>Трохи практики — і великий результат!</item>
-        <item>Тебе чекає новий вірш!</item>
-        <item>Вірші тримаються в пам’яті, коли їх повторюють</item>
-        <item>Щоденна практика веде до досконалості!</item>
-        <item>Завжди гарний час для повторення Біблійних віршів!</item>
-        <item>Пам’ять гострішає від тренування</item>
-        <item>Швидке нагадування про тренування віршів!</item>
-        <item>Добра справа триває!</item>
-        <item>Писання найкраще запам’ятовується щодня!</item>
+        <item>Є час працювати і час відпочивати</item>
+        <item>Йона теж проігнорував повідомлення</item>
+        <item>Це повідомлення як писав Павло:</item>
+        <item>Давид роздумував про Слово вночі</item>
+        <item>Кхм... 👀</item>
+        <item>Стукайте — і відчинять вам</item>
+        <item>Не хлібом одним живе людина</item>
+        <item>Маєш трохи вільного часу</item>
     </string-array>
     <string-array name="reminder_bodies">
-        <item>Сьогодні — добрий день для цього 😌</item>
-        <item>Нагадування, про всяк випадок ☝️</item>
-        <item>Хоча, ти ж знаєш, що вільний час, це питання пріоритетів 😏</item>
-        <item>Лише кілька хвилин можуть змінити все! ⏳</item>
-        <item>Невелике зусилля сьогодні принесе великі результати завтра! 💪</item>
-        <item>Постійність приносить дивовижний прогрес! 🙌</item>
-        <item>Твій духовний ріст вартий витраченого часу! ✨</item>
-        <item>Навіть швидкий повтор допоможе зберегти вірші в серці! ❤️</item>
-        <item>Дисципліна сьогодні — мудрість завтра! 📖</item>
-        <item>Боже Слово варто пам’ятати щодня! 🙏</item>
-        <item>Без тиску, просто дружнє нагадування! 😊</item>
-        <item>Твої зусилля окупляться! 🚀</item>
-        <item>Трохи уваги зараз — вічна мудрість у майбутньому! 💡</item>
+        <item>Ти ж знаєш, що вільний час, це питання пріоритетів</item>
+        <item>А зараз - час повторювати вірші</item>
+        <item>І чим воно скінчилося</item>
+        <item>З любов\'ю але наполегливо і знову</item>
+        <item>То й ти ж все одно не спиш</item>
+        <item>  </item><!-- empty on purpose -->
+        <item>І це повідомлення також стукає</item>
+        <item>Обідня перерва - чудовий час для повторення</item>
+        <item>Це не питання 👀</item>
     </string-array>
     <string name="sign_in_title">Вхід</string>
-    <string name="sign_in_intro">Увійди, щоб зберігати історію онлайн. Навчання працює й без акаунта.</string>
+    <string name="sign_in_intro">Увійди, щоб зберігати історію онлайн.</string>
     <string name="sign_in_identifier_hint">Email або ім\'я користувача</string>
     <string name="sign_in_password_hint">Пароль</string>
     <string name="sign_in_button">Увійти</string>
     <string name="sign_in_create">Створити акаунт ›</string>
     <string name="sign_in_wrong">Неправильні email, ім\'я користувача або пароль.</string>
-    <string name="sign_in_limited">Забагато спроб. Наступна можлива за годину.</string>
+    <string name="sign_in_limited">Забагато спроб. Наступна спроба можлива за годину.</string>
     <string name="sign_in_done">Вхід виконано.</string>
+    <string name="google_sign_in">Увійти через Google</string>
+    <string name="google_agree">Вхід через Google означає згоду з документами: %1$s, %2$s.</string>
+    <string name="google_no_account">На цьому телефоні не знайдено акаунта Google.</string>
+    <string name="google_not_on_phone">Вхід через Google не працює на цьому телефоні.</string>
+    <string name="google_failed">Увійти через Google не вдалося. Можливо, телефон не в мережі.</string>
+    <string name="google_refused">Сервер не прийняв вхід через Google. Спробуй пізніше.</string>
     <string name="register_title">Новий акаунт</string>
     <string name="register_user_name_hint">Ім\'я користувача</string>
     <string name="register_email_hint">Email</string>
     <string name="register_password_hint">Пароль</string>
     <string name="register_password_again_hint">Пароль ще раз</string>
-    <string name="account_rule_user_name_letter_first">Ім\'я користувача починається з латинської літери.</string>
-    <string name="account_rule_user_name_letters_digits">Ім\'я користувача має лише латинські літери й цифри.</string>
-    <string name="account_rule_user_name_length">Ім\'я користувача має щонайменше 3 знаки.</string>
+    <string name="account_rule_user_name_letter_first">Ім\'я користувача має починатися з латинської літери.</string>
+    <string name="account_rule_user_name_letters_digits">Ім\'я користувача повинно мати лише латинські літери й цифри.</string>
+    <string name="account_rule_user_name_length">Ім\'я користувача повинно мати щонайменше 3 знаки.</string>
     <string name="account_rule_email">Email має вигляд name@example.com.</string>
-    <string name="account_rule_identifier">Email або ім\'я користувача з латинських літер і цифр, що починається з літери.</string>
-    <string name="account_rule_password_characters">Пароль має лише латинські літери, цифри і знаки @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
-    <string name="account_rule_password_length">Пароль має від 8 до 40 знаків.</string>
-    <string name="account_rule_password_lowercase">У паролі потрібна мала літера.</string>
-    <string name="account_rule_password_uppercase">У паролі потрібна велика літера.</string>
-    <string name="account_rule_password_digit">У паролі потрібна цифра.</string>
-    <string name="account_rule_password_symbol">У паролі потрібен один зі знаків @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
+    <string name="account_rule_identifier">Email або ім\'я користувача має складатися з латинських літер і цифр і починатися з літери.</string>
+    <string name="account_rule_password_characters">Пароль повинен містити лише латинські літери, цифри і знаки @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
+    <string name="account_rule_password_length">Пароль складається з 8-40 знаків.</string>
+    <string name="account_rule_password_lowercase">Пароль повинен містити хоча б одну малу літеру.</string>
+    <string name="account_rule_password_uppercase">Пароль повинен містити хоча б одну велику літеру.</string>
+    <string name="account_rule_password_digit">Пароль повинен містити хоча б одну цифру.</string>
+    <string name="account_rule_password_symbol">Пароль повинен містити хоча б один зі знаків @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
     <string name="register_mismatch">Паролі не збігаються.</string>
     <string name="register_button">Створити акаунт</string>
-    <string name="register_refused">Акаунт не створено. Ця пошта чи ім\'я користувача, можливо, вже зайняті; з наявним акаунтом можна увійти.</string>
-    <string name="register_done_title">Акаунт готовий</string>
-    <string name="register_done">Увійди, щоб зберігати історію онлайн.</string>
+    <string name="register_refused">Акаунт не створено. Ця пошта чи ім\'я користувача, можливо, вже зайняті.</string>
+    <string name="register_done_title">Акаунт створено</string>
     <string name="register_to_sign_in">Увійти</string>
-    <string name="sign_in_forgot">Не пам\'ятаєш пароль? ›</string>
+    <string name="sign_in_forgot">Забув пароль?</string>
     <string name="reset_title">Відновлення пароля</string>
     <string name="reset_intro">Введи email свого акаунта. На нього прийде посилання; воно діє одну годину.</string>
     <string name="reset_button">Надіслати посилання</string>
-    <string name="reset_wait">Посилання вже просили менш ніж годину тому; нове можна попросити пізніше.</string>
-    <string name="reset_sent">Якщо акаунт із цією поштою є, посилання вже в дорозі. Відкрий його на цьому телефоні, щоб змінити пароль, або скопіюй код із посилання й іди далі.</string>
-    <string name="reset_next">У мене є посилання ›</string>
+    <string name="reset_wait">Посилання було надіслано менш ніж годину тому; спробуй пізніше.</string>
+    <string name="reset_sent">Якщо акаунт із цією поштою є, посилання вже в дорозі.</string>
+    <string name="reset_next">У мене є посилання</string>
     <string name="reset_confirm_title">Новий пароль</string>
-    <string name="reset_confirm_intro">Встав код із посилання з листа або все посилання. Потім введи новий пароль.</string>
+    <string name="reset_confirm_intro">Встав код із посилання з листа або все посилання і введи новий пароль.</string>
     <string name="reset_code_hint">Код або посилання</string>
     <string name="reset_code_button">Змінити пароль</string>
-    <string name="reset_code_wrong">Код неправильний або минув (посилання діє одну годину). Потрібне нове посилання.</string>
+    <string name="reset_code_wrong">Код неправильний або час його дії сплинув. Потрібне нове посилання.</string>
     <string name="reset_done_title">Пароль змінено</string>
     <string name="reset_done">Увійди з новим паролем.</string>
     <string name="reset_to_sign_in">Увійти</string>
     <string name="account_check_input">Сервер не прийняв введене. Перевір поля.</string>
-    <string name="account_no_answer">Сервер не відповів. Навчання працює й без акаунта; пізніше можна спробувати знову.</string>
+    <string name="account_no_answer">Сервер не відповів. Навчання працює й без акаунта; спробуй пізніше.</string>
     <string name="settings_log_out">Вийти з акаунта</string>
     <string name="settings_log_out_line">Списки й історія лишаться на телефоні</string>
     <string name="settings_delete_account">Видалити акаунт</string>
-    <string name="settings_delete_account_line">Видаляє його з сервера</string>
+    <string name="settings_delete_account_line">Видалити акаунт з сервера</string>
     <string name="settings_account_failed">Акаунт не вдалося змінити. Можливо, телефон не в мережі.</string>
     <string name="delete_account_title">Видалити акаунт?</string>
     <string name="delete_account_text">Акаунт буде видалено з сервера, і ти вийдеш. Списки, історія та налаштування лишаться на телефоні, якщо не видалити ще й дані телефона. Видалення даних телефона не можна скасувати.</string>

@@ -15,9 +15,10 @@ import com.calmted.biblebyheart.data.required
 import com.calmted.biblebyheart.json.Json
 
 /**
- * The bundled, curated dataset behind the passage suggestions: which passages people learn,
- * how popular each is among people reading in a language, what each speaks about, and which
- * passages are learned together. It ships with the app, so suggestions work offline.
+ * The curated dataset behind the passage suggestions: which passages people learn, how popular
+ * each is among people reading in a language, what each speaks about, and which passages are
+ * learned together. bbh-api serves it; the app ships one too, so suggestions work offline (see
+ * [SuggestionList]).
  */
 class Suggestions private constructor(
     val passages: List<SuggestedPassage>,

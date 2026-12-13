@@ -73,6 +73,31 @@ data class Address(
     fun sharesVerseWith(other: Address): Boolean =
         book == other.book && startKey() <= other.endKey() && other.startKey() <= endKey()
 
+    /**
+     * Whether one of the two addresses starts on the verse right after the other ends, in the
+     * [numbering] both are written in; the first verse of a chapter follows the last of the one before.
+     */
+    fun isNextTo(other: Address, numbering: Numbering): Boolean =
+        startsAfter(other, numbering) || other.startsAfter(this, numbering)
+
+    /** The address from the first verse of either of the two to the last verse of either. */
+    fun spanWith(other: Address): Address {
+        val first = if (startKey() <= other.startKey()) this else other
+        val last = if (endKey() >= other.endKey()) this else other
+        val chapter = last.endChapter ?: last.startChapter
+        val verse = last.endVerse ?: last.startVerse
+        val single = chapter == first.startChapter && verse == first.startVerse
+        return Address(book, first.startChapter, first.startVerse, chapter.takeUnless { single }, verse.takeUnless { single })
+    }
+
+    private fun startsAfter(other: Address, numbering: Numbering): Boolean {
+        if (book != other.book) return false
+        val chapter = other.endChapter ?: other.startChapter
+        val verse = other.endVerse ?: other.startVerse
+        val chapterEnds = verse >= numbering.lastVerse(book, chapter)
+        return if (chapterEnds) startChapter == chapter + 1 && startVerse == 1 else startChapter == chapter && startVerse == verse + 1
+    }
+
     /** A verse as one number that sorts in order: chapters count in steps of 1000 verses. */
     private fun startKey(): Int = startChapter * CHAPTER_STEP + startVerse
 

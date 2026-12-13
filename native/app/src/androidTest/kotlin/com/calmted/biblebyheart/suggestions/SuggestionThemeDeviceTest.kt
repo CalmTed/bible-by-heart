@@ -11,8 +11,8 @@ class SuggestionThemeDeviceTest {
 
     @Test
     fun ukrainianTranslationNamesTopicsInUkrainianAndEnglishOnesInEnglish() {
-        assertEquals("Відданість Богу", SuggestionTheme.DEVOTION.titleIn(context, BookNameLanguage.UKRAINIAN))
+        assertEquals("Посвята", SuggestionTheme.DEVOTION.titleIn(context, BookNameLanguage.UKRAINIAN))
         assertEquals("Devotion", SuggestionTheme.DEVOTION.titleIn(context, BookNameLanguage.ENGLISH))
-        assertEquals("Відданість Богу", SuggestionTheme.DEVOTION.titleIn(context, BookNameLanguage.RUSSIAN))
+        assertEquals("Посвята", SuggestionTheme.DEVOTION.titleIn(context, BookNameLanguage.RUSSIAN))
     }
 }

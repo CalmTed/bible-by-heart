@@ -64,6 +64,35 @@ class AccountClientTest {
     }
 
     @Test
+    fun aGoogleSignInSendsTheTokenAndKeepsTheSession() {
+        server.answers[ApiEndpoint.OAUTH_LOGIN.path] = Answer(200, """{"token":"access-1","refreshToken":"refresh-1"}""")
+
+        val result = client.logInWithGoogle("google-token", AppLanguage.UKRAINIAN)
+
+        assertTrue(result is AccountResult.Done)
+        assertEquals("""{"provider":"google","idToken":"google-token","appLanguage":"ua"}""", sentTo(ApiEndpoint.OAUTH_LOGIN))
+        assertEquals(listOf(Session("access-1", "refresh-1")), saved)
+    }
+
+    @Test
+    fun aGoogleSignInTheServerRefusesKeepsNothing() {
+        listOf(400, 401, 500, 502, 503).forEach { status ->
+            server.answers[ApiEndpoint.OAUTH_LOGIN.path] = Answer(status, "Unable to login")
+
+            assertEquals(AccountResult.Refused(status, "Unable to login"), client.logInWithGoogle("google-token", null))
+        }
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test
+    fun aGoogleSignInWithoutAnAnswerKeepsNothing() {
+        server.answers[ApiEndpoint.OAUTH_LOGIN.path] = Answer(200, "", failure = IOException("offline"))
+
+        assertTrue(client.logInWithGoogle("google-token", null) is AccountResult.Unavailable)
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test
     fun aRefusedSignInKeepsNothingAndSaysWhy() {
         server.answers[ApiEndpoint.LOGIN.path] = Answer(401, "Wrong password")
 

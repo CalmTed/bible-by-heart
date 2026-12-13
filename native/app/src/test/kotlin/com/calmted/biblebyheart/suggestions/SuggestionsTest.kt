@@ -103,6 +103,21 @@ class SuggestionsTest {
     }
 
     @Test
+    fun onlyPsalmsBothWholeAndAsTheirMainVerseShareVerses() {
+        val shared = shipped.passages.flatMapIndexed { i, one ->
+            shipped.passages.drop(i + 1).filter { other ->
+                val (a, b) = listOf(one, other).map { checkNotNull(it.addressIn("eng-kjv")) }
+                a.sharesVerseWith(b)
+            }.map { setOf(one.id, it.id) }
+        }.toSet()
+        val meant = listOf(
+            "psalm-15" to "psalm-15-5", "psalm-19" to "psalm-19-14", "psalm-37" to "psalm-37-4-5",
+            "psalm-139" to "psalm-139-14", "psalm-139" to "psalm-139-23-24",
+        ).map { (whole, verse) -> setOf(whole, verse) }.toSet()
+        assertEquals(meant, shared)
+    }
+
+    @Test
     fun everyLanguageHasSuggestions() {
         BookNameLanguage.entries.forEach { assertTrue("$it has none", shipped.popular(it).isNotEmpty()) }
     }
