@@ -23,7 +23,6 @@
 
 ---
 
-- [api] Admin web panel, server page: API and Caddy logs with a filter, requests over time, slow and failing addresses, disk, memory and CPU, the age of the last database backup, container versions; no secret or personal data in what it shows; failure tests
 - [api] Admin web panel, protection: blocked IP addresses with block and unblock, flood limits and fail2ban prepared as config for Fedir to apply on the VPS; failure tests
 
 STOP WAIT FOR PUBLICATION
