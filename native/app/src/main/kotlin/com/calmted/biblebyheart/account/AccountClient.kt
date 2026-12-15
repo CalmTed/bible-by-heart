@@ -4,16 +4,13 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.ApiEndpoint
 import com.calmted.biblebyheart.api.ApiFormatException
 import com.calmted.biblebyheart.api.ApiResult
-import com.calmted.biblebyheart.api.ConfirmPasswordResetRequest
-import com.calmted.biblebyheart.api.CreateUserRequest
-import com.calmted.biblebyheart.api.CreateUserResponse
-import com.calmted.biblebyheart.api.LoginRequest
+import com.calmted.biblebyheart.api.EmailCodeLoginRequest
 import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.api.OauthLoginRequest
 import com.calmted.biblebyheart.api.OauthProvider
 import com.calmted.biblebyheart.api.RefreshTokenRequest
 import com.calmted.biblebyheart.api.RefreshTokenResponse
-import com.calmted.biblebyheart.api.RequestPasswordResetRequest
+import com.calmted.biblebyheart.api.RequestEmailCodeRequest
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonException
 import com.calmted.biblebyheart.json.JsonObject
@@ -40,14 +37,19 @@ class AccountClient(
     private val api: ApiClient,
     private val saveSession: (Session) -> Unit,
 ) {
-    fun register(userName: String, email: String, password: String, language: AppLanguage?): AccountResult<CreateUserResponse> =
-        send(ApiEndpoint.CREATE_USER, CreateUserRequest(userName, email, password, language).toJson()) {
-            CreateUserResponse.from(Json.decode(it))
-        }
+    /**
+     * Asks for a sign-in code to be sent to [email], the email written in [language]. The answer is
+     * the same whether or not an account has the email.
+     */
+    fun requestEmailCode(email: String, language: AppLanguage?): AccountResult<Unit> =
+        send(ApiEndpoint.REQUEST_EMAIL_CODE, RequestEmailCodeRequest(email, language).toJson()) { Unit }
 
-    /** Signs in and keeps the session. [email] also accepts a user name. */
-    fun logIn(email: String, password: String): AccountResult<LoginResponse> =
-        openSession(ApiEndpoint.LOGIN, LoginRequest(email, password).toJson())
+    /**
+     * Signs in with the [code] sent to [email] and keeps the session. The server makes the account,
+     * its mails in [language], when the email has none.
+     */
+    fun logInWithEmailCode(email: String, code: String, language: AppLanguage?): AccountResult<LoginResponse> =
+        openSession(ApiEndpoint.EMAIL_CODE_LOGIN, EmailCodeLoginRequest(email, code, language).toJson())
 
     /**
      * Signs in with the [idToken] Google made for this app and keeps the session. The server makes
@@ -76,14 +78,6 @@ class AccountClient(
             is AccountResult.Unavailable -> result
         }
     }
-
-    /** Asks for a reset code to be sent to [email]. The answer does not say whether the address has an account. */
-    fun requestPasswordReset(email: String): AccountResult<Unit> =
-        send(ApiEndpoint.REQUEST_PASSWORD_RESET, RequestPasswordResetRequest(email).toJson()) { Unit }
-
-    /** Sets a new password with the code the person received. */
-    fun confirmPasswordReset(code: String, password: String): AccountResult<Unit> =
-        send(ApiEndpoint.CONFIRM_PASSWORD_RESET, ConfirmPasswordResetRequest(code, password).toJson()) { Unit }
 
     /** The name and email the server keeps for the account of [accessToken]. */
     fun userInfo(accessToken: String): AccountResult<AccountSummary> =

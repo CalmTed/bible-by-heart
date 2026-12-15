@@ -28,8 +28,8 @@ app's (the finish cup was 195 × 187 dp): not so big it pushes the content down,
 reads as an icon. A picture the old app already has is ported from `src/svg/`, not redrawn.
 Until a screen has its own picture it has none, and its content stands in the middle of the
 screen (as much room above it as below), the main button at the bottom: every form screen's column
-does this (report, sign-in, register, password reset, the old-data notes; changed by Fedir from
-"lower than the middle"). The account forms (sign-in, register, both password reset screens)
+does this (report, both sign-in steps, the old-data notes; changed by Fedir from
+"lower than the middle"). The account forms (the email and the code from it)
 carry the account backdrop in the empty space. The report screen has no picture (changed by Fedir).
 
 **Greeting picture:** decided by Fedir. The whole sword in color (as home's trained-today one),
@@ -320,19 +320,20 @@ Wording changed by Fedir (Ukrainian; English follows the same sense):
 - Anonymous statistics: the line ends **«…для налаштування рекомендацій»** (English "…to tune
   the suggestions"), in place of «щоб краще радити».
 
-## Login and register — look approved (`login-register`)
+## Sign-in — look approved (`login-register`)
 
-Fedir approved the general look of the login and register pictures, not their colors or exact
-styles: a vector background (an accent stripe at the top left, soft surface bands at the top
-right and the bottom), an icon at the start of each field for its kind (envelope for email or
-user name, person for a user name on register, lock for passwords), and a link to the other
-form at the foot. Strings unchanged. Fields are centered in the space above the buttons, lower
-than the middle, so they sit in thumb reach. Fedir's answer: the register form has the
-agreement switch, "I agree with the Privacy policy and the Terms of use" (links open the pages),
-and Create account stays off until it is on. Not built: the
-Facebook button. **Google:** one outlined button with Google's mark under the main one, on both
-forms, labelled **«Увійти через Google»** (Fedir; English "Sign in with Google"); it hides while
-the keyboard is open. On register it waits for the agreement switch, as Create account does.
+Fedir approved the general look of the account pictures, not their colors or exact styles: a vector
+background (an accent stripe at the top left, soft surface bands at the top right and the bottom)
+and an icon at the start of the email field (an envelope). Fields are centered in the space above
+the buttons, lower than the middle, so they sit in thumb reach. Not built: the Facebook button.
+**Sign-in by email code** (Fedir chose it in place of passwords): the first screen asks the email
+(Send the code), the second the six digits from the email, which sign in as soon as they are whole,
+with Send a new code under Sign in; there is no register or password reset form. **Google:** one
+outlined button with Google's mark under Send the code, labelled **«Увійти через Google»** (Fedir;
+English "Sign in with Google"); it hides while the keyboard is open. The agreement is the line under
+the buttons, «Вхід означає згоду з документами: …» (English "Signing in means agreement with the
+Privacy policy and the Terms of use"), for the code and for Google alike, since the first sign-in
+makes the account; the register form's agreement switch went with that form.
 
 ## Look values — decided
 

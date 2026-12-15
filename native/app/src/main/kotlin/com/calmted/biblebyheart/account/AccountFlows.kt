@@ -16,9 +16,14 @@ class AccountFlows(
     private val executor: TaskExecutor,
     private val storage: Storage,
 ) {
-    /** Signs in with [email] (or a user name) and [password]. */
-    fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        signIn(onResult) { it.logIn(email, password) }
+    /** Asks for a sign-in code to be sent to [email], written in [language]. */
+    fun requestEmailCode(email: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) {
+        runCall({ AccountClient(api) { }.requestEmailCode(email, language) }, onResult)
+    }
+
+    /** Signs in with the [code] sent to [email], making the account, with mails in [language], when there is none. */
+    fun logInWithEmailCode(email: String, code: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) =
+        signIn(onResult) { it.logInWithEmailCode(email, code, language) }
 
     /** Signs in with the [idToken] Google made for this app, making the account, with mails in [language], when there is none. */
     fun logInWithGoogle(idToken: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) =
@@ -129,26 +134,6 @@ class AccountFlows(
                 ),
             )
         }
-    }
-
-    /** Makes an account; it is not signed in until [logIn]. */
-    fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) {
-        executor.run({ AccountClient(api) { }.register(userName, email, password, null) }) { result ->
-            result.fold(
-                onSuccess = { onResult(it.asUnit()) },
-                onFailure = { onResult(AccountResult.Unavailable("registration did not run")) },
-            )
-        }
-    }
-
-    /** Asks for a reset link to [email]; the answer is the same whether or not an account has that address. */
-    fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) {
-        runCall({ AccountClient(api) { }.requestPasswordReset(email) }, onResult)
-    }
-
-    /** Sets [password] with the reset [code] from the email. */
-    fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) {
-        runCall({ AccountClient(api) { }.confirmPasswordReset(code, password) }, onResult)
     }
 
     private fun runCall(call: () -> AccountResult<Unit>, onResult: (AccountResult<Unit>) -> Unit) {

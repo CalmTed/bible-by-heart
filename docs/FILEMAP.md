@@ -25,7 +25,7 @@ One package per feature, plus `data`, `api`, `ui`. Tests mirror it: `src/test` (
 | `translations` | shipped translations, text requests and cache, the ESV allowance, named translations |
 | `text` | passage text rules: typeable characters, words and sentences |
 | `settings` | the settings page and its sub-screens: train modes, tags, translation default, log, developer, account user screen |
-| `account` | sign-in, register, password reset, Google's sheet (`GoogleSignIn`, the only class on Credential Manager), session kept sealed by the Android Keystore |
+| `account` | sign-in by a code sent to the email (`SignInScreen`, `EmailCodeScreen`), Google's sheet (`GoogleSignIn`, the only class on Credential Manager), session kept sealed by the Android Keystore |
 | `api` | HTTP client over our own JSON, endpoints and wire models (mirror of bbh-shared) |
 | `json` | our own JSON reader and writer |
 | `backup` | backup export through the share sheet and restore |

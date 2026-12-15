@@ -458,3 +458,6 @@ Done (Fedir asked live, above STOP): reminder texts tied to a time of day come o
 
 ### 2026-12-15 23:00
 Done (Fedir chose email-code accounts live): /api/user/requestCode and /codeLogin, codes hashed, 10 min, 5 tries counted atomically, 1 a minute and 5 an hour per email, 30 an hour per address; the first code makes the account. The review account takes REVIEW_SIGN_IN_CODE from the env file under the same limits. bbh-shared types and Kotlin mirror. Not done: the app screens, and removing the password calls (next task). Found: nothing in bbh-api lists its env values. Friction: none.
+
+### 2026-12-15 23:26
+Done: sign-in is the email, then the six-digit code (signs in by itself when whole); register, password reset and the reset link gone; Google stays; one agreement line for both. Split the task: the server cleanup is next. Checked on the emulator against a local mock (staging lacks the new calls until pushed), patches reverted. Review: a recreate re-sent the code; fixed with a test. No iOS code this session. Friction: adb typed the email garbled once.

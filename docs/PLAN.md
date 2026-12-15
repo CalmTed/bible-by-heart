@@ -25,7 +25,23 @@
 
 
 
-- Accounts by email code, app (Fedir): sign-in asks the email, then the code from the email, one screen pair; register and password reset screens go; Google stays; en + uk strings; tests, emulator check; then [shared] [api] the password, register and reset calls and the password columns go (no migration: nobody is registered yet)
+- Accounts by email code, server cleanup (Fedir): [shared] [api] the password, register and reset calls, the reset web page and the password columns go (no migration: nobody is registered yet), the Kotlin mirror drops their types and endpoints; the review account signs in only by its code; failure tests
+- iOS docs and tools (Fedir, see docs/IOS_PLAN.md): fold IOS_PLAN into VISION, CODING_RULES (Swift section), CLAUDE.md and FILEMAP, delete it; write docs/MAC_SETUP.md for Fedir (Remote Login, SSH key, ~/.ssh/config bbh-mac, Xcode signed in, API key, simulator, self-hosted runner in its own user, push-only); install Swift for Windows (allowed); scripts/mac.ps1; the commit script runs Windows Swift tests for ios/ and mac.ps1 test when the Mac answers
+- iOS foundation: ios/Core Swift package (Foundation only, built and tested on Windows) and the ios/App Xcode project (UIKit in code, folder references, com.CalmTed.bibleByHeart, iOS 16, iPhone, layouts that stretch on wide screens); theme, JSON, task executor, navigator, motion engine, first kit widgets; the fixtures exporter in the Kotlin tests and the Swift side reading them
+- iOS data: records, storage behind a protocol (sqlite on iOS, an in-memory twin for Windows tests), schema and migrations, backup export and restore, a backup test both ways with Android
+- iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures
+- iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android
+- iOS onboarding and suggestions
+- iOS passages: list, filter, editor, tags, join
+- iOS training, plan and levels 1–2
+- iOS training, levels 3–5 and address tests
+- iOS training, finish, results, history, spaced gaps
+- iOS home
+- iOS stats: screen, records, milestones, calendar and day screen
+- iOS settings, reminders, reports, account (email code), share extension, universal links ([api] the apple-app-site-association file)
+- iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md
+- iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan
+- MILESTONE iOS: first build on the Mac: compile and fix the UIKit layer, simulator run of every screen, screenshots, then a staging push to TestFlight for Fedir's friend — waits for Fedir
 
 - STOP WAIT FOR PUBLICATION
 

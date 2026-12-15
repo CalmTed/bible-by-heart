@@ -9,9 +9,7 @@ import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.account.GoogleOutcome
-import com.calmted.biblebyheart.account.PasswordResetConfirmScreen
-import com.calmted.biblebyheart.account.PasswordResetRequestScreen
-import com.calmted.biblebyheart.account.RegisterScreen
+import com.calmted.biblebyheart.account.EmailCodeScreen
 import com.calmted.biblebyheart.account.SignInScreen
 import com.calmted.biblebyheart.settings.UserScreen
 import com.calmted.biblebyheart.address.AddressPickerScreen
@@ -141,7 +139,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The translation new passages start in is chosen on a page of its own, which stores it through the same two.
  * The developer group of settings opens what a person seldom reaches, to try it: home and a finished
  * session celebrating a sample milestone, the welcome, and the notes about the old app's data.
- * The sign-in and register forms make their calls through [logIn], [createAccount] and [logInWithGoogle], which call back on the main thread.
+ * The sign-in forms make their calls through [requestCode], [logInWithCode] and [logInWithGoogle], which call back on the main thread.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -202,11 +200,9 @@ class AppScreens(
     private val loadTagPage: (onLoaded: (Result<TagsPage>) -> Unit) -> Unit,
     private val loadTagDetail: (id: String, onLoaded: (Result<TagDetail?>) -> Unit) -> Unit,
     private val setPassageTagged: (tagId: String, passageId: String, on: Boolean, onStored: () -> Unit) -> Unit,
-    private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
-    private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val requestCode: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val logInWithCode: (email: String, code: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logInWithGoogle: (onEnded: (GoogleOutcome) -> Unit) -> Unit,
-    private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
-    private val confirmPasswordReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
@@ -661,48 +657,23 @@ class AppScreens(
         TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen, restoredScrollY,
     )
 
-    /**
-     * The sign-in form; a sign-in that works goes back to settings, Create account opens the register
-     * form and Forgot your password opens the reset request.
-     */
+    /** The sign-in form: a code that went out opens its form; a sign-in with Google goes back to where it was opened from. */
     fun signIn(): Screen {
         lateinit var form: Screen
         form = SignInScreen(
-            SIGN_IN, theme, clock, logIn, logInWithGoogle,
-            openRegister = { navigator.push(register()) },
-            openReset = { navigator.push(passwordReset()) },
+            SIGN_IN, theme, clock, requestCode, logInWithGoogle,
             // The answer takes a moment; the person may have gone elsewhere meanwhile.
+            openCode = { email -> if (navigator.top === form) navigator.push(emailCode(email)) },
             done = { if (navigator.top === form) navigator.pop() },
         )
         return form
     }
 
-    /** The reset request: an email gets the link; its next step opens the form for the code. */
-    fun passwordReset(): Screen = PasswordResetRequestScreen(
-        PASSWORD_RESET, theme, clock, requestPasswordReset,
-        openConfirm = { navigator.push(passwordResetConfirm()) },
-    )
-
-    /**
-     * The form for the code from the email and a new password, with [code] filled in when the app
-     * was opened from the email's link; its Sign in button goes back to the sign-in form.
-     */
-    fun passwordResetConfirm(code: String = ""): Screen = PasswordResetConfirmScreen(
-        PASSWORD_RESET_CONFIRM, theme, clock, confirmPasswordReset,
-        signIn = { navigator.pop() && navigator.pop() },
-        prefilled = code,
-    )
-
-    /**
-     * The form for a new account, opened from the sign-in form: its Sign in button goes back there,
-     * and a sign-in with Google goes back to where that form was opened from.
-     */
-    fun register(): Screen {
+    /** The form for the code sent to [email]; a sign-in that works goes back past the sign-in form too. */
+    fun emailCode(email: String): Screen {
         lateinit var form: Screen
-        form = RegisterScreen(
-            REGISTER, theme, clock, createAccount, logInWithGoogle,
-            signIn = { navigator.back() },
-            // The answer takes a moment; the person may have gone elsewhere meanwhile.
+        form = EmailCodeScreen(
+            EMAIL_CODE, theme, clock, email, logInWithCode, requestCode,
             done = { if (navigator.top === form) navigator.pop() && navigator.pop() },
         )
         return form
@@ -788,6 +759,7 @@ class AppScreens(
         TAGS -> tags(ScrollPosition.savedY(state))
         TAG -> TagScreen.tagIdOf(state)?.let { tag(it, ScrollPosition.savedY(state)) }
         LOG -> log(ScrollPosition.savedY(state))
+        EMAIL_CODE -> EmailCodeScreen.emailOf(state)?.let(::emailCode)
         else -> screen(kind)
     }
 
@@ -817,9 +789,6 @@ class AppScreens(
         TRY_MOVE_MISSED -> tryMoveMissed()
         TRY_COPY_MOVED -> tryCopyMoved()
         SIGN_IN -> signIn()
-        REGISTER -> register()
-        PASSWORD_RESET -> passwordReset()
-        PASSWORD_RESET_CONFIRM -> passwordResetConfirm()
         else -> null
     }
 
@@ -851,9 +820,7 @@ class AppScreens(
         const val TRY_MOVE_MISSED = "try_move_missed"
         const val TRY_COPY_MOVED = "try_copy_moved"
         const val SIGN_IN = "sign_in"
-        const val REGISTER = "register"
-        const val PASSWORD_RESET = "password_reset"
-        const val PASSWORD_RESET_CONFIRM = "password_reset_confirm"
+        const val EMAIL_CODE = "email_code"
         private const val LOG_TAG = "AppScreens"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 

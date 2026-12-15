@@ -1,7 +1,8 @@
-# iOS port — plan (draft for Fedir)
+# iOS port — plan
 
-> A proposal, not yet a rule. Nothing here enters `VISION.md`, `PLAN.md` or `CLAUDE.md` until
-> Fedir answers the questions at the end. Then this file is folded into those docs and deleted.
+> Fedir answered on 2026-12-15 (section "Answered by Fedir (2026-12-15)" at the end, which
+> wins over anything above it). The queue lines are in `PLAN.md`; the first iOS task folds this
+> file into `VISION.md`, `CODING_RULES.md`, `CLAUDE.md` and `FILEMAP.md`, then deletes it.
 
 ## In short
 
@@ -205,6 +206,30 @@ widget with the streak, Apple Watch reminders.
 - **The cloud account** is Google sign-in (OAuth), if it works on iOS. It does; App Review then
   asks for Sign in with Apple beside it, as section 5 says.
 
-## Questions still open
+## Answered by Fedir (2026-12-15)
 
-All in `.claude/state/QUESTION.md` under "iOS:" headings, recommendations first.
+- **Start now**, not after publication: the iOS tasks sit just above `STOP WAIT FOR
+  PUBLICATION`, after the task on top. Goal: put the app as it is now on Android into the
+  App Store soon, to give his friends with iPhones something good enough; then grow it.
+- **The Mac** is a Mac mini (Intel, 2018 or later, 16 GB), on current macOS, on the home
+  network. It built the Expo app this summer. It **builds and publishes** itself: a GitHub
+  Actions self-hosted runner on it (it connects out to GitHub, so no public IP is needed).
+  The hosted macOS runners are only a fallback.
+- **Choices left to us** ("do what's best, what's native, no compromises for multiplatform;
+  optimise speed, robustness, usability, maintenance"): UIKit in code as in section 2, no
+  Kotlin Multiplatform, shared JSON fixtures. Release: push to `production` uploads and
+  submits for review, Fedir presses "Release".
+- **Swift for Windows may be installed** on the PC. Until the Mac is set up, sessions build
+  and test the Foundation-only part (`ios/Core`, a Swift package: rules, models, JSON, API,
+  storage behind a protocol) on Windows; the UIKit part is written but first compiled on the
+  Mac. So keep logic and screen state in `Core`, and the UIKit layer thin. The commit script
+  runs the Windows Swift tests for `ios/` changes and `mac.ps1 test` only when the Mac answers.
+- **Sign in with Apple and Google on iPhone** (Fedir, same evening, after hearing Google needs
+  Apple beside it): one task after the account screens. Google needs no package: the system
+  web sheet with PKCE, as section 5 says. Until that task, email code only.
+- **No iPhone of his:** tests on the Mac's simulator; then a friend through TestFlight
+  (internal tester, staging builds).
+- **iPhone only, iOS 16+;** layouts stretch sensibly on wider screens where it costs little.
+- Same App Store record; the Expo app's data moves on first start. Certificates: Xcode's
+  automatic signing with the App Store Connect key makes them, the Expo ones are not needed.
+  `docs/MAC_SETUP.md` is the checklist for Fedir.
