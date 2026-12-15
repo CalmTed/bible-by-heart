@@ -19,16 +19,21 @@ class AccountClientTest {
         server.opened.last { it.url.path == "/" + endpoint.path }.sent.toString(Charsets.UTF_8.name())
 
     @Test
-    fun registerSendsTheFieldsAndReadsTheNewAccount() {
-        server.answers[ApiEndpoint.CREATE_USER.path] = Answer(
-            200,
-            """{"uuid":"u-1","email":"a@b.c","userName":"Anna","userRights":"user","registrationDate":5,"isEmailConfirmed":0}""",
-        )
+    fun aCodeRequestSendsTheEmailAndLanguageAndKeepsNothing() {
+        server.answers[ApiEndpoint.REQUEST_EMAIL_CODE.path] = Answer(200, """{"sent":true}""")
 
-        val result = client.register("Anna", "a@b.c", "secret-pass", AppLanguage.UKRAINIAN)
+        assertEquals(AccountResult.Done(Unit), client.requestEmailCode("a@b.c", AppLanguage.UKRAINIAN))
+        assertEquals("""{"email":"a@b.c","appLanguage":"ua"}""", sentTo(ApiEndpoint.REQUEST_EMAIL_CODE))
+        assertTrue(saved.isEmpty())
+    }
 
-        assertEquals("u-1", (result as AccountResult.Done).value.uuid)
-        assertTrue(sentTo(ApiEndpoint.CREATE_USER).contains(""""appLanguage":"ua""""))
+    @Test
+    fun aCodeRequestTooSoonIsRefusedWithItsStatus() {
+        server.answers[ApiEndpoint.REQUEST_EMAIL_CODE.path] = Answer(429, "A code was sent a moment ago")
+
+        val result = client.requestEmailCode("a@b.c", null)
+
+        assertEquals(429, (result as AccountResult.Refused).status)
     }
 
     @Test
@@ -56,11 +61,12 @@ class AccountClientTest {
 
     @Test
     fun aSignInKeepsTheTokens() {
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(200, """{"token":"access-1","refreshToken":"refresh-1"}""")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(200, """{"token":"access-1","refreshToken":"refresh-1"}""")
 
-        client.logIn("a@b.c", "secret-pass")
+        client.logInWithEmailCode("a@b.c", "123456", AppLanguage.ENGLISH)
 
         assertEquals(listOf(Session("access-1", "refresh-1")), saved)
+        assertEquals("""{"email":"a@b.c","code":"123456","appLanguage":"en"}""", sentTo(ApiEndpoint.EMAIL_CODE_LOGIN))
     }
 
     @Test
@@ -94,19 +100,19 @@ class AccountClientTest {
 
     @Test
     fun aRefusedSignInKeepsNothingAndSaysWhy() {
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(401, "Wrong password")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(401, "Wrong or expired code")
 
-        val result = client.logIn("a@b.c", "wrong")
+        val result = client.logInWithEmailCode("a@b.c", "000000", null)
 
-        assertEquals(AccountResult.Refused(401, "Wrong password"), result)
+        assertEquals(AccountResult.Refused(401, "Wrong or expired code"), result)
         assertTrue(saved.isEmpty())
     }
 
     @Test
     fun aSignInWithoutAnAnswerIsUnavailableNotAFailure() {
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(200, "", failure = IOException("offline"))
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(200, "", failure = IOException("offline"))
 
-        val result = client.logIn("a@b.c", "secret-pass")
+        val result = client.logInWithEmailCode("a@b.c", "123456", null)
 
         assertTrue(result is AccountResult.Unavailable)
         assertTrue(saved.isEmpty())
@@ -114,9 +120,9 @@ class AccountClientTest {
 
     @Test
     fun anAnswerThatIsNotTheContractIsUnavailable() {
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(200, """{"token":"access-1"}""")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(200, """{"token":"access-1"}""")
 
-        assertTrue(client.logIn("a@b.c", "secret-pass") is AccountResult.Unavailable)
+        assertTrue(client.logInWithEmailCode("a@b.c", "123456", null) is AccountResult.Unavailable)
         assertTrue(saved.isEmpty())
     }
 
@@ -137,22 +143,5 @@ class AccountClientTest {
 
         assertEquals(AccountResult.Refused(401, "Expired"), client.refresh(Session("access-1", "refresh-1")))
         assertTrue(saved.isEmpty())
-    }
-
-    @Test
-    fun aPasswordResetRequestSendsTheAddressOnly() {
-        server.answers[ApiEndpoint.REQUEST_PASSWORD_RESET.path] = Answer(200, "")
-
-        assertEquals(AccountResult.Done(Unit), client.requestPasswordReset("a@b.c"))
-        assertEquals("""{"email":"a@b.c"}""", sentTo(ApiEndpoint.REQUEST_PASSWORD_RESET))
-        assertTrue(saved.isEmpty())
-    }
-
-    @Test
-    fun aPasswordResetConfirmationSendsTheCodeAndNewPassword() {
-        server.answers[ApiEndpoint.CONFIRM_PASSWORD_RESET.path] = Answer(200, "")
-
-        assertEquals(AccountResult.Done(Unit), client.confirmPasswordReset("123456", "new-secret"))
-        assertEquals("""{"code":"123456","password":"new-secret"}""", sentTo(ApiEndpoint.CONFIRM_PASSWORD_RESET))
     }
 }

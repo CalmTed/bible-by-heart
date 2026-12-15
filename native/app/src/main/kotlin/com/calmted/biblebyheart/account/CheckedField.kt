@@ -16,7 +16,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * a check or a cross at the field's end and, under it, the first rule [breaks] names. An empty
  * field says nothing, nor does one without [breaks], whose text only the server can judge. The
  * rule line keeps its room while empty, so the fields below never move under the finger.
- * [trim] drops the spaces around the text, for names and emails.
+ * [trim] drops the spaces around the text, for emails and codes.
  */
 class CheckedField(
     theme: Theme,
@@ -67,17 +67,7 @@ class CheckedField(
     }
 
     private fun ruleText(rule: AccountRule): Int = when (rule) {
-        AccountRule.USER_NAME_LETTER_FIRST -> R.string.account_rule_user_name_letter_first
-        AccountRule.USER_NAME_LETTERS_DIGITS -> R.string.account_rule_user_name_letters_digits
-        AccountRule.USER_NAME_LENGTH -> R.string.account_rule_user_name_length
         AccountRule.EMAIL -> R.string.account_rule_email
-        AccountRule.IDENTIFIER -> R.string.account_rule_identifier
-        AccountRule.PASSWORD_CHARACTERS -> R.string.account_rule_password_characters
-        AccountRule.PASSWORD_LENGTH -> R.string.account_rule_password_length
-        AccountRule.PASSWORD_LOWERCASE -> R.string.account_rule_password_lowercase
-        AccountRule.PASSWORD_UPPERCASE -> R.string.account_rule_password_uppercase
-        AccountRule.PASSWORD_DIGIT -> R.string.account_rule_password_digit
-        AccountRule.PASSWORD_SYMBOL -> R.string.account_rule_password_symbol
-        AccountRule.PASSWORDS_SAME -> R.string.register_mismatch
+        AccountRule.CODE -> R.string.account_rule_code
     }
 }

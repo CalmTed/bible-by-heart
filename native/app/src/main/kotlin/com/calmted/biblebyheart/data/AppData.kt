@@ -484,9 +484,16 @@ class AppData(context: Context) {
         }
     }
 
-    /** Signs in with [email] (or a user name) and [password]; [onResult] hears of it on the main thread. */
-    fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.logIn(email, password, onResult)
+    /** Asks for a sign-in code to be sent to [email], written in the interface language; [onResult] hears of it on the main thread. */
+    fun requestEmailCode(email: String, onResult: (AccountResult<Unit>) -> Unit) =
+        accounts.requestEmailCode(email, AppLanguage.of(interfaceLanguage.code), onResult)
+
+    /**
+     * Signs in with the [code] sent to [email], making the account when there is none; [onResult]
+     * hears of it on the main thread.
+     */
+    fun logInWithEmailCode(email: String, code: String, onResult: (AccountResult<Unit>) -> Unit) =
+        accounts.logInWithEmailCode(email, code, AppLanguage.of(interfaceLanguage.code), onResult)
 
     /**
      * Signs in with the [idToken] Google made for this app, making the account when there is none;
@@ -494,18 +501,6 @@ class AppData(context: Context) {
      */
     fun logInWithGoogle(idToken: String, onResult: (AccountResult<Unit>) -> Unit) =
         accounts.logInWithGoogle(idToken, AppLanguage.of(interfaceLanguage.code), onResult)
-
-    /** Makes an account, which is not signed in until [logIn]; [onResult] hears of it on the main thread. */
-    fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.createAccount(userName, email, password, onResult)
-
-    /** Asks for a reset link to [email]; [onResult] hears of it on the main thread. */
-    fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.requestPasswordReset(email, onResult)
-
-    /** Sets a new password with the reset [code]; [onResult] hears of it on the main thread. */
-    fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.confirmPasswordReset(code, password, onResult)
 
     /** Signs out here and on the server; [onResult] hears of it on the main thread. */
     fun logOut(onResult: (AccountResult<Unit>) -> Unit) = accounts.logOut(onResult)

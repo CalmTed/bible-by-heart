@@ -17,7 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Sign in with Google on the two account forms: what it waits for and what each end shows. */
+/** Sign in with Google on the sign-in form: what it waits for and what each end shows. */
 class GoogleButtonDeviceTest {
     private val context = DeviceTestRunner.appContext
     private val theme = Theme.of(context)
@@ -28,8 +28,7 @@ class GoogleButtonDeviceTest {
     private var done = 0
     private val logIn: ((GoogleOutcome) -> Unit) -> Unit = { asked++; ended = it }
 
-    private val signIn = SignInScreen("sign-in", { theme }, clock, { _, _, _ -> }, logIn, {}, {}, { done++ })
-    private val register = RegisterScreen("register", { theme }, clock, { _, _, _, _ -> }, logIn, {}, { done++ })
+    private val signIn = SignInScreen("sign-in", { theme }, clock, { _, _ -> }, logIn, {}, { done++ })
 
     private fun Screen.google(): Button =
         parts().filterIsInstance<Button>().single { it.text == context.getString(R.string.google_sign_in) }
@@ -67,14 +66,10 @@ class GoogleButtonDeviceTest {
     }
 
     @Test
-    fun theRegisterFormAsksGoogleOnlyOnceTheAgreementIsOn() = onMain {
-        register.view(context)
-        assertFalse(register.google().isEnabled)
-
-        register.parts().filterIsInstance<AgreeRow>().single().performClick()
-        assertTrue(register.google().isEnabled)
-        register.google().performClick()
-        register.google().performClick()
+    fun googleIsAskedOnceWhileItsAnswerIsAwaited() = onMain {
+        signIn.view(context)
+        signIn.google().performClick()
+        signIn.google().performClick()
         assertEquals(1, asked)
 
         ended(GoogleOutcome.SIGNED_IN)
