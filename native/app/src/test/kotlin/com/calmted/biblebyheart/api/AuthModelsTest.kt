@@ -33,6 +33,18 @@ class AuthModelsTest {
     }
 
     @Test
+    fun theEmailCodeRequestsUseTheServersNames() {
+        assertEquals(
+            """{"email":"a@b.c","appLanguage":"ua"}""",
+            Json.encode(RequestEmailCodeRequest("a@b.c", AppLanguage.UKRAINIAN).toJson()),
+        )
+        assertEquals(
+            """{"email":"a@b.c","code":"012345"}""",
+            Json.encode(EmailCodeLoginRequest("a@b.c", "012345").toJson()),
+        )
+    }
+
+    @Test
     fun answersAreReadFromTheServersJson() {
         assertEquals(
             LoginResponse("a", "r"),
@@ -69,6 +81,8 @@ class AuthModelsTest {
             LoginRequest("a@b.c", "secret").toString(),
             LoginResponse("secret", "secret").toString(),
             OauthLoginRequest(OauthProvider.GOOGLE, "secret").toString(),
+            RequestEmailCodeRequest("secret").toString(),
+            EmailCodeLoginRequest("secret", "secret").toString(),
             RefreshTokenRequest("secret", "secret").toString(),
             RefreshTokenResponse("secret", "secret").toString(),
             CreateUserRequest("fedir", "secret", "secret").toString(),

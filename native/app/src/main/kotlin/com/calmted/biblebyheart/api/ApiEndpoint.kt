@@ -12,6 +12,8 @@ enum class ApiEndpoint(val path: String) {
     CREATE_USER("api/user/create"),
     LOGIN("api/user/login"),
     OAUTH_LOGIN("api/user/oauth"),
+    REQUEST_EMAIL_CODE("api/user/requestCode"),
+    EMAIL_CODE_LOGIN("api/user/codeLogin"),
     REFRESH_TOKEN("api/user/refreshToken"),
     LOGOUT("api/user/logout"),
     GET_USER_DATA("api/user/get"),
