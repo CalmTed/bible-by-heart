@@ -97,6 +97,34 @@ data class OauthLoginRequest(val provider: OauthProvider, val idToken: String, v
     override fun toString(): String = "OauthLoginRequest(provider=$provider, idToken=***, appLanguage=$appLanguage)"
 }
 
+/**
+ * [REQUEST_EMAIL_CODE][ApiEndpoint.REQUEST_EMAIL_CODE]: a six-digit sign-in code is sent to [email],
+ * written in [appLanguage]; answered with 429 and Retry-After when one went out less than a minute ago.
+ */
+data class RequestEmailCodeRequest(val email: String, val appLanguage: AppLanguage? = null) {
+    fun toJson(): JsonObject = jsonOf(
+        "email" to JsonString(email),
+        "appLanguage" to appLanguage?.let { JsonString(it.wire) },
+    )
+
+    override fun toString(): String = "RequestEmailCodeRequest(email=***, appLanguage=$appLanguage)"
+}
+
+/**
+ * [EMAIL_CODE_LOGIN][ApiEndpoint.EMAIL_CODE_LOGIN], answered with a [LoginResponse]: signs in with the
+ * code sent to [email], making the account on the first sign-in.
+ */
+data class EmailCodeLoginRequest(val email: String, val code: String, val appLanguage: AppLanguage? = null) {
+    fun toJson(): JsonObject = jsonOf(
+        "email" to JsonString(email),
+        "code" to JsonString(code),
+        "appLanguage" to appLanguage?.let { JsonString(it.wire) },
+    )
+
+    /** Keeps the code out of logs and crash reports. */
+    override fun toString(): String = "EmailCodeLoginRequest(email=***, code=***, appLanguage=$appLanguage)"
+}
+
 data class LoginResponse(val token: String, val refreshToken: String) {
     override fun toString(): String = "LoginResponse(token=***, refreshToken=***)"
 

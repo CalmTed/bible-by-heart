@@ -455,3 +455,6 @@ Done (Fedir asked live, so it went above STOP): the GitHub check of bbh-api fail
 
 ### 2026-12-15 22:30
 Done (Fedir asked live, above STOP): reminder texts tied to a time of day come only in their hours, lunch 12–13, night 22–03; the icon is the old dagger PNG, trimmed. Checked on the emulator at 12:30 and 22:10. Admin Users page and SQL page (own connection, 10 s cut-off, 500 rows, one statement). Feedback folded below STOP. Found: the Play review account signs in by password, which email-code accounts remove. Friction: the git hook blocks setting changes aside, so both went in one commit.
+
+### 2026-12-15 23:00
+Done (Fedir chose email-code accounts live): /api/user/requestCode and /codeLogin, codes hashed, 10 min, 5 tries counted atomically, 1 a minute and 5 an hour per email, 30 an hour per address; the first code makes the account. The review account takes REVIEW_SIGN_IN_CODE from the env file under the same limits. bbh-shared types and Kotlin mirror. Not done: the app screens, and removing the password calls (next task). Found: nothing in bbh-api lists its env values. Friction: none.

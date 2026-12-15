@@ -25,8 +25,7 @@
 
 
 
-- [shared] [api] Accounts by email code (Fedir): no password is stored; signing in sends a six-digit one-time code to the email, good for minutes and one use, limited per email and address; a new email makes the account on its first code (user name made as for Google); password, register and reset calls and columns go (no migration: nobody is registered yet); Kotlin mirror; failure tests
-- Accounts by email code, app (Fedir): sign-in asks the email, then the code from the email, one screen pair; register and password reset screens go; Google stays; en + uk strings; tests, emulator check
+- Accounts by email code, app (Fedir): sign-in asks the email, then the code from the email, one screen pair; register and password reset screens go; Google stays; en + uk strings; tests, emulator check; then [shared] [api] the password, register and reset calls and the password columns go (no migration: nobody is registered yet)
 
 - STOP WAIT FOR PUBLICATION
 
