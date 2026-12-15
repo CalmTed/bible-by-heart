@@ -306,3 +306,6 @@ Done: split the task; this half is the Xcode project (app + UI test targets, bui
 
 ### 2026-12-16 00:27
 Done: Screen, NavigatorView, edge back swipe (go-back rule in Core BackSwipe, tested), stack saved through the scene's restoration activity (SavedStack JSON in Core, tested), ViewState for views with restoration ids; PressControl base, Label, Button, Card, IconButton, RoundButton (icon any view until art is ported); ButtonColors and PressScale in Core with Kotlin tests. Uncompiled: all of ios/. Check on Mac: Swift 6 isolation (assumeIsolated), a touch on a leaving screen is not cancelled as on Android.
+
+### 2026-12-16 00:51
+Done: split iOS data in three; this part is the records, HistoryJson, IdList, TagNames, LiveTags, Address value, Schema, AppSchema, SqlDatabase protocol, SqliteDatabase (Apple only), migration runner with snapshot; Kotlin tests ported, runner tested on a file twin. New fixtures schema.json and history-json.json; Swift AppSchema checked equal by a Node script. Uncompiled: all of ios/. Found: Swift refuses sentences [2,1] that Kotlin reads as empty; replaceItemAt on Windows unchecked.

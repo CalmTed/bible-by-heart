@@ -49,7 +49,12 @@ numberings), `playUpload.mjs` (CI upload to Play),
 
 The twin of `native/`, package for package and file for file (same names; a Kotlin `Foo.kt`
 becomes `Foo.swift`). `ios/Core` holds `json`, `data/TaskExecutor`, `data/SeededRandom`,
-`data/Settings` (only `ScriptureSize`), `stats/Duration` and `ui`: `motion` (`Spring`,
+`data/Settings` (only `ScriptureSize`), the records of `data` (passage, tag, train mode,
+history entry with `HistoryJson`, levels, filter, log, `IdList`, `TagNames`, `LiveTags`), its
+schema (`Schema`, `AppSchema`, held to Android's by `fixtures/schema.json`), `SqlDatabase` (the
+protocol the stores use; `SqliteDatabase` on Apple's platforms, a file twin in the Windows
+tests) and `Database` (the migration runner), `address/Address` (the value only),
+`translations/TranslationText` (only the ESV id), `stats/Duration` and `ui`: `motion` (`Spring`,
 `VelocityEstimator`, `FrameClock`, `AnimatedValue`), `theme` (`Palette`, `Metrics`,
 `TextStyle`, `Motion`, `Blend`, `Appearance` in `Theme.swift`) and `nav` (`Navigator`, `Stage`,
 `ScreenSlide`, generic over the app's screen type; `SavedStack`, the stack as JSON text;

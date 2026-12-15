@@ -1,5 +1,12 @@
 package com.calmted.biblebyheart.fixtures
 
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.AppSchema
+import com.calmted.biblebyheart.data.HistoryJson
+import com.calmted.biblebyheart.data.TestErrorKind
+import com.calmted.biblebyheart.data.TestQuestion
+import com.calmted.biblebyheart.data.TestTry
+import com.calmted.biblebyheart.data.WrongWord
 import com.calmted.biblebyheart.json.JsonArray
 import com.calmted.biblebyheart.json.JsonBoolean
 import com.calmted.biblebyheart.json.JsonDecimal
@@ -31,6 +38,8 @@ class SharedFixturesTest {
     private fun fixtures(): Map<String, List<JsonValue>> = mapOf(
         "random" to randomCases(),
         "durations" to durationCases(),
+        "schema" to schemaCases(),
+        "history-json" to historyJsonCases(),
     )
 
     /** Kotlin's seeded random, call by call, so the Swift twin draws the same numbers from a seed. */
@@ -79,6 +88,46 @@ class SharedFixturesTest {
             "hours" to JsonInteger(shown.hours),
             "minutes" to JsonInteger(shown.minutes),
             "seconds" to JsonInteger(shown.seconds),
+        )
+    }
+
+    /**
+     * The app database's migrations in order, each statement with its runs of white space made one
+     * space, so both apps build the same tables and a backup made on one opens on the other.
+     */
+    private fun schemaCases(): List<JsonValue> = AppSchema.schema.migrations.mapIndexed { index, migration ->
+        obj(
+            "version" to JsonInteger(index + 1L),
+            "statements" to JsonArray(migration.statements.map { JsonString(it.trim().replace(Regex("\\s+"), " ")) }),
+        )
+    }
+
+    /** The stored text of a test's lists, as each is written; the iPhone app reads and writes the same text. */
+    private fun historyJsonCases(): List<JsonValue> {
+        val john316 = Address(42, 3, 16)
+        val psalm23 = Address(18, 23, 1, 23, 6)
+        fun case(kind: String, text: String) = obj("kind" to JsonString(kind), "text" to JsonString(text))
+        return listOf(
+            case("tries", HistoryJson.tries(emptyList())),
+            case("tries", HistoryJson.tries(listOf(TestTry(1_700_000_000_000, 1_700_000_004_321), TestTry(5, 6)))),
+            case("question", HistoryJson.question(TestQuestion())),
+            case(
+                "question",
+                HistoryJson.question(
+                    TestQuestion(
+                        addressOptions = listOf(john316, psalm23),
+                        passageOptionIds = listOf("p1", "p2"),
+                        missingWords = listOf(0, 4, 7),
+                        showsAddress = false,
+                        sentences = 1..2,
+                    ),
+                ),
+            ),
+            case("question", HistoryJson.question(TestQuestion(showsAddress = true, sentences = 0..0))),
+            case("errorKinds", HistoryJson.errorKinds(TestErrorKind.entries)),
+            case("addresses", HistoryJson.addresses(listOf(psalm23, john316))),
+            case("ids", HistoryJson.ids(listOf("a", "b,c", "\u0456\""))),
+            case("wrongWords", HistoryJson.wrongWords(listOf(WrongWord(0, "Бо"), WrongWord(3, "\"світ\""), WrongWord(12, "")))),
         )
     }
 
