@@ -9,11 +9,11 @@ import android.content.Intent
 import com.calmted.biblebyheart.MainActivity
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.ui.AppLanguage
-import kotlin.random.Random
+import java.time.LocalTime
 
 /**
  * The reminder notification: a title and a line of text picked together at random from the
- * same position in the two lists. Tapping it brings the app back to where the person left it.
+ * same position in the two lists, among the texts that fit the time of day ([ReminderTexts]). Tapping it brings the app back to where the person left it.
  * Its texts are in the person's interface language, whatever context posts it: an alarm's
  * receiver gets one in the phone's language.
  */
@@ -37,7 +37,7 @@ object ReminderNotice {
         val resources = context.resources
         val titles = resources.getStringArray(R.array.reminder_titles)
         val bodies = resources.getStringArray(R.array.reminder_bodies)
-        val index = Random.nextInt(titles.size)
+        val index = ReminderTexts.pick(minOf(titles.size, bodies.size), LocalTime.now())
         return Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(titles[index])
