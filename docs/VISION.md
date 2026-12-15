@@ -122,7 +122,8 @@ place it names, through the one function that holds it.
 4. **Stats that motivate honestly:** home shows this week and a summary line; records and
    milestones on the stats screen; the day's milestone is celebrated on home and the finish
    screen. The finish screen never shows error counts.
-5. **Accounts** (optional, never required): email/password and Google.
+5. **Accounts** (optional, never required): a one-time code sent to the email, and Google. The
+   server stores no password.
 6. **Sync** across devices.
 7. **Premium** through Google Play Billing, enough to cover hosting.
 
