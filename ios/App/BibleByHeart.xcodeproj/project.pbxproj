@@ -1,0 +1,363 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B1B100000000000000000101 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B1B100000000000000000502 /* Core */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1B100000000000000000601 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1B100000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1B100000000000000000301;
+			remoteInfo = BibleByHeart;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		B1B100000000000000000201 /* BibleByHeart.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BibleByHeart.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1B100000000000000000202 /* BibleByHeartUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BibleByHeartUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1B100000000000000000203 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B1B100000000000000000701 /* BibleByHeart */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BibleByHeart; sourceTree = "<group>"; };
+		B1B100000000000000000702 /* BibleByHeartUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BibleByHeartUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B1B100000000000000000801 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1B100000000000000000101 /* Core in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B100000000000000000802 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B1B100000000000000000901 = {
+			isa = PBXGroup;
+			children = (
+				B1B100000000000000000203 /* Info.plist */,
+				B1B100000000000000000701 /* BibleByHeart */,
+				B1B100000000000000000702 /* BibleByHeartUITests */,
+				B1B100000000000000000902 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B1B100000000000000000902 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B1B100000000000000000201 /* BibleByHeart.app */,
+				B1B100000000000000000202 /* BibleByHeartUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B1B100000000000000000301 /* BibleByHeart */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1B100000000000000000A02 /* Build configuration list for PBXNativeTarget "BibleByHeart" */;
+			buildPhases = (
+				B1B100000000000000000B01 /* Sources */,
+				B1B100000000000000000801 /* Frameworks */,
+				B1B100000000000000000C01 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B1B100000000000000000701 /* BibleByHeart */,
+			);
+			name = BibleByHeart;
+			packageProductDependencies = (
+				B1B100000000000000000502 /* Core */,
+			);
+			productName = BibleByHeart;
+			productReference = B1B100000000000000000201 /* BibleByHeart.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B1B100000000000000000302 /* BibleByHeartUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1B100000000000000000A03 /* Build configuration list for PBXNativeTarget "BibleByHeartUITests" */;
+			buildPhases = (
+				B1B100000000000000000B02 /* Sources */,
+				B1B100000000000000000802 /* Frameworks */,
+				B1B100000000000000000C02 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B1B100000000000000000D01 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B1B100000000000000000702 /* BibleByHeartUITests */,
+			);
+			name = BibleByHeartUITests;
+			productName = BibleByHeartUITests;
+			productReference = B1B100000000000000000202 /* BibleByHeartUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B1B100000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					B1B100000000000000000301 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					B1B100000000000000000302 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = B1B100000000000000000301;
+					};
+				};
+			};
+			buildConfigurationList = B1B100000000000000000A01 /* Build configuration list for PBXProject "BibleByHeart" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				uk,
+				Base,
+			);
+			mainGroup = B1B100000000000000000901;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B1B100000000000000000501 /* XCLocalSwiftPackageReference "../Core" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B1B100000000000000000902 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B1B100000000000000000301 /* BibleByHeart */,
+				B1B100000000000000000302 /* BibleByHeartUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B1B100000000000000000C01 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B100000000000000000C02 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B1B100000000000000000B01 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B100000000000000000B02 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1B100000000000000000D01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1B100000000000000000301 /* BibleByHeart */;
+			targetProxy = B1B100000000000000000601 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B1B100000000000000000E01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 78UUZH378R;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B1B100000000000000000E02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 78UUZH378R;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B1B100000000000000000E03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bible by Heart";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.3.30;
+				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		B1B100000000000000000E04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bible by Heart";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.3.30;
+				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		B1B100000000000000000E05 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = BibleByHeart;
+			};
+			name = Debug;
+		};
+		B1B100000000000000000E06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = BibleByHeart;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B1B100000000000000000A01 /* Build configuration list for PBXProject "BibleByHeart" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1B100000000000000000E01 /* Debug */,
+				B1B100000000000000000E02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1B100000000000000000A02 /* Build configuration list for PBXNativeTarget "BibleByHeart" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1B100000000000000000E03 /* Debug */,
+				B1B100000000000000000E04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1B100000000000000000A03 /* Build configuration list for PBXNativeTarget "BibleByHeartUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1B100000000000000000E05 /* Debug */,
+				B1B100000000000000000E06 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B1B100000000000000000501 /* XCLocalSwiftPackageReference "../Core" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Core;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B1B100000000000000000502 /* Core */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1B100000000000000000501 /* XCLocalSwiftPackageReference "../Core" */;
+			productName = Core;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B1B100000000000000000001 /* Project object */;
+}

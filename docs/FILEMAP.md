@@ -48,8 +48,15 @@ numberings), `playUpload.mjs` (CI upload to Play),
 ## iPhone app: `ios/`
 
 The twin of `native/`, package for package and file for file (same names; a Kotlin `Foo.kt`
-becomes `Foo.swift`). `ios/Core` holds `json`, `data/TaskExecutor`, `data/SeededRandom` and
-`stats/Duration` so far; `ios/App` is not made yet.
+becomes `Foo.swift`). `ios/Core` holds `json`, `data/TaskExecutor`, `data/SeededRandom`,
+`data/Settings` (only `ScriptureSize`), `stats/Duration` and `ui`: `motion` (`Spring`,
+`VelocityEstimator`, `FrameClock`, `AnimatedValue`), `theme` (`Palette`, `Metrics`,
+`TextStyle`, `Motion`, `Blend`, `Appearance` in `Theme.swift`) and `nav` (`Navigator`, `Stage`,
+`ScreenSlide`, generic over the app's screen type), so far. `ios/App` holds
+`BibleByHeart.xcodeproj` (targets `BibleByHeart` and `BibleByHeartUITests`, buildable folders,
+`Core` as a local package), `Info.plist` (the scene), and in `BibleByHeart/` the app and scene
+delegates, `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers) and
+`ui/motion/FrameClock.swift` (the display link clock), so far.
 
 | Path | What lives there |
 |---|---|
