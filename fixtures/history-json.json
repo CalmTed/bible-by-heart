@@ -1,0 +1,11 @@
+[
+{"kind":"tries","text":"[]"},
+{"kind":"tries","text":"[{\"startedAt\":1700000000000,\"finishedAt\":1700000004321},{\"startedAt\":5,\"finishedAt\":6}]"},
+{"kind":"question","text":"{}"},
+{"kind":"question","text":"{\"addressOptions\":[{\"book\":42,\"startChapter\":3,\"startVerse\":16},{\"book\":18,\"startChapter\":23,\"startVerse\":1,\"endChapter\":23,\"endVerse\":6}],\"passageOptionIds\":[\"p1\",\"p2\"],\"missingWords\":[0,4,7],\"showsAddress\":false,\"sentences\":[1,2]}"},
+{"kind":"question","text":"{\"showsAddress\":true,\"sentences\":[0,0]}"},
+{"kind":"errorKinds","text":"[\"wrong-address-for-text\",\"wrong-text-for-address\",\"wrong-word\",\"wrong-first-word\",\"more-than-one-character\",\"level-down\",\"other\"]"},
+{"kind":"addresses","text":"[{\"book\":18,\"startChapter\":23,\"startVerse\":1,\"endChapter\":23,\"endVerse\":6},{\"book\":42,\"startChapter\":3,\"startVerse\":16}]"},
+{"kind":"ids","text":"[\"a\",\"b,c\",\"і\\\"\"]"},
+{"kind":"wrongWords","text":"[{\"index\":0,\"given\":\"Бо\"},{\"index\":3,\"given\":\"\\\"світ\\\"\"},{\"index\":12,\"given\":\"\"}]"}
+]
