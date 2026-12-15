@@ -1,7 +1,8 @@
 # Bible by Heart — session protocol
 
 Hobby project of Fedir. The app is rebuilt as a native Android app in Kotlin in `native/`;
-the React Native app in `src/` is frozen and only the behaviour reference. The API is in
+the React Native app in `src/` is frozen and only the behaviour reference. The iPhone app is
+ported from `native/` to Swift in `ios/` (`ios/Core` logic, `ios/App` UIKit). The API is in
 `c:/Code/bbh-api`, the contract package in `c:/Code/bbh-shared`.
 
 **One session = one task:** start fresh, do the top task of `docs/PLAN.md`, commit it through
@@ -77,7 +78,7 @@ A question never stops the queue: he answers in the morning, all at once.
 1. Tests, then `/code-review` on your change; fix what it finds inside the task.
 2. All checks green (the commit script runs them; `-DryRun` first is fine).
 3. Append to `docs/DIARY.md`: `### YYYY-MM-DD HH:MM`, at most 600 characters: done, not done,
-   found out, friction.
+   found out, friction; with `ios/` changes, which iOS code is still uncompiled.
 4. `powershell -ExecutionPolicy Bypass -File scripts/commit-task.ps1`. It commits every repo
    with the top task line, deletes that line, archives old diary entries, never pushes. If it
    refuses, fix the cause; never work around it.
@@ -105,6 +106,11 @@ A question never stops the queue: he answers in the morning, all at once.
 
 - `native/`: `.\gradlew.bat assembleDebug`, `.\gradlew.bat lintDebug testDebugUnitTest`
   (`JAVA_HOME` = `%LOCALAPPDATA%\Java\jdk-21`). Frozen app: `npm run lint`, `npm test`.
+- `ios/`: `swift test` in `ios/Core` on Windows; the Mac through
+  `powershell -ExecutionPolicy Bypass -File scripts/mac.ps1 <command>` only (`ping`, `sync`,
+  `build`, `test`, `run`, `uitest`, `shot`, `seed`; header of the script). No iPhone to
+  install on: Fedir's friends get staging builds through TestFlight when he pushes.
+- `docs/MAC_SETUP.md`: Fedir's checklist for the Mac mini.
 - `docs/DESIGNS.md`: what Fedir approved per screen, colors and motion values. Open it before
   building or changing a screen; add to it when he answers a proposal.
 - `docs/FILEMAP.md`: map of the native app's packages, the old app, bbh-api and bbh-shared;

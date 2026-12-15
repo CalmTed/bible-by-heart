@@ -40,7 +40,21 @@ tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (the suggestion text
 or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses across
 numberings), `playUpload.mjs` (CI upload to Play),
 `storeScreenshots.mjs` (the Play listing's pictures in `docs/store`, from screens captured on the emulator),
-`turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text).
+`turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text),
+`mac.ps1` (the Mac over SSH: copy, build, tests, simulator, screenshots, sample data).
+
+---
+
+## iPhone app: `ios/`
+
+The twin of `native/`, package for package and file for file (same names; a Kotlin `Foo.kt`
+becomes `Foo.swift`). Not yet built: the foundation task creates the folders below.
+
+| Path | What lives there |
+|---|---|
+| `ios/Core/` | Swift package, Foundation only, built and tested on Windows and the Mac: `Sources/Core/<package>/` with the same package names as `native/` (`data`, `training`, `stats`, `home`, `passages`, `address`, `onboarding`, `suggestions`, `translations`, `text`, `settings`, `account`, `api`, `json`, `backup`, `oldapp`, `reminders`, `share`, `feedback`) holding rules, records, storage behind a protocol and each screen's state and events; `Tests/CoreTests/` the same tests, reading `fixtures/` |
+| `ios/App/` | Xcode project (folder references), the UIKit layer: one view per screen drawing `Core`'s state, `ui/kit`, `ui/art`, `ui/motion`, `ui/nav`, `ui/theme` as on Android; sqlite, Keychain, notifications, sign-in sheets; `en.lproj` and `uk.lproj`; the share extension target; XCUITest flows |
+| `fixtures/` (repo root) | JSON cases written by the Kotlin tests' exporter, read by both test suites |
 
 ---
 
@@ -76,6 +90,7 @@ numberings), `playUpload.mjs` (CI upload to Play),
 | `DIARY.md` · `diary-archive/` | one entry per session, the only file that carries history; older weeks archived |
 | `FILEMAP.md` | this file |
 | `old-app-data.md` | where and how the React Native app keeps its data, for the move on first start |
+| `MAC_SETUP.md` | Fedir's one-time checklist for the Mac mini: SSH, Xcode, the App Store Connect key, the GitHub runner |
 | `seed-passages.md` | Fedir's own passage list, the seed of the bundled suggestions |
 
 ### `src/` — core

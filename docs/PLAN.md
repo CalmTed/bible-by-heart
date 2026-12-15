@@ -25,7 +25,6 @@
 
 
 
-- iOS docs and tools (Fedir, see docs/IOS_PLAN.md): fold IOS_PLAN into VISION, CODING_RULES (Swift section), CLAUDE.md and FILEMAP, delete it; write docs/MAC_SETUP.md for Fedir (Remote Login, SSH key, ~/.ssh/config bbh-mac, Xcode signed in, API key, simulator, self-hosted runner in its own user, push-only); install Swift for Windows (allowed); scripts/mac.ps1; the commit script runs Windows Swift tests for ios/ and mac.ps1 test when the Mac answers
 - iOS foundation: ios/Core Swift package (Foundation only, built and tested on Windows) and the ios/App Xcode project (UIKit in code, folder references, com.CalmTed.bibleByHeart, iOS 16, iPhone, layouts that stretch on wide screens); theme, JSON, task executor, navigator, motion engine, first kit widgets; the fixtures exporter in the Kotlin tests and the Swift side reading them
 - iOS data: records, storage behind a protocol (sqlite on iOS, an in-memory twin for Windows tests), schema and migrations, backup export and restore, a backup test both ways with Android
 - iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures

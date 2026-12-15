@@ -6,7 +6,8 @@
     1. Refuse unless bible-by-heart is on `staging`.
     2. Read the top task line of docs/PLAN.md.
     3. Require today's entry at the bottom of docs/DIARY.md, at most 600 characters.
-    4. Run the checks of every repo with changes (native Gradle, React Native, bbh-api, bbh-shared).
+    4. Run the checks of every repo with changes (native Gradle, iOS on Windows and on the Mac
+       when it answers, React Native, bbh-api, bbh-shared).
     5. Move diary entries older than 7 days to docs/diary-archive/week-of-<monday>.md.
     6. Delete the task line from docs/PLAN.md.
     7. Commit every repo with changes, with the task line as the message. Refuse secrets.
@@ -88,13 +89,39 @@ foreach ($repo in $repos) {
 }
 $appFiles = $changed['bible-by-heart']
 $nativeChanged = @($appFiles | Where-Object { $_ -like 'native/*' }).Count -gt 0
-$rnChanged = @($appFiles | Where-Object { $_ -notmatch '^(native|docs|scripts|\.claude)/' }).Count -gt 0
+$rnChanged = @($appFiles | Where-Object { $_ -notmatch '^(native|ios|fixtures|docs|scripts|\.claude)/' }).Count -gt 0
+$iosChanged = @($appFiles | Where-Object { $_ -match '^(ios|fixtures)/' }).Count -gt 0
 
 if ($nativeChanged -and (Test-Path (Join-Path $appRepo 'native\gradlew.bat'))) {
   # The JDK and the Android SDK are portable installs that the system PATH does not point to.
   if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Join-Path $env:LOCALAPPDATA 'Java\jdk-21' }
   if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
   Invoke-Check (Join-Path $appRepo 'native') 'native: gradlew lintDebug testDebugUnitTest' { .\gradlew.bat lintDebug testDebugUnitTest }
+}
+if ($iosChanged) {
+  # ios/Core builds on Windows with Swift for Windows; the whole app only on the Mac. A missing
+  # toolchain or a Mac that does not answer skips that check loudly, so the code
+  # stays uncompiled until the check runs.
+  $corePackage = Join-Path $appRepo 'ios\Core\Package.swift'
+  $swift = Get-Command swift -ErrorAction SilentlyContinue
+  if (-not $swift) {
+    $swift = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs\Swift\Toolchains') -Filter swift.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+  }
+  if (-not (Test-Path $corePackage)) {
+    Write-Host 'ios/Core has no Package.swift yet: no Windows Swift tests.' -ForegroundColor Yellow
+  } elseif ($swift) {
+    $swiftExe = if ($swift.Source) { $swift.Source } else { $swift.FullName }
+    Invoke-Check (Join-Path $appRepo 'ios\Core') 'ios/Core: swift test (Windows)' { & $swiftExe test }
+  } else {
+    Write-Host 'SWIFT FOR WINDOWS IS NOT INSTALLED: ios/Core was not built or tested here.' -ForegroundColor Yellow
+  }
+  $macScript = Join-Path $PSScriptRoot 'mac.ps1'
+  & powershell -ExecutionPolicy Bypass -File $macScript ping
+  if ($LASTEXITCODE -eq 0) {
+    Invoke-Check $appRepo 'ios: mac.ps1 test' { & powershell -ExecutionPolicy Bypass -File $macScript test }
+  } else {
+    Write-Host 'THE MAC DOES NOT ANSWER: the iPhone app was not built or tested on it.' -ForegroundColor Yellow
+  }
 }
 if ($rnChanged) {
   Invoke-Check $appRepo 'react native: npm run lint' { npm run lint }

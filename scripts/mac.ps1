@@ -1,0 +1,131 @@
+<#
+  Drives the Mac mini, which builds and tests the iPhone app, over SSH (host `bbh-mac` in
+  ~/.ssh/config). The sources go over as a tar file, never
+  through git. The simulator runs headless: no window on the Mac's screen.
+
+  Usage: powershell -ExecutionPolicy Bypass -File scripts/mac.ps1 <command> [arguments]
+
+    ping                 Print Xcode's version on the Mac. Exit code 2 when the Mac does not
+                         answer (the commit script then skips the Mac's tests).
+    sync                 Replace ios/ and fixtures/ in ~/bbh on the Mac with this PC's copy
+                         (build folders left out).
+    build                sync, then a debug build of the app for the simulator.
+    test                 sync, then the Core package's tests, `swift format lint` over ios/
+                         and, once the Xcode project exists, its unit tests on the simulator.
+    run                  build, boot the `bbh` simulator (made on first use), install and
+                         launch the app.
+    uitest <class>       sync, then one XCUITest class on the `bbh` simulator; exit code 1
+                         unless every test passed.
+    shot <name>          Save the simulator's screen to ios/build/screenshots/<name>.png.
+    seed <months>        Replace the app's data on the simulator with sample use over the last
+                         <months> months (the SampleSeed UI test class), then relaunch.
+#>
+param(
+  [Parameter(Position = 0, Mandatory = $true)][string]$Command,
+  [Parameter(Position = 1, ValueFromRemainingArguments = $true)][string[]]$Arguments = @()
+)
+
+$ErrorActionPreference = 'Stop'
+
+$appRepo = Split-Path -Parent $PSScriptRoot
+$sshHost = 'bbh-mac'
+$remoteRoot = '~/bbh'
+$project = 'ios/App/BibleByHeart.xcodeproj'
+$scheme = 'BibleByHeart'
+$uiTestTarget = 'BibleByHeartUITests'
+$bundleId = 'com.CalmTed.bibleByHeart'
+$simulatorName = 'bbh'
+$simulatorType = 'com.apple.CoreSimulator.SimDeviceType.iPhone-16'
+$screenshotDir = Join-Path $appRepo 'ios\build\screenshots'
+$sshOptions = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5')
+
+function Invoke-Mac([string]$script) {
+  # Sent as base64, because Windows PowerShell passes quotes to ssh altered; a login shell
+  # gives the script Xcode's PATH.
+  $encoded = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("set -e`n$($script.Replace("`r", ''))`n"))
+  & ssh @sshOptions $sshHost "echo $encoded | base64 -D | bash -l"
+  if ($LASTEXITCODE -ne 0) { throw "the Mac command failed ($LASTEXITCODE): $script" }
+}
+
+function Test-Mac {
+  # Windows PowerShell turns a native command's error output into a terminating error under Stop.
+  $ErrorActionPreference = 'Continue'
+  & ssh @sshOptions $sshHost 'xcodebuild -version' 2>$null | Out-Host
+  return $LASTEXITCODE -eq 0
+}
+
+function Sync-Sources {
+  $parts = @(@('ios', 'fixtures') | Where-Object { Test-Path (Join-Path $appRepo $_) })
+  if ($parts.Count -eq 0) { throw 'there is no ios/ or fixtures/ folder to send' }
+  $archive = Join-Path ([System.IO.Path]::GetTempPath()) "bbh-ios-$PID.tar"
+  # Windows' own tar; the file goes by scp because a PowerShell pipe would alter its bytes.
+  & "$env:SystemRoot\System32\tar.exe" -cf $archive -C $appRepo --exclude 'build' --exclude '.build' --exclude 'DerivedData' --exclude 'xcuserdata' @parts
+  if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+  try {
+    Invoke-Mac "mkdir -p $remoteRoot"
+    & scp @sshOptions -q $archive "${sshHost}:bbh/bbh-ios.tar"
+    if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
+    Invoke-Mac "cd $remoteRoot && rm -rf ios fixtures && tar -xf bbh-ios.tar && rm bbh-ios.tar"
+  } finally {
+    Remove-Item $archive -ErrorAction SilentlyContinue
+  }
+}
+
+function Get-SimulatorScript {
+  # Makes the `bbh` simulator from the newest iOS runtime when it is missing, then boots it.
+  @"
+id=`$(xcrun simctl list devices | grep -m1 ' $simulatorName (' | grep -oE '[0-9A-F-]{36}' || true)
+if [ -z "`$id" ]; then
+  rt=`$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
+  id=`$(xcrun simctl create $simulatorName $simulatorType "`$rt")
+fi
+xcrun simctl bootstatus "`$id" -b >/dev/null
+"@
+}
+
+function Get-XcodeArgs {
+  "-project $project -scheme $scheme -destination 'platform=iOS Simulator,name=$simulatorName' -derivedDataPath build/DerivedData -quiet"
+}
+
+function Build-App {
+  Sync-Sources
+  Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) build"
+}
+
+switch ($Command) {
+  'ping' {
+    if (-not (Test-Mac)) { Write-Host "The Mac ($sshHost) does not answer."; exit 2 }
+  }
+  'sync' { Sync-Sources }
+  'build' { Build-App }
+  'test' {
+    Sync-Sources
+    Invoke-Mac "cd $remoteRoot/ios && swift format lint --recursive --strict . && if [ -f Core/Package.swift ]; then cd Core && swift test; fi"
+    Invoke-Mac "cd $remoteRoot && if [ -d $project ]; then $(Get-SimulatorScript) && xcodebuild $(Get-XcodeArgs) -skip-testing:$uiTestTarget test; fi"
+  }
+  'run' {
+    Build-App
+    Invoke-Mac "cd $remoteRoot && xcrun simctl install $simulatorName `"`$(find build/DerivedData/Build/Products -maxdepth 2 -name '$scheme.app' | head -1)`" && xcrun simctl launch --terminate-running-process $simulatorName $bundleId"
+  }
+  'uitest' {
+    if ($Arguments.Count -ne 1) { throw 'usage: mac.ps1 uitest <class>' }
+    Sync-Sources
+    Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/$($Arguments[0]) test"
+  }
+  'shot' {
+    if ($Arguments.Count -ne 1) { throw 'usage: mac.ps1 shot <name>' }
+    $name = $Arguments[0]
+    New-Item -ItemType Directory -Force $screenshotDir | Out-Null
+    Invoke-Mac "xcrun simctl io $simulatorName screenshot --type=png $remoteRoot/shot.png"
+    & scp @sshOptions -q "${sshHost}:bbh/shot.png" (Join-Path $screenshotDir "$name.png")
+    if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
+    Write-Host "Saved ios/build/screenshots/$name.png"
+  }
+  'seed' {
+    if ($Arguments.Count -ne 1 -or $Arguments[0] -notmatch '^\d+$') { throw 'usage: mac.ps1 seed <months>' }
+    Sync-Sources
+    # xcodebuild hands variables named TEST_RUNNER_* to the test process without the prefix.
+    Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && TEST_RUNNER_SEED_MONTHS=$($Arguments[0]) xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/SampleSeed test && xcrun simctl launch --terminate-running-process $simulatorName $bundleId"
+  }
+  default { throw "unknown command '$Command'; the header of scripts/mac.ps1 lists them" }
+}

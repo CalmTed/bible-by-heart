@@ -28,3 +28,9 @@ assets/coverage/
 keystore.properties
 .claude/state/
 .claude/settings.local.json
+
+# iPhone app builds
+ios/build/
+ios/**/.build/
+ios/**/DerivedData/
+ios/**/xcuserdata/

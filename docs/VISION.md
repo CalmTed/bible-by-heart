@@ -19,7 +19,14 @@ new. The React Native app in `src/` is frozen and is the behaviour reference unt
 then deleted. On its first start the native app **moves all the old app's data over**
 (passages, tags, settings, train modes, history) and checks every record arrived.
 
-Android only. Interface in English and Ukrainian only.
+**iPhone too:** a **native iPhone app in Swift** in `ios/` is the same app: same method,
+rules, screens, text, colors, motion, data format and API, ported from `native/`. It updates
+the Expo app's App Store record (`com.CalmTed.bibleByHeart`) and moves its data on first start,
+as on Android. iPhone only, iOS 16 and newer; layouts stretch sensibly on wider screens. Goal:
+the app as it is on Android in the App Store soon, for friends with iPhones; then it grows with
+Android. After parity every feature lands on both: its `[ios]` twin task sits right under it.
+
+Android and iPhone. Interface in English and Ukrainian only.
 
 ## 2. Product philosophy (non-negotiable)
 
@@ -125,7 +132,8 @@ place it names, through the one function that holds it.
 5. **Accounts** (optional, never required): a one-time code sent to the email, and Google. The
    server stores no password.
 6. **Sync** across devices.
-7. **Premium** through Google Play Billing, enough to cover hosting.
+7. **Premium** through Google Play Billing and StoreKit 2 on iPhone, enough to cover hosting;
+   one entitlement on the account, so a purchase on one phone unlocks the other when signed in.
 
 **Learning comes first**: training gets the most polish. Passage lists stay simple. Stats and
 settings are extras. **Reports:** almost every screen has a bug icon to send a report, no
@@ -135,7 +143,7 @@ account needed, queued offline; a reply email is optional.
 sync and payment work; no major bugs. **Before accounts:** a server admin page in bbh-api behind a password and 2FA (logs,
 request and disk stats, blocked IPs). **After 1.0:** web version.
 
-**Not goals:** iOS; rewriting the API or leaving sqlite; gamification, leaderboards or visible
+**Not goals:** iPad (for now); rewriting the API or leaving sqlite; gamification, leaderboards or visible
 error counts; social features before 1.0; a third interface language; books outside the 66.
 
 ## 6. Technical principles
@@ -147,7 +155,10 @@ error counts; social features before 1.0; a third interface language; books outs
    Last write wins per record; no merge screen, ever.
 4. **Nothing is ever lost:** every model change ships a migration and its test; a silent
    backup before a migration; export and restore, older versions too.
-5. **Accounts are optional**; provider sign-in by native SDK token verified on the server.
+5. **Accounts are optional**; provider sign-in by a provider's ID token verified on the server,
+   one endpoint. On iPhone: email code, Sign in with Apple (App Review asks for it beside
+   Google) and Google through the system web sheet with PKCE (no Google package); until the
+   provider task, email code only. Deleting an account also revokes its Apple token.
 6. **Typeable text:** passage text is normalized to a per-language whitelist (letters,
    digits, space, `. , : ; ! ? - ' "`); anything else is reported, never silently stripped.
 7. **One home per concern:** addresses, passage text, theme, motion values, and each rule in
@@ -162,9 +173,24 @@ error counts; social features before 1.0; a third interface language; books outs
 **App:** platform `View`s built in Kotlin (no XML, AndroidX, Compose), our own UI kit,
 animation engine and navigator, single activity, sqlite through our own thin layer, our own
 HTTP/JSON/executor. Application id `com.CalmTed.bibleByHeart`.
+**iPhone app (`ios/`):** Swift 6 and Apple's own frameworks only (UIKit, Foundation, SQLite3,
+Security, UserNotifications, AuthenticationServices, StoreKit 2, UniformTypeIdentifiers; XCTest
+in tests), no packages, no CocoaPods, no Fastlane. `UIView`s built in code (no storyboards,
+XIBs or SwiftUI), our own kit, motion engine and navigator, one Swift twin per Kotlin file with
+the same name. Two parts: `ios/Core`, a Swift package on Foundation only (rules, models, JSON,
+API, storage behind a protocol, screen state), built and tested on Windows and the Mac; and
+`ios/App`, the thin UIKit layer, an Xcode project with folder references (new files need no
+project edit), built only on the Mac. Bundle id `com.CalmTed.bibleByHeart`, team `78UUZH378R`,
+App Store app `6751531075`.
+**One rule, two platforms:** `fixtures/` at the repo root holds JSON cases written by the Kotlin
+tests' exporter (addresses, text normalization, test generation with a fixed seed, spaced gaps,
+streaks, durations, live tags, daily mix); the Kotlin and Swift tests both read them, and both
+apps use the same small seeded random. A rule changed on one side only fails the other's tests.
+A backup made on one platform restores on the other.
 **API (`bbh-api`):** Express + TS + sqlite, route → zod → controller → service. Serves every
 translation; ESV is proxied and its key stays on the server. **Contract (`bbh-shared`):** wire
-types; the native app mirrors them in its `api` package, both changed in the same task.
+types; the native app mirrors them in its `api` package and the iPhone app in `ios/Core`, all
+changed in the same task.
 
 ## 7. Design
 
@@ -174,7 +200,7 @@ settles on springs; every movement has a reason; nothing makes the person wait. 
 first:** inputs and main buttons low, near the thumb; on screens with little content
 (sign-in, password reset) the inputs sit in the centre and the main button at the bottom, and
 the empty space carries the background image, never a placeholder picture. Every control has a
-TalkBack label, and every screen works at the largest system font. Warm "honey" colors, one sans font,
+TalkBack (VoiceOver) label, and every screen works at the largest system font. Warm "honey" colors, one sans font,
 scripture larger and airier. Screens replicate the old app unless Fedir approved a redesign
 (`DESIGNS.md`). Look and feel: the AI proposes, Fedir decides.
 
@@ -186,6 +212,15 @@ staging build talk to staging.biblebyheart.app; only the production build talks 
 biblebyheart.app (one Gradle value, `bbh.server`); a report names the build that sent it. The keystore never
 enters git. Versions continue the existing line (0.3.x); milestones in the plan carry the
 version.
+
+**iPhone:** the Mac mini at home builds and publishes through a GitHub Actions self-hosted
+runner (its own macOS user, `push` only, never pull requests); GitHub's hosted macOS runners
+are only a fallback. A push to `staging` uploads to **TestFlight** (internal testers: Fedir's
+friends; Fedir has no iPhone); a push to `production` uploads and submits for App Review with
+"What's new" in English and Ukrainian, and Fedir presses "Release". Build numbers follow Play's.
+Xcode's automatic signing with the App Store Connect key, which lives only on the Mac. Sessions
+reach the Mac only through `scripts/mac.ps1` over SSH (`bbh-mac`); a UI flow is checked in
+XCUITest on its simulator and looked at in screenshots.
 
 ## 9. Working together
 
@@ -206,8 +241,8 @@ the one screen it was told about instead of the rule behind it.
 
 | Topic | Decision |
 |---|---|
-| Platform | Android only, native Kotlin. |
-| Dependencies | Kotlin + Android SDK at runtime only; JUnit in tests. Exceptions: Credential Manager for Google sign-in, Play Billing for purchases. |
+| Platform | Android in native Kotlin; iPhone (iOS 16+) in native Swift, UIKit in code. No Kotlin Multiplatform: shared JSON fixtures keep the rules equal. |
+| Dependencies | Kotlin + Android SDK at runtime only; JUnit in tests. Exceptions: Credential Manager for Google sign-in, Play Billing for purchases. iPhone: Swift + Apple's own frameworks only; XCTest in tests. |
 | Old app data | Moved on first start, checked record by record. Missing records: a calm screen, "Try again" and "Send a report"; old data never deleted. Only the day-old copy readable: moved, streak kept, a calm note with its date. |
 | Suggestions | Curated dataset served by bbh-api, changed on its admin page (add, remove, reorder); the app shows its bundled copy only when the server does not answer. The server keeps aggregate "learned together" stats only from phones that turned on anonymous statistics (off by default). The suggested passages' text is not bundled: bbh-api serves it, many passages a request, fetched only for the cards near sight. |
 | Backup | Silent snapshot before every migration; export through the share sheet; restore accepts older versions. No Android cloud backup. |

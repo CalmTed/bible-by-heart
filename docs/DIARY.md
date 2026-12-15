@@ -464,3 +464,6 @@ Done: sign-in is the email, then the six-digit code (signs in by itself when who
 
 ### 2026-12-15 23:34
 Done: login, register and password reset calls, the reset page and bcrypt are gone; the password columns are dropped at start from a live table (else inserts fail on NOT NULL passwordHash); the review account has no password, only its code. bbh-shared and Kotlin mirror drop the types. Legal pages no longer claim a stored password. Failure tests: the old calls 404 and make no account; column drop keeps rows. Not done: email confirmation link still exists. Found: /api/user/get returns emailConfirmationCode. No iOS code this session.
+
+### 2026-12-15 23:47
+Done: the iOS plan folded into VISION, CODING_RULES (Swift section, the Mac), CLAUDE.md and FILEMAP, then deleted; MAC_SETUP.md for Fedir; scripts/mac.ps1 (its remote scripts checked with a fake ssh and bash -n); the commit script runs swift test and mac.ps1 test when they can, loudly skipped otherwise. Not done: Swift for Windows, which needs Build Tools and admin, asked of Fedir. Dropped the stale Google-over-password question (no passwords now). No iOS code yet; mac.ps1 never ran against a Mac.

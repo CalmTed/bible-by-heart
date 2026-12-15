@@ -46,6 +46,26 @@
   `api`, `ui`.
 - Behaviour ported from `src/` is ported faithfully first; changing it is a task of its own.
 
+## 3a. Swift / iOS (`ios/`)
+
+- Swift 6 and Apple's own frameworks only; `UIView`s in code; no storyboards, XIBs, SwiftUI
+  or packages.
+- `ios/Core` imports Foundation only (no UIKit), so it builds and tests on Windows: rules,
+  models, JSON, API client, storage behind a protocol (sqlite on iOS, an in-memory twin in the
+  Windows tests) and every screen's state and events. `ios/App` only draws that state and sends
+  events; anything worth a test lives in `Core`.
+- Ported from `native/`, not from `src/`: the same text, colors, shapes and motion values
+  (`DESIGNS.md`), one Swift file per Kotlin file with the same name and the same tests.
+- No `!`, no `try!`, no force casts. Value types (`struct`, `let`) for state; a screen renders
+  one immutable state and sends events up.
+- Disk and network never on the main thread; one task executor, as on Android.
+- Every user-facing string in `en.lproj` **and** `uk.lproj`; the language chosen in settings
+  wins over the phone's.
+- Every animation through our motion engine and its one set of motion values.
+- Rules shared with Android are tested against `fixtures/` (written by the Kotlin exporter,
+  never by hand); a Swift test of a shared rule reads its fixture.
+- Lint: `swift format lint` (part of the toolchain).
+
 ## 4. Speed
 
 - Budgets: cold start to a usable home under 500 ms on the emulator's mid profile; frames under
@@ -62,6 +82,9 @@
 - The emulator runs headless; input through `adb shell input`, screenshots through
   `adb exec-out screencap`. Never desktop screenshots, desktop control or windows on Fedir's
   desktop.
+- iOS: `ios/Core` tests run on Windows (`swift test` in `ios/Core`) and on the Mac; a UIKit
+  flow is run in XCUITest on the Mac's simulator (`scripts/mac.ps1 uitest`) and looked at in
+  screenshots (`scripts/mac.ps1 shot`). Code not yet compiled anywhere is named in the diary.
 - A screen that shows history is checked with sample data: `scripts/emulator.ps1 seed <months>`
   replaces the debug app's data on the emulator with suggested passages and their history up to
   now (`data.SampleSeed`, in the device tests only). One device test class runs with
@@ -86,6 +109,12 @@
   `scripts/emulator.ps1` starts, installs, drives and screenshots it (its header lists the
   commands). `sdkmanager` ids use `/` from PowerShell.
 - Release signing reads `BBH_UPLOAD_*` env vars that only Fedir sets.
+- Swift for Windows (with Visual Studio Build Tools) builds and tests `ios/Core`; `swift` on
+  PATH, or under `%LOCALAPPDATA%\Programs\Swift`.
+- The Mac mini (Intel, current macOS, Xcode) builds the iPhone app. Reached only through
+  `scripts/mac.ps1` over SSH as host `bbh-mac` (its header lists the commands); it copies
+  `ios/` and `fixtures/` over, never through git. Its simulator runs headless, never a window
+  on its screen. Setup: `docs/MAC_SETUP.md` (Fedir). Signing keys stay on the Mac.
 - Never edit docs with PowerShell text cmdlets (they break UTF-8); use the file tools. Some
   files have CRLF line ends, so a script matching `\n` may miss.
 - Diff a scripted bulk edit against a copy before believing it.
@@ -100,7 +129,7 @@
 - **Secrets never enter git** (keys, passwords, keystores, `.env`, service-account JSON). The
   commit script refuses files that look like secrets.
 - **The AI never types or prints a password or key**; it asks Fedir to put it in place.
-- **The AI never pushes, publishes, deploys or changes a server**, the Play Console or Google
+- **The AI never pushes, publishes, deploys or changes a server**, the Mac's setup, App Store Connect, the Play Console or Google
   Cloud. It prepares; Fedir does.
 - **Least user data.** Anything that sends user data to the server is Fedir's decision, written
   in VISION.md first.
