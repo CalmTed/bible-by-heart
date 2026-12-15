@@ -467,3 +467,6 @@ Done: login, register and password reset calls, the reset page and bcrypt are go
 
 ### 2026-12-15 23:47
 Done: the iOS plan folded into VISION, CODING_RULES (Swift section, the Mac), CLAUDE.md and FILEMAP, then deleted; MAC_SETUP.md for Fedir; scripts/mac.ps1 (its remote scripts checked with a fake ssh and bash -n); the commit script runs swift test and mac.ps1 test when they can, loudly skipped otherwise. Not done: Swift for Windows, which needs Build Tools and admin, asked of Fedir. Dropped the stale Google-over-password question (no passwords now). No iOS code yet; mac.ps1 never ran against a Mac.
+
+### 2026-12-15 23:59
+Done: split the iOS foundation; this half is ios/Core (Package.swift, JSON, TaskExecutor, SeededRandom equal to Kotlin's Random(seed) call by call, durations) and the Kotlin fixtures exporter (fixtures/random.json, durations.json, rewritten when stale) with Swift tests reading them. Not done: the Xcode/UIKit half, next task. Uncompiled: all of ios/Core (no Swift on this PC, no Mac). Found: git autocrlf turns fixtures to CRLF on checkout, so the exporter compares ignoring \r.

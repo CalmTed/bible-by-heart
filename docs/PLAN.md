@@ -25,7 +25,7 @@
 
 
 
-- iOS foundation: ios/Core Swift package (Foundation only, built and tested on Windows) and the ios/App Xcode project (UIKit in code, folder references, com.CalmTed.bibleByHeart, iOS 16, iPhone, layouts that stretch on wide screens); theme, JSON, task executor, navigator, motion engine, first kit widgets; the fixtures exporter in the Kotlin tests and the Swift side reading them
+- iOS foundation, app: the ios/App Xcode project (UIKit in code, folder references, com.CalmTed.bibleByHeart, iOS 16, iPhone, layouts that stretch on wide screens); theme, navigator, motion engine (its spring and velocity math in Core with the Kotlin tests ported), first kit widgets
 - iOS data: records, storage behind a protocol (sqlite on iOS, an in-memory twin for Windows tests), schema and migrations, backup export and restore, a backup test both ways with Android
 - iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures
 - iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android
