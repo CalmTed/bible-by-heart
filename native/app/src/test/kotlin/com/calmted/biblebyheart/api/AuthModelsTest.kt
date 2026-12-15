@@ -23,16 +23,6 @@ class AuthModelsTest {
     }
 
     @Test
-    fun aCreateRequestNamesEnglishEn() {
-        val json = CreateUserRequest("fedir", "a@b.c", "secret", AppLanguage.ENGLISH).toJson()
-
-        assertEquals(
-            """{"userName":"fedir","email":"a@b.c","password":"secret","appLanguage":"en"}""",
-            Json.encode(json),
-        )
-    }
-
-    @Test
     fun theEmailCodeRequestsUseTheServersNames() {
         assertEquals(
             """{"email":"a@b.c","appLanguage":"ua"}""",
@@ -54,15 +44,6 @@ class AuthModelsTest {
             RefreshTokenResponse("a2", "r2"),
             RefreshTokenResponse.from(Json.decode("""{"newAccessToken":"a2","refreshToken":"r2"}""")),
         )
-        assertEquals(
-            CreateUserResponse("u1", "a@b.c", "fedir", "free", 1700000000000, 0),
-            CreateUserResponse.from(
-                Json.decode(
-                    """{"uuid":"u1","email":"a@b.c","userName":"fedir","userRights":"free",""" +
-                        """"registrationDate":1700000000000,"isEmailConfirmed":0}""",
-                ),
-            ),
-        )
     }
 
     @Test(expected = ApiFormatException::class)
@@ -78,17 +59,12 @@ class AuthModelsTest {
     @Test
     fun secretsStayOutOfTheTextForm() {
         val texts = listOf(
-            LoginRequest("a@b.c", "secret").toString(),
             LoginResponse("secret", "secret").toString(),
             OauthLoginRequest(OauthProvider.GOOGLE, "secret").toString(),
             RequestEmailCodeRequest("secret").toString(),
             EmailCodeLoginRequest("secret", "secret").toString(),
             RefreshTokenRequest("secret", "secret").toString(),
             RefreshTokenResponse("secret", "secret").toString(),
-            CreateUserRequest("fedir", "secret", "secret").toString(),
-            CreateUserResponse("u1", "secret", "fedir", "free", 0, 0).toString(),
-            EditUserRequest("u1", password = "secret").toString(),
-            ConfirmPasswordResetRequest("secret", "secret").toString(),
         )
         texts.forEach { assertFalse(it, it.contains("secret")) }
     }

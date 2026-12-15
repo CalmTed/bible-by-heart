@@ -461,3 +461,6 @@ Done (Fedir chose email-code accounts live): /api/user/requestCode and /codeLogi
 
 ### 2026-12-15 23:26
 Done: sign-in is the email, then the six-digit code (signs in by itself when whole); register, password reset and the reset link gone; Google stays; one agreement line for both. Split the task: the server cleanup is next. Checked on the emulator against a local mock (staging lacks the new calls until pushed), patches reverted. Review: a recreate re-sent the code; fixed with a test. No iOS code this session. Friction: adb typed the email garbled once.
+
+### 2026-12-15 23:34
+Done: login, register and password reset calls, the reset page and bcrypt are gone; the password columns are dropped at start from a live table (else inserts fail on NOT NULL passwordHash); the review account has no password, only its code. bbh-shared and Kotlin mirror drop the types. Legal pages no longer claim a stored password. Failure tests: the old calls 404 and make no account; column drop keeps rows. Not done: email confirmation link still exists. Found: /api/user/get returns emailConfirmationCode. No iOS code this session.
