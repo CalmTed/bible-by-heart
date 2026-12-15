@@ -52,11 +52,18 @@ becomes `Foo.swift`). `ios/Core` holds `json`, `data/TaskExecutor`, `data/Seeded
 `data/Settings` (only `ScriptureSize`), `stats/Duration` and `ui`: `motion` (`Spring`,
 `VelocityEstimator`, `FrameClock`, `AnimatedValue`), `theme` (`Palette`, `Metrics`,
 `TextStyle`, `Motion`, `Blend`, `Appearance` in `Theme.swift`) and `nav` (`Navigator`, `Stage`,
-`ScreenSlide`, generic over the app's screen type), so far. `ios/App` holds
-`BibleByHeart.xcodeproj` (targets `BibleByHeart` and `BibleByHeartUITests`, buildable folders,
-`Core` as a local package), `Info.plist` (the scene), and in `BibleByHeart/` the app and scene
-delegates, `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers) and
-`ui/motion/FrameClock.swift` (the display link clock), so far.
+`ScreenSlide`, generic over the app's screen type; `SavedStack`, the stack as JSON text;
+`BackSwipe`, the edge swipe's share and go-back decision, which Android's system makes) and
+`kit` (`Button` with `ButtonKind` and `ButtonColors`, `PressScale` with its spring), so far.
+`ios/App` holds `BibleByHeart.xcodeproj` (targets `BibleByHeart` and `BibleByHeartUITests`,
+buildable folders, `Core` as a local package), `Info.plist` (the scene, the restoration
+activity type), and in `BibleByHeart/` the app and scene delegates (`SceneDelegate.swift` also
+holds `RootViewController`: navigator, back swipe, the saved stack through the scene's
+restoration activity), `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers),
+`ui/motion/FrameClock.swift` (the display link clock), `ui/nav` (`Screen`, `NavigatorView`,
+`BackSwipeGesture`, `ViewState` for views with a restoration id) and `ui/kit` (`PressControl`,
+the base of the buttons; `Label`, `Button`, `Card`, `IconButton`, `RoundButton`, whose icons
+are any view until the art is ported), so far.
 
 | Path | What lives there |
 |---|---|

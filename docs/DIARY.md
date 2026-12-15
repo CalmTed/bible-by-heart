@@ -303,3 +303,6 @@ Done: split the iOS foundation; this half is ios/Core (Package.swift, JSON, Task
 
 ### 2026-12-16 00:20
 Done: split the task; this half is the Xcode project (app + UI test targets, buildable folders, Core as local package), scene, UIKit Theme, display link clock; in Core the springs, velocity, frame clock, animated value, theme values, Navigator and Stage (generic over the screen) with every Kotlin test ported. Uncompiled: all of ios/ (no Swift here, no Mac). Check at first Mac build: the scheme's only tests are UI tests, which mac.ps1 test skips; xcodebuild may refuse. Swift preconditions can't be tested, so isStack/canReplace checks are.
+
+### 2026-12-16 00:27
+Done: Screen, NavigatorView, edge back swipe (go-back rule in Core BackSwipe, tested), stack saved through the scene's restoration activity (SavedStack JSON in Core, tested), ViewState for views with restoration ids; PressControl base, Label, Button, Card, IconButton, RoundButton (icon any view until art is ported); ButtonColors and PressScale in Core with Kotlin tests. Uncompiled: all of ios/. Check on Mac: Swift 6 isolation (assumeIsolated), a touch on a leaving screen is not cancelled as on Android.

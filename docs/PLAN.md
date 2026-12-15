@@ -25,7 +25,6 @@
 
 
 
-- iOS foundation, views: Screen (built once, kept on the stack), NavigatorView on Stage with the edge-swipe back gesture, the saved stack through UIKit state restoration, first kit widgets (Label, Button, Card, PressScale, RoundButton, IconButton) with their Kotlin tests ported to Core where they hold logic
 - iOS data: records, storage behind a protocol (sqlite on iOS, an in-memory twin for Windows tests), schema and migrations, backup export and restore, a backup test both ways with Android
 - iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures
 - iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android
