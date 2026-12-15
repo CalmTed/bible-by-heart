@@ -82,11 +82,11 @@ class ApiClientTest {
     @Test
     fun aStatusOutside2xxIsRefusedWithTheServersText() {
         serverVersion(ApiVersion.CURRENT)
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(401, "Invalid email or password")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(401, "Wrong or expired code")
 
         assertEquals(
-            ApiResult.Refused(401, "Invalid email or password"),
-            client.call(ApiClient.Method.POST, ApiEndpoint.LOGIN, JsonObject(emptyMap())),
+            ApiResult.Refused(401, "Wrong or expired code"),
+            client.call(ApiClient.Method.POST, ApiEndpoint.EMAIL_CODE_LOGIN, JsonObject(emptyMap())),
         )
     }
 
@@ -152,9 +152,9 @@ class ApiClientTest {
     @Test
     fun everyConnectionIsClosed() {
         serverVersion(ApiVersion.CURRENT)
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(401, "no")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(401, "no")
 
-        client.call(ApiClient.Method.POST, ApiEndpoint.LOGIN, JsonObject(emptyMap()))
+        client.call(ApiClient.Method.POST, ApiEndpoint.EMAIL_CODE_LOGIN, JsonObject(emptyMap()))
 
         assertEquals(2, server.opened.size)
         assertTrue(server.opened.all { it.disconnected })
