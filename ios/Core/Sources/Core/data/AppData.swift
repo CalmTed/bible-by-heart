@@ -1,8 +1,8 @@
 import Foundation
 
-/// Every disk call a screen asks for: each runs on a worker and calls back on the main thread.
-/// Built by the app with the interface language and the built-in tag's name in it; the workers
-/// and the open database are one per process. The calls of each feature are added with that
+/// Every disk and network call a screen asks for: each runs on a worker and calls back on the
+/// main thread. Built by the app with the interface language and the built-in tag's name in it;
+/// the workers, the open database and the API client are one per process. The calls of each feature are added with that
 /// feature.
 public final class AppData: Sendable {
     /// The language the interface is in, which lists and names follow.
@@ -17,6 +17,10 @@ public final class AppData: Sendable {
 
     private let storage: Storage
 
+    /// The workers of the calls that only reach the network.
+    private let executor: TaskExecutor
+    private let api: ApiClient
+
     /// The app's caches folder, where the backup file is made and a picked file copied.
     private let caches: URL
 
@@ -26,6 +30,8 @@ public final class AppData: Sendable {
         appVersion: String,
         systemVersion: String,
         storage: Storage,
+        executor: TaskExecutor,
+        api: ApiClient,
         caches: URL
     ) {
         self.interfaceLanguage = interfaceLanguage
@@ -33,6 +39,8 @@ public final class AppData: Sendable {
         self.appVersion = appVersion
         self.systemVersion = systemVersion
         self.storage = storage
+        self.executor = executor
+        self.api = api
         self.caches = caches
     }
 
@@ -47,6 +55,61 @@ public final class AppData: Sendable {
     public func copyNoteSeen() {
         let now = Storage.systemClock()
         storage.run({ try $0.device.setCopyNoteSeenAt(now) }) { _ in }
+    }
+
+    /// Saves the passages chosen in onboarding in `translationId` (see `OnboardingStart`), then
+    /// calls `onSaved` on the main thread.
+    public func savePassages(
+        _ translationId: String,
+        _ chosen: [ChosenPassage],
+        onSaved: @escaping @Sendable (Result<Void, any Error>) -> Void
+    ) {
+        let now = Storage.systemClock()
+        storage.runFor(Storage.passagesTag, { parts in _ = try OnboardingStart.save(parts, translationId, chosen, now: now) }, onResult: onSaved)
+    }
+
+    /// The suggestions bbh-api serves, handed to `onAnswer` on the main thread (see `SuggestionList`).
+    public func serveSuggestions(_ onAnswer: @escaping @Sendable (Result<Suggestions, any Error>) -> Void) {
+        let api = api
+        executor.run({ try SuggestionList.fetch(api) }, onResult: onAnswer)
+    }
+
+    /// The suggestions the app ships in the file `shipped`, handed to `onRead` on the main thread.
+    public func shippedSuggestions(_ shipped: URL, onRead: @escaping @Sendable (Result<Suggestions, any Error>) -> Void) {
+        executor.run({ try Suggestions.load(shipped) }, onResult: onRead)
+    }
+
+    /// The text of each of `passageIds` in `translationId` from bbh-api (see `SuggestionTexts`),
+    /// handed to `onFetched` on the main thread.
+    public func fetchSuggestionTexts(
+        _ translationId: String,
+        _ passageIds: [String],
+        onFetched: @escaping @Sendable ([String: SuggestionTexts.Fetched]) -> Void
+    ) {
+        let source = SuggestionTexts(api: api)
+        executor.run({ source.fetch(translationId, passageIds) }) { result in
+            onFetched((try? result.get()) ?? [:])
+        }
+    }
+
+    /// The text of `address` in `translationId`: kept on the device as `PassageTextCache` allows
+    /// and taken from there when kept, else fetched from bbh-api; handed to `onAnswer` on the
+    /// main thread.
+    public func fetchText(
+        _ translationId: String,
+        _ address: Address,
+        onAnswer: @escaping @Sendable (TranslationText.Answer) -> Void
+    ) {
+        let source = TranslationText(api: api)
+        storage.runFor(Storage.translationsTag, { parts in
+            let cache = PassageTextCache(parts)
+            return try source.text(translationId, address, cached: cache.get, keep: cache.keep)
+        }) { result in
+            switch result {
+            case .success(let answer): onAnswer(answer)
+            case .failure(let error): onAnswer(.unavailable(String(describing: error)))
+            }
+        }
     }
 
     /// Reads the live tags (`LiveTags`), then calls `onLoaded` on the main thread.

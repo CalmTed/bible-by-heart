@@ -8,6 +8,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private static let stackKey = "stack"
 
     var window: UIWindow?
+    private var screens: AppScreens?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
@@ -17,8 +18,27 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = root
         window.makeKeyAndVisible()
         self.window = window
-        let screens = AppScreens(theme: { [weak root] in root?.theme ?? .of(traits: .current, locale: .current) }, clock: root.clock, strings: root.strings)
+        let strings = root.strings
+        let data = AppData(
+            interfaceLanguage: BookNameLanguage.of(strings.language.code) ?? .english,
+            selectedTagName: strings("tag_selected_name"),
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            systemVersion: UIDevice.current.systemVersion,
+            storage: .app,
+            executor: .forApp(),
+            api: AppServer.api,
+            caches: .cachesDirectory
+        )
+        let screens = AppScreens(
+            theme: { [weak root] in root?.theme ?? .of(traits: .current, locale: .current) },
+            clock: root.clock,
+            strings: strings,
+            data: data,
+            sources: PickerSources(data: data)
+        )
+        self.screens = screens
         root.start(create: screens.create, first: { [screens.welcome(opening: true)] })
+        screens.navigator = root.navigator
     }
 
     /// The stack as the person left it, kept by the system and given back on the next start,
@@ -40,7 +60,7 @@ final class RootViewController: UIViewController {
     private(set) lazy var theme = Theme.of(traits: UITraitCollection.current, locale: strings.locale)
     let clock = FrameClock.forApp()
     private lazy var navigatorView = NavigatorView(clock: clock)
-    private var navigator: Navigator<NavigatorView>?
+    private(set) var navigator: Navigator<NavigatorView>?
     private var backSwipe: BackSwipeGesture?
 
     /// The stack the system kept from the last run, until the screens are started.
