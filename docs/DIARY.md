@@ -370,3 +370,6 @@ Done: iOS training levels 3–5 UI: gaps drawn as text attachments (GapSpans, Ri
 
 ### 2026-12-16 14:44
 Done: split finish in two; this is Core: FinishSummary (load, of, milestoneOf, takeLevels), Streak, TrainedDays, Milestone, HomeSummary's streak only (home adds the rest), LocalDate.plusMonths; Kotlin tests ported, sqlite load tests. Milestone's step lists are streakDaySteps/streakMonthSteps (cases take the plain names). Review: load read every passage's text, now the session's only. Uncompiled: all of ios/, these too. Check first: shadowed nameOf/restGrewTo in FinishSummary.of, tuple sort in streakSteps.
+
+### 2026-12-16 15:02
+Done: iOS FinishScreen (cup, time, days in a row, milestone with Confetti + HappyVibration, level offer/risen cards settling, rows, Repeat, notifications ask), DaysInARow, MilestoneText, AppData.loadFinish/takeLevels, TrophyCup and TouchPoint in Core with tests; session end opens it, restore builds it. Not done: reminders not armed after a session (no iOS reminders yet). Ask shows only while iOS never asked. Uncompiled: all of ios/, these too. Check first: settleLevels' height constraint, PassageRow taps.

@@ -277,6 +277,28 @@ public final class AppData: Sendable {
         }
     }
 
+    /// Reads the summary of the training session `sessionId` (see `FinishSummary.load`), then
+    /// calls `onLoaded` on the main thread. The screens ask for it once every result the session
+    /// recorded is stored (`TrainingResults.Queue.whenStored`).
+    public func loadFinish(_ sessionId: String, onLoaded: @escaping @Sendable (Result<FinishSummary, any Error>) -> Void) {
+        let interfaceLanguage = interfaceLanguage
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
+        storage.runFor(Storage.trainingTag, { parts in
+            try FinishSummary.load(parts, sessionId, interfaceLanguage, now: now, zone: zone)
+        }, onResult: onLoaded)
+    }
+
+    /// Stores the levels taken on the finish screen for the passages `passageIds`, then calls
+    /// `onStored` on the main thread; a failed write is only kept in the log.
+    public func takeLevels(_ passageIds: [String], onStored: @escaping @Sendable () -> Void) {
+        let storage = storage
+        storage.runFor(Storage.trainingTag, { try FinishSummary.takeLevels($0, passageIds) }) { stored in
+            if case .success = stored { storage.logEvent(Storage.trainingTag, "levels taken") }
+            onStored()
+        }
+    }
+
     /// Stores that the request to allow notifications was answered; a failed write is kept in the log.
     public func notificationsAsked() {
         let now = Storage.systemClock()

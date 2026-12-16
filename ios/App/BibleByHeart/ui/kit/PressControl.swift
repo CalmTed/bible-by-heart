@@ -14,6 +14,9 @@ class PressControl: UIControl {
     }
     private let clock: FrameClock
 
+    /// Where the finger last touched the control, so what a press starts can start there.
+    let touchPoint = TouchPoint()
+
     init(clock: FrameClock, description: String? = nil, onPress: @escaping () -> Void) {
         self.clock = clock
         self.onPress = onPress
@@ -43,7 +46,11 @@ class PressControl: UIControl {
     }
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
-        if let touch { report(.moved, touch) }
+        if let touch {
+            report(.moved, touch)
+            let point = touch.location(in: self)
+            touchPoint.record(.ended, x: Float(point.x), y: Float(point.y), width: Float(bounds.width), height: Float(bounds.height))
+        }
         let tapped = press.held
         press.touch(.ended, x: 0, y: 0, width: 0, height: 0)
         if tapped && isEnabled { onPress() }
@@ -51,6 +58,7 @@ class PressControl: UIControl {
 
     override func cancelTracking(with event: UIEvent?) {
         press.touch(.cancelled, x: 0, y: 0, width: 0, height: 0)
+        touchPoint.record(.cancelled, x: 0, y: 0, width: 0, height: 0)
     }
 
     override func accessibilityActivate() -> Bool {
@@ -62,6 +70,7 @@ class PressControl: UIControl {
     /// The press follows the control's own size, not its sunken one.
     private func report(_ phase: PressTouch, _ touch: UITouch) {
         let point = touch.location(in: self)
+        touchPoint.record(phase, x: Float(point.x), y: Float(point.y), width: Float(bounds.width), height: Float(bounds.height))
         press.touch(
             phase, x: Float(point.x), y: Float(point.y),
             width: Float(bounds.width), height: Float(bounds.height)

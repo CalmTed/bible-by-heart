@@ -25,7 +25,6 @@
 
 
 
-- iOS training finish screen: FinishScreen (UIKit, en + uk, as Android's: time, days in a row through DaysInARow, the milestone through MilestoneText, levels risen and offered with take, passages to repeat with slipped words and the days until they come again, the notifications ask), AppData.loadFinish and takeLevels, the session's end opens it, a restored stack builds it again
 - iOS home; its train buttons open training; the welcome's "Go home" and the picker's start (home, then training) lead there
 - iOS start: the stored language, theme and default translation read before the first frame (as Android's MainActivity; Strings.current takes the chosen language, the picker's translation follows the stored one), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
 - iOS stats: screen, records, milestones, calendar and day screen
