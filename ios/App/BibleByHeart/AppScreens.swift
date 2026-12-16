@@ -20,6 +20,13 @@ final class AppScreens {
     private let sources: PickerSources
     var navigator: Navigator<NavigatorView>?
 
+    /// Stores what training records one result after another, so a session's end sees every
+    /// test stored before it.
+    private lazy var trainingResults = TrainingResults.Queue { [data] result, onStored in
+        let stored = OnMain(onStored)
+        data.storeTraining(result) { MainActor.assumeIsolated { stored.value() } }
+    }
+
     init(theme: @escaping () -> Theme, clock: FrameClock, strings: Strings, data: AppData, sources: PickerSources) {
         self.theme = theme
         self.clock = clock
@@ -122,8 +129,9 @@ final class AppScreens {
                 let saved = OnMain(onSaved)
                 data.savePassages(translationId, chosen, added) { result in MainActor.assumeIsolated { saved.value(result) } }
             },
-            // Home, training and the report form have no screens in the iPhone app yet: once
-            // onboarding's passages are saved the passage list shows them, and the bug does nothing.
+            // Home and the report form have no screens in the iPhone app yet: once onboarding's
+            // passages are saved the passage list shows them, training opens with home, and the
+            // bug does nothing.
             start: { [weak self] in
                 guard let self, let navigator = self.navigator else { return }
                 guard adding else {
@@ -241,8 +249,8 @@ final class AppScreens {
     ///
     /// With `passageId`, the saved passage opens in it instead, or the changes made to it, when
     /// the other values are given; Save keeps them, and the passage list below is built again
-    /// likewise, as it is once an archived passage is deleted there. Training and the report form
-    /// have no screens in the iPhone app yet: their buttons do nothing.
+    /// likewise, as it is once an archived passage is deleted there. Train opens a session of the
+    /// saved passage alone. The report form has no screen in the iPhone app yet: its button does nothing.
     func passageEditor(
         translationId: String? = nil,
         address: Address? = nil,
@@ -316,7 +324,10 @@ final class AppScreens {
                 let loaded = OnMain(onLoaded)
                 data.loadPassageAbout(passageId) { result in MainActor.assumeIsolated { loaded.value(result) } }
             },
-            train: {},
+            train: { [weak self] in
+                guard let self, let navigator = self.navigator, onTop() else { return }
+                navigator.push(self.training(passageIds: passageId.map { [$0] } ?? []))
+            },
             saveLevel: { picked, onSaved in
                 guard let passageId else { return }
                 let saved = OnMain(onSaved)
@@ -389,6 +400,39 @@ final class AppScreens {
         return picker
     }
 
+    /// A training session, of the passages `passageIds` alone when any are given, or the `saved`
+    /// one again where it stood; Leave goes back to where it was started. The finish screen and
+    /// the report form have no screens in the iPhone app yet: a session done goes back there too,
+    /// and the bug does nothing.
+    func training(passageIds: [String] = [], saved: SavedTraining? = nil) -> Screen {
+        let data = data
+        weak var shown: TrainingScreen?
+        let onTop = { [weak self] () -> Bool in
+            guard let shown, let navigator = self?.navigator else { return false }
+            return navigator.top === shown
+        }
+        let training = TrainingScreen(
+            kind: Self.trainingKind, theme: theme, clock: clock, strings: strings,
+            interfaceLanguage: data.interfaceLanguage,
+            passageIds: passageIds,
+            saved: saved,
+            plan: { onPlanned in
+                let planned = OnMain(onPlanned)
+                data.planTraining(passageIds, saved) { result in MainActor.assumeIsolated { planned.value(result) } }
+            },
+            finished: { [weak self] _ in
+                if onTop() { _ = self?.navigator?.pop() }
+            },
+            leave: { [weak self] in
+                if onTop() { _ = self?.navigator?.pop() }
+            },
+            store: { [weak self] result in self?.trainingResults.add(result) },
+            report: {}
+        )
+        shown = training
+        return training
+    }
+
     /// `translationId`, or the default translation when nil or not offered.
     private func orDefault(_ translationId: String?) -> String {
         if let translationId, PickerTranslations.offers(translationId, ShippedTranslations.all) {
@@ -441,6 +485,7 @@ final class AppScreens {
                 repeatEveryDays: PassageEditorScreen.repeatEveryDays(saved.state),
                 scrollY: PassageEditorScreen.scrollY(saved.state)
             )
+        case Self.trainingKind: training(passageIds: TrainingScreen.passageIds(saved.state), saved: TrainingScreen.saved(saved.state))
         default: nil
         }
     }
@@ -452,4 +497,5 @@ final class AppScreens {
     static let passageFiltersKind = "passage_filters"
     static let passageEditorKind = "passage_editor"
     static let addressPickerKind = "address_picker"
+    static let trainingKind = "training"
 }
