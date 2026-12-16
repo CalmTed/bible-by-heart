@@ -1,5 +1,6 @@
 import Core
 import UIKit
+import UserNotifications
 
 /// The app's screens and the ways between them: each screen is built here, knows where its
 /// actions lead, and is built again here from its kind when the stack is restored.
@@ -401,9 +402,9 @@ final class AppScreens {
     }
 
     /// A training session, of the passages `passageIds` alone when any are given, or the `saved`
-    /// one again where it stood; Leave goes back to where it was started. The finish screen and
-    /// the report form have no screens in the iPhone app yet: a session done goes back there too,
-    /// and the bug does nothing.
+    /// one again where it stood; Leave goes back to where it was started, and a session done
+    /// becomes its finish screen. The report form has no screen in the iPhone app yet: the bug
+    /// does nothing.
     func training(passageIds: [String] = [], saved: SavedTraining? = nil) -> Screen {
         let data = data
         weak var shown: TrainingScreen?
@@ -420,8 +421,9 @@ final class AppScreens {
                 let planned = OnMain(onPlanned)
                 data.planTraining(passageIds, saved) { result in MainActor.assumeIsolated { planned.value(result) } }
             },
-            finished: { [weak self] _ in
-                if onTop() { _ = self?.navigator?.pop() }
+            finished: { [weak self] sessionId in
+                guard let self, let navigator = self.navigator, onTop() else { return }
+                navigator.replace(Array(navigator.screens.dropLast()) + [self.finish(sessionId: sessionId)])
             },
             leave: { [weak self] in
                 if onTop() { _ = self?.navigator?.pop() }
@@ -431,6 +433,69 @@ final class AppScreens {
         )
         shown = training
         return training
+    }
+
+    /// The summary of the training session `sessionId`; Continue goes back to where the session
+    /// was started, and a trained passage opens in the passage editor. Repeat takes its place with
+    /// a short session of the passages worth repeating. `declined` once Not yet was chosen for the
+    /// levels it offered. The request to allow notifications shows only while the phone was never
+    /// asked to allow them; Allow asks the phone. The report form has no screen in the iPhone app yet:
+    /// the bug does nothing.
+    func finish(sessionId: String, declined: Bool = false, scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        weak var shown: FinishScreen?
+        let onTop = { [weak self] () -> Bool in
+            guard let shown, let navigator = self?.navigator else { return false }
+            return navigator.top === shown
+        }
+        let finish = FinishScreen(
+            kind: Self.finishKind, theme: theme, clock: clock, strings: strings,
+            sessionId: sessionId,
+            declined: declined,
+            load: { [weak self] onLoaded in
+                let loaded = OnMain(onLoaded)
+                // The summary is read once every result the session recorded is stored.
+                self?.trainingResults.whenStored {
+                    data.loadFinish(sessionId) { result in
+                        MainActor.assumeIsolated {
+                            guard case .success(let summary) = result, summary.askNotifications else { return loaded.value(result) }
+                            // Once the phone was asked, it asks no more: the request shows only before that.
+                            Task { @MainActor in
+                                let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+                                var asking = summary
+                                asking.askNotifications = status == .notDetermined
+                                loaded.value(.success(asking))
+                            }
+                        }
+                    }
+                }
+            },
+            continueOn: { [weak self] in
+                if onTop() { _ = self?.navigator?.pop() }
+            },
+            repeatPassages: { [weak self] ids in
+                guard let self, let navigator = self.navigator, onTop() else { return }
+                navigator.replace(Array(navigator.screens.dropLast()) + [self.training(passageIds: ids)])
+            },
+            open: { [weak self] id in
+                guard let self, onTop() else { return }
+                self.navigator?.push(self.passageEditor(passageId: id))
+            },
+            takeLevels: { ids, onStored in
+                let stored = OnMain(onStored)
+                data.takeLevels(ids) { MainActor.assumeIsolated { stored.value() } }
+            },
+            notifications: { allow in
+                data.notificationsAsked()
+                guard allow else { return }
+                // A refused request leaves reminders on with no notice shown.
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+            },
+            report: {},
+            restoredScrollY: scrollY
+        )
+        shown = finish
+        return finish
     }
 
     /// `translationId`, or the default translation when nil or not offered.
@@ -486,6 +551,12 @@ final class AppScreens {
                 scrollY: PassageEditorScreen.scrollY(saved.state)
             )
         case Self.trainingKind: training(passageIds: TrainingScreen.passageIds(saved.state), saved: TrainingScreen.saved(saved.state))
+        case Self.finishKind:
+            finish(
+                sessionId: FinishScreen.sessionId(saved.state),
+                declined: FinishScreen.declined(saved.state),
+                scrollY: FinishScreen.scrollY(saved.state)
+            )
         default: nil
         }
     }
@@ -498,4 +569,5 @@ final class AppScreens {
     static let passageEditorKind = "passage_editor"
     static let addressPickerKind = "address_picker"
     static let trainingKind = "training"
+    static let finishKind = "finish"
 }
