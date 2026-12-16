@@ -25,10 +25,9 @@
 
 
 
-- iOS training screen, levels 1–2: the screen, its test views for levels 1 and 2, leave and level sheets, AppData's training calls; home's and the list's train buttons open it
-- iOS training, levels 3–5 and address tests
+- iOS training, levels 3–5: the gaps with their bank and flying words, the typed passage with its row of words, the settle into the card, the calm line after text put in at once; the sideways swipe between tests (swipeSettlesBeside in Core with its test)
 - iOS training, finish, results, history, spaced gaps
-- iOS home; the welcome's "Go home" and the picker's start (home, then training) lead there
+- iOS home; its train buttons open training; the welcome's "Go home" and the picker's start (home, then training) lead there
 - iOS start: the stored language, theme and default translation read before the first frame (as Android's MainActivity; Strings.current takes the chosen language, the picker's translation follows the stored one), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
 - iOS stats: screen, records, milestones, calendar and day screen
 - iOS settings, reminders, reports (the bug buttons open the form; waiting text and reports fetched again when the phone comes online, as Android's network callback), account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)

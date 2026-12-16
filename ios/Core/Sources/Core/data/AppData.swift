@@ -250,6 +250,33 @@ public final class AppData: Sendable {
         }
     }
 
+    /// Plans a training session's tests (see `TrainingPlan.load`), of the passages `passageIds`
+    /// alone when any are given, or the `saved` one again, then calls `onPlanned` on the main thread.
+    public func planTraining(
+        _ passageIds: [String],
+        _ saved: SavedTraining?,
+        onPlanned: @escaping @Sendable (Result<TrainingPlan.Session, any Error>) -> Void
+    ) {
+        let interfaceLanguage = interfaceLanguage
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
+        storage.runFor(Storage.trainingTag, { parts in
+            try TrainingPlan.load(parts, interfaceLanguage: interfaceLanguage, now: now, zone: zone, passageIds: passageIds, saved: saved)
+        }, onResult: onPlanned)
+    }
+
+    /// Stores one thing training records (see `TrainingResults.store`), then calls `onStored` on
+    /// the main thread; a failed write is only kept in the log. The screens hand results over
+    /// through one `TrainingResults.Queue`, so each is stored after those before it.
+    public func storeTraining(_ result: TrainingResults, onStored: @escaping @Sendable () -> Void) {
+        let now = Storage.systemClock()
+        let storage = storage
+        storage.runFor(result.logTag, { try TrainingResults.store($0, result, now: now) }) { stored in
+            if case .success = stored { storage.logEvent(result.logTag, result.logMessage) }
+            onStored()
+        }
+    }
+
     /// Stores that the request to allow notifications was answered; a failed write is kept in the log.
     public func notificationsAsked() {
         let now = Storage.systemClock()

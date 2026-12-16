@@ -361,3 +361,6 @@ Done: iOS training Core levels 3–5: ErrorWords, FirstWords, Gaps (bank order),
 
 ### 2026-12-16 14:02
 Done: iOS training session Core (left uncommitted by a cut-off run, finished): AskedTest, Answer, AnswerOption marks, TrainingPlan Session/Maker/restored/load, TestRecord, TrainingRun, TrainingProgress sums, TrainingResults, SavedTraining, TextsToLearn; Kotlin unit tests ported, device tests as sqlite tests. Review: textsToLearn reads stored text up front, so a passage not passed gets none. Uncompiled: all of ios/, these too (no Swift on the PC). Check first: overloaded Self.answer/test in SavedTraining maps.
+
+### 2026-12-16 14:13
+Done: iOS training screen levels 1–2: TrainingScreen + test page (options, AddressSheet, first words), TrainingProgress, AnswerOption, Leave/LevelSheet (rules in Core, tested), AppData plan/store via one queue in AppScreens; editor's Train opens it. Not done: swipe, levels 3–5 (next task); finish pops back. Review: rebuilt view kept stale page, fixed. Uncompiled: all of ios/, these too. Check first: Core.X qualified names (App types shadow Core's), clock_gettime_nsec_np, TestPage stack layout.
