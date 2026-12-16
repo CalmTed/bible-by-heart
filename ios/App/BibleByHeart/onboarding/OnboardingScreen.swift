@@ -10,15 +10,20 @@ import UIKit
 /// above them: For you, the recommendations, more of them on request; Topics, each with its most
 /// learned passages and "All N ›" that opens it in place to all of them; All, in Bible order. A
 /// passage chosen on one page is chosen on every page. At the end of every page, set apart,
-/// "Add your own" runs `addOwn`.
+/// "Add your own" runs `addOwn`, which leads through the address picker to the passage editor;
+/// the editor hands its passage back through `add` instead of saving it. The passages added by
+/// hand lie first on For you, chosen until let go with their round button, and are saved with the
+/// chosen ones. A passage added by hand shows its address in the interface's language
+/// `interfaceLanguage`, or its own text's numbering, as the passage editor does.
 ///
 /// The start button rises from the bottom, in reach of the thumb, once a passage is chosen, and
 /// says how many are. Tapping it hands the chosen passages, with the text the picker has for
-/// them, to `save`; once they are saved, `start` goes on. A passage shows its address alone
-/// until its text arrives, asked for once its card comes near sight, and which may come only
+/// them, and the passages added by hand still chosen, to `save`; once they are saved, `start`
+/// goes on. A passage shows its address alone until its text arrives, asked for once its card
+/// comes near sight, and which may come only
 /// once the phone is online: from `suggestionTexts`, many passages a request, or, for a passage
 /// that has none there (every ESV one), from `texts` address by address. `shownIds`,
-/// `chosenIds`, `page`, `openedTopics` and `restoredScrollY` restore the picker as it was left.
+/// `chosenIds`, `page`, `openedTopics`, `added` and `restoredScrollY` restore the picker as it was left.
 /// The bug beside the title runs `report`.
 ///
 /// Opened `adding` to the passages of someone who has some, the button says "Add" instead of
@@ -36,13 +41,15 @@ final class OnboardingScreen: Screen {
     private static let stepsPerFrame = 8
 
     typealias Save = (
-        _ translationId: String, _ chosen: [ChosenPassage], _ onSaved: @escaping (Result<Void, any Error>) -> Void
+        _ translationId: String, _ chosen: [ChosenPassage], _ added: [AddedPassage],
+        _ onSaved: @escaping (Result<Void, any Error>) -> Void
     ) -> Void
 
     private let theme: () -> Theme
     private let clock: FrameClock
     private let strings: Strings
     private let translations: [ShippedTranslation]
+    private let interfaceLanguage: BookNameLanguage
     private let loadSuggestions: (@escaping (Result<Suggestions, any Error>) -> Void) -> Void
     private let texts: TextRequests
     private let suggestionTexts: Requests<SuggestionKey, SuggestionText>
@@ -62,6 +69,9 @@ final class OnboardingScreen: Screen {
 
     /// The chosen translation's id.
     private(set) var translationId: String
+
+    /// The passages added by hand, in the order they were added, chosen or let go.
+    private(set) var added: [AddedPassage]
 
     private var allParts: [UIView] = []
     private var chips: [(id: String, chip: Chip)] = []
@@ -113,6 +123,7 @@ final class OnboardingScreen: Screen {
         clock: FrameClock,
         strings: Strings,
         translations: [ShippedTranslation],
+        interfaceLanguage: BookNameLanguage,
         translationId: String,
         loadSuggestions: @escaping (@escaping (Result<Suggestions, any Error>) -> Void) -> Void,
         texts: TextRequests,
@@ -125,6 +136,7 @@ final class OnboardingScreen: Screen {
         chosenIds: [String] = [],
         page: Int = OnboardingScreen.forYou,
         openedTopics: [String] = [],
+        added: [AddedPassage] = [],
         adding: Bool = false,
         loadHeld: @escaping (@escaping ([PassagePicker.Held]) -> Void) -> Void = { $0([]) },
         restoredScrollY: CGFloat? = nil
@@ -133,6 +145,7 @@ final class OnboardingScreen: Screen {
         self.clock = clock
         self.strings = strings
         self.translations = translations
+        self.interfaceLanguage = interfaceLanguage
         self.translationId = translationId
         self.loadSuggestions = loadSuggestions
         self.texts = texts
@@ -145,6 +158,7 @@ final class OnboardingScreen: Screen {
         self.chosenIds = chosenIds
         self.page = page
         self.openedTopics = openedTopics
+        self.added = added
         self.adding = adding
         self.loadHeld = loadHeld
         self.restoredScrollY = restoredScrollY
@@ -241,6 +255,7 @@ final class OnboardingScreen: Screen {
         self.more = more
         columns[Self.forYou].insert(more, at: 0, top: Metrics.spaceL)
         columns[Self.forYou].insert(addOwnButton(theme), at: 1, top: Metrics.spaceXXL)
+        for i in added.indices { columns[Self.forYou].insert(addedCard(i), at: i, top: Metrics.spaceM) }
 
         let startButton = Button(theme: theme, clock: clock, title: "") { [weak self] in self?.saveChosen() }
         startButton.isEnabled = false
@@ -277,6 +292,8 @@ final class OnboardingScreen: Screen {
             backdrop.alpha = CGFloat(min(max(shown, 0), 1))
             backdrop.isHidden = startButton.isHidden
         }
+        // Passages added by hand are chosen before the suggestions arrive.
+        followChoices()
 
         loadSuggestions { [weak self] loaded in
             switch loaded {
@@ -330,7 +347,7 @@ final class OnboardingScreen: Screen {
         guard let forYou = columns.first else { return }
         let theme = theme()
         let note = Label(theme: theme, style: .body, text: strings("onboarding_suggestions_missing"), color: theme.palette.textSecond)
-        forYou.insert(note, at: 0, top: Metrics.spaceM)
+        forYou.insert(note, at: added.count, top: Metrics.spaceM)
     }
 
     /// Lays out every page again for the picker's translation: the recommendations at once,
@@ -344,8 +361,9 @@ final class OnboardingScreen: Screen {
         waits.forEach { $0.cancel() }
         waits.removeAll()
         let forYou = columns[Self.forYou]
-        // The more and add-own buttons stay last.
-        while forYou.count > 2 { forYou.remove(forYou.arrangedSubviews[0]) }
+        // The added cards stay first, the more and add-own buttons last.
+        let firstSuggested = added.count
+        while forYou.count > firstSuggested + 2 { forYou.remove(forYou.arrangedSubviews[firstSuggested]) }
         columns[Self.topics].removeAll()
         columns[Self.all].removeAll()
         addRecommendations(picker.shown)
@@ -584,16 +602,17 @@ final class OnboardingScreen: Screen {
     /// Saves the chosen passages, then starts. A save that fails leaves the choices as they are,
     /// says so in a short note, and the button can be tapped again.
     private func saveChosen() {
-        guard !saving, let picker else { return }
-        let translationId = picker.translation.id
-        let chosen = picker.chosen.compactMap { passage -> ChosenPassage? in
+        guard !saving else { return }
+        let translationId = picker?.translation.id ?? self.translationId
+        let chosen = (picker?.chosen ?? []).compactMap { passage -> ChosenPassage? in
             guard let address = passage.addressIn(translationId) else { return nil }
             return ChosenPassage(address, textOf(SuggestionKey(translationId: translationId, passageId: passage.id, address: address))?.text)
         }
-        guard !chosen.isEmpty else { return }
+        let addedChosen = added.filter(\.chosen)
+        guard !chosen.isEmpty || !addedChosen.isEmpty else { return }
         saving = true
         startButton?.isEnabled = false
-        saveChosenPassages(translationId, chosen) { [self] saved in
+        saveChosenPassages(translationId, chosen, addedChosen) { [self] saved in
             saving = false
             switch saved {
             case .success:
@@ -609,12 +628,44 @@ final class OnboardingScreen: Screen {
     /// The start button is up, saying how many passages are chosen, while some passage is
     /// chosen, and down while none is.
     private func followChoices() {
-        let count = picker?.chosen.count ?? 0
+        let count = (picker?.chosen.count ?? 0) + added.filter(\.chosen).count
         if let startButton {
             if count > 0 { startButton.title = strings.format(adding ? "suggested_add" : "onboarding_start", count) }
             startButton.isEnabled = count > 0 && !saving
         }
         startShown?.animateTo(count > 0 ? 1 : 0, spring: Motion.move)
+    }
+
+    /// Takes `passage`, added by hand, among the chosen ones. When the screen is built, its card
+    /// rises in at the top of For you, which comes into sight.
+    func add(_ passage: AddedPassage) {
+        added.append(passage)
+        guard let forYou = columns.first, let pages else { return }
+        let card = addedCard(added.count - 1)
+        forYou.insert(card, at: added.count - 1, top: Metrics.spaceM)
+        Entrance.riseIn(card, order: 0, clock: clock)
+        pages.go(Self.forYou)
+        scrolls[Self.forYou].setContentOffset(.zero, animated: true)
+        followChoices()
+    }
+
+    /// The card of the `index`th passage added by hand: let go and chosen again with its round button.
+    private func addedCard(_ index: Int) -> SuggestionCard {
+        let passage = added[index]
+        weak var shown: SuggestionCard?
+        let card = SuggestionCard(
+            theme: theme(), clock: clock, strings: strings,
+            address: TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage),
+            text: passage.passage.text.map(SuggestionText.plain)
+        ) { [weak self] in
+            guard let self, self.added.indices.contains(index) else { return }
+            self.added[index].chosen.toggle()
+            shown?.isSelected = self.added[index].chosen
+            self.followChoices()
+        }
+        card.isSelected = passage.chosen
+        shown = card
+        return card
     }
 
     /// "Add your own", set apart at the end of a page.
@@ -630,6 +681,7 @@ final class OnboardingScreen: Screen {
         state[Self.chosenKey] = Self.jsonList(picker?.chosen.map(\.id) ?? chosenIds)
         state[Self.pageKey] = .integer(Int64(pages?.current ?? page))
         state[Self.openedKey] = Self.jsonList(picker.map { $0.opened.map(\.code).sorted() } ?? openedTopics)
+        state[Self.addedKey] = .array(added.map { JsonValue.object($0.write()) })
         let scrollY = pages.map { scrolls[$0.current].contentOffset.y } ?? restoredScrollY ?? 0
         state[Self.scrollKey] = .integer(Int64(scrollY.rounded()))
     }
@@ -650,6 +702,7 @@ final class OnboardingScreen: Screen {
     private static let pageKey = "page"
     private static let openedKey = "opened"
     private static let scrollKey = "scrollY"
+    private static let addedKey = "added"
 
     /// The translation `save` wrote, or nil when it wrote none.
     static func translationId(_ state: JsonObject) -> String? {
@@ -671,6 +724,15 @@ final class OnboardingScreen: Screen {
 
     /// The codes of the topics `save` wrote as opened.
     static func openedTopics(_ state: JsonObject) -> [String] { stringList(state[openedKey]) }
+
+    /// The passages `save` wrote as added by hand, in the order they were added.
+    static func added(_ state: JsonObject) -> [AddedPassage] {
+        guard case .array(let items) = state[addedKey] else { return [] }
+        return items.compactMap { item in
+            if case .object(let written) = item { return AddedPassage.read(written) }
+            return nil
+        }
+    }
 
     /// The scroll position `save` wrote for the page in sight.
     static func scrollY(_ state: JsonObject) -> CGFloat? {

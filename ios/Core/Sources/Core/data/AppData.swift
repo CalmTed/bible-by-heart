@@ -57,15 +57,19 @@ public final class AppData: Sendable {
         storage.run({ try $0.device.setCopyNoteSeenAt(now) }) { _ in }
     }
 
-    /// Saves the passages chosen in onboarding in `translationId` (see `OnboardingStart`), then
-    /// calls `onSaved` on the main thread.
+    /// Saves the passages chosen in onboarding in `translationId` and those added there by hand
+    /// (see `OnboardingStart.saveAll`), then calls `onSaved` on the main thread.
     public func savePassages(
         _ translationId: String,
         _ chosen: [ChosenPassage],
+        _ added: [AddedPassage],
         onSaved: @escaping @Sendable (Result<Void, any Error>) -> Void
     ) {
         let now = Storage.systemClock()
-        storage.runFor(Storage.passagesTag, { parts in _ = try OnboardingStart.save(parts, translationId, chosen, now: now) }, onResult: onSaved)
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.passagesTag, { parts in
+            try OnboardingStart.saveAll(parts, translationId, chosen, added, now: now, selectedName: selectedTagName)
+        }, onResult: onSaved)
     }
 
     /// The suggestions bbh-api serves, handed to `onAnswer` on the main thread (see `SuggestionList`).
