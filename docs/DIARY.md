@@ -397,3 +397,6 @@ Done: iOS stats screens (StatsScreen, CalendarScreen with MonthPage/MonthDays, D
 
 ### 2026-12-16 21:40
 Done (Fedir live: two tasks, one commit): iOS numbers ungrouped: Core TextFormat fills strings and picks plurals (CLDR en/uk), stringsdict dropped for "<name>.<form>" keys; stats/calendar checked in en + uk. iOS reports: ReportScreen from every bug, ReportQueue/ReportSender ported with tests, sent at start, on return, after a report. Not done: report form not run on the simulator (Fedir: save usage); task 2's rest split into four lines. Found: report intro says "Android versions" on iPhone. Uncompiled: nothing.
+
+### 2026-12-16 21:20
+Done: iOS online watch: OnlineEdge in Core (tests), OnlineWatch (NWPathMonitor, Network added to VISION's list) sends waiting reports and retries text and suggestion-text queues when the phone comes online, also at start; report intro names iOS (report_intro_iphone, the only Android wording the iPhone showed); ReportTour UI test. Account-email checkbox moved into the iOS account task (no iOS accounts yet). Not checked: going offline/online on the simulator. Uncompiled: nothing.

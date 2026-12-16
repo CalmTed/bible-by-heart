@@ -174,7 +174,7 @@ error counts; social features before 1.0; a third interface language; books outs
 animation engine and navigator, single activity, sqlite through our own thin layer, our own
 HTTP/JSON/executor. Application id `com.CalmTed.bibleByHeart`.
 **iPhone app (`ios/`):** Swift 6 and Apple's own frameworks only (UIKit, Foundation, SQLite3,
-Security, UserNotifications, AuthenticationServices, StoreKit 2, UniformTypeIdentifiers; XCTest
+Security, UserNotifications, AuthenticationServices, StoreKit 2, UniformTypeIdentifiers, Network; XCTest
 in tests), no packages, no CocoaPods, no Fastlane. `UIView`s built in code (no storyboards,
 XIBs or SwiftUI), our own kit, motion engine and navigator, one Swift twin per Kotlin file with
 the same name. Two parts: `ios/Core`, a Swift package on Foundation only (rules, models, JSON,

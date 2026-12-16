@@ -24,6 +24,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// The app's data of the screens shown, to send the waiting reports on a return.
     private var data: AppData?
 
+    /// The pickers' text queues of the screens shown, fetched again when the phone comes online.
+    private var sources: PickerSources?
+
+    /// Sends the waiting reports and fetches the waiting text again whenever the phone comes
+    /// online, also when the app starts online.
+    private var onlineWatch: OnlineWatch?
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         data?.sendWaitingReports()
     }
@@ -64,14 +71,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             )
         )
         self.data = data
-        // Reports written offline go once the API answers: at the start and on each return.
+        let sources = PickerSources(data: data)
+        self.sources = sources
+        // Reports written offline go once the API answers: at the start, on each return, and
+        // each time the phone comes online.
         data.sendWaitingReports()
+        if onlineWatch == nil {
+            onlineWatch = OnlineWatch { [weak self] in
+                self?.data?.sendWaitingReports()
+                self?.sources?.retry()
+            }
+        }
         let screens = AppScreens(
             theme: { [weak root] in root?.theme ?? .of(traits: .current, locale: .current) },
             clock: root.clock,
             strings: strings,
             data: data,
-            sources: PickerSources(data: data),
+            sources: sources,
             newPassageTranslation: { ShippedTranslations.chosen(look.defaultTranslationId, look.language, Strings.phoneLanguage) }
         )
         self.screens = screens
