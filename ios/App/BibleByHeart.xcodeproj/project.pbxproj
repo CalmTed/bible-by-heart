@@ -251,6 +251,7 @@
 		B1B100000000000000000E03 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BBH_SERVER = staging;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -271,6 +272,7 @@
 		B1B100000000000000000E04 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				BBH_SERVER = staging;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;

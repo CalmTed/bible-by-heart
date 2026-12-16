@@ -318,3 +318,6 @@ Done: finished the cut-off backup work: Swift BackupExport, BackupRestore (copy 
 
 ### 2026-12-16 04:33
 Done: split the task; this half is iOS address (parse, numbering, titles and aliases generated from Kotlin, pick) and text (PassageText, Typeable, textToLearn) on UTF-16 units and NSRegularExpression as Kotlin counts; Kotlin tests ported; new fixtures addresses, book-titles, passage-text. Uncompiled: all of ios/, these too. Found: typedFitLength returns a raw length when all fits, else a composed one (both apps); "Філип'ян" is not read (only Филип'ян).
+
+### 2026-12-16 04:42
+Done: iOS api (ApiClient over a swappable HttpSend, URLSession without redirects; endpoints, host from BBH_SERVER in Info.plist, version, email-code models) and translations (shipped, own text, names, ESV limit, text fetch, requests, cache), PickerTranslations; Kotlin tests ported; new fixtures translations and esv-allowance. Uncompiled: all of ios/, these too. Check first: static URLSession Sendable on Windows; the 4 MiB limit is checked after download, not early as Android.

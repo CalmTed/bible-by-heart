@@ -25,7 +25,6 @@
 
 
 
-- iOS translations and API client (sign-in by email code only) against the shared fixtures; PickerTranslations
 - iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android; restoring the old app's backup file (OldBackupImport, and BackupRestore telling a database from the old app's text)
 - iOS onboarding and suggestions
 - iOS passages: list, filter, editor (with the address picker screen), tags, join

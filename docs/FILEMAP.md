@@ -62,10 +62,10 @@ tests use a file twin) and `Database` (the migration runner), the stores (`PartS
 `reminders/ReminderTimes` (only the fallback time), `ui/AppLanguage`, `address` (`Address` with
 `parse`, `Verse` for Kotlin's chapter-verse pair, `ParsedAddress`, `Numbering` and
 `NumberingTables`, `BookTitles` and `BookAliases` with their tables generated from the Kotlin ones
-into `BookTitleTables` and `BookAliasTables`, `AddressPick`; held to Android's by
+into `BookTitleTables` and `BookAliasTables`, `AddressPick`, `PickerTranslations`; held to Android's by
 `fixtures/addresses.json` and `book-titles.json`), `text` (`PassageText`, `Typeable`,
 `textToLearn` in `QuoteMarks`, and `Utf16` and `Pattern`, which count UTF-16 units as Kotlin does,
-held by `fixtures/passage-text.json`), `translations/TranslationText` (only the ESV id), `stats` (`Duration`,
+held by `fixtures/passage-text.json`), `translations` (`ShippedTranslations`, `OwnText`, `TranslationNames`, `EsvAllowance`, `TranslationText`, `Requests` and `TextRequests`, `PassageTextCache`; held to Android's by `fixtures/translations.json` and `esv-allowance.json`), `api` (`ApiClient` over `HttpSend`, whose `HttpsSend` is URLSession and the tests' `FakeServer` a stand-in, `ApiEndpoint`, `ApiHost`, `ApiResult`, `ApiVersion`, `AuthModels` for the email code only), `stats` (`Duration`,
 `HistoryDays`, `TestDay`, `TestTime`) and `ui`: `motion` (`Spring`,
 `VelocityEstimator`, `FrameClock`, `AnimatedValue`), `theme` (`Palette`, `Metrics`,
 `TextStyle`, `Motion`, `Blend`, `Appearance` in `Theme.swift`) and `nav` (`Navigator`, `Stage`,
@@ -74,9 +74,9 @@ held by `fixtures/passage-text.json`), `translations/TranslationText` (only the 
 `kit` (`Button` with `ButtonKind` and `ButtonColors`, `PressScale` with its spring), so far.
 `ios/App` holds `BibleByHeart.xcodeproj` (targets `BibleByHeart` and `BibleByHeartUITests`,
 buildable folders, `Core` as a local package), `Info.plist` (the scene, the restoration
-activity type), and in `BibleByHeart/` the app and scene delegates (`SceneDelegate.swift` also
+activity type, `BBHServer` from the `BBH_SERVER` build setting, staging in the project), and in `BibleByHeart/` the app and scene delegates (`SceneDelegate.swift` also
 holds `RootViewController`: navigator, back swipe, the saved stack through the scene's
-restoration activity), `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers),
+restoration activity), `api/AppServer.swift` (the build's server and the one `ApiClient`), `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers),
 `ui/motion/FrameClock.swift` (the display link clock), `ui/nav` (`Screen`, `NavigatorView`,
 `BackSwipeGesture`, `ViewState` for views with a restoration id) and `ui/kit` (`PressControl`,
 the base of the buttons; `Label`, `Button`, `Card`, `IconButton`, `RoundButton`, whose icons
