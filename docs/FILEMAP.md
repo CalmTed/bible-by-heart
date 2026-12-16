@@ -73,7 +73,7 @@ held by `fixtures/passage-text.json`), `translations` (`ShippedTranslations`, `O
 `BackSwipe`, the edge swipe's share and go-back decision, which Android's system makes) and
 `kit` (`Button` with `ButtonKind` and `ButtonColors`, `PressScale` with its spring, `PageTurn`, the
 pages' drag and settle, which Android keeps in `Pages`) and `art`
-(`Artwork`, `PathData`, `Sword` without its tap effect, `CheckIcon`, `CloseIcon`, `PlusIcon`, `BugIcon`),
+(`Artwork`, `PathData`, `Sword` without its tap effect, `CheckIcon`, `CloseIcon`, `PlusIcon`, `MinusIcon`, `BugIcon`),
 and `onboarding/WelcomeOpening` (the opening's times, which Android keeps in `WelcomeScreen`), so far.
 `ios/App` holds `BibleByHeart.xcodeproj` (targets `BibleByHeart` and `BibleByHeartUITests`,
 buildable folders, `Core` as a local package), `Info.plist` (the scene, the restoration
@@ -83,13 +83,13 @@ restoration activity), `api/AppServer.swift` (the build's server and the one `Ap
 `ui/motion/FrameClock.swift` (the display link clock), `ui/nav` (`Screen`, `NavigatorView`,
 `BackSwipeGesture`, `ViewState` for views with a restoration id) and `ui/kit` (`PressControl`,
 the base of the buttons; `Label`, `Button`, `Card`, `IconButton`, `RoundButton`, `Entrance`,
-`Chip`, `TextLink`, `Pages`, `PageSwitch`, `BottomBackdrop`, `Toast` (Android's system toast),
+`Chip`, `TextLink`, `Input`, `TextArea` (Android's `Input` in its many-line mode), `Pages`, `PageSwitch`, `BottomBackdrop`, `Toast` (Android's system toast),
 `TopInset` and `BottomInset` with their gaps over the safe area), `ui/art` (`ArtworkPainter`,
 `ArtworkView`), `ui/Strings.swift` (the words in the interface language, from its `.lproj`, with
 plurals), `ui/Action.swift`, `ui/Later.swift` (Android's `postDelayed`), `ui/OnMain.swift` (a main-thread
 value carried through a worker's callback), `feedback/ReportButton.swift` (with the title row), `AppScreens.swift`
 (the screens and the ways between them; the app opens on the welcome) and
-`onboarding` (`WelcomeScreen`, `OnboardingScreen`, the passage picker, `SuggestionCard`), so far. `en.lproj` and `uk.lproj` hold `Localizable.strings`
+`onboarding` (`WelcomeScreen`, `OnboardingScreen`, the passage picker, `SuggestionCard`), `passages` (the list, its filters, `JoinSheet`, `PassageEditorScreen`) and `stats` (`DayLabel`, and `Duration.swift` with the words of a duration), so far. `en.lproj` and `uk.lproj` hold `Localizable.strings`
 and `.stringsdict`, written from Android's `strings.xml` by `scripts/iosStrings.mjs` (never by
 hand; `scripts/iosStrings.test.mjs` fails while they differ, run by the commit script).
 

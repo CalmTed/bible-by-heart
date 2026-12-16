@@ -343,3 +343,6 @@ Done: split passage screens; this is the list: PassageCard (long press grows in 
 
 ### 2026-12-16 09:30
 Done: iOS filter screen (RangeSwitch with RangeRun math, ChipFlow with FlowRows, Toggle, RowGroup, ScreenScroll; Core tested), Sheet and JoinSheet (PassageJoin.preview, for the editor next), AppData.chooseFilter, Inset shared; the list opens the filters and the picker again (adding, held left out). Review: a second layout pass for scroll restore, the scroll waits for the level drag. Uncompiled: all of ios/, these too. Check first: ChipFlow intrinsic height in the stack, weak picker capture in AppScreens.
+
+### 2026-12-16 09:48
+Done: split editor; this is the editor screen (text card, field with twins and put back, tags, repeat, levels, About, archive, delete, join), TextArea (UITextView; Android's many-line Input), MinusIcon, dayLabel and duration words, Chip.show, AppData's editor calls; the list opens a passage. Address picker and Add your own: next task. Uncompiled: all of ios/, these too. Check first: refreshCut's textRect in layout, card tap vs Edit link, weak `shown` in AppScreens closures.

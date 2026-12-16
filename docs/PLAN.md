@@ -25,7 +25,7 @@
 
 
 
-- iOS passage editor: the editor screen with tag chips and PassageAbout, the address picker screen (AddressPickerView, PickerCell, PickerGrid with its cellSide test); the picker's "Add your own" (the added cards on For you, saved with the start)
+- iOS address picker: AddressPickerView, PickerCell, PickerGrid with its cellSide test, the picker screen; the editor's title and translation chip open it, the list's "by hand" opens it for a new passage; the onboarding picker's "Add your own" (the added cards on For you, saved with the start)
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
 - iOS training, finish, results, history, spaced gaps

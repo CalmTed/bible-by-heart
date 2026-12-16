@@ -161,6 +161,91 @@ public final class AppData: Sendable {
         storage.runFor(Storage.passagesTag, { try $0.passages.get(id) }, onResult: onLoaded)
     }
 
+    /// Saves a passage made in the passage editor, with the tags `tags` (see
+    /// `OnboardingStart.saveAdded`), then calls `onSaved` on the main thread.
+    public func saveNewPassage(
+        _ translationId: String,
+        _ chosen: ChosenPassage,
+        _ tags: TagChoice,
+        onSaved: @escaping @Sendable (Result<Void, any Error>) -> Void
+    ) {
+        let now = Storage.systemClock()
+        let selectedTagName = selectedTagName
+        let storage = storage
+        storage.runFor(Storage.passagesTag, { parts in
+            try OnboardingStart.saveAdded(parts, AddedPassage(translationId, chosen, tags), now: now, selectedName: selectedTagName)
+        }) { saved in
+            if case .success = saved { storage.logEvent(Storage.passagesTag, "passage added") }
+            onSaved(saved)
+        }
+    }
+
+    /// Reads what the saved passage `id`'s history tells, nil when it is gone, then calls
+    /// `onLoaded` on the main thread.
+    public func loadPassageAbout(_ id: String, onLoaded: @escaping @Sendable (Result<PassageAbout?, any Error>) -> Void) {
+        storage.runFor(Storage.passagesTag, { try PassageAbout.load($0, id) }, onResult: onLoaded)
+    }
+
+    /// Saves the passage editor's changes to the saved passage `id`, with the tags `tags`, its
+    /// new tags made with it, whole or not at all; then calls `onSaved` on the main thread. A
+    /// passage deleted meanwhile stays deleted. It is trained at `level` from then on, when its
+    /// history has earned that level, and repeated every `repeatEveryDays` days, or not repeated
+    /// when nil. An ESV passage's text is kept on the device as when it is added.
+    public func saveChangedPassage(
+        _ id: String,
+        _ translationId: String,
+        _ chosen: ChosenPassage,
+        _ tags: TagChoice,
+        level: PassageLevel?,
+        repeatEveryDays: Int?,
+        onSaved: @escaping @Sendable (Result<Void, any Error>) -> Void
+    ) {
+        let selectedTagName = selectedTagName
+        let storage = storage
+        storage.runFor(Storage.passagesTag, { parts in
+            try parts.inTransaction {
+                guard let saved = try parts.passages.get(id) else { return false }
+                let text = chosen.text ?? ""
+                let ownText = try translationId == TranslationText.esv && !text.isEmpty
+                    && PassageTextCache(parts).keepOwnText(id, chosen.address)
+                let tagIds = try tags.save(parts, selectedName: selectedTagName)
+                try parts.passages.save(
+                    try SavedPassageEdit.changed(
+                        saved, translationId: translationId, address: chosen.address, text: text, tagIds: tagIds,
+                        level: level, repeatEveryDays: repeatEveryDays, ownText: ownText
+                    )
+                )
+                return true
+            }
+        }) { saved in
+            if case .success(true) = saved { storage.logEvent(Storage.passagesTag, "passage saved") }
+            onSaved(saved.map { _ in })
+        }
+    }
+
+    /// Stores that the saved passage `id` is trained at `level`, when its history has earned it,
+    /// and nothing else; then calls `onSaved` on the main thread. A passage deleted meanwhile
+    /// stays deleted.
+    public func saveLevel(_ id: String, _ level: PassageLevel, onSaved: @escaping @Sendable (Result<Void, any Error>) -> Void) {
+        storage.runFor(Storage.passagesTag, { parts in
+            try parts.inTransaction {
+                guard let saved = try parts.passages.get(id) else { return }
+                try parts.passages.save(SavedPassageEdit.leveled(saved, level))
+            }
+        }, onResult: onSaved)
+    }
+
+    /// Joins the passages `firstId` and `otherId` into a new one (`PassageJoin`), then calls
+    /// `onJoined` on the main thread with it, or nil when they can no longer be joined.
+    public func joinPassages(_ firstId: String, _ otherId: String, onJoined: @escaping @Sendable (Result<Passage?, any Error>) -> Void) {
+        let now = Storage.systemClock()
+        let storage = storage
+        storage.runFor(Storage.passagesTag, { try PassageJoin.join($0, firstId, otherId, now: now) }) { joined in
+            if case .success(.some) = joined { storage.logEvent(Storage.passagesTag, "passages joined") }
+            onJoined(joined)
+        }
+    }
+
     /// Stores that the request to allow notifications was answered; a failed write is kept in the log.
     public func notificationsAsked() {
         let now = Storage.systemClock()

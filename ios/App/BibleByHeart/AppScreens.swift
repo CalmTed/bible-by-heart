@@ -156,8 +156,8 @@ final class AppScreens {
         return picker
     }
 
-    /// The saved passages. The passage editor and the report form have no screens in the iPhone
-    /// app yet: their buttons do nothing.
+    /// The saved passages; a tap opens one in the passage editor. The address picker and the
+    /// report form have no screens in the iPhone app yet: their buttons do nothing.
     func passageList(scrollY: CGFloat? = nil) -> Screen {
         let data = data
         return PassageListScreen(
@@ -178,7 +178,10 @@ final class AppScreens {
                 let stored = OnMain(onStored)
                 data.changePassage(id, change) { MainActor.assumeIsolated { stored.value() } }
             },
-            open: { _ in },
+            open: { [weak self] id in
+                guard let self else { return }
+                self.navigator?.push(self.passageEditor(passageId: id))
+            },
             filters: { [weak self] in
                 guard let self else { return }
                 self.navigator?.push(self.passageFilters())
@@ -217,6 +220,123 @@ final class AppScreens {
         )
     }
 
+    /// A new passage at `address` in the translation `translationId` or own text, or the default
+    /// translation when nil or not offered, with its text as `edited` by hand and the tags `tags`;
+    /// once it is added, the passage list below is built again, so it shows it.
+    ///
+    /// With `passageId`, the saved passage opens in it instead, or the changes made to it, when
+    /// the other values are given; Save keeps them, and the passage list below is built again
+    /// likewise, as it is once an archived passage is deleted there. The address picker, training
+    /// and the report form have no screens in the iPhone app yet: their buttons do nothing.
+    func passageEditor(
+        translationId: String? = nil,
+        address: Address? = nil,
+        edited: EditedText = EditedText(),
+        tags: TagChoice = TagChoice(),
+        passageId: String? = nil,
+        level: PassageLevel? = nil,
+        repeatEveryDays: Int? = nil,
+        scrollY: CGFloat? = nil
+    ) -> Screen {
+        let data = data
+        weak var shown: PassageEditorScreen?
+        // Saving, deleting or joining takes a moment; the editor moves on only if it is still where the person is.
+        let onTop = { [weak self] () -> Bool in
+            guard let shown, let navigator = self?.navigator else { return false }
+            return navigator.top === shown
+        }
+        let editor = PassageEditorScreen(
+            kind: Self.passageEditorKind, theme: theme, clock: clock, strings: strings,
+            interfaceLanguage: data.interfaceLanguage,
+            translationId: orDefault(translationId),
+            address: address,
+            edited: edited,
+            tags: tags,
+            texts: sources.texts,
+            loadTags: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadTags { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            changeAddress: { _, _ in },
+            save: { id, chosen, chosenTags, picked, repeatEvery, onSaved in
+                let saved = OnMain(onSaved)
+                let answer: @Sendable (Result<Void, any Error>) -> Void = { result in MainActor.assumeIsolated { saved.value(result) } }
+                if let passageId {
+                    data.saveChangedPassage(passageId, id, chosen, chosenTags, level: picked, repeatEveryDays: repeatEvery, onSaved: answer)
+                } else {
+                    data.saveNewPassage(id, chosen, chosenTags, onSaved: answer)
+                }
+            },
+            done: { [weak self] in
+                guard let self, let navigator = self.navigator, onTop() else { return }
+                let below = Array(navigator.screens.dropLast())
+                if below.last?.kind == Self.passageListKind {
+                    navigator.replace(Array(below.dropLast()) + [self.passageList()])
+                } else {
+                    _ = navigator.pop()
+                }
+            },
+            report: {},
+            passageId: passageId,
+            level: level,
+            repeatEveryDays: repeatEveryDays,
+            load: { onLoaded in
+                guard let passageId else { return }
+                let loaded = OnMain(onLoaded)
+                data.loadPassage(passageId) { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            loadAbout: { onLoaded in
+                guard let passageId else { return }
+                let loaded = OnMain(onLoaded)
+                data.loadPassageAbout(passageId) { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            train: {},
+            saveLevel: { picked, onSaved in
+                guard let passageId else { return }
+                let saved = OnMain(onSaved)
+                data.saveLevel(passageId, picked) { result in MainActor.assumeIsolated { saved.value(result) } }
+            },
+            leave: { [weak self] in
+                if onTop() { _ = self?.navigator?.pop() }
+            },
+            delete: { onDeleted in
+                guard let passageId else { return }
+                let deleted = OnMain(onDeleted)
+                data.changePassage(passageId, .removed) { MainActor.assumeIsolated { deleted.value() } }
+            },
+            loadJoinChoices: { onLoaded in
+                guard let passageId else { return }
+                let loaded = OnMain(onLoaded)
+                data.loadPassages { result in
+                    MainActor.assumeIsolated { loaded.value(result.map { PassageJoin.choices(passageId, $0.passages) }) }
+                }
+            },
+            join: { otherId, onJoined in
+                guard let passageId else { return }
+                // The passage the two become opens in place of the editor.
+                let open = OnMain { [weak self] (result: Result<Passage?, any Error>) in
+                    onJoined(result)
+                    guard let self, let navigator = self.navigator, case .success(let joined?) = result, onTop() else { return }
+                    let below = Array(navigator.screens.dropLast())
+                    let kept = below.last?.kind == Self.passageListKind ? Array(below.dropLast()) + [self.passageList()] : below
+                    navigator.replace(kept + [self.passageEditor(passageId: joined.id)])
+                }
+                data.joinPassages(passageId, otherId) { result in MainActor.assumeIsolated { open.value(result) } }
+            },
+            restoredScrollY: scrollY
+        )
+        shown = editor
+        return editor
+    }
+
+    /// `translationId`, or the default translation when nil or not offered.
+    private func orDefault(_ translationId: String?) -> String {
+        if let translationId, PickerTranslations.offers(translationId, ShippedTranslations.all) {
+            return translationId
+        }
+        return ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage)
+    }
+
     /// The screen `saved` describes, built again as it was left; nil for a kind this app does not know.
     func create(_ saved: SavedScreen) -> Screen? {
         switch saved.kind {
@@ -241,6 +361,17 @@ final class AppScreens {
             )
         case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
         case Self.passageFiltersKind: passageFilters(scrollY: PassageFilterScreen.scrollY(saved.state))
+        case Self.passageEditorKind:
+            passageEditor(
+                translationId: PassageEditorScreen.translationId(saved.state),
+                address: PassageEditorScreen.address(saved.state),
+                edited: PassageEditorScreen.edited(saved.state),
+                tags: PassageEditorScreen.tags(saved.state),
+                passageId: PassageEditorScreen.passageId(saved.state),
+                level: PassageEditorScreen.level(saved.state),
+                repeatEveryDays: PassageEditorScreen.repeatEveryDays(saved.state),
+                scrollY: PassageEditorScreen.scrollY(saved.state)
+            )
         default: nil
         }
     }
@@ -250,4 +381,5 @@ final class AppScreens {
     static let passageListKind = "passage_list"
     static let suggestedKind = "suggested"
     static let passageFiltersKind = "passage_filters"
+    static let passageEditorKind = "passage_editor"
 }
