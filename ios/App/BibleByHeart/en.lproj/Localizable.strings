@@ -1,6 +1,7 @@
 /* Written by scripts/iosStrings.mjs from the Android app's strings.xml. Do not edit. */
 
 "app_name" = "Bible by Heart";
+"screen_back" = "Back";
 "onboarding_title" = "Choose passages";
 "onboarding_start" = "Start learning · %1$ld";
 "onboarding_for_you" = "Recommended";

@@ -14,6 +14,11 @@ class IconButton: PressControl {
 
     init(clock: FrameClock, icon: UIView, description: String, onPress: @escaping () -> Void) {
         super.init(clock: clock, description: description, onPress: onPress)
+        // It keeps its size in a row: the row's text or field takes the room left.
+        for axis in [NSLayoutConstraint.Axis.horizontal, .vertical] {
+            setContentHuggingPriority(.required, for: axis)
+            setContentCompressionResistancePriority(.required, for: axis)
+        }
         icon.isUserInteractionEnabled = false
         icon.translatesAutoresizingMaskIntoConstraints = false
         addSubview(icon)

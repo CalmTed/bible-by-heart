@@ -47,6 +47,7 @@ final class PageSwitch: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         plate.frame = CGRect(x: CGFloat(position) * share, y: 0, width: share, height: bounds.height)
+        Pill.round(layer, plate)
         CATransaction.commit()
         let p = theme.palette
         for (i, label) in labels.enumerated() {

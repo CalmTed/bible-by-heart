@@ -16,6 +16,8 @@ import UIKit
 class Screen: StackScreen {
     private var built: UIView?
     private var savedViews: JsonObject?
+    private var goBack: (() -> Void)?
+    private let backButtons = NSHashTable<BackButton>.weakObjects()
 
     /// Names what this screen is, for the factory that builds it again.
     let kind: String
@@ -57,6 +59,20 @@ class Screen: StackScreen {
     /// Keeps the view state that `saved` wrote for `restorePendingViews`.
     func restoreViews(_ views: JsonObject) {
         savedViews = views
+    }
+
+    /// An arrow back for the screen's title row: it shows while the screen has one below it.
+    func makeBackButton(theme: Theme, clock: FrameClock, strings: Strings) -> BackButton {
+        let button = BackButton(theme: theme, clock: clock, strings: strings) { [weak self] in self?.goBack?() }
+        button.isHidden = goBack == nil
+        backButtons.add(button)
+        return button
+    }
+
+    /// Gives the screen the way back to the screen below it, or nil while it is the root.
+    func setBack(_ back: (() -> Void)?) {
+        goBack = back
+        for button in backButtons.allObjects { button.isHidden = back == nil }
     }
 
     /// Whether back takes a step inside the screen rather than leaving it, such as a picker going

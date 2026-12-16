@@ -1,9 +1,9 @@
 import Core
-import UIKit
-
 /// The look of the app: the palette of its appearance plus the helpers that turn the theme's
 /// values into colors, fonts, text and layers. Every screen asks it; no screen holds a color,
 /// size or radius of its own. Sizes are in points, which iOS already scales for the screen.
+import UIKit
+
 @MainActor
 struct Theme {
     let palette: Palette
@@ -48,10 +48,11 @@ struct Theme {
 
     /// `text` set in `style`: its font, case, spacing and color. Labels and buttons show text
     /// through here, since UIKit has no all-caps or letter-spacing setting of its own.
-    func text(_ text: String, _ style: TextStyle, color: UInt32? = nil) -> NSAttributedString {
+    func text(_ text: String, _ style: TextStyle, color: UInt32? = nil, alignment: NSTextAlignment = .natural) -> NSAttributedString {
         let font = self.font(style)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = CGFloat(style.lineSpacing)
+        paragraph.alignment = alignment
         return NSAttributedString(
             string: style.allCaps ? text.uppercased(with: locale) : text,
             attributes: [
@@ -63,10 +64,11 @@ struct Theme {
         )
     }
 
-    /// Sets `label` to show `text` in `style`, following the phone's text size as it changes.
+    /// Sets `label` to show `text` in `style`, following the phone's text size as it changes. The
+    /// label keeps its alignment, which new attributed text would otherwise reset.
     func style(_ label: UILabel, _ text: String, _ style: TextStyle, color: UInt32? = nil) {
         label.adjustsFontForContentSizeCategory = true
-        label.attributedText = self.text(text, style, color: color)
+        label.attributedText = self.text(text, style, color: color, alignment: label.textAlignment)
     }
 
     /// Rounds `layer` to corners of `radius` and fills it with `color`.

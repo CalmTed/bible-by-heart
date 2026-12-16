@@ -112,6 +112,7 @@ final class RangeSwitch: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         plate.frame = CGRect(x: CGFloat(left), y: 0, width: CGFloat(right - left), height: bounds.height)
+        Pill.round(layer, plate)
         CATransaction.commit()
         let p = theme.palette
         for (i, label) in labels.enumerated() {

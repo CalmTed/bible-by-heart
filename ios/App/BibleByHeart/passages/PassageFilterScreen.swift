@@ -79,9 +79,10 @@ final class PassageFilterScreen: Screen {
 
         let title = Label(theme: theme, style: .title, text: strings("passage_filters_title"))
         title.accessibilityTraits = .header
-        let titleRow = ReportButton.titleRow(theme: theme, clock: clock, strings: strings, title: title) { [weak self] in
-            self?.report()
-        }
+        let titleRow = ReportButton.titleRow(
+            theme: theme, clock: clock, strings: strings, title: title,
+            open: { [weak self] in self?.report() },
+            back: makeBackButton(theme: theme, clock: clock, strings: strings))
         column.addArrangedSubview(Inset.frame(titleRow, leading: 0, trailing: -ReportButton.reach))
         allParts = column.arrangedSubviews
 

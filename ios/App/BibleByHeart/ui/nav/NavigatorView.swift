@@ -14,6 +14,9 @@ final class NavigatorView: UIView, NavigatorDisplay {
     private lazy var stage = Stage(clock: clock, host: host)
     private let clock: FrameClock
 
+    /// The way back from a screen put on the display, for its back arrow: nil for the stack's root.
+    var wayBack: (Screen) -> (() -> Void)? = { _ in nil }
+
     /// Shades the screen below during a transition.
     fileprivate let scrim = UIView()
 
@@ -76,6 +79,7 @@ final class NavigatorView: UIView, NavigatorDisplay {
             let child = screen.view()
             child.bounds = CGRect(origin: .zero, size: view.bounds.size)
             child.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+            screen.setBack(view.wayBack(screen))
             if below { view.insertSubview(child, at: 0) } else { view.addSubview(child) }
             child.layoutIfNeeded()
             screen.restorePendingViews()

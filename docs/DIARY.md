@@ -388,3 +388,6 @@ Mac set up with Fedir live (no commit): SSH as calmted@192.168.1.147 (bbh-mac), 
 
 ### 2026-12-16 20:10
 Done: `mac.ps1 test` green (lint, 1287 Core tests, app + UI tests build); app runs on the iOS 26.3 simulator, LaunchTest passes. ios/.swift-format + `mac.ps1 format` (all ios/ reformatted). Bank order by the passage's language (BankOrder, both apps): the JVM's en collator misordered Cyrillic, so fixtures never matched the phones. Found: Go to home does not stick, relaunch shows the welcome again (not checked against Android). Not done: screenshots of every screen (milestone). Friction: stats WIP from a cut session rides along.
+
+### 2026-12-16 20:31
+Done (Fedir live, two tasks): iOS stats Core: StatsSummary with PassageCount/StatsDays and load, StatsRecords, StatsRepeat, Heatmap (tone, weeks, pop), MonthDays layout, CalendarScreen/DayScreen stepping and saved state, SideTurn in Core, LocalDate.parse/dayOfWeek; Kotlin tests ported (AppTotals, DaySummary, MonthTotals, TrainedTime, ...) and sqlite load tests; 1373 Core tests green on the Mac. The cut first-look session's uncommitted UI fixes ride along. Uncompiled: nothing new.
