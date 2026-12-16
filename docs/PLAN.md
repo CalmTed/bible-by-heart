@@ -25,7 +25,6 @@
 
 
 
-- iOS data, stores: settings, parts, device, history (day totals, latest), passage texts, reports, log, Storage and AppData behind the sqlite protocol; sqlite on iOS, an in-memory twin for Windows tests; their Kotlin tests ported
 - iOS data, backup: export through the share sheet and restore (a database copy, or the old app's backup), the checks before a restore; a backup test both ways with Android (a database written by each restores on the other)
 - iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures
 - iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android

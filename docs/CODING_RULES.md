@@ -51,8 +51,8 @@
 - Swift 6 and Apple's own frameworks only; `UIView`s in code; no storyboards, XIBs, SwiftUI
   or packages.
 - `ios/Core` imports Foundation only (no UIKit), so it builds and tests on Windows: rules,
-  models, JSON, API client, storage behind a protocol (sqlite on iOS, an in-memory twin in the
-  Windows tests) and every screen's state and events. `ios/App` only draws that state and sends
+  models, JSON, API client, storage behind a protocol (sqlite: Apple's own on iOS and the Mac,
+  Windows' own `winsqlite3` in the Windows tests) and every screen's state and events. `ios/App` only draws that state and sends
   events; anything worth a test lives in `Core`.
 - Ported from `native/`, not from `src/`: the same text, colors, shapes and motion values
   (`DESIGNS.md`), one Swift file per Kotlin file with the same name and the same tests.

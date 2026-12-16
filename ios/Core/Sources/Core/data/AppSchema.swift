@@ -271,4 +271,17 @@ public enum AppSchema {
         historyBySession,
         historyLatest,
     ])
+
+    /// Empties the history of `db`, a copy of the state about to replace it, with the day totals
+    /// and the newest tests kept beside it. The history's guard against deleting is lifted for
+    /// this alone and put back in the same transaction.
+    static func dropHistory(_ db: SqlDatabase) throws {
+        try db.inTransaction {
+            try db.execute("DROP TRIGGER history_never_deleted")
+            for table in ["history", "history_days", "history_day_sessions", "history_latest"] {
+                try db.execute("DELETE FROM \(table)")
+            }
+            try db.execute(neverDeleted("history"))
+        }
+    }
 }

@@ -92,3 +92,14 @@ extension SqlDatabase {
 
     public func query(_ sql: String) throws(DatabaseError) -> [SqlRow] { try query(sql, []) }
 }
+
+// Binding the app's values: an absent one is null, a flag is 0 or 1, as sqlite stores them.
+extension SqlValue {
+    static func of(_ text: String?) -> SqlValue { text.map(SqlValue.text) ?? .null }
+
+    static func of(_ number: Int?) -> SqlValue { number.map { .integer(Int64($0)) } ?? .null }
+
+    static func of(_ number: Int64?) -> SqlValue { number.map(SqlValue.integer) ?? .null }
+
+    static func of(_ flag: Bool) -> SqlValue { .integer(flag ? 1 : 0) }
+}

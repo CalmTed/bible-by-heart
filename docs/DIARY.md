@@ -309,3 +309,6 @@ Done: Screen, NavigatorView, edge back swipe (go-back rule in Core BackSwipe, te
 
 ### 2026-12-16 00:51
 Done: split iOS data in three; this part is the records, HistoryJson, IdList, TagNames, LiveTags, Address value, Schema, AppSchema, SqlDatabase protocol, SqliteDatabase (Apple only), migration runner with snapshot; Kotlin tests ported, runner tested on a file twin. New fixtures schema.json and history-json.json; Swift AppSchema checked equal by a Node script. Uncompiled: all of ios/. Found: Swift refuses sentences [2,1] that Kotlin reads as empty; replaceItemAt on Windows unchecked.
+
+### 2026-12-16 01:08
+Done: iOS stores (parts, settings, device, history with day totals and latest, texts, reports, log), Storage (lock, restore, wipe, resets), SerialQueue, AppData (only ported calls), LocalDate/LocalTime, Report, HistoryDays; Kotlin tests ported. Decided: Windows tests use Windows' own winsqlite3 (system module), not a twin, so the stores run on real sqlite; docs follow. Uncompiled: all of ios/. Check first: the WinSQLite3 module, Storage.app, the main-run-loop test.

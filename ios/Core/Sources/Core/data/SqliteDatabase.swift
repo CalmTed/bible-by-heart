@@ -1,9 +1,13 @@
-#if canImport(SQLite3)
+#if canImport(SQLite3) || canImport(WinSQLite3)
 import Foundation
+#if canImport(SQLite3)
 import SQLite3
+#else
+import WinSQLite3
+#endif
 
-/// A database file opened through the system's sqlite. Apple's platforms only: the Windows
-/// tests use a twin of `SqlDatabase`, and the Mac's tests run this one.
+/// A database file opened through the system's sqlite: Apple's own on the phone and the Mac,
+/// Windows' own `winsqlite3` in the Windows tests, so both run the stores on real sqlite.
 public final class SqliteDatabase: SqlDatabase {
     private var handle: OpaquePointer?
 
@@ -16,7 +20,7 @@ public final class SqliteDatabase: SqlDatabase {
     /// Opens `file`, creating it when missing.
     public init(_ file: URL) throws(DatabaseError) {
         var opened: OpaquePointer?
-        let code = sqlite3_open_v2(file.path, &opened, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil)
+        let code = sqlite3_open_v2(Self.path(file), &opened, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil)
         guard code == SQLITE_OK, let opened else {
             let message = opened.map { String(cString: sqlite3_errmsg($0)) } ?? "out of memory"
             sqlite3_close_v2(opened)
@@ -101,7 +105,7 @@ public final class SqliteDatabase: SqlDatabase {
     }
 
     public func writeCopy(to target: URL) throws(DatabaseError) {
-        try execute("VACUUM INTO ?", [.text(target.path)])
+        try execute("VACUUM INTO ?", [.text(Self.path(target))])
     }
 
     public func close() {
@@ -146,6 +150,12 @@ public final class SqliteDatabase: SqlDatabase {
 
     private func failure(_ code: Int32) -> DatabaseError {
         .sqlite(code: code, message: handle.map { String(cString: sqlite3_errmsg($0)) } ?? "the database is closed")
+    }
+
+    /// The path of `file` as the system spells it, which sqlite takes: `URL.path` on Windows
+    /// starts with a slash before the drive.
+    private static func path(_ file: URL) -> String {
+        file.withUnsafeFileSystemRepresentation { $0.map { String(cString: $0) } } ?? file.path
     }
 
     /// Tells sqlite to copy a bound text at once.
