@@ -3,26 +3,32 @@ import UIKit
 
 /// One choice of a few laid out side by side, picked with a single tap: the chosen one is filled
 /// with the accent gradient, the others sit on `restColor`, the card color unless given (a chip
-/// on a card sits on the background color instead).
+/// on a card sits on the background color instead). Its title is set in `style`; a word to
+/// take in training is set as scripture is.
 @MainActor
 final class Chip: PressControl {
     private let theme: Theme
     private let restColor: UInt32
+    private let style: TextStyle
     private let label = UILabel()
+    private var title: String
+    private var crossed = false
     private let fill: CAGradientLayer
 
-    init(theme: Theme, clock: FrameClock, title: String, restColor: UInt32? = nil, onPress: @escaping () -> Void) {
+    init(theme: Theme, clock: FrameClock, title: String, style: TextStyle = .bodyStrong, restColor: UInt32? = nil, onPress: @escaping () -> Void) {
         self.theme = theme
+        self.style = style
+        self.title = title
         self.restColor = restColor ?? theme.palette.surface
         fill = theme.gradient(radius: Metrics.corner)
         super.init(clock: clock, description: title, onPress: onPress)
         layer.cornerRadius = CGFloat(Metrics.corner)
         layer.cornerCurve = .continuous
         layer.addSublayer(fill)
-        theme.style(label, title, .bodyStrong)
         label.textAlignment = .center
         label.isAccessibilityElement = false
         addSubview(label)
+        paintTitle()
         paint()
     }
 
@@ -30,9 +36,26 @@ final class Chip: PressControl {
 
     /// Shows `title` on the chip, which VoiceOver reads out too unless the chip was named otherwise.
     func show(_ title: String, description: String? = nil) {
-        theme.style(label, title, .bodyStrong)
+        self.title = title
+        paintTitle()
         accessibilityLabel = description ?? title
         invalidateIntrinsicContentSize()
+    }
+
+    /// Crosses the title out in the quiet color, as a word picked wrong; false shows it plainly.
+    func crossOut(_ crossed: Bool) {
+        guard crossed != self.crossed else { return }
+        self.crossed = crossed
+        paintTitle()
+    }
+
+    private func paintTitle() {
+        let text = NSMutableAttributedString(attributedString: theme.text(title, style, color: crossed ? theme.palette.textSecond : nil))
+        if crossed {
+            text.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: text.length))
+        }
+        label.adjustsFontForContentSizeCategory = true
+        label.attributedText = text
     }
 
     override var isSelected: Bool {
@@ -56,6 +79,7 @@ final class Chip: PressControl {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if traitCollection.preferredContentSizeCategory != previous?.preferredContentSizeCategory {
+            paintTitle()
             invalidateIntrinsicContentSize()
         }
     }

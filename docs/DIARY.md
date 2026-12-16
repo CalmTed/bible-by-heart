@@ -364,3 +364,6 @@ Done: iOS training session Core (left uncommitted by a cut-off run, finished): A
 
 ### 2026-12-16 14:13
 Done: iOS training screen levels 1–2: TrainingScreen + test page (options, AddressSheet, first words), TrainingProgress, AnswerOption, Leave/LevelSheet (rules in Core, tested), AppData plan/store via one queue in AppScreens; editor's Train opens it. Not done: swipe, levels 3–5 (next task); finish pops back. Review: rebuilt view kept stale page, fixed. Uncompiled: all of ios/, these too. Check first: Core.X qualified names (App types shadow Core's), clock_gettime_nsec_np, TestPage stack layout.
+
+### 2026-12-16 14:36
+Done: iOS training levels 3–5 UI: gaps drawn as text attachments (GapSpans, RingSpan) in a TextKit PromptText, bank with flying words, TypingField (unfit dots, hint letter), row of words, settle into the card, typed-only lines, Check; sideways swipe between tests; TrainingSwipe.settlesBeside in Core with its test. PromptText/GapSpans have no Kotlin twin (UIKit needs TextKit for positions). Uncompiled: all of ios/, these too. Check first: TypingField's TextKit 1 stack, NSTextAttachment baselines, pan vs scroll views.
