@@ -20,6 +20,7 @@ public final class AppData: Sendable {
     /// The workers of the calls that only reach the network.
     private let executor: TaskExecutor
     private let api: ApiClient
+    private let reports: ReportQueue
 
     /// The app's caches folder, where the backup file is made and a picked file copied.
     private let caches: URL
@@ -45,6 +46,7 @@ public final class AppData: Sendable {
         self.storage = storage
         self.executor = executor
         self.api = api
+        reports = ReportQueue(send: ReportSender(api: api).send)
         self.caches = caches
         self.oldFolders = oldFolders
     }
@@ -424,8 +426,8 @@ public final class AppData: Sendable {
 
     /// Keeps a report of `text`, with `email` for a reply when given, written on `screen`, then
     /// calls `onKept` on the main thread. Written on the worker, so a report it refuses is a
-    /// failure handed to `onKept` like a failed write. The report waits on the phone; sending
-    /// the waiting reports comes with the API client.
+    /// failure handed to `onKept` like a failed write. The report waits on the phone and is
+    /// sent at once when the API answers, else by a later `sendWaitingReports`.
     public func keepReport(
         _ text: String,
         email: String?,
@@ -441,6 +443,17 @@ public final class AppData: Sendable {
                     try Report.write(
                         text: text, email: email, screen: screen, appVersion: appVersion, systemVersion: systemVersion, now: now)
                 )
-            }, onResult: onKept)
+            },
+            onResult: { [weak self] kept in
+                onKept(kept)
+                if case .success = kept { self?.sendWaitingReports() }
+            })
+    }
+
+    /// Sends the reports waiting on the phone on a worker; one that cannot go now waits for the
+    /// next try (the app's start, its return to the foreground, the next report).
+    public func sendWaitingReports() {
+        let reports = reports
+        storage.run({ parts in try reports.sendWaiting(oldest: parts.reports.oldest, remove: parts.reports.remove) }) { _ in }
     }
 }

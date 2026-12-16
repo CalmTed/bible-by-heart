@@ -48,15 +48,14 @@ test("a string the Ukrainian file lacks is written there in English, in the Engl
   assert.match(files["uk.lproj/Localizable.strings"], /"a" = "А";\n"name" = "English";\n$/);
 });
 
-test("a plural is chosen by its first argument, in every quantity Android has", () => {
+test("a plural's forms are strings keyed by name and quantity, in every quantity Android has", () => {
   const files = iosFiles(
     '<resources><plurals name="d"><item quantity="one">One, %2$s</item><item quantity="other">%1$d, %2$s</item></plurals></resources>',
     '<resources><plurals name="d"><item quantity="one">%1$d</item><item quantity="few">%1$d</item><item quantity="many">%1$d</item><item quantity="other">%1$d</item></plurals></resources>',
   );
-  const english = files["en.lproj/Localizable.stringsdict"];
-  assert.match(english, /<string>%1\$#@count@<\/string>/);
-  assert.match(english, /<key>one<\/key>\n\t+<string>One, %2\$@<\/string>/);
+  assert.match(files["en.lproj/Localizable.strings"], /"d\.one" = "One, %2\$@";\n"d\.other" = "%1\$ld, %2\$@";\n$/);
   for (const quantity of ["one", "few", "many", "other"]) {
-    assert.match(files["uk.lproj/Localizable.stringsdict"], new RegExp(`<key>${quantity}</key>\\n\\t+<string>%1\\$ld</string>`));
+    assert.match(files["uk.lproj/Localizable.strings"], new RegExp(`"d\\.${quantity}" = "%1\\$ld";`));
   }
+  assert.deepEqual(Object.keys(files), ["en.lproj/Localizable.strings", "uk.lproj/Localizable.strings"]);
 });

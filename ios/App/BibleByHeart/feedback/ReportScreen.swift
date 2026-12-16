@@ -1,0 +1,202 @@
+import Core
+import UIKit
+
+/// The report form the bug opens: a line on what goes with a report, a field for what went wrong
+/// or what the person wishes for, an optional email for a reply, and Send. The email goes only
+/// when it is given. Send hands the text, the email and the screen the form was opened `from` to
+/// `keep`, which keeps it on the phone and sends it when it can; once it is kept, the form gives
+/// way to a thank-you whose button `close`s the screen. A report not kept says so and the text
+/// stays, to send again. `sent` builds the screen as the thank-you, as it was left.
+@MainActor
+final class ReportScreen: Screen {
+    private let theme: () -> Theme
+    private let clock: FrameClock
+    private let strings: Strings
+    let from: String
+    private let keep: (_ text: String, _ email: String?, _ from: String, _ onKept: @escaping (Bool) -> Void) -> Void
+    private let close: () -> Void
+
+    /// The report is kept: the thank-you is shown.
+    private(set) var sent: Bool
+
+    /// Send was pressed and the report is being kept, so it is kept once.
+    private var keeping = false
+
+    /// Holds the form's column, or the thank-you's once the report is kept.
+    private let holder = UIView()
+    private var input: TextArea?
+    private var emailInput: Input?
+    private var sendButton: Button?
+    private var notKept: Label?
+    private var allParts: [UIView] = []
+    private let textWatch = TextWatch()
+
+    init(
+        kind: String,
+        theme: @escaping () -> Theme,
+        clock: FrameClock,
+        strings: Strings,
+        from: String,
+        sent: Bool,
+        keep: @escaping (_ text: String, _ email: String?, _ from: String, _ onKept: @escaping (Bool) -> Void) -> Void,
+        close: @escaping () -> Void
+    ) {
+        self.theme = theme
+        self.clock = clock
+        self.strings = strings
+        self.from = from
+        self.sent = sent
+        self.keep = keep
+        self.close = close
+        super.init(kind: kind)
+    }
+
+    /// Sends `text` as the report, with `email` for a reply when the person gave one, unless the
+    /// text holds nothing, the email is not one the API takes, or a report is already on its way.
+    func send(_ text: String, email: String?) {
+        let replyTo = email?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let given = replyTo?.isEmpty == false ? replyTo : nil
+        if keeping || sent || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return }
+        if let given, !Report.isEmail(given) { return }
+        keeping = true
+        notKept?.isHidden = true
+        updateSend()
+        keep(Self.fitted(text), given, from) { [weak self] kept in
+            guard let self else { return }
+            keeping = false
+            if kept {
+                sent = true
+                showThanks()
+            } else {
+                notKept?.isHidden = false
+                updateSend()
+            }
+        }
+    }
+
+    /// `text` trimmed and cut to what the API takes, never inside a character such as an emoji.
+    static func fitted(_ text: String) -> String {
+        var cut = ""
+        var units = 0
+        for character in text.trimmingCharacters(in: .whitespacesAndNewlines) {
+            units += character.utf16.count
+            if units > Report.textMax { break }
+            cut.append(character)
+        }
+        return cut
+    }
+
+    override func createView() -> UIView {
+        if sent { showThanks() } else { showForm() }
+        return holder
+    }
+
+    override func parts() -> [UIView] { allParts }
+
+    override func save(into state: inout JsonObject) {
+        state[Self.fromKey] = .string(from)
+        state[Self.sentKey] = .boolean(sent)
+    }
+
+    private func titleRow(_ theme: Theme, _ title: String) -> UIView {
+        let back = makeBackButton(theme: theme, clock: clock, strings: strings)
+        let row = UIStackView(arrangedSubviews: [back, Label(theme: theme, style: .title, text: title)])
+        row.axis = .horizontal
+        row.alignment = .center
+        return row
+    }
+
+    /// A fresh column in the holder, in place of the one before.
+    private func newColumn(_ theme: Theme) -> ActionColumn {
+        holder.subviews.forEach { $0.removeFromSuperview() }
+        let column = ActionColumn(theme: theme, restorationId: "report")
+        column.frame = holder.bounds
+        column.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        holder.addSubview(column)
+        return column
+    }
+
+    private func showForm() {
+        let theme = theme()
+        let p = theme.palette
+        let column = newColumn(theme)
+        column.addContent(titleRow(theme, strings("report_title")))
+        column.addContent(Label(theme: theme, style: .body, text: strings("report_intro"), color: p.textSecond), top: Metrics.spaceS)
+        let input = TextArea(theme: theme, style: .body, minLines: Self.inputLines, hint: strings("report_hint"))
+        input.delegate = textWatch
+        textWatch.onChange = { [weak self] in self?.updateSend() }
+        self.input = input
+        column.addContent(input, top: Metrics.spaceXL)
+        let emailInput = Input(theme: theme, hint: strings("report_email_hint"))
+        emailInput.keyboardType = .emailAddress
+        emailInput.textContentType = .emailAddress
+        emailInput.autocapitalizationType = .none
+        emailInput.autocorrectionType = .no
+        emailInput.addAction(UIAction { [weak self] _ in self?.updateSend() }, for: .editingChanged)
+        self.emailInput = emailInput
+        column.addContent(emailInput, top: Metrics.spaceM)
+        let emailNote = Label(theme: theme, style: .caption, text: strings("report_email_note"), color: p.textSecond)
+        column.addContent(emailNote, top: Metrics.spaceS)
+        let notKept = Label(theme: theme, style: .body, text: strings("report_not_kept"), color: p.attention)
+        notKept.isHidden = true
+        self.notKept = notKept
+        column.addContent(notKept, top: Metrics.spaceM)
+        let sendButton = Button(theme: theme, clock: clock, title: strings("report_send")) { [weak self] in
+            guard let self else { return }
+            send(self.input?.text ?? "", email: self.emailInput?.text)
+        }
+        self.sendButton = sendButton
+        column.addAction(sendButton, top: ActionColumn.firstActionSpace)
+        updateSend()
+        allParts = column.parts()
+    }
+
+    private func showThanks() {
+        let theme = theme()
+        input = nil
+        emailInput = nil
+        sendButton = nil
+        notKept = nil
+        let column = newColumn(theme)
+        column.addContent(titleRow(theme, strings("report_thanks_title")))
+        column.addContent(
+            Label(theme: theme, style: .body, text: strings("report_thanks"), color: theme.palette.textSecond), top: Metrics.spaceS)
+        let back = Button(theme: theme, clock: clock, title: strings("report_back"), onPress: close)
+        column.addAction(back, top: ActionColumn.firstActionSpace)
+        allParts = column.parts()
+    }
+
+    /// Send waits for a text, and for an email when one is typed that the API does not take.
+    private func updateSend() {
+        guard let input else { return }
+        input.followText()
+        let typed = (emailInput?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let emailReady = typed.isEmpty || Report.isEmail(typed)
+        sendButton?.isEnabled = !keeping && !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && emailReady
+    }
+
+    /// The field's height in lines before the person types, room for a few sentences.
+    private static let inputLines = 5
+
+    private static let fromKey = "from"
+    private static let sentKey = "sent"
+
+    /// The screen the form was opened from, as `save` wrote it.
+    static func from(_ state: JsonObject) -> String {
+        guard case .string(let from)? = state[fromKey] else { return "unknown" }
+        return from
+    }
+
+    static func sent(_ state: JsonObject) -> Bool {
+        guard case .boolean(let sent)? = state[sentKey] else { return false }
+        return sent
+    }
+}
+
+/// Tells the screen each change of the report's text.
+@MainActor
+private final class TextWatch: NSObject, UITextViewDelegate {
+    var onChange: () -> Void = {}
+
+    func textViewDidChange(_ textView: UITextView) { onChange() }
+}

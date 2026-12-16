@@ -21,6 +21,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// The stack the system kept, while the look is read, so a save meanwhile does not lose it.
     private var savedWhileReading: String?
 
+    /// The app's data of the screens shown, to send the waiting reports on a return.
+    private var data: AppData?
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        data?.sendWaitingReports()
+    }
+
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         window = UIWindow(windowScene: windowScene)
@@ -56,6 +63,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 bundleId: Bundle.main.bundleIdentifier ?? ""
             )
         )
+        self.data = data
+        // Reports written offline go once the API answers: at the start and on each return.
+        data.sendWaitingReports()
         let screens = AppScreens(
             theme: { [weak root] in root?.theme ?? .of(traits: .current, locale: .current) },
             clock: root.clock,

@@ -3,8 +3,8 @@ import Foundation
 
 /// The words the app says, in the interface language rather than the phone's: read from that
 /// language's `.lproj` (written from the Android app's strings by scripts/iosStrings.mjs), with
-/// numbers and plurals formatted by that language's rules. Every screen asks it; no screen
-/// spells out its own text.
+/// arguments and plural forms put in by `TextFormat`, so numbers read as on Android. Every
+/// screen asks it; no screen spells out its own text.
 struct Strings {
     let language: AppLanguage
     let locale: Locale
@@ -33,13 +33,16 @@ struct Strings {
     }
 
     /// The string `key` with `arguments` put in, as Android's `getString(id, args)`.
-    func format(_ key: String, _ arguments: any CVarArg...) -> String {
-        String(format: self(key), locale: locale, arguments: arguments)
+    func format(_ key: String, _ arguments: Any...) -> String {
+        TextFormat.fill(self(key), arguments)
     }
 
-    /// The plural `key` for `count`, which is its first argument, with `more` after it.
-    func plural(_ key: String, _ count: Int, _ more: any CVarArg...) -> String {
-        String(format: self(key), locale: locale, arguments: [count as any CVarArg] + more)
+    /// The plural `key` in the form `count` takes, with `count` as its first argument and `more`
+    /// after it, as Android's `getQuantityString`.
+    func plural(_ key: String, _ count: Int, _ more: Any...) -> String {
+        let formKey = "\(key).\(TextFormat.pluralForm(count, language))"
+        let form = self(formKey)
+        return TextFormat.fill(form == formKey ? self("\(key).other") : form, [count] + more)
     }
 
     /// The items of the array `name`, in order.
