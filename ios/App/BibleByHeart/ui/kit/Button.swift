@@ -35,6 +35,14 @@ final class Button: PressControl {
 
     required init?(coder: NSCoder) { nil }
 
+    /// Keeps the words on one line, cut short at the end when the button is narrower than they are.
+    func oneLine() {
+        oneLined = true
+        paint()
+    }
+
+    private var oneLined = false
+
     override var isEnabled: Bool {
         didSet { if isEnabled != oldValue { paint() } }
     }
@@ -67,6 +75,11 @@ final class Button: PressControl {
     private func paint() {
         let colors = ButtonColors.of(kind, enabled: isEnabled, palette: theme.palette)
         theme.style(label, title, .button, color: colors.text)
+        if oneLined {
+            // Set after the text, whose own paragraph style would wrap it.
+            label.numberOfLines = 1
+            label.lineBreakMode = .byTruncatingTail
+        }
         accessibilityLabel = title
         fill.colors = [theme.color(colors.top).cgColor, theme.color(colors.bottom).cgColor]
         inside.isHidden = !colors.outlined

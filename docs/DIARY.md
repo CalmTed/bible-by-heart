@@ -337,3 +337,6 @@ Done: iOS picker: Chip, TextLink, Pages (PageTurn in Core, tested), PageSwitch, 
 
 ### 2026-12-16 09:09
 Done: split passages in three; this is Core: PassageList, TagChoice (+ editor tag state), PassageJoin, EditedText, SavedPassageEdit, RepeatEvery, PassageTotals (LevelTotal in AppTotals.swift, alone), PassageAbout, AddedPassage, saveAdded/saveAll; Kotlin and device tests ported. Uncompiled: all of ios/, these too. Check first: try placement, tuple pending list in refreshed, XCTest helper names. Stale RUNNING (05:53) retaken.
+
+### 2026-12-16 09:21
+Done: split passage screens; this is the list: PassageCard (long press grows in place), LevelSteps, SwipeRow (SwipeReveal in Core, tested), Input, Dialog, ChoiceDialog, ConfirmDialog, ListRow, CappedScrollView, KeyboardRoom, sort and filter icons, AppData list calls; the picker's start now opens the list. Filters, join, editor, add: next tasks. Uncompiled: all of ios/, these too. Check first: table cell self-sizing during card growth, pan vs table scroll, Dialog tap delegate.

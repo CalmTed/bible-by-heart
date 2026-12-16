@@ -88,14 +88,49 @@ final class AppScreens {
                 data.savePassages(translationId, chosen) { result in MainActor.assumeIsolated { saved.value(result) } }
             },
             // Home, training, the passage editor and the report form have no screens in the iPhone
-            // app yet: once the passages are saved the picker stays, and its other buttons do nothing.
-            start: {},
+            // app yet: once the passages are saved the passage list shows them, and the picker's
+            // other buttons do nothing.
+            start: { [weak self] in
+                guard let self else { return }
+                self.navigator?.replace([self.passageList()])
+            },
             addOwn: {},
             report: {},
             shownIds: shownIds,
             chosenIds: chosenIds,
             page: page,
             openedTopics: openedTopics,
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// The saved passages. The passage editor, the filters, the picker opened again and the report
+    /// form have no screens in the iPhone app yet: their buttons do nothing.
+    func passageList(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return PassageListScreen(
+            kind: Self.passageListKind, theme: theme, clock: clock, strings: strings,
+            loadPassages: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadPassages { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            chooseOrder: { order, onStored in
+                let stored = OnMain(onStored)
+                data.chooseOrder(order) { MainActor.assumeIsolated { stored.value() } }
+            },
+            showWholeText: { id, whole, onStored in
+                let stored = OnMain(onStored)
+                data.showWholeText(id, whole) { MainActor.assumeIsolated { stored.value() } }
+            },
+            change: { id, change, onStored in
+                let stored = OnMain(onStored)
+                data.changePassage(id, change) { MainActor.assumeIsolated { stored.value() } }
+            },
+            open: { _ in },
+            filters: {},
+            suggested: {},
+            byHand: {},
+            report: {},
             restoredScrollY: scrollY
         )
     }
@@ -113,10 +148,12 @@ final class AppScreens {
                 openedTopics: OnboardingScreen.openedTopics(saved.state),
                 scrollY: OnboardingScreen.scrollY(saved.state)
             )
+        case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
         default: nil
         }
     }
 
     static let welcomeKind = "welcome"
     static let onboardingKind = "onboarding"
+    static let passageListKind = "passage_list"
 }

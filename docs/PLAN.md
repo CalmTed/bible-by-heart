@@ -25,7 +25,7 @@
 
 
 
-- iOS passage list screens: the list (PassageCard, LevelSteps, swipes, search, order choice from PassageOrders), the filter screen, the join sheet; the picker opened again from the list (adding, the held passages left out)
+- iOS passage filter screen and join sheet (ChipFlow, RangeSwitch, Toggle, ListRow, RowGroup, ScreenScroll, Sheet, CappedScrollView); the picker opened again from the list (adding, the held passages left out)
 - iOS passage editor: the editor screen with tag chips and PassageAbout, the address picker screen (AddressPickerView, PickerCell, PickerGrid with its cellSide test); the picker's "Add your own" (the added cards on For you, saved with the start)
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
