@@ -315,3 +315,6 @@ Done: iOS stores (parts, settings, device, history with day totals and latest, t
 
 ### 2026-12-16 04:30
 Done: finished the cut-off backup work: Swift BackupExport, BackupRestore (copy then Storage.restore), AppData save/restore, UIKit share sheet and picker; one sample (BackupSample) on both sides, fixtures/backup-android.db by emulator.ps1 fixtures, Swift restores it and writes backup-ios.db, which the Android device test reads from its assets (it skips until then). Old-app backup restore moved into the old data task. Uncompiled: all of ios/, the new backup Swift too. Found: node 24 has node:sqlite to inspect a db.
+
+### 2026-12-16 04:33
+Done: split the task; this half is iOS address (parse, numbering, titles and aliases generated from Kotlin, pick) and text (PassageText, Typeable, textToLearn) on UTF-16 units and NSRegularExpression as Kotlin counts; Kotlin tests ported; new fixtures addresses, book-titles, passage-text. Uncompiled: all of ios/, these too. Found: typedFitLength returns a raw length when all fits, else a composed one (both apps); "Філип'ян" is not read (only Филип'ян).

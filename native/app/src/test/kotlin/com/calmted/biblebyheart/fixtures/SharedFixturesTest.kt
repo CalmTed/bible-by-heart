@@ -11,7 +11,6 @@ import com.calmted.biblebyheart.json.JsonArray
 import com.calmted.biblebyheart.json.JsonBoolean
 import com.calmted.biblebyheart.json.JsonDecimal
 import com.calmted.biblebyheart.json.JsonInteger
-import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
 import com.calmted.biblebyheart.stats.shownDuration
@@ -40,6 +39,9 @@ class SharedFixturesTest {
         "durations" to durationCases(),
         "schema" to schemaCases(),
         "history-json" to historyJsonCases(),
+        "addresses" to AddressFixtures.cases(),
+        "book-titles" to AddressFixtures.titleCases(),
+        "passage-text" to PassageTextFixtures.cases(),
     )
 
     /** Kotlin's seeded random, call by call, so the Swift twin draws the same numbers from a seed. */
@@ -130,8 +132,4 @@ class SharedFixturesTest {
             case("wrongWords", HistoryJson.wrongWords(listOf(WrongWord(0, "Бо"), WrongWord(3, "\"світ\""), WrongWord(12, "")))),
         )
     }
-
-    private fun obj(vararg members: Pair<String, JsonValue>) = JsonObject(linkedMapOf(*members))
-
-    private fun ints(values: List<Int>) = JsonArray(values.map { JsonInteger(it.toLong()) })
 }

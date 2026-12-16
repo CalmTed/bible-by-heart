@@ -59,8 +59,13 @@ tests use a file twin) and `Database` (the migration runner), the stores (`PartS
 `ReportStore`, `LogStore`), `Storage` (the lock, the executor, restore, wipe and the resets),
 `SerialQueue` and `AppData` (only the calls of the features ported so far), `time` (`LocalDate`,
 `LocalTime`: Android's `java.time` values the app stores), `feedback/Report`,
-`reminders/ReminderTimes` (only the fallback time), `ui/AppLanguage`, `address/Address` (the
-value only), `translations/TranslationText` (only the ESV id), `stats` (`Duration`,
+`reminders/ReminderTimes` (only the fallback time), `ui/AppLanguage`, `address` (`Address` with
+`parse`, `Verse` for Kotlin's chapter-verse pair, `ParsedAddress`, `Numbering` and
+`NumberingTables`, `BookTitles` and `BookAliases` with their tables generated from the Kotlin ones
+into `BookTitleTables` and `BookAliasTables`, `AddressPick`; held to Android's by
+`fixtures/addresses.json` and `book-titles.json`), `text` (`PassageText`, `Typeable`,
+`textToLearn` in `QuoteMarks`, and `Utf16` and `Pattern`, which count UTF-16 units as Kotlin does,
+held by `fixtures/passage-text.json`), `translations/TranslationText` (only the ESV id), `stats` (`Duration`,
 `HistoryDays`, `TestDay`, `TestTime`) and `ui`: `motion` (`Spring`,
 `VelocityEstimator`, `FrameClock`, `AnimatedValue`), `theme` (`Palette`, `Metrics`,
 `TextStyle`, `Motion`, `Blend`, `Appearance` in `Theme.swift`) and `nav` (`Navigator`, `Stage`,

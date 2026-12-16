@@ -25,10 +25,10 @@
 
 
 
-- iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures
+- iOS translations and API client (sign-in by email code only) against the shared fixtures; PickerTranslations
 - iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android; restoring the old app's backup file (OldBackupImport, and BackupRestore telling a database from the old app's text)
 - iOS onboarding and suggestions
-- iOS passages: list, filter, editor, tags, join
+- iOS passages: list, filter, editor (with the address picker screen), tags, join
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
 - iOS training, finish, results, history, spaced gaps
