@@ -367,3 +367,6 @@ Done: iOS training screen levels 1–2: TrainingScreen + test page (options, Add
 
 ### 2026-12-16 14:36
 Done: iOS training levels 3–5 UI: gaps drawn as text attachments (GapSpans, RingSpan) in a TextKit PromptText, bank with flying words, TypingField (unfit dots, hint letter), row of words, settle into the card, typed-only lines, Check; sideways swipe between tests; TrainingSwipe.settlesBeside in Core with its test. PromptText/GapSpans have no Kotlin twin (UIKit needs TextKit for positions). Uncompiled: all of ios/, these too. Check first: TypingField's TextKit 1 stack, NSTextAttachment baselines, pan vs scroll views.
+
+### 2026-12-16 14:44
+Done: split finish in two; this is Core: FinishSummary (load, of, milestoneOf, takeLevels), Streak, TrainedDays, Milestone, HomeSummary's streak only (home adds the rest), LocalDate.plusMonths; Kotlin tests ported, sqlite load tests. Milestone's step lists are streakDaySteps/streakMonthSteps (cases take the plain names). Review: load read every passage's text, now the session's only. Uncompiled: all of ios/, these too. Check first: shadowed nameOf/restGrewTo in FinishSummary.of, tuple sort in streakSteps.

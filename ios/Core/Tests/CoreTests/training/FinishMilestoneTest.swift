@@ -1,0 +1,78 @@
+@testable import Core
+import Foundation
+import XCTest
+
+final class FinishMilestoneTest: XCTestCase {
+    private var count = 0
+
+    private func kyiv() throws -> TimeZone { try LocalTimes.kyiv() }
+    private func at(_ text: String) throws -> Int64 { try LocalTimes.at(text, try kyiv()) }
+
+    /// Ten verses, John 3:1–10, at level 5 since `reachedFive` when it is given.
+    private func passage(_ id: String, reachedFive: Int64? = nil) throws -> Passage {
+        try Passage(
+            id: id, updatedAt: 1, createdAt: try at("2025-01-01T00:00"), translationId: "kjv",
+            address: try Address(book: 42, startChapter: 3, startVerse: 1, endChapter: 3, endVerse: 10), text: "",
+            level: reachedFive != nil ? .five : .one, levelReachedAt: reachedFive.map { [.five: $0] } ?? [:]
+        )
+    }
+
+    private func test(_ session: String, _ finishedAt: Int64) -> HistoryEntry {
+        count += 1
+        return HistoryEntry(
+            id: "h\(count)", createdAt: finishedAt, sessionId: session, passageId: "p", level: .l10,
+            tries: [TestTry(startedAt: finishedAt - 1000, finishedAt: finishedAt)], question: TestQuestion(), errorCount: 0
+        )
+    }
+
+    private func milestone(_ history: [HistoryEntry], _ passages: [Passage], session: String = "evening") throws -> Milestone? {
+        let zone = try kyiv()
+        // Days in a row that close a month on the day trained: thirty, from the 8th of November, once today is trained.
+        let streakAt = { (days: HistoryDays, time: Int64) -> Streak in
+            let today = days.time[LocalDate.of(time, in: zone)] != nil
+            return Streak(today ? 30 : 29, today: today)
+        }
+        return try FinishSummary.milestoneOf(
+            HistoryDays.of(history, zone: zone), history.filter { $0.sessionId == session }, history,
+            { id in history.filter { $0.sessionId == id } }, passages, streakAt, now: try at("2026-12-07T20:00"), zone: zone
+        )
+    }
+
+    func testTheDaysFirstSessionReachesTheStreaksMonth() throws {
+        let history = [test("last week", try at("2026-11-30T10:00")), test("evening", try at("2026-12-07T19:00"))]
+        XCTAssertEqual(.streakMonths(1), try milestone(history, []))
+    }
+
+    func testAMilestoneAnEarlierSessionReachedTodayIsNotThisSessions() throws {
+        let morning = try at("2026-12-07T09:00")
+        let history = [test("last week", try at("2026-11-30T10:00")), test("morning", morning), test("evening", try at("2026-12-07T19:00"))]
+        XCTAssertNil(try milestone(history, [try passage("p", reachedFive: morning + 1)]))
+        XCTAssertEqual(.streakMonths(1), try milestone(history, [], session: "morning"))
+    }
+
+    func testASessionAfterAnotherTodayCelebratesWhatItReachedItself() throws {
+        let evening = try at("2026-12-07T19:00")
+        let history = [test("last week", try at("2026-11-30T10:00")), test("morning", try at("2026-12-07T09:00")), test("evening", evening)]
+        XCTAssertEqual(.versesLearned(5), try milestone(history, [try passage("p", reachedFive: evening + 1)]))
+    }
+
+    func testALaterSessionsMilestoneIsNotThisSessions() throws {
+        // Yesterday's finish screen, seen again today after the evening's session closed the month.
+        let history = [
+            test("last week", try at("2026-11-30T10:00")), test("yesterday", try at("2026-12-06T09:00")),
+            test("evening", try at("2026-12-07T19:00")),
+        ]
+        XCTAssertNil(try milestone(history, [], session: "yesterday"))
+    }
+
+    func testANewcomersFirstSessionIsCelebratedAndTheSecondOfThatDayIsNot() throws {
+        let history = [test("morning", try at("2026-12-07T09:00")), test("evening", try at("2026-12-07T19:00"))]
+        XCTAssertEqual(.firstTraining, try milestone(history, [], session: "morning"))
+        XCTAssertNil(try milestone(history, [], session: "evening"))
+    }
+
+    func testASessionNotInTheHistoryReachedNothing() throws {
+        let history = [test("last week", try at("2026-11-30T10:00")), test("evening", try at("2026-12-07T19:00"))]
+        XCTAssertNil(try milestone(history, [], session: "gone"))
+    }
+}
