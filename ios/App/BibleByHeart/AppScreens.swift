@@ -59,13 +59,15 @@ final class AppScreens {
                     ]
                 ),
             ],
-            // Home has no screen in the iPhone app yet: its button does nothing.
             actions: [
                 Action(label: strings("welcome_choose_passages")) { [weak self] in
                     guard let self else { return }
                     self.navigator?.push(self.onboarding())
                 },
-                Action(label: strings("welcome_go_home")) {},
+                Action(label: strings("welcome_go_home")) { [weak self] in
+                    guard let self else { return }
+                    self.navigator?.replace([self.home()])
+                },
             ]
         )
     }
@@ -130,13 +132,11 @@ final class AppScreens {
                 let saved = OnMain(onSaved)
                 data.savePassages(translationId, chosen, added) { result in MainActor.assumeIsolated { saved.value(result) } }
             },
-            // Home and the report form have no screens in the iPhone app yet: once onboarding's
-            // passages are saved the passage list shows them, training opens with home, and the
-            // bug does nothing.
+            // The report form has no screen in the iPhone app yet: the bug does nothing.
             start: { [weak self] in
                 guard let self, let navigator = self.navigator else { return }
                 guard adding else {
-                    navigator.replace([self.passageList()])
+                    navigator.replace([self.home(), self.training()])
                     return
                 }
                 // Saving takes a moment; the picker closes only if it is still where the person is.
@@ -172,6 +172,45 @@ final class AppScreens {
         )
         shown = picker
         return picker
+    }
+
+    /// Home. Train opens a session, of the train mode chosen there when it asks which; storing the
+    /// choice takes a moment, so training opens only if home is still where the person is.
+    /// Passages, and Train with no passages, open the passage list. Stats, a day of the week,
+    /// settings and the report form have no screens in the iPhone app yet: their buttons do nothing.
+    func home() -> Screen {
+        let data = data
+        weak var shown: HomeScreen?
+        let home = HomeScreen(
+            kind: Self.homeKind, theme: theme, clock: clock, strings: strings,
+            loadSummary: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadHome { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            train: { [weak self] modeId in
+                guard let self, let navigator = self.navigator else { return }
+                guard let modeId else { return navigator.push(self.training()) }
+                let open = OnMain { [weak self] in
+                    guard let self, let navigator = self.navigator, let shown, navigator.top === shown else { return }
+                    navigator.push(self.training())
+                }
+                data.chooseTrainMode(modeId) { MainActor.assumeIsolated { open.value() } }
+            },
+            addPassages: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.passageList())
+            },
+            passages: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.passageList())
+            },
+            stats: {},
+            openDay: { _ in },
+            settings: {},
+            report: {}
+        )
+        shown = home
+        return home
     }
 
     /// The saved passages; a tap opens one in the passage editor, and adding by hand opens the
@@ -515,6 +554,7 @@ final class AppScreens {
     func create(_ saved: SavedScreen) -> Screen? {
         switch saved.kind {
         case Self.welcomeKind: welcome()
+        case Self.homeKind: home()
         case Self.onboardingKind:
             onboarding(
                 translationId: OnboardingScreen.translationId(saved.state),
@@ -562,6 +602,7 @@ final class AppScreens {
     }
 
     static let welcomeKind = "welcome"
+    static let homeKind = "home"
     static let onboardingKind = "onboarding"
     static let passageListKind = "passage_list"
     static let suggestedKind = "suggested"
