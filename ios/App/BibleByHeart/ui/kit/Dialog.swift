@@ -1,7 +1,7 @@
 import Core
 import UIKit
 
-/// A card in the middle of a dimmed screen, headed by `title`; the dialogs fill `card` below the
+/// A card in the middle of a dimmed screen, and above the keyboard while one is open, headed by `title`; the dialogs fill `card` below the
 /// heading. A tap beside the card closes it.
 ///
 /// `show(in:)` lays it over a view that fills the screen; it fades and grows in on the move spring
@@ -24,6 +24,10 @@ class Dialog: UIView {
 
     private let clock: FrameClock
 
+    /// Keeps the card above the open keyboard, while a dialog types.
+    private var aboveKeyboard: NSLayoutConstraint?
+    private var keyboardRoom: KeyboardRoom?
+
     init(theme: Theme, clock: FrameClock, title: String) {
         self.clock = clock
         super.init(frame: .zero)
@@ -43,12 +47,22 @@ class Dialog: UIView {
 
         card.translatesAutoresizingMaskIntoConstraints = false
         addSubview(card)
+        let middle = card.centerYAnchor.constraint(equalTo: safeAreaLayoutGuide.centerYAnchor)
+        middle.priority = .defaultHigh
+        let above = card.bottomAnchor.constraint(lessThanOrEqualTo: safeAreaLayoutGuide.bottomAnchor, constant: -edge)
+        aboveKeyboard = above
         NSLayoutConstraint.activate([
-            card.centerYAnchor.constraint(equalTo: safeAreaLayoutGuide.centerYAnchor),
+            middle,
+            above,
             card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: edge),
             card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -edge),
             card.topAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.topAnchor, constant: edge),
         ])
+        keyboardRoom = KeyboardRoom(self) { [weak self] room in
+            guard let self else { return }
+            self.aboveKeyboard?.constant = -(max(room - self.safeAreaInsets.bottom, 0) + edge)
+            self.layoutIfNeeded()
+        }
         let tap = UITapGestureRecognizer(target: self, action: #selector(tappedBeside))
         tap.delegate = self
         addGestureRecognizer(tap)

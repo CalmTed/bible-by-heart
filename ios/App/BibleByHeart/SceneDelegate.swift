@@ -88,7 +88,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             strings: strings,
             data: data,
             sources: sources,
-            newPassageTranslation: { ShippedTranslations.chosen(look.defaultTranslationId, look.language, Strings.phoneLanguage) }
+            newPassageTranslation: { ShippedTranslations.chosen(look.defaultTranslationId, look.language, Strings.phoneLanguage) },
+            relook: { [weak self] in self?.relook() }
         )
         self.screens = screens
         if root.restore(create: screens.create) { return show(root, screens) }
@@ -101,6 +102,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 root.start([screens.first(StartRoute.of(found.map { $0.route }))])
                 self.show(root, screens)
             }
+        }
+    }
+
+    /// Builds the app again in the look as stored now, the stack as it is: after a change of
+    /// language or theme, a restored backup or a removal, every screen shows the state as it is.
+    @MainActor
+    private func relook() {
+        guard let root = window?.rootViewController as? RootViewController else { return }
+        let saved = root.stackToSave()
+        savedWhileReading = saved
+        AppData.readSettings(.app) { read in
+            let look = (try? read.get()).map(Look.of) ?? Look()
+            MainActor.assumeIsolated { [weak self] in self?.open(look, saved: saved) }
         }
     }
 

@@ -400,3 +400,6 @@ Done (Fedir live: two tasks, one commit): iOS numbers ungrouped: Core TextFormat
 
 ### 2026-12-16 21:20
 Done: iOS online watch: OnlineEdge in Core (tests), OnlineWatch (NWPathMonitor, Network added to VISION's list) sends waiting reports and retries text and suggestion-text queues when the phone comes online, also at start; report intro names iOS (report_intro_iphone, the only Android wording the iPhone showed); ReportTour UI test. Account-email checkbox moved into the iOS account task (no iOS accounts yet). Not checked: going offline/online on the simulator. Uncompiled: nothing.
+
+### 2026-12-16 21:55
+Done: iOS settings screen (all groups, chips, swipe tag + new tag, language/theme relook keeping the stack, backup share and restore, developer puzzle, removes/Reset all, try rows with sample milestones), opened from home; SettingsTour UI test en+uk. Kit: dialogs rise above the keyboard, row ends keep their own width, chips centre and shrink. Reset all now runs the first start's work (Selected came back only on restart). Not done: sub-pages, reminder time, account chip (own tasks). Not run: restore, removals. Friction: lock held by a stopped session. Uncompiled: nothing.

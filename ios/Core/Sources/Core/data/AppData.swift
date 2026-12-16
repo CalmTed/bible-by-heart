@@ -404,6 +404,46 @@ public final class AppData: Sendable {
         storage.run({ try $0.device.setNotificationsAskedAt(now) }) { _ in }
     }
 
+    /// Reads what the settings page shows (`SettingsPage.load`), then calls `onLoaded` on the main thread.
+    public func loadSettings(_ onLoaded: @escaping @Sendable (Result<SettingsPage, any Error>) -> Void) {
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.settingsTag, { try SettingsPage.load($0, selectedName: selectedTagName) }, onResult: onLoaded)
+    }
+
+    /// Stores `change` made to the stored settings (`SettingsPage.change`), then hands the
+    /// settings stored to `onStored` on the main thread.
+    public func changeSettings(
+        _ change: @escaping @Sendable (Settings) -> Settings, onStored: @escaping @Sendable (Result<Settings, any Error>) -> Void
+    ) {
+        storage.runFor(Storage.settingsTag, { try SettingsPage.change($0, change) }, onResult: onStored)
+    }
+
+    /// Saves the tag typed as `name` and sets it as the swipe tag (`SwipeTagAdd`), then calls
+    /// `onStored` on the main thread; a failed write is only kept in the log.
+    public func addSwipeTag(_ name: String, onStored: @escaping @Sendable () -> Void) {
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.settingsTag, { try SwipeTagAdd.add($0, name, selectedName: selectedTagName) }) { _ in onStored() }
+    }
+
+    /// Removes `what` from the phone, then tells `onDone` on the main thread whether it was removed;
+    /// after everything is removed, the first start's work runs again.
+    public func resetPhone(_ what: PhoneReset, onDone: @escaping @Sendable (Bool) -> Void) {
+        let done: @Sendable (Result<Void, any Error>) -> Void = { result in
+            if case .success = result { onDone(true) } else { onDone(false) }
+        }
+        switch what {
+        case .passages: storage.removePassages(onResult: done)
+        case .history: storage.removeHistory(onResult: done)
+        case .all:
+            // The phone then holds what a first start makes, «Selected» too, as a new install does.
+            let start = startRoute
+            storage.wipe(Storage.settingsTag) { [storage] wiped in
+                guard case .success = wiped else { return done(wiped) }
+                storage.run({ _ = try start($0) }, onResult: done)
+            }
+        }
+    }
+
     /// Reads the device log, newest first, then calls `onLoaded` on the main thread.
     public func loadLog(_ onLoaded: @escaping @Sendable (Result<[LogEntry], any Error>) -> Void) {
         storage.runFor(Storage.settingsTag, { try $0.log.newest() }, onResult: onLoaded)

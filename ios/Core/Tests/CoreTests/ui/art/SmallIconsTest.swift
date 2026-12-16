@@ -13,6 +13,14 @@ final class SmallIconsTest: XCTestCase {
             ("back", ChevronIcon.of(color, forward: false)), ("forward", ChevronIcon.of(color, forward: true)),
             ("clock", RowIcons.of(RowIcons.clock, color)), ("hourglass", RowIcons.of(RowIcons.hourglass, color)),
             ("sessions", RowIcons.of(RowIcons.sessions, color)),
+            ("level", RowIcons.of(RowIcons.level, color)), ("vibration", RowIcons.of(RowIcons.vibration, color)),
+            ("bars", RowIcons.of(RowIcons.bars, color)), ("book", RowIcons.of(RowIcons.book, color)),
+            ("tag", RowIcons.of(RowIcons.tag, color)), ("globe", RowIcons.of(RowIcons.globe, color)),
+            ("moon", RowIcons.of(RowIcons.moon, color)), ("info", RowIcons.of(RowIcons.info, color)),
+            ("shield", RowIcons.of(RowIcons.shield, color)), ("doc", RowIcons.of(RowIcons.doc, color)),
+            ("bell", RowIcons.of(RowIcons.bell, color)), ("textSize", RowIcons.of(RowIcons.textSize, color)),
+            ("code", RowIcons.of(RowIcons.code, color)), ("download", RowIcons.of(RowIcons.download, color)),
+            ("upload", RowIcons.of(RowIcons.upload, color)),
         ]
     }
 

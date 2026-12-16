@@ -23,8 +23,9 @@
 
 ---
 
-- iOS settings screen (every group as Android's, the developer group's try screens) and reminders (UserNotifications, as Android's)
-- iOS account: email code; the Expo app's Keychain session moved on first start when its server is this build's; the report form's account-email checkbox (as Android's ReportScreen)
+- iOS settings pages: the default translation page, the log page, the train modes list and editor, the tags list and tag page (as Android's TranslationDefaultScreen, LogScreen, TrainModesScreen, TrainModeEditorScreen, TagsScreen, TagScreen), opened from settings, en + uk
+- iOS reminders (UserNotifications, as Android's): the plan and texts, smart time, the reminder time dialog from settings, the try-the-reminder row
+- iOS account: email code; the Expo app's Keychain session moved on first start when its server is this build's; the report form's account-email checkbox (as Android's ReportScreen); settings' account chip under the title and Reset all naming the account
 - iOS share extension and universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md
 - iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan
