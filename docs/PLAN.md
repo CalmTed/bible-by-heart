@@ -23,7 +23,6 @@
 
 ---
 
-- iOS settings pages: the default translation page, the log page, the train modes list and editor, the tags list and tag page (as Android's TranslationDefaultScreen, LogScreen, TrainModesScreen, TrainModeEditorScreen, TagsScreen, TagScreen), opened from settings, en + uk
 - iOS reminders (UserNotifications, as Android's): the plan and texts, smart time, the reminder time dialog from settings, the try-the-reminder row
 - iOS account: email code; the Expo app's Keychain session moved on first start when its server is this build's; the report form's account-email checkbox (as Android's ReportScreen); settings' account chip under the title and Reset all naming the account
 - iOS share extension and universal links ([api] the apple-app-site-association file)

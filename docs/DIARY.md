@@ -403,3 +403,6 @@ Done: iOS online watch: OnlineEdge in Core (tests), OnlineWatch (NWPathMonitor, 
 
 ### 2026-12-16 21:55
 Done: iOS settings screen (all groups, chips, swipe tag + new tag, language/theme relook keeping the stack, backup share and restore, developer puzzle, removes/Reset all, try rows with sample milestones), opened from home; SettingsTour UI test en+uk. Kit: dialogs rise above the keyboard, row ends keep their own width, chips centre and shrink. Reset all now runs the first start's work (Selected came back only on restart). Not done: sub-pages, reminder time, account chip (own tasks). Not run: restore, removals. Friction: lock held by a stopped session. Uncompiled: nothing.
+
+### 2026-12-16 22:06
+Done: iOS settings pages: TranslationDefault, Log (share with subject), TrainModes (Edit link beside the row: ListRow ends take no taps), TrainModeEditor (saves in order through a SerialQueue), Tags, Tag (row tap toggles); Core LogText, TagDetail, TagsPage, TrainModeEdit, TrainModesPage with Kotlin tests ported plus sqlite tests (1434 green); shared SettingsFrame; pages reload on view. SettingsPagesTour passes on the simulator. Found: fresh installs have no train mode on both platforms (built-in only from the old app). Uncompiled: nothing.
