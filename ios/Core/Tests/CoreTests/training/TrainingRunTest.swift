@@ -12,19 +12,20 @@ final class TrainingRunTest: XCTestCase {
 
     private func asked(_ id: String, right: Int = 1) throws -> AskedTest {
         AskedTest(
-            planned: PlannedTest(passageId: id, level: .l10, question: TestQuestion()), prompt: "text of \(id)", options: ["A", "B", "C", "D"],
+            planned: PlannedTest(passageId: id, level: .l10, question: TestQuestion()), prompt: "text of \(id)",
+            options: ["A", "B", "C", "D"],
             right: right, standing: LevelStanding(passage: try F.passage(id, try addr(43, 3, 16)), perfectRun: 0)
         )
     }
 
-    private func run() throws -> TrainingRun { TrainingRun([try asked("first"), try asked("second")]) }
+    private func twoTests() throws -> TrainingRun { TrainingRun([try asked("first"), try asked("second")]) }
     private func four() throws -> TrainingRun { TrainingRun([try asked("a"), try asked("b"), try asked("c"), try asked("d")]) }
-    private func second() throws -> TrainingRun { try run().pick(1).next() }
+    private func second() throws -> TrainingRun { try twoTests().pick(1).next() }
 
     private func ids(_ run: TrainingRun) -> [String] { run.tests.map(\.planned.passageId) }
 
     func testARightPickMovesOnToTheNextTest() throws {
-        let picked = try run().pick(1)
+        let picked = try twoTests().pick(1)
         XCTAssertTrue(picked.pickedRight)
         let next = picked.next()
         XCTAssertEqual("second", next.test?.planned.passageId)
@@ -44,7 +45,7 @@ final class TrainingRunTest: XCTestCase {
     }
 
     func testAMissedTestWithOneTestLeftAfterItGoesToTheEnd() throws {
-        XCTAssertEqual(["second", "first"], ids(try run().pick(0).next()))
+        XCTAssertEqual(["second", "first"], ids(try twoTests().pick(0).next()))
     }
 
     func testTheLastTestLeftIsAskedAgainAtOnce() throws {
@@ -93,7 +94,7 @@ final class TrainingRunTest: XCTestCase {
     func testTheLastTestAskedAgainHasItsOptionsInANewOrder() throws {
         let second = try second()
         let wrong = second.test?.right == 0 ? 1 : 0
-        let again = second.pick(wrong).next(random: SeededRandom(seed: 3))
+        let again = second.pick(wrong).next(random: SeededRandom(seed: Int32(3)))
         let test = try XCTUnwrap(again.test)
         XCTAssertEqual("B", test.rightOption)
         XCTAssertNotEqual(1, test.right)
@@ -142,21 +143,21 @@ final class TrainingRunTest: XCTestCase {
     }
 
     func testAnAnsweredTestKeepsItsAnswer() throws {
-        XCTAssertEqual(.option(0), try run().pick(0).pick(1).picked)
+        XCTAssertEqual(.option(0), try twoTests().pick(0).pick(1).picked)
     }
 
     func testWithoutAPickNextChangesNothing() throws {
-        let run = try run()
+        let run = try twoTests()
         XCTAssertEqual(run, run.next())
     }
 
     func testAnOptionThatIsNotThereIsNotPicked() throws {
-        XCTAssertNil(try run().pick(4).picked)
-        XCTAssertNil(try run().pick(-1).picked)
+        XCTAssertNil(try twoTests().pick(4).picked)
+        XCTAssertNil(try twoTests().pick(-1).picked)
     }
 
     func testFinishesAfterTheLastRightPick() throws {
-        let done = try run().pick(1).next().pick(1).next()
+        let done = try twoTests().pick(1).next().pick(1).next()
         XCTAssertTrue(done.finished)
         XCTAssertNil(done.test)
         XCTAssertEqual(done, done.pick(1))
@@ -177,7 +178,7 @@ final class TrainingRunTest: XCTestCase {
     }
 
     func testOnlyDoneTestsCanBeLookedBackAt() throws {
-        let run = try run()
+        let run = try twoTests()
         let second = try second()
         XCTAssertEqual(run, run.lookAt(0))
         XCTAssertEqual(second, second.lookAt(1))
@@ -201,7 +202,7 @@ final class TrainingRunTest: XCTestCase {
             AskedTest.placeOf(
                 PlannedTest(passageId: id, level: level, question: TestQuestion()), passage, "For God so loved the world.", .english,
                 LevelStanding(passage: passage, perfectRun: 0)
-            ),
+            )
         ])
     }
 
@@ -218,7 +219,7 @@ final class TrainingRunTest: XCTestCase {
 
     func testATestAnsweredByAnAddressTakesNoOptionAndTheOtherWayRound() throws {
         let place = try placeRun()
-        let run = try run()
+        let run = try twoTests()
         XCTAssertEqual(place, place.pick(0))
         XCTAssertEqual(run, run.pick(.at(try john316())))
     }
@@ -278,7 +279,7 @@ final class TrainingRunTest: XCTestCase {
     }
 
     func testARightAnswerOnItsWayOrALookBackIsNotReplaced() throws {
-        let right = try run().pick(1)
+        let right = try twoTests().pick(1)
         XCTAssertEqual(right, right.replace(try asked("other")))
         let looking = try second().lookAt(0)
         XCTAssertEqual(looking, looking.replace(try asked("other")))
@@ -289,22 +290,22 @@ final class TrainingRunGapsTest: XCTestCase {
     private func john316() throws -> Address { try addr(42, 3, 16) }
 
     // Missing: "For" (0), "so" (2) and "the" (4), banked alphabetically.
-    private func run() throws -> TrainingRun {
+    private func johnGaps() throws -> TrainingRun {
         let john = try GeneratorFixtures.passage("john", try john316(), text: "For God so loved the world.")
         return TrainingRun([
             AskedTest.gapsOf(
                 PlannedTest(passageId: "john", level: .l30, question: TestQuestion(missingWords: [0, 2, 4])), john, john.text, .english,
                 LevelStanding(passage: john, perfectRun: 0)
-            ),
+            )
         ])
     }
 
     private func filled() throws -> TrainingRun {
-        try run().pick(.word(gap: 0, word: 0)).pick(.word(gap: 1, word: 2)).pick(.word(gap: 2, word: 4))
+        try johnGaps().pick(.word(gap: 0, word: 0)).pick(.word(gap: 1, word: 2)).pick(.word(gap: 2, word: 4))
     }
 
     func testRightWordsFillTheGapsInTheirOrderThenTheAddressIsAsked() throws {
-        let run = try run()
+        let run = try johnGaps()
         XCTAssertTrue(run.filling)
         let first = run.pick(.word(gap: 0, word: 0))
         XCTAssertEqual([0], first.putBack)
@@ -316,7 +317,7 @@ final class TrainingRunGapsTest: XCTestCase {
     }
 
     func testAMissedWordBringsTheBankBackInANewOrderWithTheWordsPutBack() throws {
-        let missed = try run().pick(.word(gap: 0, word: 0)).pick(.word(gap: 1, word: 4)).next(random: SeededRandom(seed: 5))
+        let missed = try johnGaps().pick(.word(gap: 0, word: 0)).pick(.word(gap: 1, word: 4)).next(random: SeededRandom(seed: Int32(5)))
         XCTAssertEqual([0], missed.putBack)
         let test = missed.test
         XCTAssertNotEqual([0, 2, 4], test?.gaps?.missing)
@@ -326,14 +327,14 @@ final class TrainingRunGapsTest: XCTestCase {
     }
 
     func testTheAddressIsNotTakenWhileGapsAreLeftNorAWordAfter() throws {
-        let run = try run()
+        let run = try johnGaps()
         XCTAssertEqual(run, run.pick(.at(try john316())))
         let filled = try filled()
         XCTAssertEqual(filled, filled.pick(.word(gap: 2, word: 4)))
     }
 
     func testAWordForAnotherGapOrUsedAlreadyIsNotTaken() throws {
-        let run = try run()
+        let run = try johnGaps()
         XCTAssertEqual(run, run.pick(.word(gap: 1, word: 2)))
         let first = run.pick(.word(gap: 0, word: 0))
         XCTAssertEqual(first, first.pick(.word(gap: 1, word: 0)))
@@ -341,7 +342,7 @@ final class TrainingRunGapsTest: XCTestCase {
     }
 
     func testAWrongWordIsMissedAndTheWordsPutBackStay() throws {
-        let run = try run()
+        let run = try johnGaps()
         let wrong = run.pick(.word(gap: 0, word: 2))
         XCTAssertTrue(wrong.pickedWrong)
         XCTAssertEqual(1, wrong.missed)
@@ -365,13 +366,13 @@ final class TrainingRunGapsTest: XCTestCase {
     }
 
     func testTheNextTestOrAReplacedOneStartsWithEmptyGaps() throws {
-        let run = try run()
+        let run = try johnGaps()
         XCTAssertEqual([], try filled().pick(.at(try john316())).next().putBack)
         XCTAssertEqual([], run.pick(.word(gap: 0, word: 0)).replace(run.tests[0]).putBack)
     }
 
     func testATestWithNoGapsAsksTheAddressAtOnce() throws {
-        var test = try run().tests[0]
+        var test = try johnGaps().tests[0]
         let gaps = try XCTUnwrap(test.gaps)
         test.gaps = Gaps(gaps.words, missing: [], ends: gaps.ends)
         let none = TrainingRun([test])
@@ -391,7 +392,7 @@ final class TrainingRunTypingTest: XCTestCase {
             AskedTest.typingOf(
                 PlannedTest(passageId: "john", level: level, question: TestQuestion(showsAddress: showsAddress)), john, john.text, .english,
                 LevelStanding(passage: john, perfectRun: 0)
-            ),
+            )
         ])
     }
 

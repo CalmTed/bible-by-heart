@@ -6,10 +6,11 @@ public enum PickerCellSide {
     /// `maxCell`: every column count is tried, so a tall area takes few columns and a wide one many.
     public static func of(count: Int, width: Int, height: Int, maxCell: Int) -> Int {
         guard count > 0 else { return maxCell }
-        let best = (1...count).map { columns in
-            let rows = (count + columns - 1) / columns
-            return min(width / columns, height / rows, maxCell)
-        }.max() ?? maxCell
+        let best =
+            (1...count).map { columns in
+                let rows = (count + columns - 1) / columns
+                return min(width / columns, height / rows, maxCell)
+            }.max() ?? maxCell
         return max(best, 1)
     }
 

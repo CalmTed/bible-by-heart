@@ -6,7 +6,10 @@ final class Level11GeneratorTest: XCTestCase {
 
     private func john() throws -> Passage { try F.passage("j", try addr(42, 3, 16), text: F.longText) }
     private func library() throws -> [Passage] {
-        [try john(), try F.passage("a", try addr(42, 3, 17)), try F.passage("b", try addr(42, 1, 1)), try F.passage("c", try addr(44, 8, 28))]
+        [
+            try john(), try F.passage("a", try addr(42, 3, 17)), try F.passage("b", try addr(42, 1, 1)),
+            try F.passage("c", try addr(44, 8, 28)),
+        ]
     }
 
     func testOffersFourDifferentPassagesOneOfThemTheRightOne() throws {
@@ -24,9 +27,10 @@ final class Level11GeneratorTest: XCTestCase {
 
     func testTheRightPassageIsNotAlwaysInTheSamePlace() throws {
         let library = try library()
-        let places = Set(F.seeds.map { seed in
-            Level11Generator.create(F.input(library, seed: seed), library[0]).question.passageOptionIds.firstIndex(of: "j")
-        })
+        let places = Set(
+            F.seeds.map { seed in
+                Level11Generator.create(F.input(library, seed: seed), library[0]).question.passageOptionIds.firstIndex(of: "j")
+            })
         XCTAssertEqual([0, 1, 2, 3], places)
     }
 
@@ -80,7 +84,8 @@ final class Level11GeneratorTest: XCTestCase {
         let library = try library()
         let most = PassageText.sentences(F.longText).count
         for seed in F.seeds {
-            let range = try XCTUnwrap(Level11Generator.create(F.input(library, F.perfectRun("j"), seed: seed), library[0]).question.sentences)
+            let range = try XCTUnwrap(
+                Level11Generator.create(F.input(library, F.perfectRun("j"), seed: seed), library[0]).question.sentences)
             XCTAssertGreaterThanOrEqual(range.lowerBound, 0)
             XCTAssertLessThan(range.upperBound, most)
         }

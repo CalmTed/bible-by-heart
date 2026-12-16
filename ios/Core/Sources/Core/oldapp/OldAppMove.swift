@@ -132,7 +132,8 @@ public enum OldAppMove {
         let description: String
 
         init(_ missing: [String]) {
-            description = "\(missing.count) records did not read back as written: "
+            description =
+                "\(missing.count) records did not read back as written: "
                 + missing.prefix(OldAppMove.named).joined(separator: ", ") + (missing.count > OldAppMove.named ? ", …" : "")
         }
     }

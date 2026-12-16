@@ -8,10 +8,15 @@
     ping                 Print Xcode's version on the Mac. Exit code 2 when the Mac does not
                          answer (the commit script then skips the Mac's tests).
     sync                 Replace ios/ and fixtures/ in ~/bbh on the Mac with this PC's copy
-                         (build folders left out).
+                         (build folders left out), with the Android files and bbh-shared/src
+                         (in ~/bbh-shared) the Swift tests compare against. Builds stay in
+                         ~/bbh/build, so the next one is incremental.
+    format               sync, then `swift format format` over ios/ (ios/.swift-format), and the
+                         changed Swift files back into this PC's ios/.
     build                sync, then a debug build of the app for the simulator.
     test                 sync, then the Core package's tests, `swift format lint` over ios/
-                         and, once the Xcode project exists, its unit tests on the simulator.
+                         and a build of the app with its UI tests for the simulator (the app
+                         has no unit tests of its own: those live in Core).
     run                  build, boot the `bbh` simulator (made on first use), install and
                          launch the app.
     uitest <class>       sync, then one XCUITest class on the `bbh` simulator; exit code 1
@@ -54,21 +59,30 @@ function Test-Mac {
   return $LASTEXITCODE -eq 0
 }
 
-function Sync-Sources {
-  $parts = @(@('ios', 'fixtures') | Where-Object { Test-Path (Join-Path $appRepo $_) })
-  if ($parts.Count -eq 0) { throw 'there is no ios/ or fixtures/ folder to send' }
+function Send-Tar([string]$from, [string[]]$parts, [string]$remoteDir, [string]$replace) {
   $archive = Join-Path ([System.IO.Path]::GetTempPath()) "bbh-ios-$PID.tar"
   # Windows' own tar; the file goes by scp because a PowerShell pipe would alter its bytes.
-  & "$env:SystemRoot\System32\tar.exe" -cf $archive -C $appRepo --exclude 'build' --exclude '.build' --exclude 'DerivedData' --exclude 'xcuserdata' @parts
+  & "$env:SystemRoot\System32\tar.exe" -cf $archive -C $from --exclude 'build' --exclude '.build' --exclude 'DerivedData' --exclude 'xcuserdata' @parts
   if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
   try {
-    Invoke-Mac "mkdir -p $remoteRoot"
-    & scp @sshOptions -q $archive "${sshHost}:bbh/bbh-ios.tar"
+    Invoke-Mac "mkdir -p $remoteDir"
+    & scp @sshOptions -q $archive "${sshHost}:bbh-ios.tar"
     if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
-    Invoke-Mac "cd $remoteRoot && rm -rf ios fixtures && tar -xf bbh-ios.tar && rm bbh-ios.tar"
+    Invoke-Mac "cd $remoteDir && rm -rf $replace && tar -xf ~/bbh-ios.tar && rm ~/bbh-ios.tar"
   } finally {
     Remove-Item $archive -ErrorAction SilentlyContinue
   }
+}
+
+function Sync-Sources {
+  # Besides ios/ and fixtures/, the Android files and the contract package the Swift tests
+  # compare against.
+  $parts = @(@('ios', 'fixtures', 'native/app/src/main/assets/suggestions.json', 'native/app/src/main/res/values/strings.xml') |
+    Where-Object { Test-Path (Join-Path $appRepo $_) })
+  if ($parts -notcontains 'ios') { throw 'there is no ios/ folder to send' }
+  Send-Tar $appRepo $parts $remoteRoot 'ios fixtures native'
+  $shared = Join-Path (Split-Path -Parent $appRepo) 'bbh-shared'
+  if (Test-Path (Join-Path $shared 'src')) { Send-Tar $shared @('src') "$remoteRoot-shared" 'src' } else { Invoke-Mac "rm -rf $remoteRoot-shared" }
 }
 
 function Get-SimulatorScript {
@@ -97,11 +111,25 @@ switch ($Command) {
     if (-not (Test-Mac)) { Write-Host "The Mac ($sshHost) does not answer."; exit 2 }
   }
   'sync' { Sync-Sources }
+  'format' {
+    Sync-Sources
+    $archive = Join-Path ([System.IO.Path]::GetTempPath()) "bbh-format-$PID.tar"
+    try {
+      Invoke-Mac "cd $remoteRoot/ios && swift format format --in-place --recursive --parallel . && cd .. && find ios -name '*.swift' | tar -cf ~/bbh-format.tar -T -"
+      & scp @sshOptions -q "${sshHost}:bbh-format.tar" $archive
+      if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
+      & "$env:SystemRoot\System32\tar.exe" -xf $archive -C $appRepo
+      if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+    } finally {
+      Remove-Item $archive -ErrorAction SilentlyContinue
+      Invoke-Mac 'rm -f ~/bbh-format.tar'
+    }
+  }
   'build' { Build-App }
   'test' {
     Sync-Sources
-    Invoke-Mac "cd $remoteRoot/ios && swift format lint --recursive --strict . && if [ -f Core/Package.swift ]; then cd Core && swift test; fi"
-    Invoke-Mac "cd $remoteRoot && if [ -d $project ]; then $(Get-SimulatorScript) && xcodebuild $(Get-XcodeArgs) -skip-testing:$uiTestTarget test; fi"
+    Invoke-Mac "cd $remoteRoot/ios && swift format lint --recursive --strict . && if [ -f Core/Package.swift ]; then cd Core && swift test --scratch-path ../../build/core; fi"
+    Invoke-Mac "cd $remoteRoot && if [ -d $project ]; then $(Get-SimulatorScript) && xcodebuild $(Get-XcodeArgs) build-for-testing; fi"
   }
   'run' {
     Build-App

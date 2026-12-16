@@ -36,11 +36,13 @@ final class AskedTestTest: XCTestCase {
     }
 
     private func plannedText(_ sentences: ClosedRange<Int>? = nil) -> PlannedTest {
-        PlannedTest(passageId: "john", level: .l11, question: TestQuestion(passageOptionIds: ["romans", "john", "isaiah"], sentences: sentences))
+        PlannedTest(
+            passageId: "john", level: .l11, question: TestQuestion(passageOptionIds: ["romans", "john", "isaiah"], sentences: sentences))
     }
 
     func testChoosingTextShowsTheAddressAndEachOptionsTextWithTheRightOneMarked() throws {
-        let asked = try AskedTest.textFor(plannedText(), try john(), [try long(), try john(), try short()], textOf: { $0.text }, .english, try standing())
+        let asked = try AskedTest.textFor(
+            plannedText(), try john(), [try long(), try john(), try short()], textOf: { $0.text }, .english, try standing())
         XCTAssertEqual("John 3:16", asked.prompt)
         XCTAssertEqual(1, asked.right)
         XCTAssertTrue(asked.choosesText)
@@ -118,12 +120,15 @@ final class AskedFirstWordsTest: XCTestCase {
     private typealias F = GeneratorFixtures
 
     private func john() throws -> Passage { try F.passage("john", try addr(42, 3, 16), text: F.longText) }
-    private func fear() throws -> Passage { try F.passage("fear", try addr(55, 1, 7), text: "For God hath not given us the spirit of fear.") }
+    private func fear() throws -> Passage {
+        try F.passage("fear", try addr(55, 1, 7), text: "For God hath not given us the spirit of fear.")
+    }
     private func textless() throws -> Passage { try F.passage("textless", try addr(1, 1, 1), text: "") }
     private let planned = PlannedTest(passageId: "john", level: .l21, question: TestQuestion())
 
     private func asked() throws -> AskedTest {
-        let ukrainian = try F.passage("ukrainian", try addr(42, 3, 16), translationId: ShippedTranslations.turkoniak, text: "Бо Бог так полюбив світ.")
+        let ukrainian = try F.passage(
+            "ukrainian", try addr(42, 3, 16), translationId: ShippedTranslations.turkoniak, text: "Бо Бог так полюбив світ.")
         let gone = try F.passage("gone", try addr(1, 1, 2), text: "For God created the heaven.", deleted: true)
         let john = try john()
         return try AskedTest.firstWordsOf(
@@ -157,7 +162,8 @@ final class AskedFirstWordsTest: XCTestCase {
         let textless = try textless()
         let library = [textless, try fear()]
         XCTAssertThrowsError(
-            try AskedTest.firstWordsOf(planned, textless, library, textOf: { $0.text }, .english, LevelStanding(passage: textless, perfectRun: 0))
+            try AskedTest.firstWordsOf(
+                planned, textless, library, textOf: { $0.text }, .english, LevelStanding(passage: textless, perfectRun: 0))
         ) { XCTAssertTrue($0 is InvalidValue) }
     }
 }

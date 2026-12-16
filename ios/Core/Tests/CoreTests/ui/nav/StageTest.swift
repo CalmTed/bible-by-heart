@@ -45,7 +45,8 @@ final class StageTest: XCTestCase {
     private func progress() -> Float { host.placed?.progress ?? .nan }
 
     private func assertAttached(_ expected: [TestScreen], file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(expected.map { ObjectIdentifier($0) }, host.attached.map { ObjectIdentifier($0) }, "\(host.attached)", file: file, line: line)
+        XCTAssertEqual(
+            expected.map { ObjectIdentifier($0) }, host.attached.map { ObjectIdentifier($0) }, "\(host.attached)", file: file, line: line)
     }
 
     private func assertAtRest(_ screen: TestScreen, file: StaticString = #filePath, line: UInt = #line) {

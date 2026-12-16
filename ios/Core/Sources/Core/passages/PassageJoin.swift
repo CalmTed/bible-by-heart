@@ -30,7 +30,9 @@ public enum PassageJoin {
 
     /// The passage `first` and `other` make, with the id `id`, made at `now`; its tags leave out
     /// `archiveTagIds`.
-    public static func joined(_ first: Passage, _ other: Passage, archiveTagIds: Set<String>, id: String, now: Int64) throws(InvalidValue) -> Passage {
+    public static func joined(_ first: Passage, _ other: Passage, archiveTagIds: Set<String>, id: String, now: Int64) throws(InvalidValue)
+        -> Passage
+    {
         let (before, after) = first.address <= other.address ? (first, other) : (other, first)
         let maxLevel = min(first.maxLevel, other.maxLevel)
         var reached: [PassageLevel: Int64] = [:]
@@ -72,7 +74,9 @@ public enum PassageJoin {
             guard let first = try parts.passages.get(firstId), let other = try parts.passages.get(otherId) else { return nil }
             let archives = archiveTagIds(try parts.tags.all())
             let both = [first, other]
-            if both.contains(where: { passage in passage.tagIds.contains(where: archives.contains) || !hasText(passage.translationId, passage.text) }) {
+            if both.contains(where: { passage in
+                passage.tagIds.contains(where: archives.contains) || !hasText(passage.translationId, passage.text)
+            }) {
                 return nil
             }
             guard fit(first.address, first.translationId, other.address, other.translationId) else { return nil }

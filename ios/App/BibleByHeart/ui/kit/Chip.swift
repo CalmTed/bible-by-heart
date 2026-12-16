@@ -15,7 +15,10 @@ final class Chip: PressControl {
     private var crossed = false
     private let fill: CAGradientLayer
 
-    init(theme: Theme, clock: FrameClock, title: String, style: TextStyle = .bodyStrong, restColor: UInt32? = nil, onPress: @escaping () -> Void) {
+    init(
+        theme: Theme, clock: FrameClock, title: String, style: TextStyle = .bodyStrong, restColor: UInt32? = nil,
+        onPress: @escaping () -> Void
+    ) {
         self.theme = theme
         self.style = style
         self.title = title
@@ -52,7 +55,8 @@ final class Chip: PressControl {
     private func paintTitle() {
         let text = NSMutableAttributedString(attributedString: theme.text(title, style, color: crossed ? theme.palette.textSecond : nil))
         if crossed {
-            text.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: text.length))
+            text.addAttribute(
+                .strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: text.length))
         }
         label.adjustsFontForContentSizeCategory = true
         label.attributedText = text

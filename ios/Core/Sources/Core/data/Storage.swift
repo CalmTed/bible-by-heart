@@ -119,34 +119,40 @@ public final class Storage: @unchecked Sendable {
     /// failure is kept in the device log under `tag`.
     @discardableResult
     public func wipe(_ tag: String, onResult: @escaping @Sendable (Result<Void, any Error>) -> Void) -> TaskExecutor.Task {
-        replaceState(tag, { staging in
-            let oldAppMovedAt = (try? self.openParts().device.oldAppMovedAt()) ?? nil
-            let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
-            defer { db.close() }
-            if let oldAppMovedAt { try Parts(db, clock: self.clock).device.setOldAppMovedAt(oldAppMovedAt) }
-        }, onResult: onResult)
+        replaceState(
+            tag,
+            { staging in
+                let oldAppMovedAt = (try? self.openParts().device.oldAppMovedAt()) ?? nil
+                let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
+                defer { db.close() }
+                if let oldAppMovedAt { try Parts(db, clock: self.clock).device.setOldAppMovedAt(oldAppMovedAt) }
+            }, onResult: onResult)
     }
 
     /// Removes every test from the history, with all that is counted from it, and keeps everything
     /// else: the state is replaced by a copy without them; see `replaceState`.
     @discardableResult
     public func removeHistory(onResult: @escaping @Sendable (Result<Void, any Error>) -> Void) -> TaskExecutor.Task {
-        replaceState(Self.historyTag, { staging in
-            try self.openParts().copy(to: staging)
-            let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
-            defer { db.close() }
-            try AppSchema.dropHistory(db)
-        }, onResult: onResult)
+        replaceState(
+            Self.historyTag,
+            { staging in
+                try self.openParts().copy(to: staging)
+                let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
+                defer { db.close() }
+                try AppSchema.dropHistory(db)
+            }, onResult: onResult)
     }
 
     /// Deletes every passage as a person deletes one: their history stays and still counts.
     @discardableResult
     public func removePassages(onResult: @escaping @Sendable (Result<Void, any Error>) -> Void) -> TaskExecutor.Task {
-        runFor(Self.passagesTag, { parts in
-            try parts.inTransaction {
-                for passage in try parts.passages.all() { try parts.passages.delete(passage.id) }
-            }
-        }, onResult: onResult)
+        runFor(
+            Self.passagesTag,
+            { parts in
+                try parts.inTransaction {
+                    for passage in try parts.passages.all() { try parts.passages.delete(passage.id) }
+                }
+            }, onResult: onResult)
     }
 
     /// Keeps an event of a feature in the device log. `message` is a short fixed phrase, never
@@ -272,12 +278,12 @@ public final class Storage: @unchecked Sendable {
 }
 
 #if canImport(SQLite3)
-extension Storage {
-    /// The one store of this process, in the app's Application Support folder.
-    public static let app = Storage(
-        file: URL.applicationSupportDirectory.appendingPathComponent(fileName),
-        executor: TaskExecutor.forApp(),
-        open: { try SqliteDatabase($0) }
-    )
-}
+    extension Storage {
+        /// The one store of this process, in the app's Application Support folder.
+        public static let app = Storage(
+            file: URL.applicationSupportDirectory.appendingPathComponent(fileName),
+            executor: TaskExecutor.forApp(),
+            open: { try SqliteDatabase($0) }
+        )
+    }
 #endif

@@ -268,7 +268,8 @@ public struct TrainingRun: Hashable, Sendable {
         }
         again.picked = nil
         // A wrong word starts the typing again; a wrong address keeps the text.
-        if case .at? = picked {} else {
+        if case .at? = picked {
+        } else {
             again.typed = nil
             again.cuts = 0
             again.hint = nil

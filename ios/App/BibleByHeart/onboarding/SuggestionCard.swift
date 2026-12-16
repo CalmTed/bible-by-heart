@@ -138,12 +138,16 @@ final class SuggestionCard: PressControl {
 
     /// The whole text, the remembered part in bold and in the main text color.
     private func marked(_ remembered: RememberedPart) -> NSAttributedString {
-        let whole = NSMutableAttributedString(attributedString: theme.text(remembered.whole, .scriptureCard, color: theme.palette.textSecond))
+        let whole = NSMutableAttributedString(
+            attributedString: theme.text(remembered.whole, .scriptureCard, color: theme.palette.textSecond))
         if remembered.isFound {
             let range = NSRange(location: remembered.start, length: remembered.end - remembered.start)
             let size = theme.font(.scriptureCard).pointSize
             whole.addAttributes(
-                [.font: UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: size, weight: .bold)), .foregroundColor: theme.color(theme.palette.text)],
+                [
+                    .font: UIFontMetrics.default.scaledFont(for: .systemFont(ofSize: size, weight: .bold)),
+                    .foregroundColor: theme.color(theme.palette.text),
+                ],
                 range: range
             )
         }
@@ -170,16 +174,18 @@ final class SuggestionCard: PressControl {
         height.constant = from
         height.isActive = true
         held = height
-        let grow = growth ?? {
-            let low = min(from, to)
-            let high = max(from, to)
-            let grow = AnimatedValue(clock: clock, initial: Float(from), threshold: 0.5) { [weak self] at in
-                guard let self, let held = self.held else { return }
-                held.constant = min(max(CGFloat(at), low), high)
-            }
-            growth = grow
-            return grow
-        }()
+        let grow =
+            growth
+            ?? {
+                let low = min(from, to)
+                let high = max(from, to)
+                let grow = AnimatedValue(clock: clock, initial: Float(from), threshold: 0.5) { [weak self] at in
+                    guard let self, let held = self.held else { return }
+                    held.constant = min(max(CGFloat(at), low), high)
+                }
+                growth = grow
+                return grow
+            }()
         grow.animateTo(Float(to), spring: Motion.move) { [weak self] in
             self?.growth = nil
             self?.held?.isActive = false

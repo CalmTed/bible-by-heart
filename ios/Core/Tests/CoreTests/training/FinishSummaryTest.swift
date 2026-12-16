@@ -1,17 +1,20 @@
-@testable import Core
 import Foundation
 import XCTest
+
+@testable import Core
 
 final class FinishSummaryTest: XCTestCase {
     private let streak = Streak(6, today: true)
 
     private func john() throws -> Passage {
-        try GeneratorFixtures.passage("john", try Address(book: 43, startChapter: 3, startVerse: 16), text: "For God so loved the world, that he gave")
+        try GeneratorFixtures.passage(
+            "john", try Address(book: 43, startChapter: 3, startVerse: 16), text: "For God so loved the world, that he gave")
     }
 
     private func psalm() throws -> Passage {
         try GeneratorFixtures.passage(
-            "psalm", try Address(book: 19, startChapter: 23, startVerse: 1), text: "The Lord is my shepherd; I shall not want.", maxLevel: .two
+            "psalm", try Address(book: 19, startChapter: 23, startVerse: 1), text: "The Lord is my shepherd; I shall not want.",
+            maxLevel: .two
         )
     }
 
@@ -66,7 +69,8 @@ final class FinishSummaryTest: XCTestCase {
 
     func testAPassageWithAnySlipIsWorthRepeatingWithTheWordsThatSlippedInTheirOrder() throws {
         let summary = try summary(
-            test("john", at: 1_000_000, errorCount: 2, wrongWords: [WrongWord(index: 5, given: "earth"), WrongWord(index: 2, given: "too")]),
+            test(
+                "john", at: 1_000_000, errorCount: 2, wrongWords: [WrongWord(index: 5, given: "earth"), WrongWord(index: 2, given: "too")]),
             test("john", at: 2_000_000, errorCount: 1, wrongWords: [WrongWord(index: 5, given: "land")]),
             test("psalm", at: 3_000_000)
         )

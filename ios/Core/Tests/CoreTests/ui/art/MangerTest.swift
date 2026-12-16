@@ -6,7 +6,9 @@ final class MangerTest: XCTestCase {
 
     /// Keeps the smallest box holding every point the paths pass through.
     private struct Bounds: PathData.Sink {
-        var box: (Float, Float, Float, Float) = (.greatestFiniteMagnitude, .greatestFiniteMagnitude, -.greatestFiniteMagnitude, -.greatestFiniteMagnitude)
+        var box: (Float, Float, Float, Float) = (
+            .greatestFiniteMagnitude, .greatestFiniteMagnitude, -.greatestFiniteMagnitude, -.greatestFiniteMagnitude
+        )
         mutating func moveTo(_ x: Float, _ y: Float) { add(x, y) }
         mutating func lineTo(_ x: Float, _ y: Float) { add(x, y) }
         mutating func cubicTo(_ x1: Float, _ y1: Float, _ x2: Float, _ y2: Float, _ x: Float, _ y: Float) { add(x, y) }

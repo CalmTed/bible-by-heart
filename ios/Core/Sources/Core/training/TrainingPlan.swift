@@ -79,14 +79,18 @@ public enum TrainingPlan {
 
         /// A test for `passage` at `level`, its level `standing`; level 3 asks its "in order"
         /// kind, by chance, only in `developerMode`.
-        public func at(_ passage: Passage, _ level: PassageLevel, _ standing: LevelStanding, developerMode: Bool = false) throws(InvalidValue) -> AskedTest {
+        public func at(_ passage: Passage, _ level: PassageLevel, _ standing: LevelStanding, developerMode: Bool = false)
+            throws(InvalidValue) -> AskedTest
+        {
             let asked = min(level, TrainingPlan.highestAsked)
             let planned: PlannedTest
             switch asked {
             case .five: planned = Level50Generator.create(input, passage)
             case .four: planned = Level40Generator.create(input, passage)
             case .three:
-                planned = developerMode && random.nextBoolean() ? Level32Generator.create(input, passage) : Level30Generator.create(input, passage)
+                planned =
+                    developerMode && random.nextBoolean()
+                    ? Level32Generator.create(input, passage) : Level30Generator.create(input, passage)
             case .two:
                 planned = random.nextBoolean() ? Level20Generator.create(input, passage) : Level21Generator.create(withText, passage)
             case .one:
@@ -150,7 +154,8 @@ public enum TrainingPlan {
         let maker = Maker(passages, textual, history, textOf: textOf, languageOf: languageOf, random: random)
         var tests: [AskedTest] = []
         for passage in picked {
-            tests.append(try maker.at(passage, mode.testAsLevel ?? passage.level, LevelStanding.of(passage, history), developerMode: developerMode))
+            tests.append(
+                try maker.at(passage, mode.testAsLevel ?? passage.level, LevelStanding.of(passage, history), developerMode: developerMode))
         }
         return Session(RecordId.random(), tests, maker, developerMode: developerMode)
     }

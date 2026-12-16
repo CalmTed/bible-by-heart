@@ -5,7 +5,8 @@ final class HomeWeekTest: XCTestCase {
     private func week(_ totals: Int?...) throws -> HomeWeek {
         let monday = try LocalTimes.date("2026-11-30")
         return HomeWeek(
-            days: totals.enumerated().map { i, total in DayTotal(date: monday.plusDays(Int64(i)), total: total ?? 0, trained: total != nil) },
+            days: totals.enumerated().map { i, total in DayTotal(date: monday.plusDays(Int64(i)), total: total ?? 0, trained: total != nil)
+            },
             metric: .verses,
             today: monday.plusDays(6)
         )

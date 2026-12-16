@@ -1,6 +1,7 @@
-@testable import Core
 import Foundation
 import XCTest
+
+@testable import Core
 
 /// The samples are the old app's own test fixtures for its oldest shapes (`0.0.6` and `0.0.7`),
 /// written out as the JSON a device holds, and the results are what the old app's converters give.
@@ -241,55 +242,55 @@ final class OldStateUpgradeTest: XCTestCase {
 
     private func state006(_ version: String = "0.0.6") -> String {
         """
-{
-  "version": "\(version)",
-  "apiVersion": "0.0.1",
-  "lastChange": \(t0 + 6 * day),
-  "dateSyncTry": \(t0 + 5 * day),
-  "dateSyncSuccess": \(t0 + 5 * day),
-  "passages": [
-    { "id": 1001, "ownerId": null,
-      "address": { "bookIndex": 42, "startChapterNum": 3, "startVerseNum": 16, "endChapterNum": 3, "endVerseNum": 16 },
-      "versesNumber": 1, "verseText": "For God so loved the world...", "verseTranslation": 1,
-      "dateCreated": \(t0), "dateEdited": \(t0), "dateTested": \(t0 + 3 * day), "minIntervalDaysNum": null,
-      "selectedLevel": 2, "maxLevel": 2, "isNewLevelAwalible": false, "tags": ["Gospel"], "isReminderOn": true, "isCollapsed": false },
-    { "id": 1002, "ownerId": null,
-      "address": { "bookIndex": 18, "startChapterNum": 23, "startVerseNum": 1, "endChapterNum": 23, "endVerseNum": 6 },
-      "versesNumber": 6, "verseText": "The Lord is my shepherd; I shall not want...", "verseTranslation": 2,
-      "dateCreated": \(t0 + day / 2), "dateEdited": \(t0 + day / 2 + day), "dateTested": \(t0 + 5 * day), "minIntervalDaysNum": 14,
-      "selectedLevel": 3, "maxLevel": 3, "isNewLevelAwalible": true, "tags": ["Archived", "Psalms"], "isReminderOn": false, "isCollapsed": true },
-    { "id": 1003, "ownerId": 42,
-      "address": { "bookIndex": 44, "startChapterNum": 8, "startVerseNum": 28, "endChapterNum": null, "endVerseNum": null },
-      "versesNumber": 1, "verseText": "And we know that for those who love God all things work together for good...", "verseTranslation": 1,
-      "dateCreated": \(t0 + day), "dateEdited": \(t0 + day), "dateTested": 0, "minIntervalDaysNum": null,
-      "selectedLevel": 1, "maxLevel": 1, "isNewLevelAwalible": false, "tags": [], "isReminderOn": false, "isCollapsed": false },
-    { "id": 1004, "ownerId": null,
-      "address": { "bookIndex": 49, "startChapterNum": 4, "startVerseNum": 6, "endChapterNum": 4, "endVerseNum": 7 },
-      "versesNumber": 2, "verseText": "Do not be anxious about anything...", "verseTranslation": 1,
-      "dateCreated": \(t0 + 2 * day), "dateEdited": \(t0 + 2 * day), "dateTested": 0, "minIntervalDaysNum": null,
-      "selectedLevel": 4, "maxLevel": 4, "isNewLevelAwalible": false, "tags": ["Gospel"], "isReminderOn": false, "isCollapsed": false }
-  ],
-  "testsActive": [
-    \(test006(2007, 1003, 10, t0 + 7 * day))
-  ],
-  "testsHistory": [
-    \(test006(2001, 1001, 10, t0 + day)),
-    \(test006(2002, 1001, 11, t0 + 2 * day, extra: #""errorNumber": 1, "errorType": "wrongWord", "wrongWords": [[3, "loveed"]],"#)),
-    \(test006(2003, 1001, 20, t0 + 3 * day, extra: #""errorNumber": 2, "errorType": "wrongAddressToVerse", "wrongAddress": [{ "bookIndex": 18, "startChapterNum": 23, "startVerseNum": 1, "endChapterNum": 23, "endVerseNum": 6 }], "wrongPassagesId": [1002],"#)),
-    \(test006(2004, 1002, 10, t0 + 4 * day)),
-    \(test006(2005, 1002, 30, t0 + 5 * day, seconds: 120)),
-    \(test006(2006, 1999, 10, t0 + 6 * day))
-  ],
-  "langCode": "ua",
-  "theme": "dark",
-  "chapterNumbering": "eastern",
-  "devMode": true,
-  "reminderTimes": [28800, 72000],
-  "userId": 42,
-  "filters": { "tags": ["Archived", "Gospel"], "selectedLevels": [1, 2], "maxLevels": [3] },
-  "sort": "resentlyCreated"
-}
-"""
+        {
+          "version": "\(version)",
+          "apiVersion": "0.0.1",
+          "lastChange": \(t0 + 6 * day),
+          "dateSyncTry": \(t0 + 5 * day),
+          "dateSyncSuccess": \(t0 + 5 * day),
+          "passages": [
+            { "id": 1001, "ownerId": null,
+              "address": { "bookIndex": 42, "startChapterNum": 3, "startVerseNum": 16, "endChapterNum": 3, "endVerseNum": 16 },
+              "versesNumber": 1, "verseText": "For God so loved the world...", "verseTranslation": 1,
+              "dateCreated": \(t0), "dateEdited": \(t0), "dateTested": \(t0 + 3 * day), "minIntervalDaysNum": null,
+              "selectedLevel": 2, "maxLevel": 2, "isNewLevelAwalible": false, "tags": ["Gospel"], "isReminderOn": true, "isCollapsed": false },
+            { "id": 1002, "ownerId": null,
+              "address": { "bookIndex": 18, "startChapterNum": 23, "startVerseNum": 1, "endChapterNum": 23, "endVerseNum": 6 },
+              "versesNumber": 6, "verseText": "The Lord is my shepherd; I shall not want...", "verseTranslation": 2,
+              "dateCreated": \(t0 + day / 2), "dateEdited": \(t0 + day / 2 + day), "dateTested": \(t0 + 5 * day), "minIntervalDaysNum": 14,
+              "selectedLevel": 3, "maxLevel": 3, "isNewLevelAwalible": true, "tags": ["Archived", "Psalms"], "isReminderOn": false, "isCollapsed": true },
+            { "id": 1003, "ownerId": 42,
+              "address": { "bookIndex": 44, "startChapterNum": 8, "startVerseNum": 28, "endChapterNum": null, "endVerseNum": null },
+              "versesNumber": 1, "verseText": "And we know that for those who love God all things work together for good...", "verseTranslation": 1,
+              "dateCreated": \(t0 + day), "dateEdited": \(t0 + day), "dateTested": 0, "minIntervalDaysNum": null,
+              "selectedLevel": 1, "maxLevel": 1, "isNewLevelAwalible": false, "tags": [], "isReminderOn": false, "isCollapsed": false },
+            { "id": 1004, "ownerId": null,
+              "address": { "bookIndex": 49, "startChapterNum": 4, "startVerseNum": 6, "endChapterNum": 4, "endVerseNum": 7 },
+              "versesNumber": 2, "verseText": "Do not be anxious about anything...", "verseTranslation": 1,
+              "dateCreated": \(t0 + 2 * day), "dateEdited": \(t0 + 2 * day), "dateTested": 0, "minIntervalDaysNum": null,
+              "selectedLevel": 4, "maxLevel": 4, "isNewLevelAwalible": false, "tags": ["Gospel"], "isReminderOn": false, "isCollapsed": false }
+          ],
+          "testsActive": [
+            \(test006(2007, 1003, 10, t0 + 7 * day))
+          ],
+          "testsHistory": [
+            \(test006(2001, 1001, 10, t0 + day)),
+            \(test006(2002, 1001, 11, t0 + 2 * day, extra: #""errorNumber": 1, "errorType": "wrongWord", "wrongWords": [[3, "loveed"]],"#)),
+            \(test006(2003, 1001, 20, t0 + 3 * day, extra: #""errorNumber": 2, "errorType": "wrongAddressToVerse", "wrongAddress": [{ "bookIndex": 18, "startChapterNum": 23, "startVerseNum": 1, "endChapterNum": 23, "endVerseNum": 6 }], "wrongPassagesId": [1002],"#)),
+            \(test006(2004, 1002, 10, t0 + 4 * day)),
+            \(test006(2005, 1002, 30, t0 + 5 * day, seconds: 120)),
+            \(test006(2006, 1999, 10, t0 + 6 * day))
+          ],
+          "langCode": "ua",
+          "theme": "dark",
+          "chapterNumbering": "eastern",
+          "devMode": true,
+          "reminderTimes": [28800, 72000],
+          "userId": 42,
+          "filters": { "tags": ["Archived", "Gospel"], "selectedLevels": [1, 2], "maxLevels": [3] },
+          "sort": "resentlyCreated"
+        }
+        """
     }
 
     /// A 0.0.6 test; fields in `extra` come first and win, as the old fixture's spread does.
@@ -315,69 +316,69 @@ final class OldStateUpgradeTest: XCTestCase {
 
     private func state007() -> String {
         """
-{
-  "version": "0.0.7",
-  "apiVersion": "0.0.1",
-  "lastChange": \(t0 + 17 * day),
-  "dateSyncTry": \(t0 + 16 * day),
-  "dateSyncSuccess": \(t0 + 16 * day),
-  "passages": [
-    { "id": 3101, "ownerId": 7,
-      "address": { "bookIndex": 22, "startChapterNum": 41, "startVerseNum": 10, "endChapterNum": 41, "endVerseNum": 10 },
-      "versesNumber": 1, "verseText": "Fear not, for I am with you...", "verseTranslation": 1,
-      "dateCreated": \(t0 + 10 * day), "dateEdited": \(t0 + 10 * day), "dateTested": \(t0 + 14 * day), "minIntervalDaysNum": 7,
-      "selectedLevel": 2, "maxLevel": 2, "isNewLevelAwalible": false, "tags": ["Comfort"], "isReminderOn": true, "isCollapsed": false },
-    { "id": 3102, "ownerId": null,
-      "address": { "bookIndex": 39, "startChapterNum": 6, "startVerseNum": 33, "endChapterNum": 6, "endVerseNum": 34 },
-      "versesNumber": 2, "verseText": "But seek first the kingdom of God...", "verseTranslation": 1,
-      "dateCreated": \(t0 + 11 * day), "dateEdited": \(t0 + 12 * day), "dateTested": \(t0 + 15 * day), "minIntervalDaysNum": null,
-      "selectedLevel": 5, "maxLevel": 5, "isNewLevelAwalible": false, "tags": ["Gospel", "Boxed"], "isReminderOn": false, "isCollapsed": false },
-    { "id": 3103, "ownerId": null,
-      "address": { "bookIndex": 58, "startChapterNum": 1, "startVerseNum": 2, "endChapterNum": 1, "endVerseNum": 4 },
-      "versesNumber": 3, "verseText": "Count it all joy, my brothers...", "verseTranslation": 2,
-      "dateCreated": \(t0 + 12 * day), "dateEdited": \(t0 + 12 * day), "dateTested": 0, "minIntervalDaysNum": null,
-      "selectedLevel": 1, "maxLevel": 1, "isNewLevelAwalible": false, "tags": ["Archived"], "isReminderOn": false, "isCollapsed": true }
-  ],
-  "testsActive": [
-    { "id": 4006, "sessionId": 19, "passageId": 3103, "userId": 7, "triesDuration": [[\(t0 + 18 * day), \(t0 + 18 * day + 15_000)]],
-      "isFinished": false, "level": 10, "testData": {}, "errorNumber": 0, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] }
-  ],
-  "testsHistory": [
-    { "id": 4001, "sessionId": 14, "passageId": 3101, "userId": 7, "triesDuration": [[\(t0 + 13 * day), \(t0 + 13 * day + 45_000)]],
-      "isFinished": true, "level": 10,
-      "testData": { "addressOptions": [{ "bookIndex": 22, "startChapterNum": 41, "startVerseNum": 10, "endChapterNum": 41, "endVerseNum": 10 }], "showAddressOrFirstWords": true },
-      "errorNumber": 0, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] },
-    { "id": 4002, "sessionId": 15, "passageId": 3101, "userId": 7, "triesDuration": [[\(t0 + 14 * day), \(t0 + 14 * day + 60_000)]],
-      "isFinished": true, "level": 21, "testData": {},
-      "errorNumber": 1, "errorType": "wrongFirstWord", "wrongAddress": [], "wrongPassagesId": [3102], "wrongWords": [] },
-    { "id": 4003, "sessionId": 16, "passageId": 3102, "userId": 7,
-      "triesDuration": [[\(t0 + 15 * day), \(t0 + 15 * day + 90_000)], [\(t0 + 15 * day + 120_000), \(t0 + 15 * day + 210_000)]],
-      "isFinished": true, "level": 50, "testData": { "missingWords": [2, 5], "sentenceRange": [0, 1] },
-      "errorNumber": 3, "errorType": "wrongWord", "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [[2, "sek"], [5, "kindom"]] },
-    { "id": 4004, "sessionId": 17, "passageId": 3999, "userId": 7, "triesDuration": [[\(t0 + 16 * day), \(t0 + 16 * day + 80_000)]],
-      "isFinished": true, "level": 30, "testData": {},
-      "errorNumber": 0, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] },
-    { "id": 4005, "sessionId": 18, "passageId": 3103, "userId": 7, "triesDuration": [[\(t0 + 17 * day), \(t0 + 17 * day + 20_000)]],
-      "isFinished": false, "level": 10, "testData": {},
-      "errorNumber": null, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] }
-  ],
-  "userId": 7,
-  "filters": { "tags": ["Archived"], "selectedLevels": [5], "maxLevels": [], "translations": [1, 3] },
-  "sort": "oldestToTrain",
-  "settings": {
-    "langCode": "ua", "theme": "dark", "devMode": true, "chapterNumbering": "eastern",
-    "hapticsEnabled": false, "soundsEnabled": false, "compressOldTestsData": false, "autoIncreeseLevel": true,
-    "leftSwipeTag": "Boxed", "remindersEnabled": true, "remindersSmartTime": false,
-    "remindersList": [{ "id": 5001, "enabled": true, "timeInSec": 25200,
-      "days": { "dayMO": true, "dayTU": false, "dayWE": true, "dayTH": false, "dayFR": true, "daySA": false, "daySU": false } }],
-    "translations": [
-      { "id": 1, "editable": false, "isDefault": false, "name": "ESV®", "addressLanguage": "en" },
-      { "id": 2, "editable": false, "isDefault": true, "name": "UCVNTR", "addressLanguage": "ua" },
-      { "id": 3, "editable": true, "isDefault": false, "name": "Огієнко", "addressLanguage": "ua" }
-    ],
-    "homeScreenStatsType": "dayStreak", "homeScreenWeeklyMetric": "minutes", "trainModesList": []
-  }
-}
-"""
+        {
+          "version": "0.0.7",
+          "apiVersion": "0.0.1",
+          "lastChange": \(t0 + 17 * day),
+          "dateSyncTry": \(t0 + 16 * day),
+          "dateSyncSuccess": \(t0 + 16 * day),
+          "passages": [
+            { "id": 3101, "ownerId": 7,
+              "address": { "bookIndex": 22, "startChapterNum": 41, "startVerseNum": 10, "endChapterNum": 41, "endVerseNum": 10 },
+              "versesNumber": 1, "verseText": "Fear not, for I am with you...", "verseTranslation": 1,
+              "dateCreated": \(t0 + 10 * day), "dateEdited": \(t0 + 10 * day), "dateTested": \(t0 + 14 * day), "minIntervalDaysNum": 7,
+              "selectedLevel": 2, "maxLevel": 2, "isNewLevelAwalible": false, "tags": ["Comfort"], "isReminderOn": true, "isCollapsed": false },
+            { "id": 3102, "ownerId": null,
+              "address": { "bookIndex": 39, "startChapterNum": 6, "startVerseNum": 33, "endChapterNum": 6, "endVerseNum": 34 },
+              "versesNumber": 2, "verseText": "But seek first the kingdom of God...", "verseTranslation": 1,
+              "dateCreated": \(t0 + 11 * day), "dateEdited": \(t0 + 12 * day), "dateTested": \(t0 + 15 * day), "minIntervalDaysNum": null,
+              "selectedLevel": 5, "maxLevel": 5, "isNewLevelAwalible": false, "tags": ["Gospel", "Boxed"], "isReminderOn": false, "isCollapsed": false },
+            { "id": 3103, "ownerId": null,
+              "address": { "bookIndex": 58, "startChapterNum": 1, "startVerseNum": 2, "endChapterNum": 1, "endVerseNum": 4 },
+              "versesNumber": 3, "verseText": "Count it all joy, my brothers...", "verseTranslation": 2,
+              "dateCreated": \(t0 + 12 * day), "dateEdited": \(t0 + 12 * day), "dateTested": 0, "minIntervalDaysNum": null,
+              "selectedLevel": 1, "maxLevel": 1, "isNewLevelAwalible": false, "tags": ["Archived"], "isReminderOn": false, "isCollapsed": true }
+          ],
+          "testsActive": [
+            { "id": 4006, "sessionId": 19, "passageId": 3103, "userId": 7, "triesDuration": [[\(t0 + 18 * day), \(t0 + 18 * day + 15_000)]],
+              "isFinished": false, "level": 10, "testData": {}, "errorNumber": 0, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] }
+          ],
+          "testsHistory": [
+            { "id": 4001, "sessionId": 14, "passageId": 3101, "userId": 7, "triesDuration": [[\(t0 + 13 * day), \(t0 + 13 * day + 45_000)]],
+              "isFinished": true, "level": 10,
+              "testData": { "addressOptions": [{ "bookIndex": 22, "startChapterNum": 41, "startVerseNum": 10, "endChapterNum": 41, "endVerseNum": 10 }], "showAddressOrFirstWords": true },
+              "errorNumber": 0, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] },
+            { "id": 4002, "sessionId": 15, "passageId": 3101, "userId": 7, "triesDuration": [[\(t0 + 14 * day), \(t0 + 14 * day + 60_000)]],
+              "isFinished": true, "level": 21, "testData": {},
+              "errorNumber": 1, "errorType": "wrongFirstWord", "wrongAddress": [], "wrongPassagesId": [3102], "wrongWords": [] },
+            { "id": 4003, "sessionId": 16, "passageId": 3102, "userId": 7,
+              "triesDuration": [[\(t0 + 15 * day), \(t0 + 15 * day + 90_000)], [\(t0 + 15 * day + 120_000), \(t0 + 15 * day + 210_000)]],
+              "isFinished": true, "level": 50, "testData": { "missingWords": [2, 5], "sentenceRange": [0, 1] },
+              "errorNumber": 3, "errorType": "wrongWord", "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [[2, "sek"], [5, "kindom"]] },
+            { "id": 4004, "sessionId": 17, "passageId": 3999, "userId": 7, "triesDuration": [[\(t0 + 16 * day), \(t0 + 16 * day + 80_000)]],
+              "isFinished": true, "level": 30, "testData": {},
+              "errorNumber": 0, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] },
+            { "id": 4005, "sessionId": 18, "passageId": 3103, "userId": 7, "triesDuration": [[\(t0 + 17 * day), \(t0 + 17 * day + 20_000)]],
+              "isFinished": false, "level": 10, "testData": {},
+              "errorNumber": null, "errorType": null, "wrongAddress": [], "wrongPassagesId": [], "wrongWords": [] }
+          ],
+          "userId": 7,
+          "filters": { "tags": ["Archived"], "selectedLevels": [5], "maxLevels": [], "translations": [1, 3] },
+          "sort": "oldestToTrain",
+          "settings": {
+            "langCode": "ua", "theme": "dark", "devMode": true, "chapterNumbering": "eastern",
+            "hapticsEnabled": false, "soundsEnabled": false, "compressOldTestsData": false, "autoIncreeseLevel": true,
+            "leftSwipeTag": "Boxed", "remindersEnabled": true, "remindersSmartTime": false,
+            "remindersList": [{ "id": 5001, "enabled": true, "timeInSec": 25200,
+              "days": { "dayMO": true, "dayTU": false, "dayWE": true, "dayTH": false, "dayFR": true, "daySA": false, "daySU": false } }],
+            "translations": [
+              { "id": 1, "editable": false, "isDefault": false, "name": "ESV®", "addressLanguage": "en" },
+              { "id": 2, "editable": false, "isDefault": true, "name": "UCVNTR", "addressLanguage": "ua" },
+              { "id": 3, "editable": true, "isDefault": false, "name": "Огієнко", "addressLanguage": "ua" }
+            ],
+            "homeScreenStatsType": "dayStreak", "homeScreenWeeklyMetric": "minutes", "trainModesList": []
+          }
+        }
+        """
     }
 }

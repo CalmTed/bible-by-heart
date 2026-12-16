@@ -1,6 +1,7 @@
-@testable import Core
 import Foundation
 import XCTest
+
+@testable import Core
 
 /// Reading the old app's key-value folder as it leaves it on the iPhone.
 final class OldAppStorageTest: XCTestCase {

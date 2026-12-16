@@ -6,19 +6,25 @@ final class ButtonColorsTest: XCTestCase {
 
     func testPrimaryIsFilledWithTheAccentGradient() {
         for p in palettes {
-            XCTAssertEqual(ButtonColors(top: p.gradientTop, bottom: p.gradientBottom, outlined: false, text: p.text), .of(.primary, enabled: true, palette: p))
+            XCTAssertEqual(
+                ButtonColors(top: p.gradientTop, bottom: p.gradientBottom, outlined: false, text: p.text),
+                .of(.primary, enabled: true, palette: p))
         }
     }
 
     func testSecondaryHasTheGradientOutline() {
         for p in palettes {
-            XCTAssertEqual(ButtonColors(top: p.gradientTop, bottom: p.gradientBottom, outlined: true, text: p.text), .of(.secondary, enabled: true, palette: p))
+            XCTAssertEqual(
+                ButtonColors(top: p.gradientTop, bottom: p.gradientBottom, outlined: true, text: p.text),
+                .of(.secondary, enabled: true, palette: p))
         }
     }
 
     func testDangerIsFilledRed() {
         for p in palettes {
-            XCTAssertEqual(ButtonColors(top: p.dangerTop, bottom: p.dangerBottom, outlined: false, text: p.text), .of(.danger, enabled: true, palette: p))
+            XCTAssertEqual(
+                ButtonColors(top: p.dangerTop, bottom: p.dangerBottom, outlined: false, text: p.text),
+                .of(.danger, enabled: true, palette: p))
         }
     }
 

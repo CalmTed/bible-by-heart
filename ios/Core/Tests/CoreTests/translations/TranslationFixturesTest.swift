@@ -59,7 +59,8 @@ final class TranslationFixturesTest: XCTestCase {
         for testCase in try Fixtures.cases("esv-allowance") {
             let address = try XCTUnwrap(Address.of(numbers: try testCase.ints("address")))
             let expected: EsvAllowance.Plan = try testCase.bool("keep") ? .keep(drop: try addresses(testCase, "drop")) : .skip
-            let plan = EsvAllowance.plan(kept: try addresses(testCase, "kept"), droppable: try addresses(testCase, "droppable"), address: address)
+            let plan = EsvAllowance.plan(
+                kept: try addresses(testCase, "kept"), droppable: try addresses(testCase, "droppable"), address: address)
             XCTAssertEqual(expected, plan, "\(address)")
         }
     }

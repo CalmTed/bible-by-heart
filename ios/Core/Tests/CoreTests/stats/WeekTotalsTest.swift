@@ -137,7 +137,9 @@ final class WeekTotalsTest: XCTestCase {
 
     func testATestCountsForTheDayItsLastTryFinished() throws {
         let week = try totals(
-            test(try john(), "s", (try at("2026-12-01T23:58"), try at("2026-12-01T23:59")), (try at("2026-12-02T00:00"), try at("2026-12-02T00:01")))
+            test(
+                try john(), "s", (try at("2026-12-01T23:58"), try at("2026-12-01T23:59")),
+                (try at("2026-12-02T00:00"), try at("2026-12-02T00:01")))
         )
         XCTAssertEqual([0, 0, 3, 0, 0, 0, 0], week)
     }

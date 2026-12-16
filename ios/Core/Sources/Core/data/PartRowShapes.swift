@@ -9,20 +9,21 @@ enum PartRowShapes {
             return live
         },
         write: { passage in
-            var columns = record(passage.id, passage.updatedAt, passage.deleted) + [
-                ("created_at", .of(passage.createdAt)),
-                ("translation_id", .of(passage.translationId)),
-                ("book", .of(passage.address.book)),
-                ("start_chapter", .of(passage.address.startChapter)),
-                ("start_verse", .of(passage.address.startVerse)),
-                ("end_chapter", .of(passage.address.endChapter)),
-                ("end_verse", .of(passage.address.endVerse)),
-                ("text", .of(passage.text)),
-                ("tag_ids", .of(try IdList.join(passage.tagIds))),
-                ("level", .of(passage.level.number)),
-                ("max_level", .of(passage.maxLevel.number)),
-                ("level_up_available", .of(passage.levelUpAvailable)),
-            ]
+            var columns =
+                record(passage.id, passage.updatedAt, passage.deleted) + [
+                    ("created_at", .of(passage.createdAt)),
+                    ("translation_id", .of(passage.translationId)),
+                    ("book", .of(passage.address.book)),
+                    ("start_chapter", .of(passage.address.startChapter)),
+                    ("start_verse", .of(passage.address.startVerse)),
+                    ("end_chapter", .of(passage.address.endChapter)),
+                    ("end_verse", .of(passage.address.endVerse)),
+                    ("text", .of(passage.text)),
+                    ("tag_ids", .of(try IdList.join(passage.tagIds))),
+                    ("level", .of(passage.level.number)),
+                    ("max_level", .of(passage.maxLevel.number)),
+                    ("level_up_available", .of(passage.levelUpAvailable)),
+                ]
             for level in PassageLevel.allCases { columns.append((reachedAtColumn(level), .of(passage.levelReachedAt[level]))) }
             columns += [
                 ("repeat_every_days", .of(passage.repeatEveryDays)),

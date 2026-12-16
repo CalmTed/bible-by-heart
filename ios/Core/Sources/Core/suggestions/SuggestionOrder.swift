@@ -44,9 +44,7 @@ public struct SuggestionOrder: Sendable {
             .map { item -> (score: Int, rank: Int, passage: SuggestedPassage) in
                 let (rank, passage) = (item.offset, item.element)
                 let themeLift = min(Self.themeTenths * (themes[passage.theme] ?? 0), Self.themeCapTenths)
-                let score = Self.tenths * (steps - rank) +
-                    Self.linkTenths * steps * (links[passage.id] ?? 0) +
-                    themeLift * steps
+                let score = Self.tenths * (steps - rank) + Self.linkTenths * steps * (links[passage.id] ?? 0) + themeLift * steps
                 return (score, rank, passage)
             }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.rank < $1.rank }

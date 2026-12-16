@@ -11,7 +11,7 @@ public enum ApiVersion {
     /// App contract version to the server versions it can talk to. A table rather than equality,
     /// so a server change that does not break older apps can keep them working.
     private static let compatible: [String: Set<String>] = [
-        "0.0.1": ["0.0.1"],
+        "0.0.1": ["0.0.1"]
     ]
 
     /// Whether an app built against `appVersion` may talk to a server reporting `serverVersion`.

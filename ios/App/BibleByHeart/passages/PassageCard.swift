@@ -130,11 +130,13 @@ final class PassageCard: PressControl {
         height.constant = from
         height.isActive = true
         held = height
-        let value = shownHeight ?? AnimatedValue(clock: clock, initial: Float(from), threshold: 0.5) { [weak self] at in
-            guard let self, let held = self.held else { return }
-            held.constant = CGFloat(at)
-            self.onResize()
-        }
+        let value =
+            shownHeight
+            ?? AnimatedValue(clock: clock, initial: Float(from), threshold: 0.5) { [weak self] at in
+                guard let self, let held = self.held else { return }
+                held.constant = CGFloat(at)
+                self.onResize()
+            }
         shownHeight = value
         value.animateTo(Float(to), spring: Motion.move) { [weak self] in
             self?.settle(whole: whole)

@@ -66,7 +66,8 @@ final class AddressFixturesTest: XCTestCase {
                 guard case .array(let lastVerses) = chapters else { throw FixtureError("book \(book) holds no chapters") }
                 XCTAssertEqual(lastVerses.count, numbering.chapterCount(book), "\(translation ?? "KJV") book \(book)")
                 for (index, lastVerse) in lastVerses.enumerated() {
-                    XCTAssertEqual(Int(try lastVerse.integer()), numbering.lastVerse(book, index + 1), "\(translation ?? "KJV") \(book) \(index + 1)")
+                    XCTAssertEqual(
+                        Int(try lastVerse.integer()), numbering.lastVerse(book, index + 1), "\(translation ?? "KJV") \(book) \(index + 1)")
                 }
             }
         }
@@ -80,7 +81,8 @@ final class AddressFixturesTest: XCTestCase {
             let book = try testCase.int("book")
             XCTAssertEqual(try testCase.string("long"), BookTitles.long(book, language))
             XCTAssertEqual(try testCase.string("short"), BookTitles.short(book, language))
-            XCTAssertEqual(try testCase.strings("spellings").map { Array($0.utf16) }, BookTitles.spellings(book, language).map { Array($0.utf16) })
+            XCTAssertEqual(
+                try testCase.strings("spellings").map { Array($0.utf16) }, BookTitles.spellings(book, language).map { Array($0.utf16) })
         }
     }
 }

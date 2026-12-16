@@ -11,15 +11,16 @@ final class HistoryJsonTest: XCTestCase {
         for testCase in try Fixtures.cases("history-json") {
             let kind = try testCase.string("kind")
             let text = try testCase.string("text")
-            let written: String = switch kind {
-            case "tries": HistoryJson.tries(try HistoryJson.tries(text))
-            case "question": HistoryJson.question(try HistoryJson.question(text))
-            case "errorKinds": HistoryJson.errorKinds(try HistoryJson.errorKinds(text))
-            case "addresses": HistoryJson.addresses(try HistoryJson.addresses(text))
-            case "ids": HistoryJson.ids(try HistoryJson.ids(text))
-            case "wrongWords": HistoryJson.wrongWords(try HistoryJson.wrongWords(text))
-            default: throw FixtureError("unknown kind \(kind)")
-            }
+            let written: String =
+                switch kind {
+                case "tries": HistoryJson.tries(try HistoryJson.tries(text))
+                case "question": HistoryJson.question(try HistoryJson.question(text))
+                case "errorKinds": HistoryJson.errorKinds(try HistoryJson.errorKinds(text))
+                case "addresses": HistoryJson.addresses(try HistoryJson.addresses(text))
+                case "ids": HistoryJson.ids(try HistoryJson.ids(text))
+                case "wrongWords": HistoryJson.wrongWords(try HistoryJson.wrongWords(text))
+                default: throw FixtureError("unknown kind \(kind)")
+                }
             XCTAssertEqual(text, written, kind)
         }
     }

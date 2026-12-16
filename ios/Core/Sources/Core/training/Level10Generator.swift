@@ -58,7 +58,8 @@ public enum Level10Generator {
         let sentences = PassageText.sentences(input.textOf(passage))
         let start = input.between(1, sentences.count > 1 ? sentences.count - 1 : 1)
         let end = input.between(start + 1, max(start + 1, sentences.count - 1))
-        let whole = PerfectRun.of(input.history, passage) == 0
+        let whole =
+            PerfectRun.of(input.history, passage) == 0
             || sentences.count < 2
             || PassageText.joinSentences(Array(sentences[start..<end])).utf16.count < TestRules.minSentenceLength
             || input.coin()

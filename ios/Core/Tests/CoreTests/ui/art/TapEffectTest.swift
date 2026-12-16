@@ -48,7 +48,9 @@ final class TapEffectTest: XCTestCase {
 
     func testEveryPathOfEveryMovingPieceIsRead() throws {
         for trained in [true, false] {
-            for effect in [Sword.tapEffect(trainedToday: trained, lineColor: line), Manger.tapEffect(trainedToday: trained, lineColor: line)] {
+            for effect in [
+                Sword.tapEffect(trainedToday: trained, lineColor: line), Manger.tapEffect(trainedToday: trained, lineColor: line),
+            ] {
                 for layer in effect.layers {
                     for shape in layer.art.shapes {
                         var count = Count()

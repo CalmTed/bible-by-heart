@@ -46,10 +46,11 @@ final class FrameClockTest: XCTestCase {
     func testAListenerRemovedEarlierInTheFrameIsSkipped() {
         var calls: [String] = []
         let second = FrameClock.Listener { _ in calls.append("second") }
-        clock.add(FrameClock.Listener { [unowned self] _ in
-            calls.append("first")
-            clock.remove(second)
-        })
+        clock.add(
+            FrameClock.Listener { [unowned self] _ in
+                calls.append("first")
+                clock.remove(second)
+            })
         clock.add(second)
         clock.doFrame(16)
         XCTAssertEqual(["first"], calls)

@@ -82,10 +82,14 @@ public enum OldStateUpgrade {
             ("lastBackup", .integer(0)),
             ("testsHistory", .array(history)),
             ("testsActive", .array([])),
-            ("settings", .object(settings.with(
-                ("trainModesList", .array([defaultTrainMode(langCode)])),
-                ("activeTrainModeId", .integer(defaultTrainModeId))
-            )))
+            (
+                "settings",
+                .object(
+                    settings.with(
+                        ("trainModesList", .array([defaultTrainMode(langCode)])),
+                        ("activeTrainModeId", .integer(defaultTrainModeId))
+                    ))
+            )
         )
     }
 
@@ -131,21 +135,23 @@ public enum OldStateUpgrade {
         var kept: [JsonValue] = []
         for (i, test) in history.enumerated() {
             guard try test.booleanOrNil("isFinished", at: "testsHistory[\(i)]") == true,
-                  passageIds.contains(test.present("passageId"))
+                passageIds.contains(test.present("passageId"))
             else { continue }
             let errorType = test.present("errorType").flatMap { $0 == .string("") ? nil : $0 }
-            kept.append(.object(JsonObject([
-                ("i", test.orNull("id")),
-                ("si", test.orNull("sessionId")),
-                ("pi", test.orNull("passageId")),
-                ("td", test.orNull("triesDuration")),
-                ("l", test.orNull("level")),
-                ("en", test.orNull("errorNumber")),
-                ("et", .array(errorType.map { [$0] } ?? [])),
-                ("wa", test.orNull("wrongAddress")),
-                ("wp", test.orNull("wrongPassagesId")),
-                ("ww", test.orNull("wrongWords")),
-            ])))
+            kept.append(
+                .object(
+                    JsonObject([
+                        ("i", test.orNull("id")),
+                        ("si", test.orNull("sessionId")),
+                        ("pi", test.orNull("passageId")),
+                        ("td", test.orNull("triesDuration")),
+                        ("l", test.orNull("level")),
+                        ("en", test.orNull("errorNumber")),
+                        ("et", .array(errorType.map { [$0] } ?? [])),
+                        ("wa", test.orNull("wrongAddress")),
+                        ("wp", test.orNull("wrongPassagesId")),
+                        ("ww", test.orNull("wrongWords")),
+                    ])))
         }
 
         let from = try s.object("settings", at: "state")
@@ -196,28 +202,30 @@ public enum OldStateUpgrade {
     private static let defaultTrainModeId: Int64 = 3
 
     private static func translation(id: Int64, name: String, language: String) -> JsonValue {
-        .object(JsonObject([
-            ("id", .integer(id)),
-            ("editable", .boolean(false)),
-            ("name", .string(name)),
-            ("addressLanguage", .string(language)),
-        ]))
+        .object(
+            JsonObject([
+                ("id", .integer(id)),
+                ("editable", .boolean(false)),
+                ("name", .string(name)),
+                ("addressLanguage", .string(language)),
+            ]))
     }
 
     /// The built-in train mode the old app added in `0.0.8`, named as it named it in the person's language.
     private static func defaultTrainMode(_ langCode: String?) -> JsonValue {
-        .object(JsonObject([
-            ("id", .integer(defaultTrainModeId)),
-            ("editable", .boolean(false)),
-            ("name", .string(langCode == "ua" ? "Звичайний режим" : "Default training mode")),
-            ("enabled", .boolean(true)),
-            ("length", .integer(10)),
-            ("translation", .integer(0)),
-            ("includeTags", .array([])),
-            ("excludeTags", .array([.string(archived)])),
-            ("testAsLevel", .null),
-            ("sort", .string("oldestToTrain")),
-        ]))
+        .object(
+            JsonObject([
+                ("id", .integer(defaultTrainModeId)),
+                ("editable", .boolean(false)),
+                ("name", .string(langCode == "ua" ? "Звичайний режим" : "Default training mode")),
+                ("enabled", .boolean(true)),
+                ("length", .integer(10)),
+                ("translation", .integer(0)),
+                ("includeTags", .array([])),
+                ("excludeTags", .array([.string(archived)])),
+                ("testAsLevel", .null),
+                ("sort", .string("oldestToTrain")),
+            ]))
     }
 
     /// A test from before tries were kept: its start and finish as the one try.

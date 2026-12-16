@@ -47,10 +47,10 @@ public enum DatabaseError: Error, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case let .newer(found, known): "database version \(found) is newer than this app's schema version \(known)"
-        case let .negativeVersion(version): "a database version is never negative: \(version)"
-        case let .file(reason): reason
-        case let .sqlite(code, message): "sqlite \(code): \(message)"
+        case .newer(let found, let known): "database version \(found) is newer than this app's schema version \(known)"
+        case .negativeVersion(let version): "a database version is never negative: \(version)"
+        case .file(let reason): reason
+        case .sqlite(let code, let message): "sqlite \(code): \(message)"
         }
     }
 }

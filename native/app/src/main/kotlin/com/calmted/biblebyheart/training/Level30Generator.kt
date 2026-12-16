@@ -4,7 +4,6 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.text.PassageText
-import java.text.Collator
 
 /**
  * Level 3: some words of the passage are missing and the person puts them back from a bank.
@@ -22,11 +21,10 @@ object Level30Generator {
         val words = PassageText.words(input.textOf(passage))
         // Sentences can split a word ("Hi.there"), so a count from them may pass the last word.
         val missing = if (words.isEmpty()) emptyList() else missingWords(input, passage, words).filter { it in words.indices }
-        val collator = Collator.getInstance()
         return PlannedTest(
             passageId = passage.id,
             level = TestLevel.L30,
-            question = TestQuestion(missingWords = missing.sortedWith(compareBy(collator) { words[it] })),
+            question = TestQuestion(missingWords = BankOrder.sorted(missing, passage) { words[it] }),
         )
     }
 

@@ -31,7 +31,8 @@ final class LevelSteps: UIView {
             let earned = level <= reached
             step.isEnabled = earned
             step.paint(chosen: level == chosen, ready: level == ready, earned: earned)
-            let key = level == chosen ? "passage_editor_level_chosen" : earned ? "passage_editor_level_step" : "passage_editor_level_not_reached"
+            let key =
+                level == chosen ? "passage_editor_level_chosen" : earned ? "passage_editor_level_step" : "passage_editor_level_not_reached"
             step.accessibilityLabel = strings.format(key, level.number)
             step.accessibilityTraits = level == chosen ? [.button, .selected] : earned ? .button : [.button, .notEnabled]
         }

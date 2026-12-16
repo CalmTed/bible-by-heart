@@ -109,7 +109,8 @@ final class WelcomeScreen: Screen {
         var buttons: [UIView] = []
         for (i, action) in actions.enumerated() {
             let button = Button(theme: theme, clock: clock, kind: i == 0 ? .primary : .secondary, title: action.label, onPress: action.run)
-            column.setCustomSpacing(CGFloat(i == 0 ? Metrics.spaceXXL : Metrics.spaceM), after: column.arrangedSubviews[column.arrangedSubviews.count - 1])
+            column.setCustomSpacing(
+                CGFloat(i == 0 ? Metrics.spaceXXL : Metrics.spaceM), after: column.arrangedSubviews[column.arrangedSubviews.count - 1])
             column.addArrangedSubview(button)
             buttons.append(button)
         }

@@ -96,7 +96,9 @@ public enum Milestone: Hashable, Sendable {
                 .map { Progress($0.milestone, amount: Int64(streak.days), target: Int64($0.days)) },
             next(verseSteps, totals.verses).map { Progress(.versesLearned($0), amount: totals.verses, target: Int64($0)) },
             next(passageSteps, totals.passages).map { Progress(.passagesLearned($0), amount: totals.passages, target: Int64($0)) },
-            next(hourSteps, totals.timeMs, unit: hourMs).map { Progress(.trainingHours($0), amount: totals.timeMs, target: Int64($0) * hourMs) },
+            next(hourSteps, totals.timeMs, unit: hourMs).map {
+                Progress(.trainingHours($0), amount: totals.timeMs, target: Int64($0) * hourMs)
+            },
             next(repetitionSteps, totals.tests).map { Progress(.repetitions($0), amount: totals.tests, target: Int64($0)) },
         ]
         return ways.compactMap { $0 }

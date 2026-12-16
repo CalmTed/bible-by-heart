@@ -7,9 +7,10 @@ final class SavedTrainingTest: XCTestCase {
     private func library() throws -> [Passage] {
         var passages: [Passage] = []
         for (i, level) in PassageLevel.allCases.prefix(5).enumerated() {
-            passages.append(try F.passage(
-                "p\(i)", try addr(43, 3, 16 + i), text: F.longText.replacingOccurrences(of: "God", with: "God\(i)"), maxLevel: level
-            ))
+            passages.append(
+                try F.passage(
+                    "p\(i)", try addr(43, 3, 16 + i), text: F.longText.replacingOccurrences(of: "God", with: "God\(i)"), maxLevel: level
+                ))
         }
         for i in 5...9 { passages.append(try F.passage("p\(i)", try addr(43, 4, i))) }
         return passages
@@ -25,7 +26,7 @@ final class SavedTrainingTest: XCTestCase {
     private func restored(_ saved: SavedTraining, _ passages: [Passage]? = nil) throws -> TrainingPlan.Session {
         try TrainingPlan.restored(
             saved, try passages ?? library(), historyOf: { _ in [] }, textOf: { $0.text }, languageOf: { _ in .english },
-            random: SeededRandom(seed: 12345)
+            random: SeededRandom(seed: Int32(12345))
         )
     }
 

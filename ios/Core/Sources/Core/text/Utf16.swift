@@ -69,7 +69,8 @@ enum Utf16 {
     /// `units` without the Kotlin-whitespace at either end.
     static func trimmed(_ units: [UInt16]) -> [UInt16] {
         guard let first = units.firstIndex(where: { !isWhitespace($0) }),
-              let last = units.lastIndex(where: { !isWhitespace($0) }) else { return [] }
+            let last = units.lastIndex(where: { !isWhitespace($0) })
+        else { return [] }
         return Array(units[first...last])
     }
 }

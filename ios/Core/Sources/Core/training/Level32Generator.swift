@@ -17,7 +17,8 @@ public enum Level32Generator {
         return PlannedTest(
             passageId: passage.id,
             level: .l32,
-            question: TestQuestion(missingWords: Gaps.inBankOrder(phrases) { phraseText(words, $0) }.map(\.lowerBound), sentences: range)
+            question: TestQuestion(
+                missingWords: BankOrder.sorted(phrases, passage) { phraseText(words, $0) }.map(\.lowerBound), sentences: range)
         )
     }
 

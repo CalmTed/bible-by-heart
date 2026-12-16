@@ -8,7 +8,8 @@ public enum Level40Generator {
     public static func create(_ input: TestInput, _ passage: Passage, level: TestLevel = .l40) -> PlannedTest {
         let text = input.textOf(passage)
         let lastBeforeLevelUp = PerfectRun.of(input.history, passage) >= TestRules.perfectRunToLevelUp - 1
-        let sentences = lastBeforeLevelUp
+        let sentences =
+            lastBeforeLevelUp
             ? nil
             : SentenceRuns.weighted(input, PassageText.sentences(text), ErrorWords.of(input.history, passage.id), minCount: 0)
         let showsAddress = PassageText.words(text).count <= PassageText.firstFewWords || input.coin()

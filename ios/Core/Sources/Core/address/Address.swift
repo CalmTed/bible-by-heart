@@ -53,7 +53,7 @@ public struct Address: Hashable, Sendable, Comparable, CustomStringConvertible {
         case (nil, nil): false
         case (nil, _): true
         case (_, nil): false
-        case let (a?, b?): a < b
+        case (let a?, let b?): a < b
         }
     }
 
@@ -163,22 +163,25 @@ public struct Address: Hashable, Sendable, Comparable, CustomStringConvertible {
         guard start.count == 2 else { return nil }
         let end = parts.count > 1 ? parts[1].split(separator: ":").compactMap { Int($0) } : nil
         let (startChapter, startVerse) = (start[0], start[1])
-        let (endChapter, endVerse) = switch end {
-        case nil: (startChapter, startVerse)
-        case let end? where end.count == 1: (startChapter, end[0])
-        case let end?: (end[0], end[1])
-        }
+        let (endChapter, endVerse) =
+            switch end {
+            case nil: (startChapter, startVerse)
+            case let end? where end.count == 1: (startChapter, end[0])
+            case let end?: (end[0], end[1])
+            }
         let book = best.matcher.book
-        let exists = startVerse >= 1 && endVerse >= 1 &&
-            numbering.lastVerse(book, startChapter) >= startVerse &&
-            numbering.lastVerse(book, endChapter) >= endVerse
+        let exists =
+            startVerse >= 1 && endVerse >= 1 && numbering.lastVerse(book, startChapter) >= startVerse
+            && numbering.lastVerse(book, endChapter) >= endVerse
         let ordered = endChapter > startChapter || (endChapter == startChapter && endVerse >= startVerse)
         guard exists, ordered else { return nil }
         let single = endChapter == startChapter && endVerse == startVerse
-        guard let address = try? Address(
-            book: book, startChapter: startChapter, startVerse: startVerse,
-            endChapter: single ? nil : endChapter, endVerse: single ? nil : endVerse
-        ) else { return nil }
+        guard
+            let address = try? Address(
+                book: book, startChapter: startChapter, startVerse: startVerse,
+                endChapter: single ? nil : endChapter, endVerse: single ? nil : endVerse
+            )
+        else { return nil }
         return ParsedAddress(address: address, language: best.matcher.language, reference: reference)
     }
 
@@ -186,8 +189,8 @@ public struct Address: Hashable, Sendable, Comparable, CustomStringConvertible {
     /// so a range wins over its first verse. The whitespace before it is the set JavaScript's
     /// `\s` matches, so a reference shared with a no-break space still reads.
     private static let numbersPattern =
-        "([\(jsSpaceCharacters)]?" +
-        "(?:[0-9]{1,3}:[0-9]{1,3}-[0-9]{1,3}:[0-9]{1,3}|[0-9]{1,3}:[0-9]{1,3}-[0-9]{1,3}|[0-9]{1,3}:[0-9]{1,3}))"
+        "([\(jsSpaceCharacters)]?"
+        + "(?:[0-9]{1,3}:[0-9]{1,3}-[0-9]{1,3}:[0-9]{1,3}|[0-9]{1,3}:[0-9]{1,3}-[0-9]{1,3}|[0-9]{1,3}:[0-9]{1,3}))"
 
     /// Built on the first parse: several hundred patterns that a start without one never needs.
     private static let spellingMatchers: [SpellingMatcher] = BookNameLanguage.allCases.flatMap { language in

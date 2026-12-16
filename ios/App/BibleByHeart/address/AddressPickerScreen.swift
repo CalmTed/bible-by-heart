@@ -103,7 +103,8 @@ final class AddressPickerScreen: Screen {
 
     /// The pick a saved picker had come to, not yet checked against any numbering.
     static func pick(_ state: JsonObject) -> AddressPick {
-        AddressPick(book: number(state[bookKey]), chapter: number(state[chapterKey]), start: verse(state[startKey]), end: verse(state[endKey]))
+        AddressPick(
+            book: number(state[bookKey]), chapter: number(state[chapterKey]), start: verse(state[startKey]), end: verse(state[endKey]))
     }
 
     private static func verse(_ verse: Verse) -> JsonValue {
@@ -111,7 +112,9 @@ final class AddressPickerScreen: Screen {
     }
 
     private static func verse(_ value: JsonValue?) -> Verse? {
-        guard case .array(let parts)? = value, parts.count == 2, let chapter = number(parts[0]), let verse = number(parts[1]) else { return nil }
+        guard case .array(let parts)? = value, parts.count == 2, let chapter = number(parts[0]), let verse = number(parts[1]) else {
+            return nil
+        }
         return Verse(chapter, verse)
     }
 

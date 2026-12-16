@@ -83,7 +83,8 @@ final class DailyMixTest: XCTestCase {
                 let now = first.plusDays(Int64(day)).epochDay * 86_400_000 + 19 * 3_600_000
                 let last = outcomes.compactMapValues { $0.last?.at }
                 let slips = outcomes.mapValues { $0.suffix(DailyMix.recentTests).filter(\.slipped).count }
-                let turns = DailyMix.turns(passages, outcomes: outcomes, lastTrainedAt: last, slips: slips, now: now, zone: DailyMixTest.utc)
+                let turns = DailyMix.turns(
+                    passages, outcomes: outcomes, lastTrainedAt: last, slips: slips, now: now, zone: DailyMixTest.utc)
                 let picked = TrainModePassages.pick(TrainingPlan.everyPassage, passages, developerMode: false, random: random, turns: turns)
                 notDueTaken.append(picked.filter { turns[$0.id]?.due == false }.count)
                 notDueThere.append(turns.values.filter { !$0.due }.count)
@@ -106,9 +107,12 @@ final class DailyMixTest: XCTestCase {
         for seed in Int32(1)...5 {
             let year = try HalfAYear(seed: seed)
             let strongRests = year.strong.map { year.rest($0) }
-            XCTAssertGreaterThanOrEqual(strongRests.filter { $0 >= 30 }.count, 15, "seed \(seed): most well held passages rest a month or more: \(strongRests)")
+            XCTAssertGreaterThanOrEqual(
+                strongRests.filter { $0 >= 30 }.count, 15, "seed \(seed): most well held passages rest a month or more: \(strongRests)")
             let weakRests = year.weak.map { year.rest($0) }
-            XCTAssertLessThanOrEqual(Double(weakRests.reduce(0, +)) / Double(weakRests.count), 7, "seed \(seed): weak passages stay near the start: \(weakRests)")
+            XCTAssertLessThanOrEqual(
+                Double(weakRests.reduce(0, +)) / Double(weakRests.count), 7, "seed \(seed): weak passages stay near the start: \(weakRests)"
+            )
             let strong = year.timesEach(year.strong)
             let medium = year.timesEach(year.medium)
             let weak = year.timesEach(year.weak)
@@ -124,6 +128,8 @@ final class DailyMixTest: XCTestCase {
         XCTAssertFalse(crowded.isEmpty, "some days have more due than a session takes")
         XCTAssertTrue(crowded.allSatisfy { year.notDueTaken[$0] == 3 })
         let settled = year.dueLeft.dropFirst(60)
-        XCTAssertLessThan(Double(settled.reduce(0, +)) / Double(settled.count), 2.0, "after two months the due ones are mostly kept up with: \(Array(settled))")
+        XCTAssertLessThan(
+            Double(settled.reduce(0, +)) / Double(settled.count), 2.0,
+            "after two months the due ones are mostly kept up with: \(Array(settled))")
     }
 }

@@ -62,9 +62,10 @@ public final class Navigator<Display: NavigatorDisplay> {
 
     /// Whether `screens` can be a stack: a root, and each screen once.
     public static func isStack(_ screens: [Screen]) -> Bool {
-        !screens.isEmpty && screens.indices.allSatisfy { i in
-            !screens[..<i].contains { $0 === screens[i] }
-        }
+        !screens.isEmpty
+            && screens.indices.allSatisfy { i in
+                !screens[..<i].contains { $0 === screens[i] }
+            }
     }
 
     /// The whole stack, bottom first, as it is saved.

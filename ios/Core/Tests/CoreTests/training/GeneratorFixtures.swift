@@ -13,7 +13,8 @@ enum GeneratorFixtures {
     /// Enough seeds that every branch a generator takes by chance is taken.
     static let seeds = 0..<300
 
-    static let longText = "For God so loved the world, that he gave his only begotten Son. "
+    static let longText =
+        "For God so loved the world, that he gave his only begotten Son. "
         + "That whosoever believeth in him should not perish, but have everlasting life. "
         + "For God sent not his Son into the world to condemn the world. "
         + "But that the world through him might be saved."

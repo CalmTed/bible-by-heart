@@ -37,10 +37,14 @@ final class LocalDateTest: XCTestCase {
     func testAnInstantFallsOnTheDateOfItsZone() throws {
         let kyiv = try XCTUnwrap(TimeZone(identifier: "Europe/Kyiv"))
         let newYork = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
-        let evening = try LocalDate(year: 2026, month: 3, day: 29).start(in: kyiv) + 23 * 3_600_000
-        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 29), LocalDate.of(evening, in: kyiv))
-        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 29), LocalDate.of(evening, in: newYork))
-        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 30), LocalDate.of(evening + 3_600_000, in: kyiv))
+        let evening = try LocalDate(year: 2026, month: 3, day: 28).start(in: kyiv) + 23 * 3_600_000
+        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 28), LocalDate.of(evening, in: kyiv))
+        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 28), LocalDate.of(evening, in: newYork))
+        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 29), LocalDate.of(evening + 3_600_000, in: kyiv))
+        // The day the clocks go forward lasts 23 hours.
+        let shortDay = try LocalDate(year: 2026, month: 3, day: 29).start(in: kyiv)
+        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 29), LocalDate.of(shortDay + 22 * 3_600_000, in: kyiv))
+        XCTAssertEqual(try LocalDate(year: 2026, month: 3, day: 30), LocalDate.of(shortDay + 23 * 3_600_000, in: kyiv))
         XCTAssertEqual(LocalDate(epochDay: -1), LocalDate.of(-1, in: try XCTUnwrap(TimeZone(identifier: "UTC"))))
     }
 

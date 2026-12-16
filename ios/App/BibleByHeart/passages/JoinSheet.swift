@@ -39,6 +39,8 @@ final class JoinSheet: Sheet {
         showRows()
     }
 
+    required init?(coder: NSCoder) { nil }
+
     override func stepBack() {
         if asked != nil { showRows() } else { close() }
     }
@@ -72,8 +74,12 @@ final class JoinSheet: Sheet {
         for line in lines {
             add(Label(theme: theme, style: .body, text: line, color: theme.palette.textSecond), gap: Metrics.spaceS)
         }
-        add(Button(theme: theme, clock: clock, title: strings("passage_join_confirm")) { [weak self] in self?.join(choice) }, gap: Metrics.spaceXL)
-        add(Button(theme: theme, clock: clock, kind: .secondary, title: strings("dialog_cancel")) { [weak self] in self?.close() }, gap: Metrics.spaceS)
+        add(
+            Button(theme: theme, clock: clock, title: strings("passage_join_confirm")) { [weak self] in self?.join(choice) },
+            gap: Metrics.spaceXL)
+        add(
+            Button(theme: theme, clock: clock, kind: .secondary, title: strings("dialog_cancel")) { [weak self] in self?.close() },
+            gap: Metrics.spaceS)
         UIAccessibility.post(notification: .screenChanged, argument: card)
     }
 

@@ -58,7 +58,8 @@ public struct Report: Hashable, Sendable {
             return false
         }
         let labels = halves[1].split(separator: ".", omittingEmptySubsequences: false)
-        guard labels.count >= 2, let top = labels.last, top.count >= 2, top.allSatisfy({ isAscii($0, letterDigitOr: nil) && !$0.isNumber }) else {
+        guard labels.count >= 2, let top = labels.last, top.count >= 2, top.allSatisfy({ isAscii($0, letterDigitOr: nil) && !$0.isNumber })
+        else {
             return false
         }
         return labels.allSatisfy { !$0.isEmpty && $0.allSatisfy { isAscii($0, letterDigitOr: "-") } }

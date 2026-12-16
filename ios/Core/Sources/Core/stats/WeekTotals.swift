@@ -35,7 +35,9 @@ public enum WeekTotals {
 
     /// Each of `dates` with its total in `metric`, counted as `of` counts a week's days. For
     /// verses, `history` holds the tests of `dates`.
-    public static func days(_ history: HistoryDays, _ passages: [Passage], _ metric: WeeklyMetric, _ dates: [LocalDate]) throws -> [DayTotal] {
+    public static func days(_ history: HistoryDays, _ passages: [Passage], _ metric: WeeklyMetric, _ dates: [LocalDate]) throws
+        -> [DayTotal]
+    {
         let byId = Dictionary(passages.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return try dates.map { date in
             let time = history.time[date]

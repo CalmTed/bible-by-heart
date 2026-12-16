@@ -33,7 +33,8 @@ enum ViewState {
                 textView.text = text
                 textView.delegate?.textViewDidChange?(textView)
             } else if let scroll = view as? UIScrollView, case .array(let xy) = value, xy.count == 2 {
-                let x = number(xy[0]), y = number(xy[1])
+                let x = number(xy[0])
+                let y = number(xy[1])
                 let inset = scroll.adjustedContentInset
                 let maxX = max(scroll.contentSize.width + inset.right - scroll.bounds.width, -inset.left)
                 let maxY = max(scroll.contentSize.height + inset.bottom - scroll.bounds.height, -inset.top)

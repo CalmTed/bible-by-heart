@@ -179,11 +179,12 @@ final class AddressPickerView: UIView {
         for child in body.subviews where child !== old { child.removeFromSuperview() }
         old?.transform = .identity
         old?.alpha = 1
-        let next: UIStackView = switch pick.step {
-        case .book: books()
-        case .chapter: chapters()
-        case .verse: verses()
-        }
+        let next: UIStackView =
+            switch pick.step {
+            case .book: books()
+            case .chapter: chapters()
+            case .verse: verses()
+            }
         shown = next
         shownStep = pick.step
         shownChapter = pick.chapter
@@ -323,15 +324,16 @@ final class AddressPickerView: UIView {
         subtitle.isHidden = pick.book == nil || named.isEmpty
         if pick.step == .verse {
             for (i, cell) in cells.enumerated() { cell.mark = pick.mark(i + 1) }
-            let line = if tooLong {
-                "address_picker_too_long"
-            } else if pick.start == nil {
-                "address_picker_tap_first"
-            } else if pick.end == nil {
-                "address_picker_tap_later"
-            } else {
-                "address_picker_tap_again"
-            }
+            let line =
+                if tooLong {
+                    "address_picker_too_long"
+                } else if pick.start == nil {
+                    "address_picker_tap_first"
+                } else if pick.end == nil {
+                    "address_picker_tap_later"
+                } else {
+                    "address_picker_tap_again"
+                }
             status?.show(strings(line))
             // The chip keeps its room while it cannot go on, so the grid above it stays where it is.
             let canGoOn = pick.canGoOn(numbering)

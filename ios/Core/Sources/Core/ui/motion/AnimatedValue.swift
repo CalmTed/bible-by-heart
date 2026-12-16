@@ -91,8 +91,7 @@ public final class AnimatedValue {
         let seconds = Double(max(frameTimeNanos - lastFrameNanos, 0)) / AnimatedValue.nanosPerSecond
         lastFrameNanos = max(lastFrameNanos, frameTimeNanos)
         let next = spring.step(value: value, velocity: velocity, target: target, seconds: seconds)
-        let settled = abs(next.value - target) < threshold &&
-            abs(next.velocity) < threshold * AnimatedValue.settleFramesPerSecond
+        let settled = abs(next.value - target) < threshold && abs(next.velocity) < threshold * AnimatedValue.settleFramesPerSecond
         if settled {
             let end = onEnd
             running = false

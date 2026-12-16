@@ -34,7 +34,8 @@ final class ApiVersionTest: XCTestCase {
     }
 
     func testTheVersionMatchesTheContractPackage() throws {
-        XCTAssertEqual([ApiVersion.current], try matches("API_VERSION\\s*=\\s*\"([^\"]+)\"", try sharedFile("apiVersion.ts")))
+        let file = try sharedFile("apiVersion.ts")
+        XCTAssertEqual([ApiVersion.current], try matches("API_VERSION\\s*=\\s*\"([^\"]+)\"", file))
     }
 
     func testTheEndpointsMatchTheContractPackage() throws {

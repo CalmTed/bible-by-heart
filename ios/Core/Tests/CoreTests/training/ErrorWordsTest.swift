@@ -12,7 +12,10 @@ final class ErrorWordsTest: XCTestCase {
             F.entry("other", 4, .l30, errorCount: 1, wrongWords: [WrongWord(index: 3, given: "lovd")]),
         ]
         XCTAssertEqual(
-            [ErrorWord(index: 7, given: "son", times: 3), ErrorWord(index: 3, given: "lovd", times: 1), ErrorWord(index: 3, given: "loved.", times: 1)],
+            [
+                ErrorWord(index: 7, given: "son", times: 3), ErrorWord(index: 3, given: "lovd", times: 1),
+                ErrorWord(index: 3, given: "loved.", times: 1),
+            ],
             ErrorWords.of(history, "j")
         )
     }

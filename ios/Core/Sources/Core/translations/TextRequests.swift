@@ -12,7 +12,9 @@ public final class TextRequests {
 
     private let requests: Requests<Key, String>
 
-    public init(fetch: @escaping (_ translationId: String, _ address: Address, _ onAnswer: @escaping (TranslationText.Answer) -> Void) -> Void) {
+    public init(
+        fetch: @escaping (_ translationId: String, _ address: Address, _ onAnswer: @escaping (TranslationText.Answer) -> Void) -> Void
+    ) {
         requests = Requests(fetch: { keys, onAnswer in
             for key in keys {
                 fetch(key.translationId, key.address) { onAnswer(key, TextRequests.fetched($0)) }

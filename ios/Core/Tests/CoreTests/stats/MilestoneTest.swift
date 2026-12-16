@@ -111,7 +111,8 @@ final class MilestoneTest: XCTestCase {
 
     func testPassagesLearnedCelebrateTheStepPassedToday() throws {
         let yesterday = try at("2026-12-06T10:00")
-        let passages = try (1...4).map { try passage("old\($0)", [.five: yesterday]) }
+        let passages =
+            try (1...4).map { try passage("old\($0)", [.five: yesterday]) }
             + [try passage("new", [.five: try at("2026-12-07T10:00")])]
         XCTAssertEqual([.versesLearned(50), .passagesLearned(5)], try allOf(.empty, passages, streak(1)))
     }

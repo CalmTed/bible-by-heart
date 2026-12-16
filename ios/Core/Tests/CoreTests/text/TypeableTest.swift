@@ -79,7 +79,8 @@ final class TypeableTest: XCTestCase {
     }
 
     func testFoldedTypographyIsTypeableInEveryLanguage() {
-        let typography = "\u{2014}\u{2013}\u{2011}\u{2212}\u{2015}\u{201C}\u{201D}\u{201E}\u{00AB}\u{00BB}\u{2018}\u{2019}\u{201A}`\u{00B4}\u{2032}\u{2033}\u{2026} \u{00A0}\u{202F}\u{2009}\u{2007}\t\n\r"
+        let typography =
+            "\u{2014}\u{2013}\u{2011}\u{2212}\u{2015}\u{201C}\u{201D}\u{201E}\u{00AB}\u{00BB}\u{2018}\u{2019}\u{201A}`\u{00B4}\u{2032}\u{2033}\u{2026} \u{00A0}\u{202F}\u{2009}\u{2007}\t\n\r"
 
         for language in BookNameLanguage.allCases {
             XCTAssertEqual([], Typeable.untypeable(Typeable.fold(typography), language))

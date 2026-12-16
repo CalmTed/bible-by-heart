@@ -62,7 +62,7 @@ final class ArtworkPainter {
         case .solid(let color):
             context.setFillColor(theme.color(color).cgColor)
             context.fillPath(using: shape.evenOdd ? .evenOdd : .winding)
-        case let .linear(x1, y1, x2, y2, colors, offsets):
+        case .linear(let x1, let y1, let x2, let y2, let colors, let offsets):
             context.saveGState()
             context.clip(using: shape.evenOdd ? .evenOdd : .winding)
             let gradient = CGGradient(

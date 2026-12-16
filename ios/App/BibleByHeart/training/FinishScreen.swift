@@ -112,11 +112,12 @@ final class FinishScreen: Screen {
         self.summary = summary
         guard let theme = builtTheme, let trained else { return }
         if let line {
-            line.show(strings.format(
-                "finish_time_and_passages",
-                strings.duration(summary.timeMs),
-                strings.plural("finish_passages", summary.passages.count)
-            ))
+            line.show(
+                strings.format(
+                    "finish_time_and_passages",
+                    strings.duration(summary.timeMs),
+                    strings.plural("finish_passages", summary.passages.count)
+                ))
             // A session with no passage left to show has nothing to sum up.
             line.alpha = summary.passages.isEmpty ? 0 : 1
         }
@@ -166,9 +167,11 @@ final class FinishScreen: Screen {
             column.addArrangedSubview(view)
         }
 
-        let top = ReportButton.titleRow(theme: theme, clock: clock, strings: strings, title: UIView(), open: { [weak self] in
-            self?.report()
-        })
+        let top = ReportButton.titleRow(
+            theme: theme, clock: clock, strings: strings, title: UIView(),
+            open: { [weak self] in
+                self?.report()
+            })
         add(Inset.frame(top, leading: 0, trailing: -ReportButton.reach), after: 0)
         let cup = ArtworkView(TrophyCup.of(p.trophy), theme: theme, height: Self.cupSize)
         let cupRow = UIView()
@@ -303,11 +306,12 @@ final class FinishScreen: Screen {
     private func showRepeat(_ summary: FinishSummary) {
         guard let repeatButton else { return }
         let toRepeat = summary.toRepeat
-        repeatButton.title = switch toRepeat.count {
-        case 0: ""
-        case 1: strings.format("finish_repeat_one", toRepeat[0].address)
-        default: strings.plural("finish_repeat_these", toRepeat.count)
-        }
+        repeatButton.title =
+            switch toRepeat.count {
+            case 0: ""
+            case 1: strings.format("finish_repeat_one", toRepeat[0].address)
+            default: strings.plural("finish_repeat_these", toRepeat.count)
+            }
         repeatButton.isHidden = toRepeat.isEmpty
     }
 
@@ -329,7 +333,9 @@ final class FinishScreen: Screen {
     private func notificationsCard(_ theme: Theme) -> UIView {
         let card = Card(theme: theme)
         card.addArrangedSubview(Label(theme: theme, style: .heading, text: strings("finish_notifications_title")))
-        add(Label(theme: theme, style: .body, text: strings("finish_notifications_line"), color: theme.palette.textSecond), to: card, after: Metrics.spaceXS)
+        add(
+            Label(theme: theme, style: .body, text: strings("finish_notifications_line"), color: theme.palette.textSecond), to: card,
+            after: Metrics.spaceXS)
         let allow = Button(theme: theme, clock: clock, title: strings("finish_notifications_allow")) { [weak self] in
             self?.answerNotifications(true, theme)
         }
@@ -353,7 +359,8 @@ final class FinishScreen: Screen {
         let p = theme.palette
         let card = OutlinedCard(theme: theme)
         let one = offered.count == 1 ? offered[0] : nil
-        card.addArrangedSubview(Label(theme: theme, style: .overline, text: strings(one != nil ? "finish_new_level" : "finish_new_levels"), color: p.accent))
+        card.addArrangedSubview(
+            Label(theme: theme, style: .overline, text: strings(one != nil ? "finish_new_level" : "finish_new_levels"), color: p.accent))
         let heading = one.map { strings.format("finish_ready_for_level", $0.address, $0.maxLevel) } ?? strings("finish_ready_for_levels")
         add(Label(theme: theme, style: .heading, text: heading), to: card, after: Metrics.spaceXS)
         let ids = offered.map(\.id)
@@ -375,7 +382,9 @@ final class FinishScreen: Screen {
         if let one {
             add(Self.leading(FinishSteps(theme: theme, strings: strings, passage: one, big: true)), to: card, after: Metrics.spaceM)
             let runs = TestRules.perfectRunToLevelUp
-            add(Label(theme: theme, style: .body, text: strings.plural("finish_level_why", runs, one.maxLevel), color: p.textSecond), to: card, after: Metrics.spaceM)
+            add(
+                Label(theme: theme, style: .body, text: strings.plural("finish_level_why", runs, one.maxLevel), color: p.textSecond),
+                to: card, after: Metrics.spaceM)
             add(Self.choice(notYet, take), to: card, after: Metrics.spaceL)
         } else {
             for passage in offered { add(levelRow(theme, passage), to: card, after: Metrics.spaceM) }
@@ -389,7 +398,10 @@ final class FinishScreen: Screen {
     private func risenCard(_ theme: Theme, _ risen: [FinishedPassage]) -> UIView {
         let card = Card(theme: theme)
         let one = risen.count == 1 ? risen[0] : nil
-        card.addArrangedSubview(Label(theme: theme, style: .overline, text: strings(one != nil ? "finish_new_level" : "finish_new_levels"), color: theme.palette.accent))
+        card.addArrangedSubview(
+            Label(
+                theme: theme, style: .overline, text: strings(one != nil ? "finish_new_level" : "finish_new_levels"),
+                color: theme.palette.accent))
         let heading = one.map { strings.format("finish_at_level_now", $0.address, $0.level) } ?? strings("finish_at_levels_now")
         add(Label(theme: theme, style: .heading, text: heading), to: card, after: Metrics.spaceXS)
         if let one {
@@ -403,9 +415,11 @@ final class FinishScreen: Screen {
     /// One passage in a card of several: its address, its level as small steps, and the level it earned.
     private func levelRow(_ theme: Theme, _ passage: FinishedPassage) -> UIView {
         let address = Label(theme: theme, style: .bodyStrong, text: passage.address)
-        let level = Label(theme: theme, style: .captionStrong, text: strings.format("finish_row_level", passage.maxLevel), color: theme.palette.accent)
+        let level = Label(
+            theme: theme, style: .captionStrong, text: strings.format("finish_row_level", passage.maxLevel), color: theme.palette.accent)
         level.textAlignment = .right
-        return Self.rowLine(address, FinishSteps(theme: theme, strings: strings, passage: passage, big: false), level, endWidth: Self.levelWidth)
+        return Self.rowLine(
+            address, FinishSteps(theme: theme, strings: strings, passage: passage, big: false), level, endWidth: Self.levelWidth)
     }
 
     /// Runs `change` on the levels and moves their height from what it was to what `change`
@@ -419,10 +433,13 @@ final class FinishScreen: Screen {
         levelsConstraint = nil
         change()
         let width = column.bounds.width - column.directionalLayoutMargins.leading - column.directionalLayoutMargins.trailing
-        let to = levels.isHidden ? 0 : levels.systemLayoutSizeFitting(
-            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
-            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
-        ).height
+        let to =
+            levels.isHidden
+            ? 0
+            : levels.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
+            ).height
         if from == to { return }
         let shown = !levels.isHidden
         levels.isHidden = false
@@ -453,7 +470,8 @@ final class FinishScreen: Screen {
         content.isUserInteractionEnabled = false
         content.isLayoutMarginsRelativeArrangement = true
         let pad = CGFloat(Metrics.spaceL)
-        content.directionalLayoutMargins = NSDirectionalEdgeInsets(top: CGFloat(Metrics.spaceM), leading: pad, bottom: CGFloat(Metrics.spaceM), trailing: pad)
+        content.directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: CGFloat(Metrics.spaceM), leading: pad, bottom: CGFloat(Metrics.spaceM), trailing: pad)
         let address = Label(theme: theme, style: .bodyStrong, text: passage.address)
         let time = Label(theme: theme, style: .caption, text: strings.duration(passage.timeMs), color: p.textSecond)
         time.textAlignment = .right
@@ -654,7 +672,8 @@ private final class FinishSteps: UIView {
             layer.addSublayer(shape)
             steps.append(shape)
             if big {
-                let number = Label(theme: theme, style: .captionStrong, text: String(step), color: filled ? theme.palette.text : theme.palette.textSecond)
+                let number = Label(
+                    theme: theme, style: .captionStrong, text: String(step), color: filled ? theme.palette.text : theme.palette.textSecond)
                 number.textAlignment = .center
                 addSubview(number)
                 numbers.append(number)

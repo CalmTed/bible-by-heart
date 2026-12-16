@@ -30,7 +30,8 @@ final class TrainingPlanTest: XCTestCase {
 
     private func these(_ ids: [String], _ passages: [Passage], seed: Int = 0) throws -> TrainingPlan.Session {
         try TrainingPlan.these(
-            ids, passages, historyOf: { _ in [] }, textOf: { $0.text }, languageOf: { _ in .english }, random: SeededRandom(seed: Int32(seed))
+            ids, passages, historyOf: { _ in [] }, textOf: { $0.text }, languageOf: { _ in .english },
+            random: SeededRandom(seed: Int32(seed))
         )
     }
 
@@ -94,7 +95,8 @@ final class TrainingPlanTest: XCTestCase {
     }
 
     func testChoosingTextNeverOffersAPassageWithoutText() throws {
-        let library = try (1...4).map { try F.passage("p\($0)", try addr(0, 1, $0)) } + [try F.passage("textless", try addr(0, 1, 9), text: "")]
+        let library =
+            try (1...4).map { try F.passage("p\($0)", try addr(0, 1, $0)) } + [try F.passage("textless", try addr(0, 1, 9), text: "")]
         for seed in F.seeds.prefix(50) {
             for asked in try tests(library, seed: seed) where asked.planned.level == .l11 {
                 XCTAssertFalse(asked.planned.question.passageOptionIds.contains("textless"))

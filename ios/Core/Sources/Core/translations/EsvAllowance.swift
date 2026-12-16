@@ -45,9 +45,10 @@ public enum EsvAllowance {
     }
 
     private static func verses(_ addresses: [Address]) -> Set<BookVerse> {
-        Set(addresses.flatMap { address in
-            address.verses(Numbering.kjv).map { BookVerse(book: address.book, chapter: $0.chapter, verse: $0.verse) }
-        })
+        Set(
+            addresses.flatMap { address in
+                address.verses(Numbering.kjv).map { BookVerse(book: address.book, chapter: $0.chapter, verse: $0.verse) }
+            })
     }
 
     private struct BookVerse: Hashable {

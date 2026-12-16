@@ -106,9 +106,11 @@ public final class AppData: Sendable {
     ) {
         let now = Storage.systemClock()
         let selectedTagName = selectedTagName
-        storage.runFor(Storage.passagesTag, { parts in
-            try OnboardingStart.saveAll(parts, translationId, chosen, added, now: now, selectedName: selectedTagName)
-        }, onResult: onSaved)
+        storage.runFor(
+            Storage.passagesTag,
+            { parts in
+                try OnboardingStart.saveAll(parts, translationId, chosen, added, now: now, selectedName: selectedTagName)
+            }, onResult: onSaved)
     }
 
     /// The suggestions bbh-api serves, handed to `onAnswer` on the main thread (see `SuggestionList`).
@@ -144,10 +146,13 @@ public final class AppData: Sendable {
         onAnswer: @escaping @Sendable (TranslationText.Answer) -> Void
     ) {
         let source = TranslationText(api: api)
-        storage.runFor(Storage.translationsTag, { parts in
-            let cache = PassageTextCache(parts)
-            return try source.text(translationId, address, cached: cache.get, keep: cache.keep)
-        }) { result in
+        storage.runFor(
+            Storage.translationsTag,
+            { parts in
+                let cache = PassageTextCache(parts)
+                return try source.text(translationId, address, cached: cache.get, keep: cache.keep)
+            }
+        ) { result in
             switch result {
             case .success(let answer): onAnswer(answer)
             case .failure(let error): onAnswer(.unavailable(String(describing: error)))
@@ -166,9 +171,11 @@ public final class AppData: Sendable {
     public func loadPassages(_ onLoaded: @escaping @Sendable (Result<SavedPassages, any Error>) -> Void) {
         let interfaceLanguage = interfaceLanguage
         let selectedTagName = selectedTagName
-        storage.runFor(Storage.passagesTag, {
-            try PassageList.load($0, interfaceLanguage: interfaceLanguage, selectedName: selectedTagName)
-        }, onResult: onLoaded)
+        storage.runFor(
+            Storage.passagesTag,
+            {
+                try PassageList.load($0, interfaceLanguage: interfaceLanguage, selectedName: selectedTagName)
+            }, onResult: onLoaded)
     }
 
     /// Stores `order` as the passage list's order, then calls `onStored` on the main thread; a
@@ -215,9 +222,12 @@ public final class AppData: Sendable {
         let now = Storage.systemClock()
         let selectedTagName = selectedTagName
         let storage = storage
-        storage.runFor(Storage.passagesTag, { parts in
-            try OnboardingStart.saveAdded(parts, AddedPassage(translationId, chosen, tags), now: now, selectedName: selectedTagName)
-        }) { saved in
+        storage.runFor(
+            Storage.passagesTag,
+            { parts in
+                try OnboardingStart.saveAdded(parts, AddedPassage(translationId, chosen, tags), now: now, selectedName: selectedTagName)
+            }
+        ) { saved in
             if case .success = saved { storage.logEvent(Storage.passagesTag, "passage added") }
             onSaved(saved)
         }
@@ -245,22 +255,26 @@ public final class AppData: Sendable {
     ) {
         let selectedTagName = selectedTagName
         let storage = storage
-        storage.runFor(Storage.passagesTag, { parts in
-            try parts.inTransaction {
-                guard let saved = try parts.passages.get(id) else { return false }
-                let text = chosen.text ?? ""
-                let ownText = try translationId == TranslationText.esv && !text.isEmpty
-                    && PassageTextCache(parts).keepOwnText(id, chosen.address)
-                let tagIds = try tags.save(parts, selectedName: selectedTagName)
-                try parts.passages.save(
-                    try SavedPassageEdit.changed(
-                        saved, translationId: translationId, address: chosen.address, text: text, tagIds: tagIds,
-                        level: level, repeatEveryDays: repeatEveryDays, ownText: ownText
+        storage.runFor(
+            Storage.passagesTag,
+            { parts in
+                try parts.inTransaction {
+                    guard let saved = try parts.passages.get(id) else { return false }
+                    let text = chosen.text ?? ""
+                    let ownText =
+                        try translationId == TranslationText.esv && !text.isEmpty
+                        && PassageTextCache(parts).keepOwnText(id, chosen.address)
+                    let tagIds = try tags.save(parts, selectedName: selectedTagName)
+                    try parts.passages.save(
+                        try SavedPassageEdit.changed(
+                            saved, translationId: translationId, address: chosen.address, text: text, tagIds: tagIds,
+                            level: level, repeatEveryDays: repeatEveryDays, ownText: ownText
+                        )
                     )
-                )
-                return true
+                    return true
+                }
             }
-        }) { saved in
+        ) { saved in
             if case .success(true) = saved { storage.logEvent(Storage.passagesTag, "passage saved") }
             onSaved(saved.map { _ in })
         }
@@ -270,12 +284,14 @@ public final class AppData: Sendable {
     /// and nothing else; then calls `onSaved` on the main thread. A passage deleted meanwhile
     /// stays deleted.
     public func saveLevel(_ id: String, _ level: PassageLevel, onSaved: @escaping @Sendable (Result<Void, any Error>) -> Void) {
-        storage.runFor(Storage.passagesTag, { parts in
-            try parts.inTransaction {
-                guard let saved = try parts.passages.get(id) else { return }
-                try parts.passages.save(SavedPassageEdit.leveled(saved, level))
-            }
-        }, onResult: onSaved)
+        storage.runFor(
+            Storage.passagesTag,
+            { parts in
+                try parts.inTransaction {
+                    guard let saved = try parts.passages.get(id) else { return }
+                    try parts.passages.save(SavedPassageEdit.leveled(saved, level))
+                }
+            }, onResult: onSaved)
     }
 
     /// Joins the passages `firstId` and `otherId` into a new one (`PassageJoin`), then calls
@@ -299,9 +315,12 @@ public final class AppData: Sendable {
         let interfaceLanguage = interfaceLanguage
         let now = Storage.systemClock()
         let zone = TimeZone.current
-        storage.runFor(Storage.trainingTag, { parts in
-            try TrainingPlan.load(parts, interfaceLanguage: interfaceLanguage, now: now, zone: zone, passageIds: passageIds, saved: saved)
-        }, onResult: onPlanned)
+        storage.runFor(
+            Storage.trainingTag,
+            { parts in
+                try TrainingPlan.load(
+                    parts, interfaceLanguage: interfaceLanguage, now: now, zone: zone, passageIds: passageIds, saved: saved)
+            }, onResult: onPlanned)
     }
 
     /// Stores one thing training records (see `TrainingResults.store`), then calls `onStored` on
@@ -323,9 +342,11 @@ public final class AppData: Sendable {
         let interfaceLanguage = interfaceLanguage
         let now = Storage.systemClock()
         let zone = TimeZone.current
-        storage.runFor(Storage.trainingTag, { parts in
-            try FinishSummary.load(parts, sessionId, interfaceLanguage, now: now, zone: zone)
-        }, onResult: onLoaded)
+        storage.runFor(
+            Storage.trainingTag,
+            { parts in
+                try FinishSummary.load(parts, sessionId, interfaceLanguage, now: now, zone: zone)
+            }, onResult: onLoaded)
     }
 
     /// Reads what home shows, as of now in the phone's time zone, then calls `onLoaded` on the main thread.
@@ -374,7 +395,7 @@ public final class AppData: Sendable {
 
     /// Restores the backup file at `source`, then calls `onRestored` on the main thread.
     public func restoreBackup(_ source: URL, onRestored: @escaping @Sendable (Result<Void, any Error>) -> Void) {
-        BackupRestore.start(storage, source: source, caches: caches, onResult: onRestored)
+        BackupRestore.start(storage, source: source, caches: caches, now: Storage.systemClock(), onResult: onRestored)
     }
 
     /// Keeps a report of `text`, with `email` for a reply when given, written on `screen`, then
@@ -390,10 +411,12 @@ public final class AppData: Sendable {
         let now = Storage.systemClock()
         let appVersion = appVersion
         let systemVersion = systemVersion
-        storage.run({ parts in
-            try parts.reports.keep(
-                try Report.write(text: text, email: email, screen: screen, appVersion: appVersion, systemVersion: systemVersion, now: now)
-            )
-        }, onResult: onKept)
+        storage.run(
+            { parts in
+                try parts.reports.keep(
+                    try Report.write(
+                        text: text, email: email, screen: screen, appVersion: appVersion, systemVersion: systemVersion, now: now)
+                )
+            }, onResult: onKept)
     }
 }

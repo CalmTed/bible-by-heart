@@ -10,7 +10,8 @@ final class LocalTimeTest: XCTestCase {
     }
 
     func testATimeReadsBackFromWhatIsWritten() throws {
-        for time in [try LocalTime(hour: 0, minute: 0), try LocalTime(hour: 23, minute: 59, second: 59), try LocalTime(hour: 7, minute: 5)] {
+        for time in [try LocalTime(hour: 0, minute: 0), try LocalTime(hour: 23, minute: 59, second: 59), try LocalTime(hour: 7, minute: 5)]
+        {
             XCTAssertEqual(time, LocalTime.parse(time.description))
         }
     }

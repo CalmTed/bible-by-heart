@@ -173,8 +173,8 @@ private func jsonOf(_ members: (String, JsonValue?)...) -> JsonValue {
     .object(JsonObject(members.compactMap { key, value in value.map { (key, $0) } }))
 }
 
-private extension JsonValue {
-    func wireString(_ key: String) throws(ApiFormatException) -> String {
+extension JsonValue {
+    fileprivate func wireString(_ key: String) throws(ApiFormatException) -> String {
         guard case .object(let members) = self else { throw ApiFormatException("not an object") }
         guard case .string(let value) = members[key] else { throw ApiFormatException("\(key) is not a string") }
         return value

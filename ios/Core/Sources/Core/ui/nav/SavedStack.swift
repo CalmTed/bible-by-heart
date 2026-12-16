@@ -25,11 +25,12 @@ public enum SavedStack {
     /// The screens, bottom first, as text.
     public static func save(_ screens: [SavedScreen]) -> String {
         let entries: [JsonValue] = screens.map { screen in
-            .object(JsonObject([
-                (kindKey, .string(screen.kind)),
-                (stateKey, .object(screen.state)),
-                (viewsKey, .object(screen.views)),
-            ]))
+            .object(
+                JsonObject([
+                    (kindKey, .string(screen.kind)),
+                    (stateKey, .object(screen.state)),
+                    (viewsKey, .object(screen.views)),
+                ]))
         }
         // Strings and objects only: nothing in them can fail to encode.
         return (try? Json.encode(.array(entries))) ?? "[]"

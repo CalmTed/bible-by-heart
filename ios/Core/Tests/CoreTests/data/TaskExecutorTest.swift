@@ -39,8 +39,16 @@ final class TaskExecutorTest: XCTestCase {
         init(_ value: T) { stored = value }
 
         var value: T {
-            get { lock.lock(); defer { lock.unlock() }; return stored }
-            set { lock.lock(); stored = newValue; lock.unlock() }
+            get {
+                lock.lock()
+                defer { lock.unlock() }
+                return stored
+            }
+            set {
+                lock.lock()
+                stored = newValue
+                lock.unlock()
+            }
         }
     }
 
@@ -89,9 +97,11 @@ final class TaskExecutorTest: XCTestCase {
 
     func testAnErrorInTheWorkIsDeliveredAsFailure() {
         let delivered = Box<DiskGone?>(nil)
-        executor.run({ () throws -> Int in throw DiskGone() }, onResult: { result in
-            if case .failure(let error) = result { delivered.value = error as? DiskGone }
-        })
+        executor.run(
+            { () throws -> Int in throw DiskGone() },
+            onResult: { result in
+                if case .failure(let error) = result { delivered.value = error as? DiskGone }
+            })
         runNextOnMain()
         XCTAssertEqual(DiskGone(), delivered.value)
     }

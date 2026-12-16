@@ -484,7 +484,8 @@ final class PassageListScreen: Screen {
     private func make(_ id: String, _ change: PassageChange) {
         guard let all else { return }
         let swipeTag = swipeTag
-        self.all = change == .removed
+        self.all =
+            change == .removed
             ? all.filter { $0.id != id }
             : all.map { $0.id == id ? PassageList.changed($0, change, swipeTag) : $0 }
         showFound()

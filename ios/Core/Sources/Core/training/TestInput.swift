@@ -10,7 +10,9 @@ public final class TestInput {
     public let textOf: (Passage) -> String
     public let random: SeededRandom
 
-    public init(_ passages: [Passage], _ history: [HistoryEntry], textOf: @escaping (Passage) -> String, random: SeededRandom = SeededRandom()) {
+    public init(
+        _ passages: [Passage], _ history: [HistoryEntry], textOf: @escaping (Passage) -> String, random: SeededRandom = SeededRandom()
+    ) {
         self.passages = passages.filter { !$0.deleted }
         self.history = history
         self.textOf = textOf

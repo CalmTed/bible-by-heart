@@ -156,41 +156,46 @@ public struct SavedTraining: Hashable, Sendable {
     }
 
     private static func waiting(_ at: Int, _ waiting: TrainingRun.Waiting) -> JsonValue {
-        .object(JsonObject([
-            ("at", number(at)),
-            ("wrongs", .array(waiting.wrongs.map(answer))),
-            ("putBack", .array(waiting.putBack.map(number))),
-            ("typed", .of(waiting.typed)),
-            ("cuts", number(waiting.cuts)),
-            ("textChecked", .boolean(waiting.textChecked)),
-            ("warned", .boolean(waiting.warned)),
-            ("tries", tries(waiting.tries)),
-            ("spent", .integer(waiting.spent)),
-        ]))
+        .object(
+            JsonObject([
+                ("at", number(at)),
+                ("wrongs", .array(waiting.wrongs.map(answer))),
+                ("putBack", .array(waiting.putBack.map(number))),
+                ("typed", .of(waiting.typed)),
+                ("cuts", number(waiting.cuts)),
+                ("textChecked", .boolean(waiting.textChecked)),
+                ("warned", .boolean(waiting.warned)),
+                ("tries", tries(waiting.tries)),
+                ("spent", .integer(waiting.spent)),
+            ]))
     }
 
     private static func waiting(_ value: JsonValue) throws(StoredDataError) -> (Int, TrainingRun.Waiting) {
         let members = try value.asObject()
         let at = try members.required("at").asInt()
-        return (at, TrainingRun.Waiting(
-            wrongs: try list(try members.required("wrongs").asArray(), answer),
-            putBack: try list(try members.required("putBack").asArray()) { (it) throws(StoredDataError) in try it.asInt() },
-            typed: try members.required("typed").asStringOrNil(),
-            cuts: try members.required("cuts").asInt(),
-            textChecked: try members.required("textChecked").asBoolean(),
-            warned: try members.required("warned").asBoolean(),
-            tries: try tries(try members.required("tries")),
-            spent: try members.required("spent").asInt64()
-        ))
+        return (
+            at,
+            TrainingRun.Waiting(
+                wrongs: try list(try members.required("wrongs").asArray(), answer),
+                putBack: try list(try members.required("putBack").asArray()) { (it) throws(StoredDataError) in try it.asInt() },
+                typed: try members.required("typed").asStringOrNil(),
+                cuts: try members.required("cuts").asInt(),
+                textChecked: try members.required("textChecked").asBoolean(),
+                warned: try members.required("warned").asBoolean(),
+                tries: try tries(try members.required("tries")),
+                spent: try members.required("spent").asInt64()
+            )
+        )
     }
 
     private static func test(_ test: Test) -> JsonValue {
-        .object(JsonObject([
-            ("passageId", .string(test.planned.passageId)),
-            ("level", number(test.planned.level.code)),
-            ("question", .string(HistoryJson.question(test.planned.question))),
-            ("perfectRun", number(test.perfectRun)),
-        ]))
+        .object(
+            JsonObject([
+                ("passageId", .string(test.planned.passageId)),
+                ("level", number(test.planned.level.code)),
+                ("question", .string(HistoryJson.question(test.planned.question))),
+                ("perfectRun", number(test.perfectRun)),
+            ]))
     }
 
     private static func test(_ value: JsonValue) throws(StoredDataError) -> Test {
@@ -207,15 +212,16 @@ public struct SavedTraining: Hashable, Sendable {
     }
 
     private static func answer(_ answer: Answer) -> JsonValue {
-        let members: [(String, JsonValue)] = switch answer {
-        case .option(let index): [("option", number(index))]
-        case .at(let address): [("at", HistoryJson.address(address))]
-        case .found(let passageId): [("found", .string(passageId))]
-        case .word(let gap, let word): [("gap", number(gap)), ("word", number(word))]
-        case .taken(let typed, let word): [("taken", .string(word)), ("typed", .string(typed))]
-        case .typed(let text): [("text", .string(text))]
-        case .pasted(let typed): [("pasted", .string(typed))]
-        }
+        let members: [(String, JsonValue)] =
+            switch answer {
+            case .option(let index): [("option", number(index))]
+            case .at(let address): [("at", HistoryJson.address(address))]
+            case .found(let passageId): [("found", .string(passageId))]
+            case .word(let gap, let word): [("gap", number(gap)), ("word", number(word))]
+            case .taken(let typed, let word): [("taken", .string(word)), ("typed", .string(typed))]
+            case .typed(let text): [("text", .string(text))]
+            case .pasted(let typed): [("pasted", .string(typed))]
+            }
         return .object(JsonObject(members))
     }
 

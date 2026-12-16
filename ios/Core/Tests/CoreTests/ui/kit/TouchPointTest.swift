@@ -2,7 +2,8 @@ import Core
 import XCTest
 
 final class TouchPointTest: XCTestCase {
-    private func assertPoint(_ expected: (Float, Float), _ actual: (x: Float, y: Float), file: StaticString = #filePath, line: UInt = #line) {
+    private func assertPoint(_ expected: (Float, Float), _ actual: (x: Float, y: Float), file: StaticString = #filePath, line: UInt = #line)
+    {
         XCTAssertEqual(expected.0, actual.x, file: file, line: line)
         XCTAssertEqual(expected.1, actual.y, file: file, line: line)
     }

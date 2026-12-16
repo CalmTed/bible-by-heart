@@ -24,8 +24,10 @@ final class PickerSources {
             ship: { onRead in
                 let read = OnMain(onRead)
                 // The folder may be kept as one, or its files laid in the bundle's root.
-                guard let file = Bundle.main.url(forResource: "suggestions", withExtension: "json", subdirectory: "assets")
-                    ?? Bundle.main.url(forResource: "suggestions", withExtension: "json") else {
+                guard
+                    let file = Bundle.main.url(forResource: "suggestions", withExtension: "json", subdirectory: "assets")
+                        ?? Bundle.main.url(forResource: "suggestions", withExtension: "json")
+                else {
                     onRead(.failure(SuggestionList.NotServed("the app ships no suggestions")))
                     return
                 }

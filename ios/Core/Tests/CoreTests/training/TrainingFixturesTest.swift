@@ -26,7 +26,8 @@ final class TrainingFixturesTest: XCTestCase {
         return HistoryEntry(
             id: "h\(passageId)\(createdAt)", createdAt: createdAt, sessionId: "s", passageId: passageId,
             level: try XCTUnwrap(TestLevel.of(try value.int("level"))), tries: [TestTry(startedAt: createdAt - 1, finishedAt: createdAt)],
-            question: TestQuestion(), errorCount: try value.int("errorCount"), wrongAddresses: try value.array("wrongAddresses").map(address),
+            question: TestQuestion(), errorCount: try value.int("errorCount"),
+            wrongAddresses: try value.array("wrongAddresses").map(address),
             wrongWords: try value.array("wrongWords").map { WrongWord(index: try $0.int("index"), given: try $0.string("given")) }
         )
     }
@@ -80,7 +81,9 @@ final class TrainingFixturesTest: XCTestCase {
                 XCTAssertEqual(try expected.int64("lastDay"), standing?.lastDay.epochDay, "case \(index)")
             }
             let grewTo: Int? = if case .integer(let days) = testCase["grewTo"] { Int(days) } else { nil }
-            XCTAssertEqual(grewTo, SpacedGap.grewTo(outcomes, try testCase.int64("sessionStart"), try testCase.int64("sessionEnd"), kyiv), "case \(index)")
+            XCTAssertEqual(
+                grewTo, SpacedGap.grewTo(outcomes, try testCase.int64("sessionStart"), try testCase.int64("sessionEnd"), kyiv),
+                "case \(index)")
         }
     }
 
