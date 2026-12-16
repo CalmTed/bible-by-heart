@@ -18,4 +18,16 @@ final class LaunchTest: XCTestCase {
         XCTAssertTrue(app.buttons["Choose passages"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Go to home"].exists)
     }
+
+    @MainActor
+    func testGoToHomeShowsHomeWithItsToolbar() {
+        let app = XCUIApplication()
+        app.launch()
+        let goHome = app.buttons["Go to home"]
+        XCTAssertTrue(goHome.waitForExistence(timeout: 10))
+        goHome.tap()
+        XCTAssertTrue(app.buttons["Passages"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Stats"].exists)
+        XCTAssertTrue(app.buttons["Settings"].exists)
+    }
 }

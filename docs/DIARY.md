@@ -376,3 +376,6 @@ Done: iOS FinishScreen (cup, time, days in a row, milestone with Confetti + Happ
 
 ### 2026-12-16 15:40
 Done: split iOS home in two; this is Core: HomeSummary whole with load (train modes, week, milestone, haptics), HomeTrainMode, HomeWeek, WeekTotals/DayTotal, HomePicture, Manger, TapEffect (+ sword's), Settings/Passages/Stats/Play icons, WeekBars and HomeScreen rules; Kotlin tests ported, sqlite load tests. Art converted from Kotlin by a Node script. Uncompiled: all of ios/, these too. Check first: Ease case `in` (.in usages), big [Layer?] literals' type-check time.
+
+### 2026-12-16 15:33
+Done: iOS home UI: HomeScreen (hand layout, picture shrinks first), HomeToolbar, WeekBars, TrainModeSheet, CelebrationLabel, TapArtworkView, TapTick; AppData.loadHome/chooseTrainMode; Entrance.grown and TapArtworkView.progressAt in Core with tests; welcome's Go home and onboarding's start (home, training) lead there; UI test. Stats/settings/day/report do nothing yet. Review: day names made per frame, fixed. Uncompiled: all of ios/, these too. Check first: sheet mask outside bounds, toolbar rise vs entrance transform.

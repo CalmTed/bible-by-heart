@@ -289,6 +289,19 @@ public final class AppData: Sendable {
         }, onResult: onLoaded)
     }
 
+    /// Reads what home shows, as of now in the phone's time zone, then calls `onLoaded` on the main thread.
+    public func loadHome(_ onLoaded: @escaping @Sendable (Result<HomeSummary, any Error>) -> Void) {
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
+        storage.run({ try HomeSummary.load($0, now: now, zone: zone) }, onResult: onLoaded)
+    }
+
+    /// Stores the train mode `id` as the one a session starts with, then calls `onStored` on the
+    /// main thread; a failed write is only kept in the log.
+    public func chooseTrainMode(_ id: String, onStored: @escaping @Sendable () -> Void) {
+        storage.runFor(Storage.trainingTag, { try HomeSummary.chooseTrainMode($0, id) }) { _ in onStored() }
+    }
+
     /// Stores the levels taken on the finish screen for the passages `passageIds`, then calls
     /// `onStored` on the main thread; a failed write is only kept in the log.
     public func takeLevels(_ passageIds: [String], onStored: @escaping @Sendable () -> Void) {
