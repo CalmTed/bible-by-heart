@@ -100,8 +100,9 @@ final class NavigatorView: UIView, NavigatorDisplay {
             let width = Float(view.bounds.width)
             let overView = over.view()
             overView.transform = CGAffineTransform(translationX: CGFloat(ScreenSlide.overOffset(progress, width: width)), y: 0)
+            // A part keeps its own rise (Entrance) while it slides.
             for (i, part) in over.parts().enumerated() {
-                part.transform = CGAffineTransform(translationX: CGFloat(ScreenSlide.partOffset(progress, index: i, width: width)), y: 0)
+                part.transform = CGAffineTransform(translationX: CGFloat(ScreenSlide.partOffset(progress, index: i, width: width)), y: part.transform.ty)
             }
             let scrim = view.scrim
             guard let under else {

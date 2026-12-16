@@ -1,0 +1,547 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Written by scripts/iosStrings.mjs from the Android app's strings.xml. Do not edit. -->
+<plist version="1.0">
+<dict>
+	<key>home_train_mode_passages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld уривок</string>
+			<key>few</key>
+			<string>%1$ld уривки</string>
+			<key>many</key>
+			<string>%1$ld уривків</string>
+			<key>other</key>
+			<string>%1$ld уривка</string>
+		</dict>
+	</dict>
+	<key>home_week_verses</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld вірш</string>
+			<key>few</key>
+			<string>%1$ld вірші</string>
+			<key>many</key>
+			<string>%1$ld віршів</string>
+			<key>other</key>
+			<string>%1$ld вірша</string>
+		</dict>
+	</dict>
+	<key>home_week_minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld хвилина</string>
+			<key>few</key>
+			<string>%1$ld хвилини</string>
+			<key>many</key>
+			<string>%1$ld хвилин</string>
+			<key>other</key>
+			<string>%1$ld хвилини</string>
+		</dict>
+	</dict>
+	<key>home_week_sessions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld тренування</string>
+			<key>few</key>
+			<string>%1$ld тренування</string>
+			<key>many</key>
+			<string>%1$ld тренувань</string>
+			<key>other</key>
+			<string>%1$ld тренування</string>
+		</dict>
+	</dict>
+	<key>home_week_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld день</string>
+			<key>few</key>
+			<string>%1$ld дні</string>
+			<key>many</key>
+			<string>%1$ld днів</string>
+			<key>other</key>
+			<string>%1$ld дня</string>
+		</dict>
+	</dict>
+	<key>milestone_days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld день поспіль</string>
+			<key>few</key>
+			<string>%1$ld дні поспіль</string>
+			<key>many</key>
+			<string>%1$ld днів поспіль</string>
+			<key>other</key>
+			<string>%1$ld дня поспіль</string>
+		</dict>
+	</dict>
+	<key>milestone_months</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld місяць поспіль</string>
+			<key>few</key>
+			<string>%1$ld місяці поспіль</string>
+			<key>many</key>
+			<string>%1$ld місяців поспіль</string>
+			<key>other</key>
+			<string>%1$ld місяця поспіль</string>
+		</dict>
+	</dict>
+	<key>milestone_years</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld рік поспіль</string>
+			<key>few</key>
+			<string>%1$ld роки поспіль</string>
+			<key>many</key>
+			<string>%1$ld років поспіль</string>
+			<key>other</key>
+			<string>%1$ld року поспіль</string>
+		</dict>
+	</dict>
+	<key>milestone_verses</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld вірш вивчено</string>
+			<key>few</key>
+			<string>%1$ld вірші вивчено</string>
+			<key>many</key>
+			<string>%1$ld віршів вивчено</string>
+			<key>other</key>
+			<string>%1$ld вірша вивчено</string>
+		</dict>
+	</dict>
+	<key>milestone_passages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld уривок вивчено</string>
+			<key>few</key>
+			<string>%1$ld уривки вивчено</string>
+			<key>many</key>
+			<string>%1$ld уривків вивчено</string>
+			<key>other</key>
+			<string>%1$ld уривка вивчено</string>
+		</dict>
+	</dict>
+	<key>milestone_hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld година тренувань</string>
+			<key>few</key>
+			<string>%1$ld години тренувань</string>
+			<key>many</key>
+			<string>%1$ld годин тренувань</string>
+			<key>other</key>
+			<string>%1$ld години тренувань</string>
+		</dict>
+	</dict>
+	<key>milestone_repetitions</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld повторення</string>
+			<key>few</key>
+			<string>%1$ld повторення</string>
+			<key>many</key>
+			<string>%1$ld повторень</string>
+			<key>other</key>
+			<string>%1$ld повторення</string>
+		</dict>
+	</dict>
+	<key>stats_verses_by_heart</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld вірш засвоєно</string>
+			<key>few</key>
+			<string>%1$ld вірші засвоєно</string>
+			<key>many</key>
+			<string>%1$ld віршів засвоєно</string>
+			<key>other</key>
+			<string>%1$ld вірша засвоєно</string>
+		</dict>
+	</dict>
+	<key>stats_passages_at_top</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld уривок вивчено досконало</string>
+			<key>few</key>
+			<string>%1$ld уривки вивчено досконало</string>
+			<key>many</key>
+			<string>%1$ld уривків вивчено досконало</string>
+			<key>other</key>
+			<string>%1$ld уривка вивчено досконало</string>
+		</dict>
+	</dict>
+	<key>longest_streak_caption</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>день у найдовшій серії</string>
+			<key>few</key>
+			<string>дні в найдовшій серії</string>
+			<key>many</key>
+			<string>днів у найдовшій серії</string>
+			<key>other</key>
+			<string>дня в найдовшій серії</string>
+		</dict>
+	</dict>
+	<key>passage_list_hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld уривок приховано</string>
+			<key>few</key>
+			<string>%1$ld уривки приховано</string>
+			<key>many</key>
+			<string>%1$ld уривків приховано</string>
+			<key>other</key>
+			<string>%1$ld уривка приховано</string>
+		</dict>
+	</dict>
+	<key>passage_editor_repeat_every</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Кожні %1$ld день</string>
+			<key>few</key>
+			<string>Кожні %1$ld дні</string>
+			<key>many</key>
+			<string>Кожні %1$ld днів</string>
+			<key>other</key>
+			<string>Кожні %1$ld дня</string>
+		</dict>
+	</dict>
+	<key>passage_editor_trained</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld тренування, усього %2$@</string>
+			<key>few</key>
+			<string>%1$ld тренування, усього %2$@</string>
+			<key>many</key>
+			<string>%1$ld тренувань, усього %2$@</string>
+			<key>other</key>
+			<string>%1$ld тренування, усього %2$@</string>
+		</dict>
+	</dict>
+	<key>training_level_runs_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Ще %1$ld проходження без помилок — і відкриється рівень %2$ld.</string>
+			<key>few</key>
+			<string>Ще %1$ld проходження без помилок — і відкриється рівень %2$ld.</string>
+			<key>many</key>
+			<string>Ще %1$ld проходжень без помилок — і відкриється рівень %2$ld.</string>
+			<key>other</key>
+			<string>Ще %1$ld проходження без помилок — і відкриється рівень %2$ld.</string>
+		</dict>
+	</dict>
+	<key>finish_passages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld уривок</string>
+			<key>few</key>
+			<string>%1$ld уривки</string>
+			<key>many</key>
+			<string>%1$ld уривків</string>
+			<key>other</key>
+			<string>%1$ld уривка</string>
+		</dict>
+	</dict>
+	<key>days_in_a_row</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld день поспіль</string>
+			<key>few</key>
+			<string>%1$ld дні поспіль</string>
+			<key>many</key>
+			<string>%1$ld днів поспіль</string>
+			<key>other</key>
+			<string>%1$ld дня поспіль</string>
+		</dict>
+	</dict>
+	<key>days_in_a_row_caption</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>день поспіль</string>
+			<key>few</key>
+			<string>дні поспіль</string>
+			<key>many</key>
+			<string>днів поспіль</string>
+			<key>other</key>
+			<string>дня поспіль</string>
+		</dict>
+	</dict>
+	<key>finish_again_in</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Наступного разу через %1$ld день</string>
+			<key>few</key>
+			<string>Наступного разу через %1$ld дні</string>
+			<key>many</key>
+			<string>Наступного разу через %1$ld днів</string>
+			<key>other</key>
+			<string>Наступного разу через %1$ld дня</string>
+		</dict>
+	</dict>
+	<key>finish_repeat_these</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Повторити ці %1$ld ще раз</string>
+			<key>few</key>
+			<string>Повторити ці %1$ld ще раз</string>
+			<key>many</key>
+			<string>Повторити ці %1$ld ще раз</string>
+			<key>other</key>
+			<string>Повторити ці %1$ld ще раз</string>
+		</dict>
+	</dict>
+	<key>stats_repeat_weakest</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Повторити %1$ld найслабший</string>
+			<key>few</key>
+			<string>Повторити %1$ld найслабші</string>
+			<key>many</key>
+			<string>Повторити %1$ld найслабших</string>
+			<key>other</key>
+			<string>Повторити %1$ld найслабших</string>
+		</dict>
+	</dict>
+	<key>finish_level_why</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld проходження поспіль без помилок. Рівень %2$ld вимагає більшого.</string>
+			<key>few</key>
+			<string>%1$ld проходження поспіль без помилок. Рівень %2$ld вимагає більшого.</string>
+			<key>many</key>
+			<string>%1$ld проходжень поспіль без помилок. Рівень %2$ld вимагає більшого.</string>
+			<key>other</key>
+			<string>%1$ld проходження поспіль без помилок. Рівень %2$ld вимагає більшого.</string>
+		</dict>
+	</dict>
+	<key>tag_passages_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%1$ld уривок</string>
+			<key>few</key>
+			<string>%1$ld уривки</string>
+			<key>many</key>
+			<string>%1$ld уривків</string>
+			<key>other</key>
+			<string>%1$ld уривка</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

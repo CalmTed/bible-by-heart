@@ -16,4 +16,10 @@ public enum AppLanguage: String, CaseIterable, Sendable {
         default: .english
         }
     }
+
+    /// The interface language: the one `chosen` in settings, else the one for a phone whose first
+    /// language is `phoneLanguage`.
+    public static func current(chosen: AppLanguage?, phoneLanguage: String?) -> AppLanguage {
+        chosen ?? forPhone(phoneLanguage)
+    }
 }
