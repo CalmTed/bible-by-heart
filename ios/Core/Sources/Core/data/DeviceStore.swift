@@ -1,0 +1,74 @@
+/// What this device knows about its own copy of the state, never synced: one row per fact. Disk
+/// work: run it on the task executor, through `Storage`.
+public final class DeviceStore {
+    private let db: SqlDatabase
+
+    init(_ db: SqlDatabase) { self.db = db }
+
+    /// When the old app's data was moved over, or found absent; nil while that is still to do.
+    public func oldAppMovedAt() throws -> Int64? { try time(Self.oldAppMovedAt) }
+
+    public func setOldAppMovedAt(_ at: Int64) throws { try setTime(Self.oldAppMovedAt, at) }
+
+    /// When the old app's daily copy was last changed, if only that copy could be moved; nil when
+    /// its latest data was moved, or nothing was.
+    public func oldAppCopiedAt() throws -> Int64? { try time(Self.oldAppCopiedAt) }
+
+    public func setOldAppCopiedAt(_ at: Int64) throws { try setTime(Self.oldAppCopiedAt, at) }
+
+    /// When the person went on from the note about the old app's daily copy; nil while it is unseen.
+    public func copyNoteSeenAt() throws -> Int64? { try time(Self.copyNoteSeenAt) }
+
+    public func setCopyNoteSeenAt(_ at: Int64) throws { try setTime(Self.copyNoteSeenAt, at) }
+
+    /// When the person answered the request to allow notifications, after a finished session; nil until then.
+    public func notificationsAskedAt() throws -> Int64? { try time(Self.notificationsAskedAt) }
+
+    public func setNotificationsAskedAt(_ at: Int64) throws { try setTime(Self.notificationsAskedAt, at) }
+
+    /// When the built-in «Selected» tag was made on this device; nil until the first start made it.
+    public func selectedTagMadeAt() throws -> Int64? { try time(Self.selectedTagMadeAt) }
+
+    public func setSelectedTagMadeAt(_ at: Int64) throws { try setTime(Self.selectedTagMadeAt, at) }
+
+    /// The time zone the history's day totals are counted in; nil until they are first counted.
+    public func historyDaysZone() throws -> String? { try text(Self.historyDaysZone) }
+
+    public func setHistoryDaysZone(_ zoneId: String) throws { try setText(Self.historyDaysZone, zoneId) }
+
+    /// The signed-in session as the account's vault sealed it; nil when signed out.
+    public func accountSession() throws -> String? { try text(Self.accountSession) }
+
+    /// Stores the sealed session, or removes it when `sealed` is nil.
+    public func setAccountSession(_ sealed: String?) throws {
+        if let sealed {
+            try setText(Self.accountSession, sealed)
+        } else {
+            try db.execute("DELETE FROM device WHERE key = ?", [.text(Self.accountSession)])
+        }
+    }
+
+    private func time(_ key: String) throws -> Int64? {
+        guard let text = try text(key) else { return nil }
+        return try stored(Int64(text), "\(key): \(text)")
+    }
+
+    private func text(_ key: String) throws -> String? {
+        try db.query("SELECT value FROM device WHERE key = ?", [.text(key)]).first?.string("value")
+    }
+
+    private func setTime(_ key: String, _ at: Int64) throws { try setText(key, String(at)) }
+
+    private func setText(_ key: String, _ value: String) throws {
+        try db.execute("INSERT OR REPLACE INTO device (key, value) VALUES (?, ?)", [.text(key), .text(value)])
+    }
+
+    // Never renamed: a device that has moved its old data keeps these rows.
+    private static let oldAppMovedAt = "old-app-moved-at"
+    private static let oldAppCopiedAt = "old-app-copied-at"
+    private static let copyNoteSeenAt = "copy-note-seen-at"
+    private static let notificationsAskedAt = "notifications-asked-at"
+    private static let accountSession = "account-session"
+    private static let selectedTagMadeAt = "selected-tag-made-at"
+    private static let historyDaysZone = "history-days-zone"
+}

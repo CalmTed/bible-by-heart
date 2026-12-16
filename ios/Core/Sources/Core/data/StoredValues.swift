@@ -67,3 +67,13 @@ extension JsonObject {
         return value
     }
 }
+
+extension JsonValue {
+    func asStringOrNil() throws(StoredDataError) -> String? {
+        if case .null = self { return nil }
+        return try asString()
+    }
+
+    /// `text` as JSON: a string, or null when absent.
+    static func of(_ text: String?) -> JsonValue { text.map(JsonValue.string) ?? .null }
+}

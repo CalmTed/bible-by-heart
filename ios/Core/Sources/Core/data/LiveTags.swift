@@ -14,3 +14,14 @@ public enum LiveTags {
         return tags.filter { !$0.deleted && (carried.contains($0.id) || $0.id == swipeTagId) }
     }
 }
+
+extension LiveTags {
+    /// `of` for what `parts` hold, named as `TagNames` shows them with the built-in tag's
+    /// `selectedName`. Disk work: run it through `Storage`.
+    public static func of(_ parts: Storage.Parts, selectedName: String) throws -> [Tag] {
+        TagNames.shown(
+            of(try parts.tags.all(), passages: try parts.passages.all(), swipeTagId: try parts.settings.read().swipeTagId),
+            selectedName: selectedName
+        )
+    }
+}

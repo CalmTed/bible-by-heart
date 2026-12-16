@@ -6,6 +6,10 @@ public enum Appearance: String, CaseIterable, Sendable {
     case light
     case dark
 
+    public var code: String { rawValue }
+
+    public static func of(_ code: String) -> Appearance? { Appearance(rawValue: code) }
+
     public func isDark(systemIsDark: Bool) -> Bool {
         switch self {
         case .system: systemIsDark

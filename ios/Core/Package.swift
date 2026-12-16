@@ -10,7 +10,13 @@ let package = Package(
         .library(name: "Core", targets: ["Core"]),
     ],
     targets: [
-        .target(name: "Core", path: "Sources/Core"),
+        .target(
+            name: "Core",
+            dependencies: [.target(name: "WinSQLite3", condition: .when(platforms: [.windows]))],
+            path: "Sources/Core"
+        ),
+        // sqlite on Windows: the system's own winsqlite3; Apple's platforms import SQLite3.
+        .systemLibrary(name: "WinSQLite3", path: "Sources/WinSQLite3"),
         .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
     ],
     swiftLanguageModes: [.v6]

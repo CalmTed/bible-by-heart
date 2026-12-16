@@ -1,9 +1,9 @@
-#if canImport(SQLite3)
+#if canImport(SQLite3) || canImport(WinSQLite3)
 import Core
 import Foundation
 import XCTest
 
-/// sqlite itself, on the Mac: the steps `DatabaseTest` runs over the twin, the transactions and
+/// sqlite itself, on the Mac and on Windows: the steps `DatabaseTest` runs over the twin, the transactions and
 /// the app's whole schema.
 final class SqliteDatabaseTest: XCTestCase {
     private let schema = Schema([

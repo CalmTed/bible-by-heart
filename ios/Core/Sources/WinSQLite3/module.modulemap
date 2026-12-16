@@ -1,0 +1,5 @@
+module WinSQLite3 [system] {
+    header "shim.h"
+    link "winsqlite3"
+    export *
+}
