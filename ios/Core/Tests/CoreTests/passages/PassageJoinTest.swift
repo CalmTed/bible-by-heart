@@ -1,0 +1,107 @@
+import Core
+import XCTest
+
+final class PassageJoinTest: XCTestCase {
+    private func listed(
+        _ id: String, _ address: Address, archived: Bool = false, translationId: String? = "eng-kjv", text: String? = nil
+    ) -> ListedPassage {
+        ListedPassage(
+            id: id, address: address, title: id, interfaceTitle: id, text: text ?? id, tagNames: [], tagIds: [],
+            archived: archived, translationId: translationId, wholeText: false, level: .one, maxLevel: .one,
+            createdAt: 1, trainedAt: nil
+        )
+    }
+
+    private func john() throws -> ListedPassage { listed("john", try addr(42, 3, 16, 3, 18)) }
+
+    private func choices(_ others: ListedPassage...) throws -> [String] {
+        PassageJoin.choices("john", [try john()] + others).map(\.id)
+    }
+
+    func testAPassageIsJoinedOnlyWithTheOnesRightBeforeAndAfterItInTheListsOrder() throws {
+        let after = listed("after", try addr(42, 3, 19))
+        let before = listed("before", try addr(42, 3, 14, 3, 15))
+        let gap = listed("gap", try addr(42, 3, 20))
+        let shared = listed("shared", try addr(42, 3, 18, 3, 19))
+        let otherBook = listed("luke", try addr(41, 3, 19))
+
+        XCTAssertEqual(["after", "before"], try choices(after, gap, shared, otherBook, before))
+    }
+
+    func testAPassageWithNoNeighborHasNothingToJoin() throws {
+        XCTAssertEqual([], try choices(listed("gap", try addr(42, 3, 20)), listed("same", try addr(42, 3, 16, 3, 18))))
+        XCTAssertEqual([], PassageJoin.choices("gone", [try john()]))
+    }
+
+    func testAnArchivedNeighborAndOneInAnotherTranslationAreNotOffered() throws {
+        let archived = listed("archived", try addr(42, 3, 19), archived: true)
+        let other = listed("ukrainian", try addr(42, 3, 19), translationId: "ukr-ogi")
+        let own = listed("own", try addr(42, 3, 19), translationId: nil)
+
+        XCTAssertEqual([], try choices(archived, other, own))
+    }
+
+    func testAnArchivedPassageAndOneWithNoTextHaveNothingToJoin() throws {
+        let after = listed("after", try addr(42, 3, 19))
+        var archivedJohn = try john()
+        archivedJohn.archived = true
+        XCTAssertEqual([], PassageJoin.choices("john", [archivedJohn, after]))
+        var bare = after
+        bare.text = ""
+        XCTAssertEqual([], try choices(bare))
+        // The ESV's text is fetched for the new address, so a passage without it here joins all the same.
+        let esv = [try john(), after].map { passage -> ListedPassage in
+            var esv = passage
+            esv.translationId = TranslationText.esv
+            esv.text = ""
+            return esv
+        }
+        XCTAssertEqual(["after"], PassageJoin.choices("john", esv).map(\.id))
+    }
+
+    private func passage(
+        _ id: String, _ address: Address, _ level: PassageLevel, _ maxLevel: PassageLevel, _ tagIds: [String],
+        _ reached: [PassageLevel: Int64], _ every: Int?, translationId: String = "eng-kjv", text: String? = nil
+    ) throws -> Passage {
+        try Passage(
+            id: id, updatedAt: 5, createdAt: 5, translationId: translationId, address: address, text: text ?? id, tagIds: tagIds,
+            level: level, maxLevel: maxLevel, levelReachedAt: reached, repeatEveryDays: every
+        )
+    }
+
+    func testTheJoinedPassageHasBothTextsInBibleOrderTheTagsOfBothAndTheLowerLevel() throws {
+        let later = try passage(
+            "And this", try addr(42, 3, 19), .two, .four, ["hope", "faith"], [.one: 10, .two: 20, .three: 30, .four: 40], 7
+        )
+        let earlier = try passage("For God", try addr(42, 3, 16, 3, 18), .three, .three, ["faith", "love"], [.one: 11, .two: 12, .three: 13], 3)
+
+        let joined = try PassageJoin.joined(later, earlier, archiveTagIds: ["archive"], id: "new", now: 100)
+
+        XCTAssertEqual("new", joined.id)
+        XCTAssertEqual(100, joined.createdAt)
+        XCTAssertEqual(try addr(42, 3, 16, 3, 19), joined.address)
+        XCTAssertEqual("For God And this", joined.text)
+        XCTAssertEqual(["hope", "faith", "love"], joined.tagIds)
+        XCTAssertEqual(.two, joined.level)
+        XCTAssertEqual(.three, joined.maxLevel)
+        XCTAssertEqual([.one: 11, .two: 20, .three: 30], joined.levelReachedAt)
+        XCTAssertEqual(3, joined.repeatEveryDays)
+    }
+
+    func testAJoinedEsvPassageKeepsNoText() throws {
+        func esv(_ id: String, _ verse: Int) throws -> Passage {
+            try passage(id, try addr(42, 3, verse), .one, .one, [], [:], nil, translationId: TranslationText.esv, text: "")
+        }
+
+        XCTAssertEqual("", try PassageJoin.joined(try esv("a", 16), try esv("b", 17), archiveTagIds: [], id: "new", now: 100).text)
+    }
+
+    func testTheArchiveTagsAreKnownByTheirName() {
+        let tags = [
+            Tag(id: "a", updatedAt: 0, name: Tag.archivedName), Tag(id: "h", updatedAt: 0, name: "Hope"),
+            Tag(id: "b", updatedAt: 0, name: Tag.archivedName),
+        ]
+
+        XCTAssertEqual(["a", "b"], PassageJoin.archiveTagIds(tags))
+    }
+}
