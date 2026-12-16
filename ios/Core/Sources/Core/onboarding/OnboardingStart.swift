@@ -66,4 +66,61 @@ public enum OnboardingStart {
             return added
         }
     }
+    /// Saves a passage made in the passage editor with its tags, its new tags made with it, whole
+    /// or not at all. A passage already saved is not added again, and its new tags are not made
+    /// either. Own text is saved with no translation, and at a saved address it is another
+    /// wording, so it is always added. Typed tag names match as `TagNames` shows them, the
+    /// built-in tag named `selectedName`. Disk work: run it through `Storage`.
+    public static func saveAdded(_ parts: Storage.Parts, _ added: AddedPassage, now: Int64, selectedName: String) throws {
+        let stored = OwnText.storedId(added.translationId)
+        try parts.inTransaction {
+            let saved = try stored != nil
+                && parts.passages.all().contains { $0.translationId == stored && $0.address == added.passage.address }
+            guard !saved else { return }
+            let tagIds = try added.tags.save(parts, selectedName: selectedName)
+            if stored == TranslationText.esv {
+                try saveTypedEsv(parts, added.passage, now: now, tagIds: tagIds)
+            } else {
+                try save(parts, stored, [added.passage], now: now, tagIds: tagIds)
+            }
+        }
+    }
+
+    /// Saves an ESV passage the person typed: its text is the passage's own, flagged, when it fits
+    /// the ESV limit; otherwise the passage keeps no text and its text is fetched as for any ESV
+    /// passage.
+    private static func saveTypedEsv(_ parts: Storage.Parts, _ typed: ChosenPassage, now: Int64, tagIds: [String]) throws {
+        let text = typed.text ?? ""
+        let ownText = try !text.isEmpty && PassageTextCache(parts).keepOwnText(nil, typed.address)
+        try parts.passages.save(
+            try Passage(
+                id: RecordId.random(),
+                updatedAt: now,
+                createdAt: now,
+                translationId: TranslationText.esv,
+                address: typed.address,
+                text: ownText ? text : "",
+                tagIds: tagIds,
+                ownText: ownText
+            )
+        )
+    }
+
+    /// Saves the passages `added` by hand and still chosen, then those chosen among the
+    /// suggestions in `translationId`, all of them or none. A suggestion at the address of one
+    /// added by hand is that passage already, so the text and tags given by hand are the ones
+    /// kept; the built-in tag is named `selectedName`. Disk work: run it through `Storage`.
+    public static func saveAll(
+        _ parts: Storage.Parts,
+        _ translationId: String,
+        _ chosen: [ChosenPassage],
+        _ added: [AddedPassage],
+        now: Int64,
+        selectedName: String
+    ) throws {
+        try parts.inTransaction {
+            for passage in added where passage.chosen { try saveAdded(parts, passage, now: now, selectedName: selectedName) }
+            try save(parts, translationId, chosen, now: now)
+        }
+    }
 }

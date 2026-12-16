@@ -333,3 +333,7 @@ Done: split onboarding screens; this half is iOS strings (all of Android's strin
 
 ### 2026-12-16 05:52
 Done: iOS picker: Chip, TextLink, Pages (PageTurn in Core, tested), PageSwitch, BottomBackdrop, Toast, ReportButton and BugIcon, SuggestionCard, OnboardingScreen with restore; AppData's save and network calls, PickerSources; the welcome opens it. Not done: added passages, start, report (later tasks, noted). Uncompiled: all of ios/, these too. Check first: OnMain boxes, Pages vs scroll gestures, card growth. Friction: no Swift here.
+
+
+### 2026-12-16 09:09
+Done: split passages in three; this is Core: PassageList, TagChoice (+ editor tag state), PassageJoin, EditedText, SavedPassageEdit, RepeatEvery, PassageTotals (LevelTotal in AppTotals.swift, alone), PassageAbout, AddedPassage, saveAdded/saveAll; Kotlin and device tests ported. Uncompiled: all of ios/, these too. Check first: try placement, tuple pending list in refreshed, XCTest helper names. Stale RUNNING (05:53) retaken.
