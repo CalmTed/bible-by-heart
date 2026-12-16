@@ -355,3 +355,6 @@ Done: iOS onboarding "Add your own": the picker opens the address picker in its 
 
 ### 2026-12-16 10:37
 Done: split training in four; this is Core: TestRules, PlannedTest, OpenLevels, PerfectRun, LevelStanding, SpacedGap, DailyMix, TrainModePassages, SessionLevels, TestInput, level 1–2 generators (TrainingPlan only its constants), Kotlin tests ported; new fixtures generators, spaced-gaps, daily-mix from the Kotlin exporter, read by TrainingFixturesTest. HomeTrainMode test waits for iOS home. Uncompiled: all of ios/, these too. Check first: shadowing, `if` expression in the fixture test.
+
+### 2026-12-16 10:44
+Done: iOS training Core levels 3–5: ErrorWords, FirstWords, Gaps (bank order), Phrases, SentenceRuns, Typing, GapText and SurroundingText as Core logic (drawing comes with the screen), Level30/32/40/50 generators; Kotlin tests ported; generators fixture now covers 30–50 with wrong words and a long passage. Uncompiled: all of ios/, these too. Check first: Gaps.inBankOrder (Foundation locale compare against Java's Collator) on the fixture, GapText's map mutating `next`.

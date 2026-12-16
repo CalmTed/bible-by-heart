@@ -29,18 +29,19 @@ enum GeneratorFixtures {
         _ createdAt: Int64,
         _ level: TestLevel = .l10,
         errorCount: Int = 0,
-        wrongAddresses: [Address] = []
+        wrongAddresses: [Address] = [],
+        wrongWords: [WrongWord] = []
     ) -> HistoryEntry {
         HistoryEntry(
             id: "h\(passageId)\(createdAt)", createdAt: createdAt, sessionId: "s", passageId: passageId, level: level,
             tries: [TestTry(startedAt: createdAt - 1, finishedAt: createdAt)], question: TestQuestion(), errorCount: errorCount,
-            wrongAddresses: wrongAddresses
+            wrongAddresses: wrongAddresses, wrongWords: wrongWords
         )
     }
 
     /// A perfect run of `length` tests at `level` for `passageId`.
     static func perfectRun(_ passageId: String, _ length: Int = 1, _ level: TestLevel = .l10) -> [HistoryEntry] {
-        (1...length).map { entry(passageId, Int64($0), level) }
+        (0..<length).map { entry(passageId, Int64($0 + 1), level) }
     }
 
     static func input(_ passages: [Passage], _ history: [HistoryEntry] = [], seed: Int = 0) -> TestInput {

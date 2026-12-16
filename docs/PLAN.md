@@ -25,7 +25,6 @@
 
 
 
-- iOS training Core, levels 3–5: Gaps, Phrases, SentenceRuns, GapText, SurroundingText, FirstWords, Typing, ErrorWords, the level 3–5 generators, their Kotlin tests ported, the training fixture extended to them
 - iOS training Core, the session: AskedTest, Answer, AnswerOption, TrainingPlan with its Maker and load, TestRecord, TrainingRun, TrainingProgress, TrainingResults, SavedTraining, TextsToLearn; Kotlin tests ported
 - iOS training screen, levels 1–2: the screen, its test views for levels 1 and 2, leave and level sheets, AppData's training calls; home's and the list's train buttons open it
 - iOS training, levels 3–5 and address tests
