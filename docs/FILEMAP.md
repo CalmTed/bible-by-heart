@@ -57,7 +57,7 @@ protocol the stores use; `SqliteDatabase` over Apple's sqlite, and over Windows'
 tests use a file twin) and `Database` (the migration runner), the stores (`PartStore` with
 `PartRowShapes`, `SettingsStore`, `DeviceStore`, `HistoryStore`, `PassageTextStore`,
 `ReportStore`, `LogStore`), `Storage` (the lock, the executor, restore, wipe and the resets),
-`SerialQueue` and `AppData` (only the calls of the features ported so far), `time` (`LocalDate`,
+`SerialQueue` and `AppData` (only the calls of the features ported so far, the network ones too), `time` (`LocalDate`,
 `LocalTime`: Android's `java.time` values the app stores), `feedback/Report`,
 `reminders/ReminderTimes` (only the fallback time), `ui/AppLanguage`, `address` (`Address` with
 `parse`, `Verse` for Kotlin's chapter-verse pair, `ParsedAddress`, `Numbering` and
@@ -71,22 +71,25 @@ held by `fixtures/passage-text.json`), `translations` (`ShippedTranslations`, `O
 `TextStyle`, `Motion`, `Blend`, `Appearance` in `Theme.swift`) and `nav` (`Navigator`, `Stage`,
 `ScreenSlide`, generic over the app's screen type; `SavedStack`, the stack as JSON text;
 `BackSwipe`, the edge swipe's share and go-back decision, which Android's system makes) and
-`kit` (`Button` with `ButtonKind` and `ButtonColors`, `PressScale` with its spring) and `art`
-(`Artwork`, `PathData`, `Sword` without its tap effect, `CheckIcon`, `CloseIcon`, `PlusIcon`),
+`kit` (`Button` with `ButtonKind` and `ButtonColors`, `PressScale` with its spring, `PageTurn`, the
+pages' drag and settle, which Android keeps in `Pages`) and `art`
+(`Artwork`, `PathData`, `Sword` without its tap effect, `CheckIcon`, `CloseIcon`, `PlusIcon`, `BugIcon`),
 and `onboarding/WelcomeOpening` (the opening's times, which Android keeps in `WelcomeScreen`), so far.
 `ios/App` holds `BibleByHeart.xcodeproj` (targets `BibleByHeart` and `BibleByHeartUITests`,
 buildable folders, `Core` as a local package), `Info.plist` (the scene, the restoration
 activity type, `BBHServer` from the `BBH_SERVER` build setting, staging in the project), and in `BibleByHeart/` the app and scene delegates (`SceneDelegate.swift` also
 holds `RootViewController`: navigator, back swipe, the saved stack through the scene's
-restoration activity), `api/AppServer.swift` (the build's server and the one `ApiClient`), `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers),
+restoration activity), `api/AppServer.swift` (the build's server and the one `ApiClient`), `data/PickerSources.swift` (the process's suggestion list and text queues, which Android keeps in `AppData`), `ui/theme/Theme.swift` (UIKit colors, fonts, text, layers),
 `ui/motion/FrameClock.swift` (the display link clock), `ui/nav` (`Screen`, `NavigatorView`,
 `BackSwipeGesture`, `ViewState` for views with a restoration id) and `ui/kit` (`PressControl`,
 the base of the buttons; `Label`, `Button`, `Card`, `IconButton`, `RoundButton`, `Entrance`,
+`Chip`, `TextLink`, `Pages`, `PageSwitch`, `BottomBackdrop`, `Toast` (Android's system toast),
 `TopInset` and `BottomInset` with their gaps over the safe area), `ui/art` (`ArtworkPainter`,
 `ArtworkView`), `ui/Strings.swift` (the words in the interface language, from its `.lproj`, with
-plurals), `ui/Action.swift`, `ui/Later.swift` (Android's `postDelayed`), `AppScreens.swift`
+plurals), `ui/Action.swift`, `ui/Later.swift` (Android's `postDelayed`), `ui/OnMain.swift` (a main-thread
+value carried through a worker's callback), `feedback/ReportButton.swift` (with the title row), `AppScreens.swift`
 (the screens and the ways between them; the app opens on the welcome) and
-`onboarding/WelcomeScreen.swift`, so far. `en.lproj` and `uk.lproj` hold `Localizable.strings`
+`onboarding` (`WelcomeScreen`, `OnboardingScreen`, the passage picker, `SuggestionCard`), so far. `en.lproj` and `uk.lproj` hold `Localizable.strings`
 and `.stringsdict`, written from Android's `strings.xml` by `scripts/iosStrings.mjs` (never by
 hand; `scripts/iosStrings.test.mjs` fails while they differ, run by the commit script).
 

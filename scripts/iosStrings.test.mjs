@@ -8,7 +8,8 @@ test("the iPhone app's strings are the ones the Android app's strings.xml writes
   for (const [path, content] of Object.entries(currentFiles())) {
     let onDisk = "";
     try {
-      onDisk = readFileSync(join(iosRoot, path), "utf8");
+      // git may check the files out with CRLF line ends.
+      onDisk = readFileSync(join(iosRoot, path), "utf8").replace(/\r\n/g, "\n");
     } catch {
       // A missing file fails below like a stale one.
     }

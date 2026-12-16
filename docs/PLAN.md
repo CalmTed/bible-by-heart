@@ -25,15 +25,14 @@
 
 
 
-- iOS onboarding picker: Chip, PageSwitch, Pages, TextLink, BottomBackdrop, the report button's title row, suggestion cards (UIKit, as Android), the picker screen (recommendations, topics, Bible order, translation switch, start button and saving), reached from the welcome's "Choose passages"
-- iOS passages: list, filter, editor (with the address picker screen), tags, join; the picker's "Add your own" (AddedPassage, OnboardingStart's saveAdded and saveAll)
+- iOS passages: list, filter, editor (with the address picker screen), tags, join; the picker's "Add your own" (AddedPassage, OnboardingStart's saveAdded and saveAll, the added cards on For you); the picker opened again from the list (adding, the held passages left out)
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
 - iOS training, finish, results, history, spaced gaps
-- iOS home
-- iOS start: the stored language and theme read before the first frame (as Android's MainActivity; Strings.current takes the chosen language), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
+- iOS home; the welcome's "Go home" and the picker's start (home, then training) lead there
+- iOS start: the stored language, theme and default translation read before the first frame (as Android's MainActivity; Strings.current takes the chosen language, the picker's translation follows the stored one), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
 - iOS stats: screen, records, milestones, calendar and day screen
-- iOS settings, reminders, reports, account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
+- iOS settings, reminders, reports (the bug buttons open the form; waiting text and reports fetched again when the phone comes online, as Android's network callback), account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md
 - iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan
 - MILESTONE iOS: first build on the Mac: compile and fix the UIKit layer, simulator run of every screen, screenshots, then a staging push to TestFlight for Fedir's friend — waits for Fedir

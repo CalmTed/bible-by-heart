@@ -18,8 +18,13 @@ struct Strings {
 
     /// The strings of the interface language: the one `chosen` in settings, else the phone's.
     static func current(chosen: AppLanguage?) -> Strings {
-        let phone = Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier }
-        return Strings(language: AppLanguage.current(chosen: chosen, phoneLanguage: phone))
+        Strings(language: AppLanguage.current(chosen: chosen, phoneLanguage: phoneLanguage))
+    }
+
+    /// The code of the phone's first language, which may be one the interface is not in; nil
+    /// when it names none.
+    static var phoneLanguage: String? {
+        Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier }
     }
 
     /// The string `key`.

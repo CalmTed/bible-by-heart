@@ -5,7 +5,7 @@ final class SmallIconsTest: XCTestCase {
     private let color: UInt32 = 0xFF12_3456
 
     private var icons: [(String, Artwork)] {
-        [("plus", PlusIcon.of(color)), ("check", CheckIcon.of(color)), ("close", CloseIcon.of(color))]
+        [("plus", PlusIcon.of(color)), ("check", CheckIcon.of(color)), ("close", CloseIcon.of(color)), ("bug", BugIcon.of(color))]
     }
 
     /// Checks every point a path passes through against `inside`.

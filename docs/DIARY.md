@@ -330,3 +330,6 @@ Done: split onboarding; this half is Core: Suggestions, SuggestionOrder, Suggest
 
 ### 2026-12-16 05:28
 Done: split onboarding screens; this half is iOS strings (all of Android's strings.xml, plurals in stringsdict, by scripts/iosStrings.mjs; its node test runs in the commit script), Strings in the interface language, Core art (Artwork, PathData, Sword, icons) with tests, ArtworkView, Entrance, the welcome with its opening; the app opens on it, buttons not wired yet. Navigator keeps a part's rise while sliding. Uncompiled: all of ios/, these too. Check first: Later's Task closures, stringsdict plurals in uk.
+
+### 2026-12-16 05:52
+Done: iOS picker: Chip, TextLink, Pages (PageTurn in Core, tested), PageSwitch, BottomBackdrop, Toast, ReportButton and BugIcon, SuggestionCard, OnboardingScreen with restore; AppData's save and network calls, PickerSources; the welcome opens it. Not done: added passages, start, report (later tasks, noted). Uncompiled: all of ios/, these too. Check first: OnMain boxes, Pages vs scroll gestures, card growth. Friction: no Swift here.
