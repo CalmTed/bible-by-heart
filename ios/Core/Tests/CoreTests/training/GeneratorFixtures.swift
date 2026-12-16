@@ -2,6 +2,14 @@ import Core
 
 /// Passages, history and inputs the generator tests share.
 enum GeneratorFixtures {
+    /// Whether `history` has a test of the passage in a session other than the one given, from
+    /// `from` to `until`, both included.
+    static func testedElsewhere(_ history: [HistoryEntry]) -> TestedElsewhere {
+        { passageId, sessionId, from, until in
+            history.contains { $0.passageId == passageId && $0.sessionId != sessionId && (from...until).contains($0.createdAt) }
+        }
+    }
+
     /// Enough seeds that every branch a generator takes by chance is taken.
     static let seeds = 0..<300
 

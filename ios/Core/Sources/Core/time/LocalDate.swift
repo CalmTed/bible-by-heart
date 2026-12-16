@@ -36,6 +36,18 @@ public struct LocalDate: Hashable, Comparable, Sendable, CustomStringConvertible
 
     public func plusDays(_ days: Int64) -> LocalDate { LocalDate(epochDay: epochDay + days) }
 
+    /// This date `months` later, as Android's `plusMonths` gives it: a day the month does not
+    /// have becomes its last (31 January plus a month is 28 or 29 February).
+    public func plusMonths(_ months: Int) -> LocalDate {
+        let date = civil
+        let counted = date.year * 12 + (date.month - 1) + months
+        let year = counted >= 0 ? counted / 12 : (counted - 11) / 12
+        let month = counted - year * 12 + 1
+        let day = Swift.min(date.day, Self.length(month: month, year: year))
+        // The day is within the month by the line above, so the date always exists.
+        return (try? LocalDate(year: year, month: month, day: day)) ?? self
+    }
+
     /// The date `at` epoch milliseconds falls on in `zone`.
     public static func of(_ at: Int64, in zone: TimeZone) -> LocalDate {
         let offset = Int64(zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(at) / 1000))) * 1000

@@ -19,6 +19,14 @@ final class LocalDateTest: XCTestCase {
         XCTAssertEqual("2026-03-20", try LocalDate(year: 2026, month: 3, day: 20).description)
     }
 
+    func testMonthsLaterKeepTheDayOrTakeTheMonthsLast() throws {
+        XCTAssertEqual(try LocalDate(year: 2026, month: 12, day: 8), try LocalDate(year: 2026, month: 11, day: 8).plusMonths(1))
+        XCTAssertEqual(try LocalDate(year: 2027, month: 2, day: 28), try LocalDate(year: 2027, month: 1, day: 31).plusMonths(1))
+        XCTAssertEqual(try LocalDate(year: 2028, month: 2, day: 29), try LocalDate(year: 2027, month: 11, day: 30).plusMonths(3))
+        XCTAssertEqual(try LocalDate(year: 2026, month: 12, day: 8), try LocalDate(year: 2023, month: 12, day: 8).plusMonths(36))
+        XCTAssertEqual(try LocalDate(year: 2025, month: 12, day: 31), try LocalDate(year: 2026, month: 1, day: 31).plusMonths(-1))
+    }
+
     func testADayAMonthDoesNotHaveIsRefused() {
         XCTAssertThrowsError(try LocalDate(year: 2026, month: 2, day: 29))
         XCTAssertThrowsError(try LocalDate(year: 1900, month: 2, day: 29))
