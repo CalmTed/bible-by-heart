@@ -409,3 +409,6 @@ Done: iOS settings pages: TranslationDefault, Log (share with subject), TrainMod
 
 ### 2026-12-16 22:30
 Done (Fedir live, second task, no simulator run as he asked): iOS reminders. Core ReminderTimes, ReminderPlan (14 ahead, one a day on days not trained: iOS runs no code when one shows), ReminderTexts with tests; each text is picked by the time its reminder shows, so the night text only shows at night (tested). App: Reminders sets UNCalendar requests on start, return, session end and each settings change; ReminderTimeDialog; try-the-reminder row. Not run: notifications on the simulator. Uncompiled: nothing.
+
+### 2026-12-16 22:35
+Done: iOS accounts by email code: Core AccountClient/Form/Flows, Session(Store) sealed by TokenVault (Keychain P-256, ECIES), OldAppSession moves the Expo Keychain tokens on production builds only, then forgets them; settings chip, UserScreen (log out, delete), Reset all deletes the account first; report box with the account email. ActionColumn got keyboard room + backdrop. AccountTour ran signed out. Not run: code screen, signed-in screens (no test account). Found: Android loses name on refresh (deleteAccount), empty chip if userInfo fails. Uncompiled: nothing.

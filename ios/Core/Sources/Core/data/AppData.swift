@@ -28,6 +28,13 @@ public final class AppData: Sendable {
     /// Where the old app may have left its data (see `OldAppStorage.folders`).
     private let oldFolders: [URL]
 
+    /// The server this build talks to, the key that seals the account's tokens, and where the old
+    /// app kept its sign-in.
+    private let server: ApiHost.Server
+    private let vault: any SessionStore.Vault
+    private let oldSession: any OldAppSession.Keychain
+    private let accounts: AccountFlows
+
     public init(
         interfaceLanguage: BookNameLanguage,
         selectedTagName: String,
@@ -37,7 +44,10 @@ public final class AppData: Sendable {
         executor: TaskExecutor,
         api: ApiClient,
         caches: URL,
-        oldFolders: [URL]
+        oldFolders: [URL],
+        server: ApiHost.Server,
+        vault: any SessionStore.Vault,
+        oldSession: any OldAppSession.Keychain
     ) {
         self.interfaceLanguage = interfaceLanguage
         self.selectedTagName = selectedTagName
@@ -49,6 +59,10 @@ public final class AppData: Sendable {
         reports = ReportQueue(send: ReportSender(api: api).send)
         self.caches = caches
         self.oldFolders = oldFolders
+        self.server = server
+        self.vault = vault
+        self.oldSession = oldSession
+        accounts = AccountFlows(api: api, executor: executor, storage: storage, vault: vault, server: server)
     }
 
     /// Reads the settings stored in `storage`, then calls `onRead` on the main thread: before
@@ -78,14 +92,24 @@ public final class AppData: Sendable {
         storage.run(startRoute, onResult: onFound)
     }
 
-    /// Where the app opens, on a worker: the old app's data is moved, and «Selected» is made on
-    /// the first start.
+    /// Where the app opens, on a worker: the old app's data is moved, its sign-in too
+    /// (`OldAppSession`), and «Selected» is made on the first start. A sign-in that cannot be
+    /// moved is kept in the log and never stops the start.
     private var startRoute: @Sendable (Storage.Parts) throws -> StartRoute.Route {
         let oldFolders = oldFolders
         let selectedTagName = selectedTagName
         let now = Storage.systemClock()
+        let storage = storage
+        let oldSession = oldSession
+        let vault = vault
+        let server = server
         return { parts in
             let route = try StartRoute.find(parts, oldFolders: oldFolders, now: now)
+            do {
+                try OldAppSession.move(from: oldSession, into: SessionStore(parts.device, vault: vault, server: server), server: server)
+            } catch {
+                storage.logError(Storage.oldAppTag, error)
+            }
             try SelectedTag.ensure(parts, name: selectedTagName, now: now)
             return route
         }
@@ -407,8 +431,55 @@ public final class AppData: Sendable {
     /// Reads what the settings page shows (`SettingsPage.load`), then calls `onLoaded` on the main thread.
     public func loadSettings(_ onLoaded: @escaping @Sendable (Result<SettingsPage, any Error>) -> Void) {
         let selectedTagName = selectedTagName
-        storage.runFor(Storage.settingsTag, { try SettingsPage.load($0, selectedName: selectedTagName) }, onResult: onLoaded)
+        let vault = vault
+        let server = server
+        storage.runFor(
+            Storage.settingsTag,
+            { parts in
+                var page = try SettingsPage.load(parts, selectedName: selectedTagName)
+                page.account = try SessionStore(parts.device, vault: vault, server: server).load()?.summary
+                return page
+            }, onResult: onLoaded)
     }
+
+    /// Reads the signed-in account's email, empty when none, then calls `onLoaded` on the main thread.
+    public func loadAccountEmail(_ onLoaded: @escaping @Sendable (Result<String, any Error>) -> Void) {
+        let vault = vault
+        let server = server
+        storage.runFor(
+            Storage.settingsTag, { try SessionStore($0.device, vault: vault, server: server).load()?.email ?? "" }, onResult: onLoaded)
+    }
+
+    /// Asks for a sign-in code to be sent to `email`, written in the interface's language; `onResult`
+    /// hears of it on the main thread.
+    public func requestEmailCode(_ email: String, onResult: @escaping AccountFlows.Done) {
+        accounts.requestEmailCode(email, interfaceAppLanguage, onResult: onResult)
+    }
+
+    /// Signs in with the `code` sent to `email`, making the account when there is none; `onResult`
+    /// hears on the main thread, once the session is kept.
+    public func logInWithEmailCode(_ email: String, _ code: String, onResult: @escaping AccountFlows.Done) {
+        accounts.logInWithEmailCode(email, code, interfaceAppLanguage, onResult: onResult)
+    }
+
+    /// Signs out on the server when it answers and on this phone always; `onResult` hears of it on the main thread.
+    public func logOut(_ onResult: @escaping AccountFlows.Done) { accounts.logOut(onResult: onResult) }
+
+    /// Removes the account from the server, and the phone's data too when `wipePhone`, after which
+    /// the first start's work runs again; `onResult` hears of it on the main thread.
+    public func deleteAccount(wipePhone: Bool, onResult: @escaping AccountFlows.Done) {
+        let start = startRoute
+        accounts.deleteAccount(wipePhone: wipePhone, afterWipe: { _ = try start($0) }, onResult: onResult)
+    }
+
+    /// Reads the account's name and email from the server when the phone does not know them yet
+    /// (`AccountFlows.completeSummary`); `onKnown` hears on the main thread whether they came.
+    public func completeAccount(_ onKnown: @escaping @Sendable (Bool) -> Void = { _ in }) {
+        accounts.completeSummary(onKnown: onKnown)
+    }
+
+    /// The interface's language as the API names the language of its emails.
+    private var interfaceAppLanguage: AppLanguage? { AppLanguage.of(interfaceLanguage.rawValue) }
 
     /// Stores `change` made to the stored settings (`SettingsPage.change`), then hands the
     /// settings stored to `onStored` on the main thread.
@@ -426,7 +497,9 @@ public final class AppData: Sendable {
     }
 
     /// Removes `what` from the phone, then tells `onDone` on the main thread whether it was removed;
-    /// after everything is removed, the first start's work runs again.
+    /// after everything is removed, the first start's work runs again. Everything, while signed in,
+    /// deletes the account from the server first (`AccountFlows.resetAll`), and nothing is removed
+    /// when that is refused.
     public func resetPhone(_ what: PhoneReset, onDone: @escaping @Sendable (Bool) -> Void) {
         let done: @Sendable (Result<Void, any Error>) -> Void = { result in
             if case .success = result { onDone(true) } else { onDone(false) }
@@ -437,10 +510,7 @@ public final class AppData: Sendable {
         case .all:
             // The phone then holds what a first start makes, «Selected» too, as a new install does.
             let start = startRoute
-            storage.wipe(Storage.settingsTag) { [storage] wiped in
-                guard case .success = wiped else { return done(wiped) }
-                storage.run({ _ = try start($0) }, onResult: done)
-            }
+            accounts.resetAll(afterWipe: { _ = try start($0) }) { onDone($0.isDone) }
         }
     }
 

@@ -73,7 +73,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 applicationSupport: .applicationSupportDirectory,
                 documents: .documentsDirectory,
                 bundleId: Bundle.main.bundleIdentifier ?? ""
-            )
+            ),
+            server: AppServer.server,
+            vault: TokenVault(),
+            oldSession: OldAppKeychain()
         )
         self.data = data
         self.strings = strings
@@ -83,6 +86,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Reports written offline go once the API answers: at the start, on each return, and
         // each time the phone comes online.
         data.sendWaitingReports()
+        // A session moved from the old app learns its name and email once the server answers.
+        data.completeAccount()
         if onlineWatch == nil {
             onlineWatch = OnlineWatch { [weak self] in
                 self?.data?.sendWaitingReports()
@@ -108,6 +113,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 if let moved, moved != look { return self.open(moved, saved: nil) }
                 root.start([screens.first(StartRoute.of(found.map { $0.route }))])
                 self.show(root, screens)
+                // The start may have moved the old app's sign-in just now.
+                data.completeAccount()
             }
         }
     }

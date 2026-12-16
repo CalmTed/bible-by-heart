@@ -60,6 +60,9 @@ public enum RowIcons {
     /// An arrow up from under a line.
     public static let upload = "M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4.5H19"
 
+    /// A bin with its lid and two grooves.
+    public static let trash = "M5 7H19M9 7V4.5H15V7M7 7L8 20H16L17 7M10 11V16M14 11V16"
+
     private static let line: Float = 1.9
 
     /// A circle around (`cx`, `cy`) of radius `r`, in four curves, written as Kotlin writes its numbers.

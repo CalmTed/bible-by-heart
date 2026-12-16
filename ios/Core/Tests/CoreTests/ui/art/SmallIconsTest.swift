@@ -20,7 +20,8 @@ final class SmallIconsTest: XCTestCase {
             ("shield", RowIcons.of(RowIcons.shield, color)), ("doc", RowIcons.of(RowIcons.doc, color)),
             ("bell", RowIcons.of(RowIcons.bell, color)), ("textSize", RowIcons.of(RowIcons.textSize, color)),
             ("code", RowIcons.of(RowIcons.code, color)), ("download", RowIcons.of(RowIcons.download, color)),
-            ("upload", RowIcons.of(RowIcons.upload, color)),
+            ("upload", RowIcons.of(RowIcons.upload, color)), ("trash", RowIcons.of(RowIcons.trash, color)),
+            ("envelope", FieldIcons.envelope(color)), ("person", FieldIcons.person(color)), ("lock", FieldIcons.lock(color)),
         ]
     }
 

@@ -7,6 +7,10 @@ import UIKit
 /// `keep`, which keeps it on the phone and sends it when it can; once it is kept, the form gives
 /// way to a thank-you whose button `close`s the screen. A report not kept says so and the text
 /// stays, to send again. `sent` builds the screen as the thank-you, as it was left.
+///
+/// When the person is signed in, a box to tick takes the email field's place: ticked, the report
+/// goes with the account's email (`withAccount`, off until ticked). `accountEmail` hands that
+/// email over, or nothing when no one is signed in; it may arrive after the form is shown.
 @MainActor
 final class ReportScreen: Screen {
     private let theme: () -> Theme
@@ -15,6 +19,13 @@ final class ReportScreen: Screen {
     let from: String
     private let keep: (_ text: String, _ email: String?, _ from: String, _ onKept: @escaping (Bool) -> Void) -> Void
     private let close: () -> Void
+    private let accountEmail: (@escaping (String) -> Void) -> Void
+
+    /// The signed-in account's email, once it is known; nil while no one is signed in.
+    private var account: String?
+
+    /// The account's email goes with the report: the box is ticked.
+    private(set) var withAccount: Bool
 
     /// The report is kept: the thank-you is shown.
     private(set) var sent: Bool
@@ -26,6 +37,8 @@ final class ReportScreen: Screen {
     private let holder = UIView()
     private var input: TextArea?
     private var emailInput: Input?
+    private var emailSlot: UIStackView?
+    private var emailNote: Label?
     private var sendButton: Button?
     private var notKept: Label?
     private var allParts: [UIView] = []
@@ -38,6 +51,8 @@ final class ReportScreen: Screen {
         strings: Strings,
         from: String,
         sent: Bool,
+        withAccount: Bool,
+        accountEmail: @escaping (@escaping (String) -> Void) -> Void,
         keep: @escaping (_ text: String, _ email: String?, _ from: String, _ onKept: @escaping (Bool) -> Void) -> Void,
         close: @escaping () -> Void
     ) {
@@ -46,6 +61,8 @@ final class ReportScreen: Screen {
         self.strings = strings
         self.from = from
         self.sent = sent
+        self.withAccount = withAccount
+        self.accountEmail = accountEmail
         self.keep = keep
         self.close = close
         super.init(kind: kind)
@@ -96,6 +113,29 @@ final class ReportScreen: Screen {
     override func save(into state: inout JsonObject) {
         state[Self.fromKey] = .string(from)
         state[Self.sentKey] = .boolean(sent)
+        state[Self.accountKey] = .boolean(withAccount)
+    }
+
+    /// The email the report goes with: the account's when its box is ticked, else what the email field holds.
+    private var replyEmail: String? {
+        if let account { return withAccount ? account : nil }
+        return emailInput?.text
+    }
+
+    /// Puts the account's box in the email field's place when someone is signed in; `email` is empty otherwise.
+    private func showAccount(_ email: String) {
+        guard let slot = emailSlot, !email.isEmpty, account == nil else { return }
+        account = email
+        let box = CheckBox(theme: theme(), clock: clock, title: strings.format("report_account_email", email), on: withAccount) {
+            [weak self] on in self?.withAccount = on
+        }
+        box.accessibilityIdentifier = "report_account_box"
+        slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        // The typed email goes with its field: the account's email is the one that goes.
+        emailInput = nil
+        slot.addArrangedSubview(box)
+        emailNote?.isHidden = true
+        updateSend()
     }
 
     private func titleRow(_ theme: Theme, _ title: String) -> UIView {
@@ -134,8 +174,13 @@ final class ReportScreen: Screen {
         emailInput.autocorrectionType = .no
         emailInput.addAction(UIAction { [weak self] _ in self?.updateSend() }, for: .editingChanged)
         self.emailInput = emailInput
-        column.addContent(emailInput, top: Metrics.spaceM)
+        // The slot holds the email field, or the account's box once the account is known.
+        let emailSlot = UIStackView(arrangedSubviews: [emailInput])
+        emailSlot.axis = .vertical
+        self.emailSlot = emailSlot
+        column.addContent(emailSlot, top: Metrics.spaceM)
         let emailNote = Label(theme: theme, style: .caption, text: strings("report_email_note"), color: p.textSecond)
+        self.emailNote = emailNote
         column.addContent(emailNote, top: Metrics.spaceS)
         let notKept = Label(theme: theme, style: .body, text: strings("report_not_kept"), color: p.attention)
         notKept.isHidden = true
@@ -143,18 +188,21 @@ final class ReportScreen: Screen {
         column.addContent(notKept, top: Metrics.spaceM)
         let sendButton = Button(theme: theme, clock: clock, title: strings("report_send")) { [weak self] in
             guard let self else { return }
-            send(self.input?.text ?? "", email: self.emailInput?.text)
+            send(self.input?.text ?? "", email: self.replyEmail)
         }
         self.sendButton = sendButton
         column.addAction(sendButton, top: ActionColumn.firstActionSpace)
         updateSend()
         allParts = column.parts()
+        accountEmail { [weak self] email in self?.showAccount(email) }
     }
 
     private func showThanks() {
         let theme = theme()
         input = nil
         emailInput = nil
+        emailSlot = nil
+        emailNote = nil
         sendButton = nil
         notKept = nil
         let column = newColumn(theme)
@@ -180,11 +228,18 @@ final class ReportScreen: Screen {
 
     private static let fromKey = "from"
     private static let sentKey = "sent"
+    private static let accountKey = "account"
 
     /// The screen the form was opened from, as `save` wrote it.
     static func from(_ state: JsonObject) -> String {
         guard case .string(let from)? = state[fromKey] else { return "unknown" }
         return from
+    }
+
+    /// Whether the account's box was ticked when `state` was saved.
+    static func withAccount(_ state: JsonObject) -> Bool {
+        guard case .boolean(let on)? = state[accountKey] else { return false }
+        return on
     }
 
     static func sent(_ state: JsonObject) -> Bool {
