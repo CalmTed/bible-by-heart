@@ -56,6 +56,12 @@ final class ListRow: PressControl {
         if let view { row.addArrangedSubview(view) }
     }
 
+    /// Puts `view` at the start of the row, `gap` points before the title.
+    func setLeading(_ view: UIView, gap: Float) {
+        row.insertArrangedSubview(view, at: 0)
+        row.setCustomSpacing(CGFloat(gap), after: view)
+    }
+
     override var isEnabled: Bool {
         didSet { alpha = isEnabled ? 1 : CGFloat(Metrics.disabledAlpha) }
     }

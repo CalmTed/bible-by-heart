@@ -20,6 +20,10 @@ import UIKit
 /// that has none there (every ESV one), from `texts` address by address. `shownIds`,
 /// `chosenIds`, `page`, `openedTopics` and `restoredScrollY` restore the picker as it was left.
 /// The bug beside the title runs `report`.
+///
+/// Opened `adding` to the passages of someone who has some, the button says "Add" instead of
+/// "Start learning", and the suggestions wait for the passages `loadHeld` hands over, on the main
+/// thread, so a passage saved already is not offered again (`PassagePicker`).
 @MainActor
 final class OnboardingScreen: Screen {
     /// The pages, in the order they lie side by side.
@@ -50,6 +54,8 @@ final class OnboardingScreen: Screen {
     private let chosenIds: [String]
     private let page: Int
     private let openedTopics: [String]
+    private let adding: Bool
+    private let loadHeld: (@escaping ([PassagePicker.Held]) -> Void) -> Void
 
     /// The scroll position of the page in sight to restore once its cards are all in.
     private var restoredScrollY: CGFloat?
@@ -119,6 +125,8 @@ final class OnboardingScreen: Screen {
         chosenIds: [String] = [],
         page: Int = OnboardingScreen.forYou,
         openedTopics: [String] = [],
+        adding: Bool = false,
+        loadHeld: @escaping (@escaping ([PassagePicker.Held]) -> Void) -> Void = { $0([]) },
         restoredScrollY: CGFloat? = nil
     ) {
         self.theme = theme
@@ -137,6 +145,8 @@ final class OnboardingScreen: Screen {
         self.chosenIds = chosenIds
         self.page = page
         self.openedTopics = openedTopics
+        self.adding = adding
+        self.loadHeld = loadHeld
         self.restoredScrollY = restoredScrollY
         super.init(kind: kind)
     }
@@ -270,7 +280,8 @@ final class OnboardingScreen: Screen {
 
         loadSuggestions { [weak self] loaded in
             switch loaded {
-            case .success(let suggestions): self?.showSuggestions(suggestions)
+            case .success(let suggestions):
+                self?.loadHeld { held in self?.showSuggestions(suggestions, held: held) }
             case .failure(let error): self?.showMissing(error)
             }
         }
@@ -307,9 +318,9 @@ final class OnboardingScreen: Screen {
         return scroll
     }
 
-    private func showSuggestions(_ suggestions: Suggestions) {
+    private func showSuggestions(_ suggestions: Suggestions, held: [PassagePicker.Held]) {
         guard let translation = translations.first(where: { $0.id == translationId }) else { return }
-        picker = PassagePicker(suggestions, translation, shownIds: shownIds, chosenIds: chosenIds, openedCodes: openedTopics)
+        picker = PassagePicker(suggestions, translation, shownIds: shownIds, chosenIds: chosenIds, openedCodes: openedTopics, held: held)
         layOut()
     }
 
@@ -600,7 +611,7 @@ final class OnboardingScreen: Screen {
     private func followChoices() {
         let count = picker?.chosen.count ?? 0
         if let startButton {
-            if count > 0 { startButton.title = strings.format("onboarding_start", count) }
+            if count > 0 { startButton.title = strings.format(adding ? "suggested_add" : "onboarding_start", count) }
             startButton.isEnabled = count > 0 && !saving
         }
         startShown?.animateTo(count > 0 ? 1 : 0, spring: Motion.move)

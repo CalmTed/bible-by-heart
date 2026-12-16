@@ -340,3 +340,6 @@ Done: split passages in three; this is Core: PassageList, TagChoice (+ editor ta
 
 ### 2026-12-16 09:21
 Done: split passage screens; this is the list: PassageCard (long press grows in place), LevelSteps, SwipeRow (SwipeReveal in Core, tested), Input, Dialog, ChoiceDialog, ConfirmDialog, ListRow, CappedScrollView, KeyboardRoom, sort and filter icons, AppData list calls; the picker's start now opens the list. Filters, join, editor, add: next tasks. Uncompiled: all of ios/, these too. Check first: table cell self-sizing during card growth, pan vs table scroll, Dialog tap delegate.
+
+### 2026-12-16 09:30
+Done: iOS filter screen (RangeSwitch with RangeRun math, ChipFlow with FlowRows, Toggle, RowGroup, ScreenScroll; Core tested), Sheet and JoinSheet (PassageJoin.preview, for the editor next), AppData.chooseFilter, Inset shared; the list opens the filters and the picker again (adding, held left out). Review: a second layout pass for scroll restore, the scroll waits for the level drag. Uncompiled: all of ios/, these too. Check first: ChipFlow intrinsic height in the stack, weak picker capture in AppScreens.

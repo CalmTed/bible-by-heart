@@ -104,4 +104,10 @@ final class PassageJoinTest: XCTestCase {
 
         XCTAssertEqual(["a", "b"], PassageJoin.archiveTagIds(tags))
     }
+
+    func testARowShowsTheStartOfALongTextCutAtAWord() {
+        XCTAssertEqual("For God so loved the world", PassageJoin.preview("  For God so\nloved the world "))
+        let long = "For God so loved the world, that he gave his only begotten Son, that whosoever believeth"
+        XCTAssertEqual("For God so loved the world, that he gave his only begotten…", PassageJoin.preview(long))
+    }
 }

@@ -134,6 +134,12 @@ public final class AppData: Sendable {
         storage.runFor(Storage.passagesTag, { try PassageList.chooseOrder($0, order) }) { _ in onStored() }
     }
 
+    /// Stores `filter` as what the passage list hides, then calls `onStored` on the main thread;
+    /// a failed write is only kept in the log.
+    public func chooseFilter(_ filter: PassageFilter, onStored: @escaping @Sendable () -> Void) {
+        storage.runFor(Storage.passagesTag, { try PassageList.chooseFilter($0, filter) }) { _ in onStored() }
+    }
+
     /// Stores whether the card of the passage `id` shows its whole text, then calls `onStored` on
     /// the main thread; a failed write is only kept in the log.
     public func showWholeText(_ id: String, _ whole: Bool, onStored: @escaping @Sendable () -> Void) {
