@@ -28,6 +28,13 @@ final class Chip: PressControl {
 
     required init?(coder: NSCoder) { nil }
 
+    /// Shows `title` on the chip, which VoiceOver reads out too unless the chip was named otherwise.
+    func show(_ title: String, description: String? = nil) {
+        theme.style(label, title, .bodyStrong)
+        accessibilityLabel = description ?? title
+        invalidateIntrinsicContentSize()
+    }
+
     override var isSelected: Bool {
         didSet { if isSelected != oldValue { paint() } }
     }
