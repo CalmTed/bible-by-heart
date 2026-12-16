@@ -118,6 +118,38 @@ public final class AppData: Sendable {
         storage.runFor(Storage.passagesTag, { try LiveTags.of($0, selectedName: selectedTagName) }, onResult: onLoaded)
     }
 
+    /// Reads the saved passages as the passage list shows them (see `PassageList.load`), then
+    /// calls `onLoaded` on the main thread.
+    public func loadPassages(_ onLoaded: @escaping @Sendable (Result<SavedPassages, any Error>) -> Void) {
+        let interfaceLanguage = interfaceLanguage
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.passagesTag, {
+            try PassageList.load($0, interfaceLanguage: interfaceLanguage, selectedName: selectedTagName)
+        }, onResult: onLoaded)
+    }
+
+    /// Stores `order` as the passage list's order, then calls `onStored` on the main thread; a
+    /// failed write is only kept in the log.
+    public func chooseOrder(_ order: PassageOrder, onStored: @escaping @Sendable () -> Void) {
+        storage.runFor(Storage.passagesTag, { try PassageList.chooseOrder($0, order) }) { _ in onStored() }
+    }
+
+    /// Stores whether the card of the passage `id` shows its whole text, then calls `onStored` on
+    /// the main thread; a failed write is only kept in the log.
+    public func showWholeText(_ id: String, _ whole: Bool, onStored: @escaping @Sendable () -> Void) {
+        storage.runFor(Storage.passagesTag, { try PassageList.showWholeText($0, id, whole) }) { _ in onStored() }
+    }
+
+    /// Stores a swipe's `change` to the passage `id`, then calls `onStored` on the main thread; a
+    /// failed write is only kept in the log.
+    public func changePassage(_ id: String, _ change: PassageChange, onStored: @escaping @Sendable () -> Void) {
+        let storage = storage
+        storage.runFor(Storage.passagesTag, { try PassageList.change($0, id, change) }) { stored in
+            if case .success = stored { storage.logEvent(Storage.passagesTag, "passage changed") }
+            onStored()
+        }
+    }
+
     /// Reads the saved passage `id`, nil when it is not there, then calls `onLoaded` on the main thread.
     public func loadPassage(_ id: String, onLoaded: @escaping @Sendable (Result<Passage?, any Error>) -> Void) {
         storage.runFor(Storage.passagesTag, { try $0.passages.get(id) }, onResult: onLoaded)
