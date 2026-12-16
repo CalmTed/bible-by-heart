@@ -72,12 +72,41 @@ final class AppScreens {
         openedTopics: [String] = [],
         scrollY: CGFloat? = nil
     ) -> Screen {
+        picker(Self.onboardingKind, translationId, shownIds, chosenIds, page, openedTopics, scrollY)
+    }
+
+    /// The suggestions again, to add more passages: onboarding's picker without the passages
+    /// saved already, restored from the same values. Once the chosen ones are saved, the passage
+    /// list below is built again, so it shows them.
+    func suggested(
+        translationId: String? = nil,
+        shownIds: [String] = [],
+        chosenIds: [String] = [],
+        page: Int = OnboardingScreen.forYou,
+        openedTopics: [String] = [],
+        scrollY: CGFloat? = nil
+    ) -> Screen {
+        picker(Self.suggestedKind, translationId, shownIds, chosenIds, page, openedTopics, scrollY)
+    }
+
+    /// The passage picker of `kind`: onboarding, or the suggestions again once the person has passages.
+    private func picker(
+        _ kind: String,
+        _ translationId: String?,
+        _ shownIds: [String],
+        _ chosenIds: [String],
+        _ page: Int,
+        _ openedTopics: [String],
+        _ scrollY: CGFloat?
+    ) -> Screen {
+        let adding = kind == Self.suggestedKind
         let translations = ShippedTranslations.inOrder(BookNameLanguage.of(strings.language.code) ?? .english)
         let offered = translationId.flatMap { id in translations.contains { $0.id == id } ? id : nil }
         let data = data
         let sources = sources
-        return OnboardingScreen(
-            kind: Self.onboardingKind, theme: theme, clock: clock, strings: strings,
+        weak var shown: OnboardingScreen?
+        let picker = OnboardingScreen(
+            kind: kind, theme: theme, clock: clock, strings: strings,
             translations: translations,
             translationId: offered ?? ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage),
             loadSuggestions: { sources.loadSuggestions($0) },
@@ -88,11 +117,22 @@ final class AppScreens {
                 data.savePassages(translationId, chosen) { result in MainActor.assumeIsolated { saved.value(result) } }
             },
             // Home, training, the passage editor and the report form have no screens in the iPhone
-            // app yet: once the passages are saved the passage list shows them, and the picker's
-            // other buttons do nothing.
+            // app yet: once onboarding's passages are saved the passage list shows them, and the
+            // picker's other buttons do nothing.
             start: { [weak self] in
-                guard let self else { return }
-                self.navigator?.replace([self.passageList()])
+                guard let self, let navigator = self.navigator else { return }
+                guard adding else {
+                    navigator.replace([self.passageList()])
+                    return
+                }
+                // Saving takes a moment; the picker closes only if it is still where the person is.
+                guard let shown, navigator.top === shown else { return }
+                let below = Array(navigator.screens.dropLast())
+                if below.last?.kind == Self.passageListKind {
+                    navigator.replace(Array(below.dropLast()) + [self.passageList()])
+                } else {
+                    _ = navigator.pop()
+                }
             },
             addOwn: {},
             report: {},
@@ -100,12 +140,24 @@ final class AppScreens {
             chosenIds: chosenIds,
             page: page,
             openedTopics: openedTopics,
+            adding: adding,
+            loadHeld: { onLoaded in
+                guard adding else { return onLoaded([]) }
+                let loaded = OnMain(onLoaded)
+                // Saving skips a passage saved already, so without the list nothing is added twice.
+                data.loadPassages { result in
+                    let held = ((try? result.get())?.passages ?? []).map { PassagePicker.Held($0.translationId, $0.address) }
+                    MainActor.assumeIsolated { loaded.value(held) }
+                }
+            },
             restoredScrollY: scrollY
         )
+        shown = picker
+        return picker
     }
 
-    /// The saved passages. The passage editor, the filters, the picker opened again and the report
-    /// form have no screens in the iPhone app yet: their buttons do nothing.
+    /// The saved passages. The passage editor and the report form have no screens in the iPhone
+    /// app yet: their buttons do nothing.
     func passageList(scrollY: CGFloat? = nil) -> Screen {
         let data = data
         return PassageListScreen(
@@ -127,9 +179,39 @@ final class AppScreens {
                 data.changePassage(id, change) { MainActor.assumeIsolated { stored.value() } }
             },
             open: { _ in },
-            filters: {},
-            suggested: {},
+            filters: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.passageFilters())
+            },
+            suggested: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.suggested())
+            },
             byHand: {},
+            report: {},
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// What the passage list hides; each change reaches the passage lists on the stack at once.
+    func passageFilters(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return PassageFilterScreen(
+            kind: Self.passageFiltersKind, theme: theme, clock: clock, strings: strings,
+            loadPassages: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadPassages { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            chooseFilter: { filter, onStored in
+                let stored = OnMain(onStored)
+                data.chooseFilter(filter) { MainActor.assumeIsolated { stored.value() } }
+            },
+            changed: { [weak self] filter in
+                for list in self?.navigator?.screens.compactMap({ $0 as? PassageListScreen }) ?? [] { list.filterBy(filter) }
+            },
+            shown: { [weak self] in
+                self?.navigator?.screens.compactMap { $0 as? PassageListScreen }.last?.knownFilter
+            },
             report: {},
             restoredScrollY: scrollY
         )
@@ -148,7 +230,17 @@ final class AppScreens {
                 openedTopics: OnboardingScreen.openedTopics(saved.state),
                 scrollY: OnboardingScreen.scrollY(saved.state)
             )
+        case Self.suggestedKind:
+            suggested(
+                translationId: OnboardingScreen.translationId(saved.state),
+                shownIds: OnboardingScreen.shownIds(saved.state),
+                chosenIds: OnboardingScreen.chosenIds(saved.state),
+                page: OnboardingScreen.page(saved.state),
+                openedTopics: OnboardingScreen.openedTopics(saved.state),
+                scrollY: OnboardingScreen.scrollY(saved.state)
+            )
         case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
+        case Self.passageFiltersKind: passageFilters(scrollY: PassageFilterScreen.scrollY(saved.state))
         default: nil
         }
     }
@@ -156,4 +248,6 @@ final class AppScreens {
     static let welcomeKind = "welcome"
     static let onboardingKind = "onboarding"
     static let passageListKind = "passage_list"
+    static let suggestedKind = "suggested"
+    static let passageFiltersKind = "passage_filters"
 }

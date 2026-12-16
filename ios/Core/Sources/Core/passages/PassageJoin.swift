@@ -86,6 +86,21 @@ public enum PassageJoin {
         }
     }
 
+    /// The longest start of a passage's text a join row shows.
+    static let previewLength = 60
+
+    /// The start of `text` a join row shows: its words on one line, whole words up to
+    /// `previewLength` characters, then "…".
+    public static func preview(_ text: String) -> String {
+        let line = trimmed(text).split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        let characters = Array(line)
+        if characters.count <= previewLength { return line }
+        let cut = characters[...previewLength].lastIndex(of: " ").flatMap { $0 > 0 ? $0 : nil } ?? previewLength
+        var start = characters[..<cut]
+        while let last = start.last, ",;:. ".contains(last) { start = start.dropLast() }
+        return String(start) + "…"
+    }
+
     /// `text` without the spaces at its ends, as Kotlin's `trim`.
     private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

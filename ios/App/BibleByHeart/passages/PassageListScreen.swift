@@ -159,7 +159,7 @@ final class PassageListScreen: Screen {
         let empty = Label(theme: theme, style: .body, color: theme.palette.textSecond)
         self.empty = empty
         // The label sits in a frame of its own, which is what hides, so a hidden line leaves no room.
-        let emptyRoom = Self.inset(empty, leading: edge, trailing: edge)
+        let emptyRoom = Inset.frame(empty, leading: edge, trailing: edge)
         emptyRoom.isHidden = true
         self.emptyRoom = emptyRoom
 
@@ -187,8 +187,8 @@ final class PassageListScreen: Screen {
         self.add = add
 
         let column = UIStackView(arrangedSubviews: [
-            Self.inset(titleRow, leading: edge, trailing: edge - ReportButton.reach),
-            Self.inset(searchRow, leading: edge, trailing: edge),
+            Inset.frame(titleRow, leading: edge, trailing: edge - ReportButton.reach),
+            Inset.frame(searchRow, leading: edge, trailing: edge),
             emptyRoom,
             table,
         ])
@@ -505,20 +505,6 @@ final class PassageListScreen: Screen {
     }
 
     override func parts() -> [UIView] { allParts }
-
-    /// `view` in a frame that keeps `leading` and `trailing` room beside it.
-    private static func inset(_ view: UIView, leading: CGFloat, trailing: CGFloat) -> UIView {
-        let frame = UIView()
-        view.translatesAutoresizingMaskIntoConstraints = false
-        frame.addSubview(view)
-        NSLayoutConstraint.activate([
-            view.topAnchor.constraint(equalTo: frame.topAnchor),
-            view.bottomAnchor.constraint(equalTo: frame.bottomAnchor),
-            view.leadingAnchor.constraint(equalTo: frame.leadingAnchor, constant: leading),
-            view.trailingAnchor.constraint(equalTo: frame.trailingAnchor, constant: -trailing),
-        ])
-        return frame
-    }
 
     /// How the line under the cards names each reason.
     private static func reasonKey(_ reason: HideReason) -> String {
