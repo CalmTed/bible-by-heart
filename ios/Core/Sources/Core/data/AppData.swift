@@ -454,6 +454,69 @@ public final class AppData: Sendable {
         storage.runFor(Storage.settingsTag, { try $0.log.clear() }) { _ in onCleared() }
     }
 
+    /// Reads the train modes page (`TrainModesPage.load`), then calls `onLoaded` on the main thread.
+    public func loadTrainModes(_ onLoaded: @escaping @Sendable (Result<TrainModesPage, any Error>) -> Void) {
+        storage.runFor(Storage.settingsTag, { try TrainModesPage.load($0) }, onResult: onLoaded)
+    }
+
+    /// Adds a train mode named `name` unless the page is full, then calls `onStored` on the main
+    /// thread; a failed write is only kept in the log.
+    public func addTrainMode(_ name: String, onStored: @escaping @Sendable () -> Void) {
+        let storage = storage
+        let now = Storage.systemClock()
+        storage.runFor(Storage.settingsTag, { try TrainModesPage.add($0, name, now: now) }) { stored in
+            if case .success(true) = stored { storage.logEvent(Storage.settingsTag, "train mode added") }
+            onStored()
+        }
+    }
+
+    /// Reads the train mode `id` with the tags its editor offers (`TrainModeEdit.load`), then
+    /// calls `onLoaded` on the main thread; nil when the mode is gone.
+    public func loadTrainMode(_ id: String, onLoaded: @escaping @Sendable (Result<TrainModeEdit.Loaded?, any Error>) -> Void) {
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.settingsTag, { try TrainModeEdit.load($0, id, selectedName: selectedTagName) }, onResult: onLoaded)
+    }
+
+    /// Stores the train mode `mode` as changed, then calls `onStored` on the main thread; a
+    /// failed write is only kept in the log.
+    public func saveTrainMode(_ mode: TrainMode, onStored: @escaping @Sendable () -> Void) {
+        let storage = storage
+        storage.runFor(Storage.settingsTag, { try TrainModeEdit.save($0, mode) }) { stored in
+            if case .success = stored { storage.logEvent(Storage.settingsTag, "train mode saved") }
+            onStored()
+        }
+    }
+
+    /// Deletes the train mode `mode` unless it ships with the app, then tells `onDeleted` on the
+    /// main thread whether it was deleted; a failed write is only kept in the log.
+    public func deleteTrainMode(_ mode: TrainMode, onDeleted: @escaping @Sendable (Bool) -> Void) {
+        let storage = storage
+        storage.runFor(Storage.settingsTag, { try TrainModeEdit.delete($0, mode) }) { stored in
+            let deleted = (try? stored.get()) ?? false
+            if deleted { storage.logEvent(Storage.settingsTag, "train mode deleted") }
+            onDeleted(deleted)
+        }
+    }
+
+    /// Reads the tags page (`TagsPage.load`), then calls `onLoaded` on the main thread.
+    public func loadTagPage(_ onLoaded: @escaping @Sendable (Result<TagsPage, any Error>) -> Void) {
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.settingsTag, { try TagsPage.load($0, selectedName: selectedTagName) }, onResult: onLoaded)
+    }
+
+    /// Reads one tag's screen (`TagDetail.load`), then calls `onLoaded` on the main thread; nil
+    /// when the tag is gone.
+    public func loadTagDetail(_ id: String, onLoaded: @escaping @Sendable (Result<TagDetail?, any Error>) -> Void) {
+        let selectedTagName = selectedTagName
+        storage.runFor(Storage.settingsTag, { try TagDetail.load($0, id, selectedName: selectedTagName) }, onResult: onLoaded)
+    }
+
+    /// Puts the tag `tagId` on the passage `passageId`, or takes it off, then calls `onStored`
+    /// on the main thread; a failed write is only kept in the log.
+    public func setPassageTagged(_ tagId: String, _ passageId: String, on: Bool, onStored: @escaping @Sendable () -> Void) {
+        storage.runFor(Storage.settingsTag, { try TagDetail.setTagged($0, tagId, passageId, on: on) }) { _ in onStored() }
+    }
+
     /// Makes the backup file of the whole state, then hands its place to `onReady` on the main thread.
     public func saveBackup(_ onReady: @escaping @Sendable (Result<URL, any Error>) -> Void) {
         BackupExport.start(storage, folder: BackupFile.folder(in: caches), onReady: onReady)

@@ -524,6 +524,13 @@ final class SettingsScreen: Screen {
         }.show(in: root)
     }
 
+    /// Shows `id` as the translation new passages start in, once its page stored it.
+    func translationChosen(_ id: String?) {
+        guard var next = page else { return }
+        next.settings.defaultTranslationId = id
+        showPage(next)
+    }
+
     /// The tags a swipe can put, none, and a new tag typed by hand, which becomes the swipe tag.
     func chooseSwipeTag() {
         guard page != nil else { return }

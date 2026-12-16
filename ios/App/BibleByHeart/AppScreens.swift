@@ -724,7 +724,8 @@ final class AppScreens {
     /// welcome, as a new install does.
     func settings(scrollY: CGFloat? = nil) -> Screen {
         let data = data
-        return SettingsScreen(
+        weak var shown: SettingsScreen?
+        let settings = SettingsScreen(
             kind: Self.settingsKind, theme: theme, clock: clock, strings: strings,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
             loadSettings: { onLoaded in
@@ -736,11 +737,23 @@ final class AppScreens {
                 data.changeSettings(change) { result in MainActor.assumeIsolated { stored.value(result) } }
             },
             relook: relook,
-            openTrainModes: {},
-            openTags: {},
-            openTranslation: {},
+            openTrainModes: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.trainModes())
+            },
+            openTags: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.tags())
+            },
+            openTranslation: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.translationDefault { shown?.translationChosen($0) })
+            },
             tries: tries(),
-            openLog: {},
+            openLog: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.log())
+            },
             saveBackup: { onReady in
                 let ready = OnMain(onReady)
                 data.saveBackup { result in MainActor.assumeIsolated { ready.value(result) } }
@@ -762,6 +775,145 @@ final class AppScreens {
                 data.resetPhone(what) { removed in MainActor.assumeIsolated { done.value(removed) } }
             },
             report: { [weak self] in self?.openReport(from: Self.settingsKind) },
+            restoredScrollY: scrollY
+        )
+        shown = settings
+        return settings
+    }
+
+    /// The translation new passages start in; `chosen` hears of a choice once it is stored.
+    func translationDefault(scrollY: CGFloat? = nil, chosen: @escaping (String?) -> Void = { _ in }) -> Screen {
+        let data = data
+        return TranslationDefaultScreen(
+            kind: Self.translationDefaultKind, theme: theme, clock: clock, strings: strings,
+            translations: ShippedTranslations.inOrder(data.interfaceLanguage),
+            loadSettings: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadSettings { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            changeSettings: { change, onStored in
+                let stored = OnMain(onStored)
+                data.changeSettings(change) { result in MainActor.assumeIsolated { stored.value(result) } }
+            },
+            chosen: chosen,
+            report: { [weak self] in self?.openReport(from: Self.translationDefaultKind) },
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// The train modes: each one's passages, the one a session starts with, adding one, and each
+    /// one's editor.
+    func trainModes(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return TrainModesScreen(
+            kind: Self.trainModesKind, theme: theme, clock: clock, strings: strings,
+            loadPage: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadTrainModes { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            chooseActive: { id, onStored in
+                let stored = OnMain(onStored)
+                data.chooseTrainMode(id) { MainActor.assumeIsolated { stored.value() } }
+            },
+            addMode: { name, onStored in
+                let stored = OnMain(onStored)
+                data.addTrainMode(name) { MainActor.assumeIsolated { stored.value() } }
+            },
+            openEditor: { [weak self] id in
+                guard let self else { return }
+                self.navigator?.push(self.trainModeEditor(id))
+            },
+            report: { [weak self] in self?.openReport(from: Self.trainModesKind) },
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// One train mode's editor; a deleted mode goes back to where it was opened from.
+    func trainModeEditor(_ id: String, scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        weak var shown: TrainModeEditorScreen?
+        let editor = TrainModeEditorScreen(
+            kind: Self.trainModeEditorKind, theme: theme, clock: clock, strings: strings, modeId: id,
+            translations: ShippedTranslations.inOrder(data.interfaceLanguage),
+            loadMode: { id, onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadTrainMode(id) { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            saveMode: { mode, onStored in
+                let stored = OnMain(onStored)
+                data.saveTrainMode(mode) { MainActor.assumeIsolated { stored.value() } }
+            },
+            deleteMode: { mode, onDeleted in
+                let deleted = OnMain(onDeleted)
+                data.deleteTrainMode(mode) { done in MainActor.assumeIsolated { deleted.value(done) } }
+            },
+            leave: { [weak self] in
+                guard let navigator = self?.navigator, let shown, navigator.top === shown else { return }
+                _ = navigator.pop()
+            },
+            report: { [weak self] in self?.openReport(from: Self.trainModeEditorKind) },
+            restoredScrollY: scrollY
+        )
+        shown = editor
+        return editor
+    }
+
+    /// The tags, each opening its own screen.
+    func tags(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return TagsScreen(
+            kind: Self.tagsKind, theme: theme, clock: clock, strings: strings,
+            loadPage: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadTagPage { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            openTag: { [weak self] id in
+                guard let self else { return }
+                self.navigator?.push(self.tag(id))
+            },
+            report: { [weak self] in self?.openReport(from: Self.tagsKind) },
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// One tag's screen; its train modes open their editor.
+    func tag(_ id: String, scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return TagScreen(
+            kind: Self.tagKind, theme: theme, clock: clock, strings: strings, tagId: id,
+            interfaceLanguage: data.interfaceLanguage,
+            loadTag: { id, onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadTagDetail(id) { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            setTagged: { tagId, passageId, on, onStored in
+                let stored = OnMain(onStored)
+                data.setPassageTagged(tagId, passageId, on: on) { MainActor.assumeIsolated { stored.value() } }
+            },
+            openMode: { [weak self] modeId in
+                guard let self else { return }
+                self.navigator?.push(self.trainModeEditor(modeId))
+            },
+            report: { [weak self] in self?.openReport(from: Self.tagKind) },
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// The device log, from the developer group of settings.
+    func log(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return LogScreen(
+            kind: Self.logKind, theme: theme, clock: clock, strings: strings,
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
+            loadEntries: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadLog { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            clearEntries: { onCleared in
+                let cleared = OnMain(onCleared)
+                data.clearLog { MainActor.assumeIsolated { cleared.value() } }
+            },
+            report: { [weak self] in self?.openReport(from: Self.logKind) },
             restoredScrollY: scrollY
         )
     }
@@ -877,6 +1029,13 @@ final class AppScreens {
         case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
         case Self.statsKind: stats(scrollY: StatsScreen.scrollY(saved.state))
         case Self.settingsKind: settings(scrollY: SettingsScreen.scrollY(saved.state))
+        case Self.translationDefaultKind: translationDefault(scrollY: SettingsFrame.scrollY(saved.state))
+        case Self.trainModesKind: trainModes(scrollY: SettingsFrame.scrollY(saved.state))
+        case Self.tagsKind: tags(scrollY: SettingsFrame.scrollY(saved.state))
+        case Self.logKind: log(scrollY: SettingsFrame.scrollY(saved.state))
+        case Self.tagKind: TagScreen.tagId(saved.state).map { tag($0, scrollY: SettingsFrame.scrollY(saved.state)) }
+        case Self.trainModeEditorKind:
+            TrainModeEditorScreen.modeId(saved.state).map { trainModeEditor($0, scrollY: SettingsFrame.scrollY(saved.state)) }
         case Self.calendarKind:
             calendar(
                 month: CalendarScreen.month(saved.state, now: YearMonth.of(Self.today())), scrollY: CalendarScreen.scrollY(saved.state))
@@ -923,6 +1082,12 @@ final class AppScreens {
     static let calendarKind = "calendar"
     static let calendarDayKind = "calendar_day"
     static let settingsKind = "settings"
+    static let translationDefaultKind = "translation_default"
+    static let trainModesKind = "train_modes"
+    static let tagsKind = "tags"
+    static let tagKind = "tag"
+    static let trainModeEditorKind = "train_mode_editor"
+    static let logKind = "log"
 
     /// One milestone of each kind, short and long streaks.
     private static let sampleMilestones: [Milestone] = [
