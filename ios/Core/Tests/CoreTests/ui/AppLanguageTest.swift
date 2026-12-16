@@ -21,4 +21,13 @@ final class AppLanguageTest: XCTestCase {
     func testTheLanguageCodeIsReadWithoutRegardToCase() {
         XCTAssertEqual(.ukrainian, AppLanguage.forPhone("RU"))
     }
+
+    func testTheLanguageChosenInSettingsWinsOverThePhones() {
+        XCTAssertEqual(.english, AppLanguage.current(chosen: .english, phoneLanguage: "uk"))
+        XCTAssertEqual(.ukrainian, AppLanguage.current(chosen: .ukrainian, phoneLanguage: "en"))
+    }
+
+    func testWithNoneChosenThePhoneDecides() {
+        XCTAssertEqual(.ukrainian, AppLanguage.current(chosen: nil, phoneLanguage: "ru"))
+    }
 }

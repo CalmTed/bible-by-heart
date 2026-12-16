@@ -98,6 +98,10 @@ if ($nativeChanged -and (Test-Path (Join-Path $appRepo 'native\gradlew.bat'))) {
   if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
   Invoke-Check (Join-Path $appRepo 'native') 'native: gradlew lintDebug testDebugUnitTest' { .\gradlew.bat lintDebug testDebugUnitTest }
 }
+$stringsChanged = @($appFiles | Where-Object { $_ -match '^(native/app/src/main/res/values|ios/App/BibleByHeart/\w+\.lproj/|scripts/iosStrings)' }).Count -gt 0
+if ($stringsChanged) {
+  Invoke-Check $appRepo 'ios: strings written from Android''s (node --test scripts/iosStrings.test.mjs)' { node --test scripts/iosStrings.test.mjs }
+}
 if ($iosChanged) {
   # ios/Core builds on Windows with Swift for Windows; the whole app only on the Mac. A missing
   # toolchain or a Mac that does not answer skips that check loudly, so the code

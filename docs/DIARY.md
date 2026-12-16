@@ -327,3 +327,6 @@ Done: split old data; this part is Core: the Expo app's AsyncStorage folder (man
 
 ### 2026-12-16 05:18
 Done: split onboarding; this half is Core: Suggestions, SuggestionOrder, SuggestionList, SuggestionTexts, SuggestionTheme (titleKey), RememberedPart, PassagePicker, OnboardingStart (passages, save); Kotlin tests ported; the dataset copied to ios/App/BibleByHeart/assets by bundleSuggestionTexts.mjs, a test fails when it differs from Android's. Add-your-own moved to the passages task. Uncompiled: all of ios/, these too. Check first: Suggestions.read's optional map, PassagePicker init order.
+
+### 2026-12-16 05:28
+Done: split onboarding screens; this half is iOS strings (all of Android's strings.xml, plurals in stringsdict, by scripts/iosStrings.mjs; its node test runs in the commit script), Strings in the interface language, Core art (Artwork, PathData, Sword, icons) with tests, ArtworkView, Entrance, the welcome with its opening; the app opens on it, buttons not wired yet. Navigator keeps a part's rise while sliding. Uncompiled: all of ios/, these too. Check first: Later's Task closures, stringsdict plurals in uk.

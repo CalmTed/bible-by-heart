@@ -25,13 +25,13 @@
 
 
 
-- iOS onboarding and suggestions, screens: the strings through the chosen language (en.lproj, uk.lproj), welcome with its opening, the picker (recommendations, topics, Bible order, translation switch), suggestion cards (UIKit, as Android)
+- iOS onboarding picker: Chip, PageSwitch, Pages, TextLink, BottomBackdrop, the report button's title row, suggestion cards (UIKit, as Android), the picker screen (recommendations, topics, Bible order, translation switch, start button and saving), reached from the welcome's "Choose passages"
 - iOS passages: list, filter, editor (with the address picker screen), tags, join; the picker's "Add your own" (AddedPassage, OnboardingStart's saveAdded and saveAll)
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
 - iOS training, finish, results, history, spaced gaps
 - iOS home
-- iOS start: StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
+- iOS start: the stored language and theme read before the first frame (as Android's MainActivity; Strings.current takes the chosen language), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
 - iOS stats: screen, records, milestones, calendar and day screen
 - iOS settings, reminders, reports, account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md

@@ -17,6 +17,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = root
         window.makeKeyAndVisible()
         self.window = window
+        let screens = AppScreens(theme: { [weak root] in root?.theme ?? .of(traits: .current, locale: .current) }, clock: root.clock, strings: root.strings)
+        root.start(create: screens.create, first: { [screens.welcome(opening: true)] })
     }
 
     /// The stack as the person left it, kept by the system and given back on the next start,
@@ -33,7 +35,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 /// Holds the app's root view, the navigator view, and follows the phone's dark mode.
 final class RootViewController: UIViewController {
-    private(set) var theme = Theme.of(traits: UITraitCollection.current, locale: .current)
+    /// The interface language: the phone's, as no setting is read before the first frame.
+    let strings = Strings.current(chosen: nil)
+    private(set) lazy var theme = Theme.of(traits: UITraitCollection.current, locale: strings.locale)
     let clock = FrameClock.forApp()
     private lazy var navigatorView = NavigatorView(clock: clock)
     private var navigator: Navigator<NavigatorView>?
