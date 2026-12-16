@@ -83,6 +83,24 @@
             XCTAssertEqual(Self.at - 5, try read(storage) { try $0.device.oldAppMovedAt() })
         }
 
+        func testResetAllLeavesWhatAFirstStartMakesWithSelectedAsTheSwipeTag() throws {
+            let (_, storage) = try filled("reset-all-start")
+            let data = AppData(
+                interfaceLanguage: .ukrainian, selectedTagName: "Обрані", appVersion: "1", systemVersion: "1",
+                storage: storage, executor: inlineExecutor, api: testClient(FakeServer()),
+                caches: FileManager.default.temporaryDirectory, oldFolders: []
+            )
+            let box = ResultBox<Bool>()
+
+            data.resetPhone(.all) { box.result = .success($0) }
+
+            XCTAssertTrue(try box.get())
+            let tags = try read(storage) { try $0.tags.all() }
+            XCTAssertEqual(["Обрані"], tags.map(\.name))
+            XCTAssertEqual(tags.first?.id, try read(storage) { try $0.settings.read().swipeTagId })
+            XCTAssertEqual([], try read(storage) { try $0.passages.allWithDeleted() })
+        }
+
         func testWipingAPhoneThatNeverMovedTheOldAppKeepsNothing() throws {
             let (_, storage) = try filled("reset-all-unmoved")
 

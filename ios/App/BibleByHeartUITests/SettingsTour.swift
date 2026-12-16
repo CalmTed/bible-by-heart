@@ -1,0 +1,128 @@
+import XCTest
+
+/// Opens the settings from home and saves a screenshot of each step into the folder named by
+/// `SHOT_DIR`: the page from top to bottom, the dark theme, the swipe tag's choice, developer mode
+/// turned on through its number puzzle, and the page in Ukrainian. It checks that a theme and a
+/// language chosen build the app again with the settings still open, and that the right answer
+/// shows the developer group. It puts the theme, the language and developer mode back as they were.
+final class SettingsTour: XCTestCase {
+    @MainActor
+    func testTheSettingsChangeTheLookAndOpenTheDeveloperGroup() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launch()
+        let open = app.buttons["Settings"]
+        expect(open, "home's settings button")
+        open.tap()
+        expect(title(app, "Settings"), "settings")
+        shot("settings-1")
+        app.swipeUp()
+        shot("settings-2")
+        app.swipeUp()
+        shot("settings-3")
+        app.swipeDown()
+        app.swipeDown()
+        app.swipeDown()
+
+        // A theme chosen builds the app again in it, with the settings still open.
+        app.buttons["Dark"].tap()
+        expect(title(app, "Settings"), "settings in the dark theme")
+        shot("settings-dark")
+        app.buttons["System"].tap()
+        expect(title(app, "Settings"), "settings in the system's theme")
+
+        let swipeTag = row(app, "A swipe on a passage tags it")
+        expect(swipeTag, "the swipe tag's row")
+        swipeTag.tap()
+        expect(app.buttons["+ New tag"], "the swipe tag's choice")
+        shot("settings-swipe-tag")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+
+        app.swipeUp()
+        app.swipeUp()
+        let developerMode = row(app, "Developer mode")
+        expect(developerMode, "the developer mode row")
+        // A tap while the page still glides only stops it.
+        sleep(3)
+        developerMode.tap()
+        let number = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Number ")).firstMatch
+        expect(number, "the number puzzle")
+        let shown = Int(number.label.dropFirst("Number ".count)) ?? -1
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText(String((shown * 17) % 9999))
+        shot("settings-puzzle")
+        app.buttons["Check"].tap()
+        let resetAll = row(app, "Reset all")
+        expect(resetAll, "the developer group")
+        app.swipeUp()
+        shot("settings-developer")
+
+        // A try row opens home celebrating a sample milestone, on top of the settings.
+        row(app, "Celebration on home").tap()
+        expect(app.buttons["Train"].firstMatch, "home celebrating")
+        sleep(2)
+        shot("settings-try-home")
+        // Home has no arrow back: the swipe from the screen's edge goes back.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        expect(resetAll, "the settings again")
+
+        app.swipeDown()
+        let save = row(app, "Save backup")
+        expect(save, "the save backup row")
+        sleep(3)
+        save.tap()
+        sleep(3)
+        shot("settings-backup-share")
+        if app.buttons["Close"].exists { app.buttons["Close"].tap() } else { app.swipeDown() }
+        sleep(1)
+
+        app.swipeUp()
+        sleep(3)
+        developerMode.tap()
+        XCTAssertTrue(resetAll.waitForNonExistence(timeout: 4), "developer mode off hides the developer group")
+
+        app.swipeDown()
+        app.swipeDown()
+        let language = row(app, "Language")
+        expect(language, "the language row")
+        language.tap()
+        app.buttons["Українська"].tap()
+        expect(title(app, "Налаштування"), "settings in Ukrainian")
+        shot("settings-uk")
+        row(app, "Мова").tap()
+        app.buttons["Як у телефоні"].tap()
+        expect(title(app, "Settings"), "settings in the phone's language")
+    }
+
+    /// A settings row, named by its title and maybe a line after it.
+    @MainActor
+    private func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    /// A screen's title, shown in capitals.
+    @MainActor
+    private func title(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch
+    }
+
+    /// Waits for `element`; when it does not come, saves the screen and fails.
+    @MainActor
+    private func expect(_ element: XCUIElement, _ awaited: String) {
+        if element.waitForExistence(timeout: 8) { return }
+        shot("failed-\(awaited)")
+        XCTFail("did not come: \(awaited)")
+    }
+
+    @MainActor
+    private func shot(_ name: String) {
+        // Lets a screen's entrance settle first.
+        sleep(1)
+        guard let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] else { return }
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+}

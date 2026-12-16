@@ -18,6 +18,8 @@ final class ListRow: PressControl {
         subtitleLabel = Label(theme: theme, style: .body, color: theme.palette.textSecond)
         super.init(clock: clock, description: title, onPress: onPress)
         subtitleLabel.isHidden = true
+        // The texts take the room the view at the end leaves: that view keeps only its own width.
+        for label in [titleLabel, subtitleLabel] { label.setContentHuggingPriority(.defaultLow - 1, for: .horizontal) }
         let texts = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
         texts.axis = .vertical
         row.addArrangedSubview(texts)

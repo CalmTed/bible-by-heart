@@ -29,6 +29,9 @@ final class Chip: PressControl {
         layer.cornerCurve = .continuous
         layer.addSublayer(fill)
         label.textAlignment = .center
+        // A chip given less width than its title, such as one of a row of equal chips, sets it smaller.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = Self.smallestScale
         label.isAccessibilityElement = false
         addSubview(label)
         paintTitle()
@@ -53,7 +56,8 @@ final class Chip: PressControl {
     }
 
     private func paintTitle() {
-        let text = NSMutableAttributedString(attributedString: theme.text(title, style, color: crossed ? theme.palette.textSecond : nil))
+        let text = NSMutableAttributedString(
+            attributedString: theme.text(title, style, color: crossed ? theme.palette.textSecond : nil, alignment: .center))
         if crossed {
             text.addAttribute(
                 .strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: text.length))
@@ -95,4 +99,5 @@ final class Chip: PressControl {
     }
 
     private static let height: Float = 40
+    private static let smallestScale: CGFloat = 0.75
 }

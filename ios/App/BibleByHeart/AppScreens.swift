@@ -24,6 +24,7 @@ final class AppScreens {
     private let data: AppData
     private let sources: PickerSources
     private let newPassageTranslation: () -> String
+    private let relook: () -> Void
     var navigator: Navigator<NavigatorView>?
 
     /// Stores what training records one result after another, so a session's end sees every
@@ -39,7 +40,8 @@ final class AppScreens {
         strings: Strings,
         data: AppData,
         sources: PickerSources,
-        newPassageTranslation: @escaping () -> String
+        newPassageTranslation: @escaping () -> String,
+        relook: @escaping () -> Void
     ) {
         self.theme = theme
         self.clock = clock
@@ -47,6 +49,7 @@ final class AppScreens {
         self.data = data
         self.sources = sources
         self.newPassageTranslation = newPassageTranslation
+        self.relook = relook
     }
 
     /// The first screen of a start that found `route`.
@@ -257,15 +260,26 @@ final class AppScreens {
     /// Home. Train opens a session, of the train mode chosen there when it asks which; storing the
     /// choice takes a moment, so training opens only if home is still where the person is.
     /// Passages, and Train with no passages, open the passage list. Stats opens the stats, and a
-    /// day of the week its day. Settings has no screen in the iPhone app yet: its button does nothing.
-    func home() -> Screen {
+    /// day of the week its day, and settings the settings. With `milestone`, home celebrates it as
+    /// if it were reached today, to try the celebration.
+    func home(milestone: Milestone? = nil) -> Screen {
         let data = data
         weak var shown: HomeScreen?
         let home = HomeScreen(
             kind: Self.homeKind, theme: theme, clock: clock, strings: strings,
             loadSummary: { onLoaded in
                 let loaded = OnMain(onLoaded)
-                data.loadHome { result in MainActor.assumeIsolated { loaded.value(result) } }
+                data.loadHome { result in
+                    let shown =
+                        milestone.map { sample in
+                            result.map { summary in
+                                var celebrating = summary
+                                celebrating.milestone = sample
+                                return celebrating
+                            }
+                        } ?? result
+                    MainActor.assumeIsolated { loaded.value(shown) }
+                }
             },
             train: { [weak self] modeId in
                 guard let self, let navigator = self.navigator else { return }
@@ -292,7 +306,10 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.calendarDay(day))
             },
-            settings: {},
+            settings: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.settings())
+            },
             report: { [weak self] in self?.openReport(from: Self.homeKind) }
         )
         shown = home
@@ -564,8 +581,9 @@ final class AppScreens {
     /// was started, and a trained passage opens in the passage editor. Repeat takes its place with
     /// a short session of the passages worth repeating. `declined` once Not yet was chosen for the
     /// levels it offered. The request to allow notifications shows only while the phone was never
-    /// asked to allow them; Allow asks the phone.
-    func finish(sessionId: String, declined: Bool = false, scrollY: CGFloat? = nil) -> Screen {
+    /// asked to allow them; Allow asks the phone. With `milestone`, it is celebrated as if the
+    /// session had reached it, to try the celebration.
+    func finish(sessionId: String, declined: Bool = false, milestone: Milestone? = nil, scrollY: CGFloat? = nil) -> Screen {
         let data = data
         weak var shown: FinishScreen?
         let onTop = { [weak self] () -> Bool in
@@ -580,7 +598,15 @@ final class AppScreens {
                 let loaded = OnMain(onLoaded)
                 // The summary is read once every result the session recorded is stored.
                 self?.trainingResults.whenStored {
-                    data.loadFinish(sessionId) { result in
+                    data.loadFinish(sessionId) { loadedResult in
+                        let result =
+                            milestone.map { sample in
+                                loadedResult.map { summary in
+                                    var celebrating = summary
+                                    celebrating.milestone = sample
+                                    return celebrating
+                                }
+                            } ?? loadedResult
                         MainActor.assumeIsolated {
                             guard case .success(let summary) = result, summary.askNotifications else { return loaded.value(result) }
                             // Once the phone was asked, it asks no more: the request shows only before that.
@@ -693,6 +719,90 @@ final class AppScreens {
         )
     }
 
+    /// The settings. A change of language or theme, a restored backup and a removal build the app
+    /// again, so every screen shows the state as it is now; after Reset all it opens on the
+    /// welcome, as a new install does.
+    func settings(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return SettingsScreen(
+            kind: Self.settingsKind, theme: theme, clock: clock, strings: strings,
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
+            loadSettings: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadSettings { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            changeSettings: { change, onStored in
+                let stored = OnMain(onStored)
+                data.changeSettings(change) { result in MainActor.assumeIsolated { stored.value(result) } }
+            },
+            relook: relook,
+            openTrainModes: {},
+            openTags: {},
+            openTranslation: {},
+            tries: tries(),
+            openLog: {},
+            saveBackup: { onReady in
+                let ready = OnMain(onReady)
+                data.saveBackup { result in MainActor.assumeIsolated { ready.value(result) } }
+            },
+            restoreBackup: { file, onRestored in
+                let restored = OnMain(onRestored)
+                data.restoreBackup(file) { result in MainActor.assumeIsolated { restored.value(result) } }
+            },
+            addSwipeTag: { name, onStored in
+                let stored = OnMain(onStored)
+                data.addSwipeTag(name) { MainActor.assumeIsolated { stored.value() } }
+            },
+            reset: { [weak self] what, onDone in
+                let done = OnMain { [weak self] (removed: Bool) in
+                    if removed, what == .all, let self { self.navigator?.replace([self.welcome(opening: true)]) }
+                    if removed { self?.relook() }
+                    onDone(removed)
+                }
+                data.resetPhone(what) { removed in MainActor.assumeIsolated { done.value(removed) } }
+            },
+            report: { [weak self] in self?.openReport(from: Self.settingsKind) },
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// The developer group's ways to open what a person seldom reaches: the celebrations, a
+    /// different milestone on each open, the welcome, and the notes about the old app's data with
+    /// a sample reason. The notes' buttons only go back: nothing is moved or marked as seen. The
+    /// welcome is the real one: passages chosen from it are saved.
+    private func tries() -> [Action] {
+        [
+            Action(label: strings("settings_try_home_celebration")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.home(milestone: self.nextSample()))
+            },
+            Action(label: strings("settings_try_finish_celebration")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.finish(sessionId: "", milestone: self.nextSample()))
+            },
+            Action(label: strings("settings_try_welcome")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.welcome(opening: true))
+            },
+            Action(label: strings("settings_try_move_missed")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.tryMoveMissed())
+            },
+            Action(label: strings("settings_try_copy_moved")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.tryCopyMoved())
+            },
+        ]
+    }
+
+    private var samples = 0
+
+    /// The next of `sampleMilestones`, round and round.
+    private func nextSample() -> Milestone {
+        defer { samples += 1 }
+        return Self.sampleMilestones[samples % Self.sampleMilestones.count]
+    }
+
     /// The report form over the screen of `from`'s kind, named in the report.
     func openReport(from: String) {
         navigator?.push(report(from: from))
@@ -766,6 +876,7 @@ final class AppScreens {
             addressPicker(translationId: AddressPickerScreen.translationId(saved.state), pick: AddressPickerScreen.pick(saved.state))
         case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
         case Self.statsKind: stats(scrollY: StatsScreen.scrollY(saved.state))
+        case Self.settingsKind: settings(scrollY: SettingsScreen.scrollY(saved.state))
         case Self.calendarKind:
             calendar(
                 month: CalendarScreen.month(saved.state, now: YearMonth.of(Self.today())), scrollY: CalendarScreen.scrollY(saved.state))
@@ -811,6 +922,13 @@ final class AppScreens {
     static let statsKind = "stats"
     static let calendarKind = "calendar"
     static let calendarDayKind = "calendar_day"
+    static let settingsKind = "settings"
+
+    /// One milestone of each kind, short and long streaks.
+    private static let sampleMilestones: [Milestone] = [
+        .firstTraining, .streakDays(10), .streakMonths(1), .streakMonths(12),
+        .versesLearned(100), .passagesLearned(20), .trainingHours(10), .repetitions(1000),
+    ]
 
     private static let dayMs: Int64 = 24 * 60 * 60 * 1000
     private static let sampleReason = "IllegalStateException: a sample reason, from the developer group"
