@@ -401,6 +401,7 @@
 "report_open" = "Report a problem or a wish";
 "report_title" = "Feedback";
 "report_intro" = "Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it, and your email if you add one.";
+"report_intro_iphone" = "Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and iOS versions go with it, and your email if you add one.";
 "report_hint" = "What happened, or what would help?";
 "report_account_email" = "Reply to my account email: %1$@";
 "report_email_hint" = "email (optional)";

@@ -48,9 +48,10 @@ final class PickerSources {
     }
 
     /// The suggested passages' text from bbh-api.
-    private(set) lazy var suggestionTexts: Requests<SuggestionKey, SuggestionText> = {
+    var suggestionTexts: Requests<SuggestionKey, SuggestionText> {
+        if let built = builtSuggestionTexts { return built }
         let data = data
-        return Requests(
+        let requests = Requests<SuggestionKey, SuggestionText>(
             fetch: { keys, onAnswer in
                 let answer = OnMain(onAnswer)
                 for (translationId, inTranslation) in Dictionary(grouping: keys, by: \.translationId) {
@@ -69,16 +70,32 @@ final class PickerSources {
                 DispatchQueue.main.async { MainActor.assumeIsolated { block.value() } }
             }
         )
-    }()
+        builtSuggestionTexts = requests
+        return requests
+    }
+
+    private var builtSuggestionTexts: Requests<SuggestionKey, SuggestionText>?
 
     /// Passage text address by address, kept on the device as `PassageTextCache` allows.
-    private(set) lazy var texts: TextRequests = {
+    var texts: TextRequests {
+        if let built = builtTexts { return built }
         let data = data
-        return TextRequests { translationId, address, onAnswer in
+        let requests = TextRequests { translationId, address, onAnswer in
             let answer = OnMain(onAnswer)
             data.fetchText(translationId, address) { text in MainActor.assumeIsolated { answer.value(text) } }
         }
-    }()
+        builtTexts = requests
+        return requests
+    }
+
+    private var builtTexts: TextRequests?
+
+    /// Fetches again the text that could not come and is still waited for, in the queues a
+    /// picker has used: when the phone comes online.
+    func retry() {
+        builtTexts?.retry()
+        builtSuggestionTexts?.retry()
+    }
 
     private static func fetched(_ fetched: SuggestionTexts.Fetched?) -> Fetched<SuggestionText> {
         switch fetched {
