@@ -406,3 +406,6 @@ Done: iOS settings screen (all groups, chips, swipe tag + new tag, language/them
 
 ### 2026-12-16 22:06
 Done: iOS settings pages: TranslationDefault, Log (share with subject), TrainModes (Edit link beside the row: ListRow ends take no taps), TrainModeEditor (saves in order through a SerialQueue), Tags, Tag (row tap toggles); Core LogText, TagDetail, TagsPage, TrainModeEdit, TrainModesPage with Kotlin tests ported plus sqlite tests (1434 green); shared SettingsFrame; pages reload on view. SettingsPagesTour passes on the simulator. Found: fresh installs have no train mode on both platforms (built-in only from the old app). Uncompiled: nothing.
+
+### 2026-12-16 22:30
+Done (Fedir live, second task, no simulator run as he asked): iOS reminders. Core ReminderTimes, ReminderPlan (14 ahead, one a day on days not trained: iOS runs no code when one shows), ReminderTexts with tests; each text is picked by the time its reminder shows, so the night text only shows at night (tested). App: Reminders sets UNCalendar requests on start, return, session end and each settings change; ReminderTimeDialog; try-the-reminder row. Not run: notifications on the simulator. Uncompiled: nothing.

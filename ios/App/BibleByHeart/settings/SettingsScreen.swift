@@ -22,6 +22,7 @@ final class SettingsScreen: Screen {
     private let loadSettings: Load
     private let changeSettings: Change
     private let relook: () -> Void
+    private let armReminders: () -> Void
     private let openTrainModes: () -> Void
     private let openTags: () -> Void
     private let openTranslation: () -> Void
@@ -73,6 +74,7 @@ final class SettingsScreen: Screen {
         loadSettings: @escaping Load,
         changeSettings: @escaping Change,
         relook: @escaping () -> Void,
+        armReminders: @escaping () -> Void,
         openTrainModes: @escaping () -> Void,
         openTags: @escaping () -> Void,
         openTranslation: @escaping () -> Void,
@@ -92,6 +94,7 @@ final class SettingsScreen: Screen {
         self.loadSettings = loadSettings
         self.changeSettings = changeSettings
         self.relook = relook
+        self.armReminders = armReminders
         self.openTrainModes = openTrainModes
         self.openTags = openTags
         self.openTranslation = openTranslation
@@ -211,12 +214,11 @@ final class SettingsScreen: Screen {
                 next.smartReminderTime = on
                 return next
             },
-            // Shows the time set by hand; a tap opens nothing.
             opens(
                 RowIcons.clock, "settings_reminder_time",
                 enabled: { !$0.settings.smartReminderTime },
                 value: { page in String(format: "%02d:%02d", page.settings.reminderTime.hour, page.settings.reminderTime.minute) }
-            ) {}
+            ) { [weak self] in self?.chooseReminderTime() }
         )
         group(
             column, "settings_home",
@@ -320,6 +322,12 @@ final class SettingsScreen: Screen {
                     theme: theme, clock: clock, icon: RowIcons.of(RowIcons.code, theme.palette.accent), title: action.label,
                     onPress: action.run)
             }
+                + [
+                    RowGroup.row(
+                        theme: theme, clock: clock, icon: RowIcons.of(RowIcons.bell, theme.palette.accent),
+                        title: strings("settings_try_reminder")
+                    ) { [weak self] in self?.tryReminder() }
+                ]
         )
         if let before = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before) }
         column.addArrangedSubview(box)
@@ -524,6 +532,31 @@ final class SettingsScreen: Screen {
         }.show(in: root)
     }
 
+    /// Opens the picker for the time reminders come at when it is set by hand; it shows 24-hour
+    /// time, as the row does.
+    private func chooseReminderTime() {
+        guard let shown = page, let root else { return }
+        let at = shown.settings.reminderTime
+        ReminderTimeDialog(theme: theme(), clock: clock, strings: strings, at: at) { [weak self] time in
+            guard time != at else { return }
+            self?.change(
+                Pending(
+                    change: { s in
+                        var next = s
+                        next.reminderTime = time
+                        return next
+                    }, relooks: false))
+        }.show(in: root)
+    }
+
+    /// Shows a reminder notification now, or says that notifications are off for the app.
+    private func tryReminder() {
+        Reminders.tryNow(strings: strings) { [weak self] in
+            guard let self else { return }
+            self.toast(self.strings("settings_try_reminder_off"))
+        }
+    }
+
     /// Shows `id` as the translation new passages start in, once its page stored it.
     func translationChosen(_ id: String?) {
         guard var next = page else { return }
@@ -672,7 +705,11 @@ final class SettingsScreen: Screen {
         changeSettings(next.change) { [weak self] stored in
             guard let self else { return }
             self.storing = false
-            if case .success = stored, next.relooks { self.relookDue = true }
+            if case .success = stored {
+                if next.relooks { self.relookDue = true }
+                // A reminder setting may have moved the reminders.
+                self.armReminders()
+            }
             if !self.waiting.isEmpty {
                 self.store()
             } else if self.relookDue {

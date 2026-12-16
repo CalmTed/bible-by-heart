@@ -31,8 +31,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// online, also when the app starts online.
     private var onlineWatch: OnlineWatch?
 
+    /// The texts of the app as last built, which the reminders are written in.
+    private var strings: Strings?
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         data?.sendWaitingReports()
+        // A day may have been trained or passed while away: the reminders are set again.
+        if let data, let strings { Reminders.arm(data, strings: strings) }
     }
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
@@ -71,6 +76,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             )
         )
         self.data = data
+        self.strings = strings
+        Reminders.arm(data, strings: strings)
         let sources = PickerSources(data: data)
         self.sources = sources
         // Reports written offline go once the API answers: at the start, on each return, and

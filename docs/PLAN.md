@@ -23,7 +23,6 @@
 
 ---
 
-- iOS reminders (UserNotifications, as Android's): the plan and texts, smart time, the reminder time dialog from settings, the try-the-reminder row
 - iOS account: email code; the Expo app's Keychain session moved on first start when its server is this build's; the report form's account-email checkbox (as Android's ReportScreen); settings' account chip under the title and Reset all naming the account
 - iOS share extension and universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md

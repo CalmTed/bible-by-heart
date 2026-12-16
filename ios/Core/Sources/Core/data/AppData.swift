@@ -444,6 +444,14 @@ public final class AppData: Sendable {
         }
     }
 
+    /// Reads when the coming reminders are due (`ReminderPlan.load`), in epoch milliseconds, then
+    /// hands them to `onPlanned` on the main thread; none while reminders are off.
+    public func planReminders(_ onPlanned: @escaping @Sendable (Result<[Int64], any Error>) -> Void) {
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
+        storage.runFor(Storage.settingsTag, { try ReminderPlan.load($0, now: now, zone: zone) }, onResult: onPlanned)
+    }
+
     /// Reads the device log, newest first, then calls `onLoaded` on the main thread.
     public func loadLog(_ onLoaded: @escaping @Sendable (Result<[LogEntry], any Error>) -> Void) {
         storage.runFor(Storage.settingsTag, { try $0.log.newest() }, onResult: onLoaded)
