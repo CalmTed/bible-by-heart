@@ -352,3 +352,6 @@ Done: split address picker; this is the picker: PickerGrid (PickerCellSide in Co
 
 ### 2026-12-16 10:25
 Done: iOS onboarding "Add your own": the picker opens the address picker in its translation, the editor hands the new passage back (add), added cards first on For you (round button lets go, rise in when added), saved with the start through saveAll, kept in the saved screen; AppData.savePassages takes them. Uncompiled: all of ios/, these too. Check first: static added(_:) beside the added property, weak shown in addedCard.
+
+### 2026-12-16 10:37
+Done: split training in four; this is Core: TestRules, PlannedTest, OpenLevels, PerfectRun, LevelStanding, SpacedGap, DailyMix, TrainModePassages, SessionLevels, TestInput, level 1–2 generators (TrainingPlan only its constants), Kotlin tests ported; new fixtures generators, spaced-gaps, daily-mix from the Kotlin exporter, read by TrainingFixturesTest. HomeTrainMode test waits for iOS home. Uncompiled: all of ios/, these too. Check first: shadowing, `if` expression in the fixture test.

@@ -44,6 +44,9 @@ class SharedFixturesTest {
         "passage-text" to PassageTextFixtures.cases(),
         "translations" to TranslationFixtures.cases(),
         "esv-allowance" to TranslationFixtures.esvCases(),
+        "generators" to TrainingFixtures.generatorCases(),
+        "spaced-gaps" to TrainingFixtures.spacedGapCases(),
+        "daily-mix" to TrainingFixtures.dailyMixCases(),
     )
 
     /** Kotlin's seeded random, call by call, so the Swift twin draws the same numbers from a seed. */
