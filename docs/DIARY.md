@@ -321,3 +321,6 @@ Done: split the task; this half is iOS address (parse, numbering, titles and ali
 
 ### 2026-12-16 04:42
 Done: iOS api (ApiClient over a swappable HttpSend, URLSession without redirects; endpoints, host from BBH_SERVER in Info.plist, version, email-code models) and translations (shipped, own text, names, ESV limit, text fetch, requests, cache), PickerTranslations; Kotlin tests ported; new fixtures translations and esv-allowance. Uncompiled: all of ios/, these too. Check first: static URLSession Sendable on Windows; the 4 MiB limit is checked after download, not early as Android.
+
+### 2026-12-16 05:08
+Done: split old data; this part is Core: the Expo app's AsyncStorage folder (manifest.json, long values in MD5-named files; Application Support then Documents), upgrade, converter, move, StartRoute, OldBackupImport, BackupRestore telling db from text; Kotlin tests ported. Screens and start moved to "iOS start", the Keychain session into the account task. Uncompiled: all of ios/, these too. Found: an empty old sentence range becomes nil on iOS (Kotlin keeps an empty range).

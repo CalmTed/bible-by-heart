@@ -25,7 +25,7 @@ final class BackupRestoreTest: XCTestCase {
     }
 
     private func restore(_ storage: Storage, _ source: URL, caches: URL) -> Result<Void, any Error>? {
-        answer { BackupRestore.start(storage, source: source, caches: caches, executor: inlineExecutor, onResult: $0) }
+        answer { BackupRestore.start(storage, source: source, caches: caches, now: 1_800_000_000_000, executor: inlineExecutor, onResult: $0) }
     }
 
     func testAPickedDatabaseReplacesTheStateAndItsCopyIsRemoved() throws {
@@ -42,6 +42,20 @@ final class BackupRestoreTest: XCTestCase {
         XCTAssertEqual(["p2 Псалом 24"], try texts(storage))
         XCTAssertFalse(FileManager.default.fileExists(atPath: caches.appendingPathComponent(BackupRestore.copyName).path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: picked.path))
+    }
+
+    func testAPickedFileTheOldAppExportedReplacesTheStateWithItsRecords() throws {
+        let storage = try storageOver("pick-old-live")
+        try save(storage, try passage("p1", "Псалом 23"))
+        let picked = try newFolder("pick-old").appendingPathComponent("backup.bbhbackup")
+        try Data("{\"app\": \"bible-by-heart\", \"state\": \(OldSampleState.json)}".utf8).write(to: picked)
+        let caches = try newFolder("pick-old-caches")
+
+        try XCTUnwrap(restore(storage, picked, caches: caches)).get()
+
+        XCTAssertEqual(2, try read(storage) { try $0.passages.all().count })
+        XCTAssertFalse(try texts(storage).contains("p1 Псалом 23"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: caches.appendingPathComponent(BackupRestore.copyName).path))
     }
 
     func testAPickedFileThatIsNotADatabaseIsRefusedAndTheStateStaysAsItWas() throws {
