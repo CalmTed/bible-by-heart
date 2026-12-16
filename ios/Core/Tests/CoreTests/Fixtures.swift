@@ -43,6 +43,32 @@ extension JsonValue {
         return value
     }
 
+    /// A string, or nil where the case holds null.
+    func optionalString(_ key: String) throws -> String? {
+        if case .null = self[key] { return nil }
+        return try string(key)
+    }
+
+    func strings(_ key: String) throws -> [String] {
+        try array(key).map { item in
+            guard case .string(let value) = item else { throw FixtureError("\(key) holds \(item), not a string") }
+            return value
+        }
+    }
+
+    func ints(_ key: String) throws -> [Int] { try array(key).map { Int(try $0.integer()) } }
+
+    /// Whole numbers, or nil where the case holds null.
+    func optionalInts(_ key: String) throws -> [Int]? {
+        if case .null = self[key] { return nil }
+        return try ints(key)
+    }
+
+    func bool(_ key: String) throws -> Bool {
+        guard let value = self[key] else { throw FixtureError("no \(key)") }
+        return try value.boolean()
+    }
+
     func array(_ key: String) throws -> [JsonValue] {
         guard case .array(let value) = self[key] else { throw FixtureError("\(key) is not an array") }
         return value
