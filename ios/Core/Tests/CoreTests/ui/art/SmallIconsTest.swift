@@ -6,7 +6,8 @@ final class SmallIconsTest: XCTestCase {
 
     private var icons: [(String, Artwork)] {
         [("plus", PlusIcon.of(color)), ("minus", MinusIcon.of(color)), ("check", CheckIcon.of(color)), ("close", CloseIcon.of(color)), ("bug", BugIcon.of(color)),
-         ("sort", SortIcon.of(color)), ("filter", FilterIcon.of(color))]
+         ("sort", SortIcon.of(color)), ("filter", FilterIcon.of(color)), ("settings", SettingsIcon.of(color)),
+         ("passages", PassagesIcon.of(color)), ("stats", StatsIcon.of(color)), ("play", PlayIcon.of(color))]
     }
 
     /// Checks every point a path passes through against `inside`.
