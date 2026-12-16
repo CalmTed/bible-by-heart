@@ -349,3 +349,6 @@ Done: split editor; this is the editor screen (text card, field with twins and p
 
 ### 2026-12-16 09:55
 Done: split address picker; this is the picker: PickerGrid (PickerCellSide in Core, tested), PickerCell, AddressPickerView (steps sliding, translation row, go-on chip, rising Add), the screen with its saved pick; editor's title and chip and the list's "by hand" open it. Review: Add after the picker left is ignored. Onboarding "Add your own": next task. Uncompiled: all of ios/, these too. Check first: grid stretch in the step stack, layoutIfNeeded inside init, cell label fit.
+
+### 2026-12-16 10:25
+Done: iOS onboarding "Add your own": the picker opens the address picker in its translation, the editor hands the new passage back (add), added cards first on For you (round button lets go, rise in when added), saved with the start through saveAll, kept in the saved screen; AppData.savePassages takes them. Uncompiled: all of ios/, these too. Check first: static added(_:) beside the added property, weak shown in addedCard.

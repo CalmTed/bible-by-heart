@@ -25,7 +25,6 @@
 
 
 
-- iOS onboarding "Add your own": the picker's button opens the address picker in its translation, the new passage's editor hands it back to onboarding (AddedPassage), the added cards first on For you (chosen and let go with their round button, risen in when added), saved with the start (savePassages with the added ones), kept in the saved screen
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
 - iOS training, finish, results, history, spaced gaps

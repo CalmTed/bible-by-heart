@@ -7,7 +7,9 @@ import UIKit
 /// A first start greets with the welcome, what the app is for and what it is not, which leads to
 /// choosing passages or straight home. Onboarding offers the shipped translations, those of the
 /// interface's language first, and the suggested passages `sources` hands over; `data` saves
-/// the chosen ones. Every screen speaks through `strings` and looks as `theme` says, asked each
+/// the chosen ones. Its "Add your own" goes through the address picker to the passage editor,
+/// which hands its passage back to onboarding instead of saving it, so it is saved with the
+/// chosen ones. Every screen speaks through `strings` and looks as `theme` says, asked each
 /// time a screen is built. The screens move on through `navigator`, set once it exists.
 @MainActor
 final class AppScreens {
@@ -63,16 +65,17 @@ final class AppScreens {
     /// Choosing what to learn, in the translation `translationId`, or the default one when nil or
     /// not offered; `shownIds`, `chosenIds`, `page`, `openedTopics` and `scrollY` are the
     /// recommendations in sight, the passages chosen, the page in sight, the topics opened and
-    /// how far that page was scrolled when it was left.
+    /// how far that page was scrolled when it was left; `added` the passages added by hand.
     func onboarding(
         translationId: String? = nil,
         shownIds: [String] = [],
         chosenIds: [String] = [],
         page: Int = OnboardingScreen.forYou,
         openedTopics: [String] = [],
+        added: [AddedPassage] = [],
         scrollY: CGFloat? = nil
     ) -> Screen {
-        picker(Self.onboardingKind, translationId, shownIds, chosenIds, page, openedTopics, scrollY)
+        picker(Self.onboardingKind, translationId, shownIds, chosenIds, page, openedTopics, added, scrollY)
     }
 
     /// The suggestions again, to add more passages: onboarding's picker without the passages
@@ -84,9 +87,10 @@ final class AppScreens {
         chosenIds: [String] = [],
         page: Int = OnboardingScreen.forYou,
         openedTopics: [String] = [],
+        added: [AddedPassage] = [],
         scrollY: CGFloat? = nil
     ) -> Screen {
-        picker(Self.suggestedKind, translationId, shownIds, chosenIds, page, openedTopics, scrollY)
+        picker(Self.suggestedKind, translationId, shownIds, chosenIds, page, openedTopics, added, scrollY)
     }
 
     /// The passage picker of `kind`: onboarding, or the suggestions again once the person has passages.
@@ -97,6 +101,7 @@ final class AppScreens {
         _ chosenIds: [String],
         _ page: Int,
         _ openedTopics: [String],
+        _ added: [AddedPassage],
         _ scrollY: CGFloat?
     ) -> Screen {
         let adding = kind == Self.suggestedKind
@@ -108,17 +113,17 @@ final class AppScreens {
         let picker = OnboardingScreen(
             kind: kind, theme: theme, clock: clock, strings: strings,
             translations: translations,
+            interfaceLanguage: data.interfaceLanguage,
             translationId: offered ?? ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage),
             loadSuggestions: { sources.loadSuggestions($0) },
             texts: sources.texts,
             suggestionTexts: sources.suggestionTexts,
-            save: { translationId, chosen, onSaved in
+            save: { translationId, chosen, added, onSaved in
                 let saved = OnMain(onSaved)
-                data.savePassages(translationId, chosen) { result in MainActor.assumeIsolated { saved.value(result) } }
+                data.savePassages(translationId, chosen, added) { result in MainActor.assumeIsolated { saved.value(result) } }
             },
-            // Home, training, the passage editor and the report form have no screens in the iPhone
-            // app yet: once onboarding's passages are saved the passage list shows them, and the
-            // picker's other buttons do nothing.
+            // Home, training and the report form have no screens in the iPhone app yet: once
+            // onboarding's passages are saved the passage list shows them, and the bug does nothing.
             start: { [weak self] in
                 guard let self, let navigator = self.navigator else { return }
                 guard adding else {
@@ -134,12 +139,16 @@ final class AppScreens {
                     _ = navigator.pop()
                 }
             },
-            addOwn: {},
+            addOwn: { [weak self] in
+                guard let self, let navigator = self.navigator, let shown, navigator.top === shown else { return }
+                navigator.push(self.addressPicker(translationId: shown.translationId))
+            },
             report: {},
             shownIds: shownIds,
             chosenIds: chosenIds,
             page: page,
             openedTopics: openedTopics,
+            added: added,
             adding: adding,
             loadHeld: { onLoaded in
                 guard adding else { return onLoaded([]) }
@@ -226,7 +235,9 @@ final class AppScreens {
     /// A new passage at `address` in the translation `translationId` or own text, or the default
     /// translation when nil or not offered, with its text as `edited` by hand and the tags `tags`;
     /// the address and the translation open the address picker at the address; once the passage
-    /// is added, the passage list below is built again, so it shows it.
+    /// is added, the passage list below is built again, so it shows it. With the passage picker
+    /// right below, the passage goes back to it instead of being saved, to be saved with the
+    /// chosen ones.
     ///
     /// With `passageId`, the saved passage opens in it instead, or the changes made to it, when
     /// the other values are given; Save keeps them, and the passage list below is built again
@@ -265,11 +276,19 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.addressPicker(translationId: id, pick: at.map(AddressPick.of) ?? AddressPick()))
             },
-            save: { id, chosen, chosenTags, picked, repeatEvery, onSaved in
+            save: { [weak self] id, chosen, chosenTags, picked, repeatEvery, onSaved in
                 let saved = OnMain(onSaved)
                 let answer: @Sendable (Result<Void, any Error>) -> Void = { result in MainActor.assumeIsolated { saved.value(result) } }
                 if let passageId {
                     data.saveChangedPassage(passageId, id, chosen, chosenTags, level: picked, repeatEveryDays: repeatEvery, onSaved: answer)
+                    return
+                }
+                // Asked when saving, as the stack is only there once it is restored.
+                if let shown, let screens = self?.navigator?.screens, let at = screens.firstIndex(where: { $0 === shown }),
+                    at > 0, let below = screens[at - 1] as? OnboardingScreen
+                {
+                    below.add(AddedPassage(id, chosen, chosenTags))
+                    onSaved(.success(()))
                 } else {
                     data.saveNewPassage(id, chosen, chosenTags, onSaved: answer)
                 }
@@ -394,6 +413,7 @@ final class AppScreens {
                 chosenIds: OnboardingScreen.chosenIds(saved.state),
                 page: OnboardingScreen.page(saved.state),
                 openedTopics: OnboardingScreen.openedTopics(saved.state),
+                added: OnboardingScreen.added(saved.state),
                 scrollY: OnboardingScreen.scrollY(saved.state)
             )
         case Self.suggestedKind:
@@ -403,6 +423,7 @@ final class AppScreens {
                 chosenIds: OnboardingScreen.chosenIds(saved.state),
                 page: OnboardingScreen.page(saved.state),
                 openedTopics: OnboardingScreen.openedTopics(saved.state),
+                added: OnboardingScreen.added(saved.state),
                 scrollY: OnboardingScreen.scrollY(saved.state)
             )
         case Self.addressPickerKind:
