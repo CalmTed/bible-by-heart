@@ -358,3 +358,6 @@ Done: split training in four; this is Core: TestRules, PlannedTest, OpenLevels, 
 
 ### 2026-12-16 10:44
 Done: iOS training Core levels 3–5: ErrorWords, FirstWords, Gaps (bank order), Phrases, SentenceRuns, Typing, GapText and SurroundingText as Core logic (drawing comes with the screen), Level30/32/40/50 generators; Kotlin tests ported; generators fixture now covers 30–50 with wrong words and a long passage. Uncompiled: all of ios/, these too. Check first: Gaps.inBankOrder (Foundation locale compare against Java's Collator) on the fixture, GapText's map mutating `next`.
+
+### 2026-12-16 14:02
+Done: iOS training session Core (left uncommitted by a cut-off run, finished): AskedTest, Answer, AnswerOption marks, TrainingPlan Session/Maker/restored/load, TestRecord, TrainingRun, TrainingProgress sums, TrainingResults, SavedTraining, TextsToLearn; Kotlin unit tests ported, device tests as sqlite tests. Review: textsToLearn reads stored text up front, so a passage not passed gets none. Uncompiled: all of ios/, these too (no Swift on the PC). Check first: overloaded Self.answer/test in SavedTraining maps.
