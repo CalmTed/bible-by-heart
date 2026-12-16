@@ -22,6 +22,9 @@
                                print JUnit's report; exit code 1 unless every test passed.
                                Given a class's full name, runs only that class, also one whose
                                name does not end in Test (data.LongUseSimulation).
+    fixtures                   Run backup.BackupFixtures of the device tests and copy the backup
+                               it writes to fixtures/backup-android.db, which the iPhone app's
+                               tests restore.
     seed <months> [translation]
                                Replace the debug app's data on the emulator with sample use:
                                suggested passages and their history over the last <months>
@@ -343,6 +346,20 @@ function Invoke-Seed([string[]]$values) {
   Start-App
 }
 
+# Writes the Android app's backup of the shared sample and copies it into the repo's fixtures/.
+function Update-Fixtures {
+  $report = Invoke-DeviceRunner @('class', 'com.calmted.biblebyheart.backup.BackupFixtures')
+  if (-not (Test-ReportPassed $report)) { Fail 'writing the fixtures failed' }
+  $name = 'backup-android.db'
+  $devicePath = "/data/local/tmp/$name"
+  # Only the app reads its cache; run-as reads it, and the device shell writes the copy adb pulls.
+  Invoke-DeviceShell "run-as $(Get-ApplicationId) cat cache/fixtures/$name > $devicePath" | Out-Null
+  $target = Join-Path $appRepo "fixtures\$name"
+  Invoke-Adb pull $devicePath $target | Out-Null
+  Invoke-DeviceShell "rm $devicePath" | Out-Null
+  Write-Host "Saved $target"
+}
+
 function Save-Screenshot([string]$name) {
   Assert-Running
   if ($name -notmatch '^[\w.-]+$') { Fail 'usage: shot <name>, letters, digits, dot, dash, underscore' }
@@ -394,6 +411,7 @@ switch ($Command) {
   }
   'devicetest' { Invoke-DeviceTests $Arguments }
   'seed' { Invoke-Seed $Arguments }
+  'fixtures' { Update-Fixtures }
   'bench' {
     $runs = 10
     if ($Arguments.Count -ge 1) {

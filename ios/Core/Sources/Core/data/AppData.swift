@@ -1,3 +1,5 @@
+import Foundation
+
 /// Every disk call a screen asks for: each runs on a worker and calls back on the main thread.
 /// Built by the app with the interface language and the built-in tag's name in it; the workers
 /// and the open database are one per process. The calls of each feature are added with that
@@ -15,18 +17,23 @@ public final class AppData: Sendable {
 
     private let storage: Storage
 
+    /// The app's caches folder, where the backup file is made and a picked file copied.
+    private let caches: URL
+
     public init(
         interfaceLanguage: BookNameLanguage,
         selectedTagName: String,
         appVersion: String,
         systemVersion: String,
-        storage: Storage
+        storage: Storage,
+        caches: URL
     ) {
         self.interfaceLanguage = interfaceLanguage
         self.selectedTagName = selectedTagName
         self.appVersion = appVersion
         self.systemVersion = systemVersion
         self.storage = storage
+        self.caches = caches
     }
 
     /// Reads the stored settings, then calls `onRead` on the main thread.
@@ -67,6 +74,16 @@ public final class AppData: Sendable {
     /// Clears the device log, then calls `onCleared` on the main thread; a failed clear is kept in the log.
     public func clearLog(_ onCleared: @escaping @Sendable () -> Void) {
         storage.runFor(Storage.settingsTag, { try $0.log.clear() }) { _ in onCleared() }
+    }
+
+    /// Makes the backup file of the whole state, then hands its place to `onReady` on the main thread.
+    public func saveBackup(_ onReady: @escaping @Sendable (Result<URL, any Error>) -> Void) {
+        BackupExport.start(storage, folder: BackupFile.folder(in: caches), onReady: onReady)
+    }
+
+    /// Restores the backup file at `source`, then calls `onRestored` on the main thread.
+    public func restoreBackup(_ source: URL, onRestored: @escaping @Sendable (Result<Void, any Error>) -> Void) {
+        BackupRestore.start(storage, source: source, caches: caches, onResult: onRestored)
     }
 
     /// Keeps a report of `text`, with `email` for a reply when given, written on `screen`, then
