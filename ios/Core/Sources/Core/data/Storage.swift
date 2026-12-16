@@ -31,7 +31,7 @@ public final class Storage: @unchecked Sendable {
     public static let backupTag = "backup"
 
     /// The first bytes of every sqlite database file.
-    private static let sqliteHeader = Data("SQLite format 3\u{0}".utf8)
+    static let sqliteHeader = Data("SQLite format 3\u{0}".utf8)
     /// Added to the database's name for the copy of a restore's file while it is checked.
     private static let restoreSuffix = ".restore"
     /// Added to the database's name for the copy of the state kept before a restore.
@@ -40,7 +40,7 @@ public final class Storage: @unchecked Sendable {
     private let file: URL
     private let executor: TaskExecutor
     private let clock: @Sendable () -> Int64
-    private let openFile: Open
+    let openFile: Open
 
     /// Every touch of the database runs under this lock, so a restore never swaps the file under a work.
     private let lock = NSLock()
