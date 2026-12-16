@@ -90,7 +90,7 @@ plurals), `ui/Action.swift`, `ui/Later.swift` (Android's `postDelayed`), `ui/OnM
 value carried through a worker's callback), `feedback/ReportButton.swift` (with the title row), `AppScreens.swift`
 (the screens and the ways between them; the app opens on the welcome) and
 `onboarding` (`WelcomeScreen`, `OnboardingScreen`, the passage picker, `SuggestionCard`), `passages` (the list, its filters, `JoinSheet`, `PassageEditorScreen`) and `stats` (`DayLabel`, and `Duration.swift` with the words of a duration), so far. `en.lproj` and `uk.lproj` hold `Localizable.strings`
-and `.stringsdict`, written from Android's `strings.xml` by `scripts/iosStrings.mjs` (never by
+(a plural's forms as `<name>.one` … `<name>.other`, picked and filled by Core's `TextFormat`), written from Android's `strings.xml` by `scripts/iosStrings.mjs` (never by
 hand; `scripts/iosStrings.test.mjs` fails while they differ, run by the commit script).
 
 | Path | What lives there |

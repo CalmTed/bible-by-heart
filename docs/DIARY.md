@@ -394,3 +394,6 @@ Done (Fedir live, two tasks): iOS stats Core: StatsSummary with PassageCount/Sta
 
 ### 2026-12-16 20:56
 Done: iOS stats screens (StatsScreen, CalendarScreen with MonthPage/MonthDays, DayScreen with WeekStrip/DayOverview, TurnFrame drag, NoteDialog), home's stats and days open them, restored stack, level bar opens the list at that level; en + uk tours in screenshots; `mac.ps1 seed` fills the simulator with months of sample training. Found: Strings.format groups thousands app-wide (calendar "2 026", "1,000"), Android doesn't: needs its own task. Not ported: Android's SampleHistory. Uncompiled: nothing.
+
+### 2026-12-16 21:40
+Done (Fedir live: two tasks, one commit): iOS numbers ungrouped: Core TextFormat fills strings and picks plurals (CLDR en/uk), stringsdict dropped for "<name>.<form>" keys; stats/calendar checked in en + uk. iOS reports: ReportScreen from every bug, ReportQueue/ReportSender ported with tests, sent at start, on return, after a report. Not done: report form not run on the simulator (Fedir: save usage); task 2's rest split into four lines. Found: report intro says "Android versions" on iPhone. Uncompiled: nothing.

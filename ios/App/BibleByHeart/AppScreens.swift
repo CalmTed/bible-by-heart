@@ -213,7 +213,6 @@ final class AppScreens {
                 let saved = OnMain(onSaved)
                 data.savePassages(translationId, chosen, added) { result in MainActor.assumeIsolated { saved.value(result) } }
             },
-            // The report form has no screen in the iPhone app yet: the bug does nothing.
             start: { [weak self] in
                 guard let self, let navigator = self.navigator else { return }
                 guard adding else {
@@ -233,7 +232,7 @@ final class AppScreens {
                 guard let self, let navigator = self.navigator, let shown, navigator.top === shown else { return }
                 navigator.push(self.addressPicker(translationId: shown.translationId))
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: kind) },
             shownIds: shownIds,
             chosenIds: chosenIds,
             page: page,
@@ -258,8 +257,7 @@ final class AppScreens {
     /// Home. Train opens a session, of the train mode chosen there when it asks which; storing the
     /// choice takes a moment, so training opens only if home is still where the person is.
     /// Passages, and Train with no passages, open the passage list. Stats opens the stats, and a
-    /// day of the week its day. Settings and the report form have no screens in the iPhone app
-    /// yet: their buttons do nothing.
+    /// day of the week its day. Settings has no screen in the iPhone app yet: its button does nothing.
     func home() -> Screen {
         let data = data
         weak var shown: HomeScreen?
@@ -295,14 +293,14 @@ final class AppScreens {
                 self.navigator?.push(self.calendarDay(day))
             },
             settings: {},
-            report: {}
+            report: { [weak self] in self?.openReport(from: Self.homeKind) }
         )
         shown = home
         return home
     }
 
     /// The saved passages; a tap opens one in the passage editor, and adding by hand opens the
-    /// address picker. The report form has no screen in the iPhone app yet: its button does nothing.
+    /// address picker.
     func passageList(levels: LevelRange? = nil, scrollY: CGFloat? = nil) -> Screen {
         let data = data
         return PassageListScreen(
@@ -339,7 +337,7 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.addressPicker())
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.passageListKind) },
             levels: levels,
             restoredScrollY: scrollY
         )
@@ -364,7 +362,7 @@ final class AppScreens {
             shown: { [weak self] in
                 self?.navigator?.screens.compactMap { $0 as? PassageListScreen }.last?.knownFilter
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.passageFiltersKind) },
             restoredScrollY: scrollY
         )
     }
@@ -379,7 +377,7 @@ final class AppScreens {
     /// With `passageId`, the saved passage opens in it instead, or the changes made to it, when
     /// the other values are given; Save keeps them, and the passage list below is built again
     /// likewise, as it is once an archived passage is deleted there. Train opens a session of the
-    /// saved passage alone. The report form has no screen in the iPhone app yet: its button does nothing.
+    /// saved passage alone.
     func passageEditor(
         translationId: String? = nil,
         address: Address? = nil,
@@ -439,7 +437,7 @@ final class AppScreens {
                     _ = navigator.pop()
                 }
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.passageEditorKind) },
             passageId: passageId,
             level: level,
             repeatEveryDays: repeatEveryDays,
@@ -523,7 +521,7 @@ final class AppScreens {
                 }
             },
             fallback: defaultTranslation(),
-            report: {}
+            report: { [weak self] in self?.openReport(from: Self.addressPickerKind) }
         )
         shown = picker
         return picker
@@ -531,8 +529,7 @@ final class AppScreens {
 
     /// A training session, of the passages `passageIds` alone when any are given, or the `saved`
     /// one again where it stood; Leave goes back to where it was started, and a session done
-    /// becomes its finish screen. The report form has no screen in the iPhone app yet: the bug
-    /// does nothing.
+    /// becomes its finish screen.
     func training(passageIds: [String] = [], saved: SavedTraining? = nil) -> Screen {
         let data = data
         weak var shown: TrainingScreen?
@@ -557,7 +554,7 @@ final class AppScreens {
                 if onTop() { _ = self?.navigator?.pop() }
             },
             store: { [weak self] result in self?.trainingResults.add(result) },
-            report: {}
+            report: { [weak self] in self?.openReport(from: Self.trainingKind) }
         )
         shown = training
         return training
@@ -567,8 +564,7 @@ final class AppScreens {
     /// was started, and a trained passage opens in the passage editor. Repeat takes its place with
     /// a short session of the passages worth repeating. `declined` once Not yet was chosen for the
     /// levels it offered. The request to allow notifications shows only while the phone was never
-    /// asked to allow them; Allow asks the phone. The report form has no screen in the iPhone app yet:
-    /// the bug does nothing.
+    /// asked to allow them; Allow asks the phone.
     func finish(sessionId: String, declined: Bool = false, scrollY: CGFloat? = nil) -> Screen {
         let data = data
         weak var shown: FinishScreen?
@@ -619,7 +615,7 @@ final class AppScreens {
                 // A refused request leaves reminders on with no notice shown.
                 UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.finishKind) },
             restoredScrollY: scrollY
         )
         shown = finish
@@ -627,8 +623,7 @@ final class AppScreens {
     }
 
     /// The totals of all training. The days card opens the calendar, a level the passages at it,
-    /// and the repeat button a session of the passages worth repeating. The report form has no
-    /// screen in the iPhone app yet: the bug does nothing.
+    /// and the repeat button a session of the passages worth repeating.
     func stats(scrollY: CGFloat? = nil) -> Screen {
         let data = data
         return StatsScreen(
@@ -649,14 +644,13 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.training(passageIds: ids))
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.statsKind) },
             restoredScrollY: scrollY
         )
     }
 
     /// The calendar of days trained, on `month`; a trained day opens its statistics, and the
-    /// calendar follows the days turned there. The report form has no screen in the iPhone app
-    /// yet: the bug does nothing.
+    /// calendar follows the days turned there.
     func calendar(month: YearMonth? = nil, scrollY: CGFloat? = nil) -> Screen {
         let data = data
         weak var shown: CalendarScreen?
@@ -671,7 +665,7 @@ final class AppScreens {
                 guard let self, let navigator = self.navigator, let shown, navigator.top === shown else { return }
                 navigator.push(self.calendarDay(day) { [weak shown] in shown?.turnTo(YearMonth.of($0)) })
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.calendarKind) },
             restoredScrollY: scrollY
         )
         shown = calendar
@@ -679,7 +673,7 @@ final class AppScreens {
     }
 
     /// The statistics of `day`; `onDay` hears of each day turned to. Repeat trains the passages
-    /// that slipped. The report form has no screen in the iPhone app yet: the bug does nothing.
+    /// that slipped.
     func calendarDay(_ day: LocalDate? = nil, scrollY: CGFloat? = nil, onDay: @escaping (LocalDate) -> Void = { _ in }) -> Screen {
         let data = data
         return DayScreen(
@@ -694,8 +688,30 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.training(passageIds: ids))
             },
-            report: {},
+            report: { [weak self] in self?.openReport(from: Self.calendarDayKind) },
             restoredScrollY: scrollY
+        )
+    }
+
+    /// The report form over the screen of `from`'s kind, named in the report.
+    func openReport(from: String) {
+        navigator?.push(report(from: from))
+    }
+
+    /// The report form opened from `from`; `sent` builds it as its thank-you.
+    func report(from: String, sent: Bool = false) -> Screen {
+        let data = data
+        return ReportScreen(
+            kind: Self.reportKind, theme: theme, clock: clock, strings: strings, from: from, sent: sent,
+            keep: { text, email, from, onKept in
+                let kept = OnMain(onKept)
+                data.keepReport(text, email: email, screen: from) { result in
+                    MainActor.assumeIsolated {
+                        if case .success = result { kept.value(true) } else { kept.value(false) }
+                    }
+                }
+            },
+            close: { [weak self] in _ = self?.navigator?.pop() }
         )
     }
 
@@ -725,6 +741,7 @@ final class AppScreens {
         case Self.tryCopyMovedKind: tryCopyMoved()
         case Self.welcomeKind: welcome()
         case Self.homeKind: home()
+        case Self.reportKind: report(from: ReportScreen.from(saved.state), sent: ReportScreen.sent(saved.state))
         case Self.onboardingKind:
             onboarding(
                 translationId: OnboardingScreen.translationId(saved.state),
@@ -782,6 +799,7 @@ final class AppScreens {
     static let tryCopyMovedKind = "try_copy_moved"
     static let welcomeKind = "welcome"
     static let homeKind = "home"
+    static let reportKind = "report"
     static let onboardingKind = "onboarding"
     static let passageListKind = "passage_list"
     static let suggestedKind = "suggested"

@@ -23,8 +23,10 @@
 
 ---
 
-- iOS numbers as Android writes them: Strings.format and plural never group thousands (the calendar shows "2 026", milestones "1,000"), one shared rule with a test, every screen checked in en + uk
-- iOS settings, reminders, reports (the bug buttons open the form; waiting text and reports fetched again when the phone comes online, as Android's network callback), account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
+- iOS reports when the phone comes online (as Android's network callback, NWPathMonitor) and waiting suggestion texts fetched again then; the report form's account-email checkbox once accounts exist; the report intro says "Android versions" on the iPhone too: an iPhone wording from strings.xml
+- iOS settings screen (every group as Android's, the developer group's try screens) and reminders (UserNotifications, as Android's)
+- iOS account: email code; the Expo app's Keychain session moved on first start when its server is this build's
+- iOS share extension and universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md
 - iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan
 - MILESTONE iOS: first build on the Mac: simulator run of every screen, screenshots, then a staging push to TestFlight for Fedir's friend (needs the GitHub runner on the Mac) — waits for Fedir
