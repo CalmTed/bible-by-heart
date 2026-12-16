@@ -373,3 +373,6 @@ Done: split finish in two; this is Core: FinishSummary (load, of, milestoneOf, t
 
 ### 2026-12-16 15:02
 Done: iOS FinishScreen (cup, time, days in a row, milestone with Confetti + HappyVibration, level offer/risen cards settling, rows, Repeat, notifications ask), DaysInARow, MilestoneText, AppData.loadFinish/takeLevels, TrophyCup and TouchPoint in Core with tests; session end opens it, restore builds it. Not done: reminders not armed after a session (no iOS reminders yet). Ask shows only while iOS never asked. Uncompiled: all of ios/, these too. Check first: settleLevels' height constraint, PassageRow taps.
+
+### 2026-12-16 15:40
+Done: split iOS home in two; this is Core: HomeSummary whole with load (train modes, week, milestone, haptics), HomeTrainMode, HomeWeek, WeekTotals/DayTotal, HomePicture, Manger, TapEffect (+ sword's), Settings/Passages/Stats/Play icons, WeekBars and HomeScreen rules; Kotlin tests ported, sqlite load tests. Art converted from Kotlin by a Node script. Uncompiled: all of ios/, these too. Check first: Ease case `in` (.in usages), big [Layer?] literals' type-check time.

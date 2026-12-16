@@ -25,7 +25,7 @@
 
 
 
-- iOS home; its train buttons open training; the welcome's "Go home" and the picker's start (home, then training) lead there
+- iOS home screen: HomeScreen, HomeToolbar, WeekBars, TrainModeSheet, CelebrationLabel, TapArtworkView, TapTick (UIKit, en + uk, as Android's); its train buttons open training; the welcome's "Go home" and the picker's start (home, then training) lead there; a restored stack builds it again
 - iOS start: the stored language, theme and default translation read before the first frame (as Android's MainActivity; Strings.current takes the chosen language, the picker's translation follows the stored one), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
 - iOS stats: screen, records, milestones, calendar and day screen
 - iOS settings, reminders, reports (the bug buttons open the form; waiting text and reports fetched again when the phone comes online, as Android's network callback), account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
