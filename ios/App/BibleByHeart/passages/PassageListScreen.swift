@@ -88,6 +88,9 @@ final class PassageListScreen: Screen {
     /// The scroll position to restore once the cards are in; nil once restored or when none was saved.
     private var restoredScrollY: CGFloat?
 
+    /// The levels the list shows, in place of the stored filter's; nil keeps the stored ones.
+    private let levels: LevelRange?
+
     init(
         kind: String,
         theme: @escaping () -> Theme,
@@ -102,9 +105,11 @@ final class PassageListScreen: Screen {
         suggested: @escaping () -> Void,
         byHand: @escaping () -> Void,
         report: @escaping () -> Void,
+        levels: LevelRange? = nil,
         restoredScrollY: CGFloat? = nil
     ) {
         self.restoredScrollY = restoredScrollY
+        self.levels = levels
         self.theme = theme
         self.clock = clock
         self.strings = strings
@@ -283,7 +288,11 @@ final class PassageListScreen: Screen {
             case .success(let saved):
                 if !self.settingsRead {
                     self.order = saved.order
-                    if !self.filterHandedOver { self.filter = saved.filter }
+                    if !self.filterHandedOver {
+                        var filter = saved.filter
+                        if let levels = self.levels { filter.levels = levels }
+                        self.filter = filter
+                    }
                     self.settingsRead = true
                 }
                 self.swipeTag = saved.swipeTag

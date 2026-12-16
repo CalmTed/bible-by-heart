@@ -257,8 +257,9 @@ final class AppScreens {
 
     /// Home. Train opens a session, of the train mode chosen there when it asks which; storing the
     /// choice takes a moment, so training opens only if home is still where the person is.
-    /// Passages, and Train with no passages, open the passage list. Stats, a day of the week,
-    /// settings and the report form have no screens in the iPhone app yet: their buttons do nothing.
+    /// Passages, and Train with no passages, open the passage list. Stats opens the stats, and a
+    /// day of the week its day. Settings and the report form have no screens in the iPhone app
+    /// yet: their buttons do nothing.
     func home() -> Screen {
         let data = data
         weak var shown: HomeScreen?
@@ -285,8 +286,14 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.passageList())
             },
-            stats: {},
-            openDay: { _ in },
+            stats: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.stats())
+            },
+            openDay: { [weak self] day in
+                guard let self else { return }
+                self.navigator?.push(self.calendarDay(day))
+            },
             settings: {},
             report: {}
         )
@@ -296,7 +303,7 @@ final class AppScreens {
 
     /// The saved passages; a tap opens one in the passage editor, and adding by hand opens the
     /// address picker. The report form has no screen in the iPhone app yet: its button does nothing.
-    func passageList(scrollY: CGFloat? = nil) -> Screen {
+    func passageList(levels: LevelRange? = nil, scrollY: CGFloat? = nil) -> Screen {
         let data = data
         return PassageListScreen(
             kind: Self.passageListKind, theme: theme, clock: clock, strings: strings,
@@ -333,6 +340,7 @@ final class AppScreens {
                 self.navigator?.push(self.addressPicker())
             },
             report: {},
+            levels: levels,
             restoredScrollY: scrollY
         )
     }
@@ -618,6 +626,82 @@ final class AppScreens {
         return finish
     }
 
+    /// The totals of all training. The days card opens the calendar, a level the passages at it,
+    /// and the repeat button a session of the passages worth repeating. The report form has no
+    /// screen in the iPhone app yet: the bug does nothing.
+    func stats(scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        return StatsScreen(
+            kind: Self.statsKind, theme: theme, clock: clock, strings: strings,
+            load: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadStats { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            calendar: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.calendar())
+            },
+            openLevel: { [weak self] level in
+                guard let self else { return }
+                self.navigator?.push(self.passageList(levels: try? LevelRange(level, level)))
+            },
+            repeatPassages: { [weak self] ids in
+                guard let self else { return }
+                self.navigator?.push(self.training(passageIds: ids))
+            },
+            report: {},
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// The calendar of days trained, on `month`; a trained day opens its statistics, and the
+    /// calendar follows the days turned there. The report form has no screen in the iPhone app
+    /// yet: the bug does nothing.
+    func calendar(month: YearMonth? = nil, scrollY: CGFloat? = nil) -> Screen {
+        let data = data
+        weak var shown: CalendarScreen?
+        let calendar = CalendarScreen(
+            kind: Self.calendarKind, theme: theme, clock: clock, strings: strings,
+            month: month ?? YearMonth.of(Self.today()),
+            load: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadCalendar { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            openDay: { [weak self] day in
+                guard let self, let navigator = self.navigator, let shown, navigator.top === shown else { return }
+                navigator.push(self.calendarDay(day) { [weak shown] in shown?.turnTo(YearMonth.of($0)) })
+            },
+            report: {},
+            restoredScrollY: scrollY
+        )
+        shown = calendar
+        return calendar
+    }
+
+    /// The statistics of `day`; `onDay` hears of each day turned to. Repeat trains the passages
+    /// that slipped. The report form has no screen in the iPhone app yet: the bug does nothing.
+    func calendarDay(_ day: LocalDate? = nil, scrollY: CGFloat? = nil, onDay: @escaping (LocalDate) -> Void = { _ in }) -> Screen {
+        let data = data
+        return DayScreen(
+            kind: Self.calendarDayKind, theme: theme, clock: clock, strings: strings,
+            day: day ?? Self.today(),
+            load: { day, onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadDay(day) { result in MainActor.assumeIsolated { loaded.value(result) } }
+            },
+            onDay: onDay,
+            repeatPassages: { [weak self] ids in
+                guard let self else { return }
+                self.navigator?.push(self.training(passageIds: ids))
+            },
+            report: {},
+            restoredScrollY: scrollY
+        )
+    }
+
+    /// Today in the phone's time zone.
+    private static func today() -> LocalDate { LocalDate.of(Storage.systemClock(), in: .current) }
+
     /// `translationId`, or the default translation when nil or not offered.
     private func orDefault(_ translationId: String?) -> String {
         if let translationId, PickerTranslations.offers(translationId, ShippedTranslations.all) {
@@ -664,6 +748,11 @@ final class AppScreens {
         case Self.addressPickerKind:
             addressPicker(translationId: AddressPickerScreen.translationId(saved.state), pick: AddressPickerScreen.pick(saved.state))
         case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
+        case Self.statsKind: stats(scrollY: StatsScreen.scrollY(saved.state))
+        case Self.calendarKind:
+            calendar(
+                month: CalendarScreen.month(saved.state, now: YearMonth.of(Self.today())), scrollY: CalendarScreen.scrollY(saved.state))
+        case Self.calendarDayKind: calendarDay(DayScreen.day(saved.state, today: Self.today()), scrollY: DayScreen.scrollY(saved.state))
         case Self.passageFiltersKind: passageFilters(scrollY: PassageFilterScreen.scrollY(saved.state))
         case Self.passageEditorKind:
             passageEditor(
@@ -701,6 +790,9 @@ final class AppScreens {
     static let addressPickerKind = "address_picker"
     static let trainingKind = "training"
     static let finishKind = "finish"
+    static let statsKind = "stats"
+    static let calendarKind = "calendar"
+    static let calendarDayKind = "calendar_day"
 
     private static let dayMs: Int64 = 24 * 60 * 60 * 1000
     private static let sampleReason = "IllegalStateException: a sample reason, from the developer group"

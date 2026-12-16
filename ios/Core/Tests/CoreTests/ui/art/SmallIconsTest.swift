@@ -11,6 +11,8 @@ final class SmallIconsTest: XCTestCase {
             ("sort", SortIcon.of(color)), ("filter", FilterIcon.of(color)), ("settings", SettingsIcon.of(color)),
             ("passages", PassagesIcon.of(color)), ("stats", StatsIcon.of(color)), ("play", PlayIcon.of(color)),
             ("back", ChevronIcon.of(color, forward: false)), ("forward", ChevronIcon.of(color, forward: true)),
+            ("clock", RowIcons.of(RowIcons.clock, color)), ("hourglass", RowIcons.of(RowIcons.hourglass, color)),
+            ("sessions", RowIcons.of(RowIcons.sessions, color)),
         ]
     }
 

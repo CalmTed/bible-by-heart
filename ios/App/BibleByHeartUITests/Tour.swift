@@ -48,6 +48,18 @@ final class Tour: XCTestCase {
 
         back(app)
         expect(passages, "home after the list's back arrow")
+
+        app.buttons["Stats"].tap()
+        let stats = title(app, "Stats")
+        expect(stats, "stats")
+        shot("stats")
+        app.buttons["Calendar"].tap()
+        expect(title(app, "Calendar"), "calendar")
+        shot("calendar")
+        back(app)
+        expect(stats, "stats after the calendar's back arrow")
+        swipeBack(app)
+        expect(passages, "home after the stats' edge swipe")
         app.buttons["Train"].tap()
         sleep(2)
         shot("training")
