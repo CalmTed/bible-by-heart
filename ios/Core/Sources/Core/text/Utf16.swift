@@ -11,6 +11,26 @@ enum Utf16 {
         Unicode.Scalar(unit)?.properties.generalCategory ?? .surrogate
     }
 
+    /// A letter of any kind, as Kotlin's `Char.isLetter`.
+    static func isLetter(_ unit: UInt16) -> Bool {
+        switch category(unit) {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter: true
+        default: false
+        }
+    }
+
+    /// Where `part` first stands in `units` at or after `from`, as Kotlin's `String.indexOf`; nil when nowhere.
+    static func index(of part: [UInt16], in units: [UInt16], from: Int = 0) -> Int? {
+        guard !part.isEmpty else { return min(max(from, 0), units.count) }
+        guard units.count >= part.count else { return nil }
+        var at = max(from, 0)
+        while at + part.count <= units.count {
+            if units[at] == part[0] && units[at..<(at + part.count)].elementsEqual(part) { return at }
+            at += 1
+        }
+        return nil
+    }
+
     /// A letter of any kind or a decimal digit, as Kotlin's `Char.isLetterOrDigit`.
     static func isLetterOrDigit(_ unit: UInt16) -> Bool {
         switch category(unit) {
