@@ -324,3 +324,6 @@ Done: iOS api (ApiClient over a swappable HttpSend, URLSession without redirects
 
 ### 2026-12-16 05:08
 Done: split old data; this part is Core: the Expo app's AsyncStorage folder (manifest.json, long values in MD5-named files; Application Support then Documents), upgrade, converter, move, StartRoute, OldBackupImport, BackupRestore telling db from text; Kotlin tests ported. Screens and start moved to "iOS start", the Keychain session into the account task. Uncompiled: all of ios/, these too. Found: an empty old sentence range becomes nil on iOS (Kotlin keeps an empty range).
+
+### 2026-12-16 05:18
+Done: split onboarding; this half is Core: Suggestions, SuggestionOrder, SuggestionList, SuggestionTexts, SuggestionTheme (titleKey), RememberedPart, PassagePicker, OnboardingStart (passages, save); Kotlin tests ported; the dataset copied to ios/App/BibleByHeart/assets by bundleSuggestionTexts.mjs, a test fails when it differs from Android's. Add-your-own moved to the passages task. Uncompiled: all of ios/, these too. Check first: Suggestions.read's optional map, PassagePicker init order.

@@ -5,7 +5,8 @@
 // psalm's title left out by its withoutPsalmTitles, then joined with a space:
 // exactly the text the API serves for the same address. A passage no longer suggested keeps the
 // text it has there, as apps already installed still ask for it. The list itself is copied beside
-// it as suggestions.json: bbh-api serves that one until it is changed on its admin page.
+// it as suggestions.json: bbh-api serves that one until it is changed on its admin page. It is
+// copied into the iPhone app too (ios/App/BibleByHeart/assets), which ships the same list.
 //
 // Usage: node scripts/bundleSuggestionTexts.mjs
 // Run it again whenever suggestions.json or a translation file changes; the app's tests refuse a
@@ -103,4 +104,5 @@ const lines = Object.entries(bundle).map(([id, texts]) =>
   "\n  }");
 writeFileSync(textsFile, `{\n${lines.join(",\n")}\n}\n`);
 copyFileSync(join(assets, "suggestions.json"), join(api, "suggestions", "suggestions.json"));
+copyFileSync(join(assets, "suggestions.json"), join(root, "ios/App/BibleByHeart/assets/suggestions.json"));
 console.log(Object.entries(bundle).map(([id, texts]) => `${id}: ${Object.keys(texts).length} passages`).join(", "));

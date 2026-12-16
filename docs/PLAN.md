@@ -25,8 +25,8 @@
 
 
 
-- iOS onboarding and suggestions
-- iOS passages: list, filter, editor (with the address picker screen), tags, join
+- iOS onboarding and suggestions, screens: the strings through the chosen language (en.lproj, uk.lproj), welcome with its opening, the picker (recommendations, topics, Bible order, translation switch), suggestion cards (UIKit, as Android)
+- iOS passages: list, filter, editor (with the address picker screen), tags, join; the picker's "Add your own" (AddedPassage, OnboardingStart's saveAdded and saveAll)
 - iOS training, plan and levels 1–2
 - iOS training, levels 3–5 and address tests
 - iOS training, finish, results, history, spaced gaps
