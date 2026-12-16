@@ -64,10 +64,4 @@ public struct Gaps: Hashable, Sendable {
         if let last = sorted.last { ends[last] = end }
         return Gaps(words, missing: firsts, ends: ends)
     }
-
-    /// `items` in the bank's order: alphabetical by their `text` in the phone's language, the
-    /// way a collator orders words; equal ones keep their order.
-    static func inBankOrder<T>(_ items: [T], by text: (T) -> String) -> [T] {
-        PassageList.stable(items) { text($0).compare(text($1), locale: Locale.current) == .orderedAscending }
-    }
 }

@@ -10,7 +10,8 @@ class PressControl: UIControl {
     private lazy var press = PressScale(clock: clock) { [weak self] scale in
         guard let self else { return }
         // A part still rising in keeps its place while it sinks.
-        self.transform = CGAffineTransform(translationX: self.transform.tx, y: self.transform.ty).scaledBy(x: CGFloat(scale), y: CGFloat(scale))
+        self.transform = CGAffineTransform(translationX: self.transform.tx, y: self.transform.ty).scaledBy(
+            x: CGFloat(scale), y: CGFloat(scale))
     }
     private let clock: FrameClock
 

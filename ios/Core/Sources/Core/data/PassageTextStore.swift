@@ -5,7 +5,8 @@
 public final class PassageTextStore {
     /// Matches the row of one translation and address. A single verse stores no end, and the
     /// unique index counts that as 0, so the end is compared the same way.
-    private static let sameAddress = "translation_id = ? AND book = ? AND start_chapter = ? AND start_verse = ? "
+    private static let sameAddress =
+        "translation_id = ? AND book = ? AND start_chapter = ? AND start_verse = ? "
         + "AND IFNULL(end_chapter, 0) = ? AND IFNULL(end_verse, 0) = ?"
 
     private let db: SqlDatabase

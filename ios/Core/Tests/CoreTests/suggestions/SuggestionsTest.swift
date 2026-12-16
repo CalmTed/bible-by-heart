@@ -128,11 +128,12 @@ final class SuggestionsTest: XCTestCase {
     }
 
     func testALinkWorksBothWaysAndKeepsItsOrder() throws {
-        let read = try Suggestions.read(dataset(
-            passage("a", with: "[\"b\", \"c\"]"),
-            passage("b"),
-            passage("c", with: "[\"a\"]")
-        ))
+        let read = try Suggestions.read(
+            dataset(
+                passage("a", with: "[\"b\", \"c\"]"),
+                passage("b"),
+                passage("c", with: "[\"a\"]")
+            ))
         let (a, b, c) = (read.passages[0], read.passages[1], read.passages[2])
         XCTAssertEqual([b, c], read.learnedWith(a))
         XCTAssertEqual([a], read.learnedWith(b))

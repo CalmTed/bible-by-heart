@@ -1,5 +1,6 @@
-@testable import Core
 import XCTest
+
+@testable import Core
 
 final class BookAliasesTest: XCTestCase {
     private let books = 0..<Address.bookCount
@@ -19,7 +20,8 @@ final class BookAliasesTest: XCTestCase {
     func testEveryAliasReadsAsItsOwnBook() throws {
         for (book, language, alias) in aliases {
             let parsed = Address.parse("\(alias) 1:1", Numbering.kjv)
-            XCTAssertEqual(ParsedAddress(address: try addr(book, 1, 1), language: language, reference: "\(alias) 1:1"), parsed, "\"\(alias)\"")
+            XCTAssertEqual(
+                ParsedAddress(address: try addr(book, 1, 1), language: language, reference: "\(alias) 1:1"), parsed, "\"\(alias)\"")
         }
     }
 

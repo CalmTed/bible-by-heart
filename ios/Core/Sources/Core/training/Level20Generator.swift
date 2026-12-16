@@ -11,7 +11,8 @@ public enum Level20Generator {
         let sentences = PassageText.sentences(input.textOf(passage))
         let start = sentences.count > 1 ? input.between(0, sentences.count - 1) : 0
         let end = sentences.count > 1 ? input.between(start, sentences.count) : sentences.count
-        let whole = PerfectRun.of(input.history, passage) == 0
+        let whole =
+            PerfectRun.of(input.history, passage) == 0
             || PassageText.joinSentences(Array(sentences[start..<end])).utf16.count < TestRules.minSentenceLength
             || (start == 0 && end == sentences.count)
         return whole ? nil : start...(end - 1)

@@ -29,15 +29,17 @@ public enum OldBackupImport {
         now: Int64,
         onResult: @escaping @Sendable (Result<Void, any Error>) -> Void
     ) -> TaskExecutor.Task {
-        storage.replaceState(oldBackupTag, { staging in
-            let data = try OldStateConverter.convert(try stateOf(content), now: now)
-            let db = try Database.open(staging, schema: AppSchema.schema, with: storage.openFile)
-            defer { db.close() }
-            let parts = Storage.Parts(db, clock: { now })
-            try parts.inTransaction {
-                try OldAppMove.store(parts, data)
-                try parts.device.setOldAppMovedAt(now)
-            }
-        }, onResult: onResult)
+        storage.replaceState(
+            oldBackupTag,
+            { staging in
+                let data = try OldStateConverter.convert(try stateOf(content), now: now)
+                let db = try Database.open(staging, schema: AppSchema.schema, with: storage.openFile)
+                defer { db.close() }
+                let parts = Storage.Parts(db, clock: { now })
+                try parts.inTransaction {
+                    try OldAppMove.store(parts, data)
+                    try parts.device.setOldAppMovedAt(now)
+                }
+            }, onResult: onResult)
     }
 }

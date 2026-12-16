@@ -119,13 +119,14 @@ public final class SettingsStore {
 
     /// Sorted, so an unchanged filter encodes to the same text and is not written again.
     private func encodeFilter(_ filter: PassageFilter) -> JsonValue {
-        .object(JsonObject([
-            (Self.levelRange, .array([filter.levels.from, filter.levels.to].map { .integer(Int64($0.number)) })),
-            (Self.tags, .array(filter.hiddenTagIds.sorted().map(JsonValue.string))),
-            (Self.archived, .boolean(filter.hideArchived)),
-            (Self.untagged, .boolean(filter.hideUntagged)),
-            (Self.translations, .array(filter.hiddenTranslationIds.sorted().map(JsonValue.string))),
-        ]))
+        .object(
+            JsonObject([
+                (Self.levelRange, .array([filter.levels.from, filter.levels.to].map { .integer(Int64($0.number)) })),
+                (Self.tags, .array(filter.hiddenTagIds.sorted().map(JsonValue.string))),
+                (Self.archived, .boolean(filter.hideArchived)),
+                (Self.untagged, .boolean(filter.hideUntagged)),
+                (Self.translations, .array(filter.hiddenTranslationIds.sorted().map(JsonValue.string))),
+            ]))
     }
 
     private func decodeFilter(_ value: JsonObject) throws -> PassageFilter {

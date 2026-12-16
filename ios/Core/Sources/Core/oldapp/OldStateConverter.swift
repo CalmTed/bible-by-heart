@@ -170,7 +170,9 @@ public enum OldStateConverter {
             let tags = try tagIds(try p.listOrNil("tags", at: at) ?? [], at: "\(at).tags")
             let level = try OldStateConverter.level(try p.longOrNil("selectedLevel", at: at), at: "\(at).selectedLevel") ?? .one
             let maxLevel = try OldStateConverter.level(try p.longOrNil("maxLevel", at: at), at: "\(at).maxLevel") ?? .one
-            let repeatEveryDays = try p.longOrNil("minIntervalDaysNum", at: at).map { try OldStateConverter.int($0, at: "\(at).minIntervalDaysNum") }
+            let repeatEveryDays = try p.longOrNil("minIntervalDaysNum", at: at).map {
+                try OldStateConverter.int($0, at: "\(at).minIntervalDaysNum")
+            }
             do {
                 return try Passage(
                     id: id,
@@ -242,16 +244,18 @@ public enum OldStateConverter {
             let defaults = Settings()
             let langCode = try s.textOrNil("langCode", at: at)
             let theme = try s.textOrNil("theme", at: at)
-            let language: AppLanguage? = switch langCode {
-            case "en": .english
-            case "ua": .ukrainian
-            default: nil
-            }
-            let appearance: Appearance = switch theme {
-            case "dark": .dark
-            case "light": .light
-            default: .system
-            }
+            let language: AppLanguage? =
+                switch langCode {
+                case "en": .english
+                case "ua": .ukrainian
+                default: nil
+                }
+            let appearance: Appearance =
+                switch theme {
+                case "dark": .dark
+                case "light": .light
+                default: .system
+                }
             let swipeTag = try s.textOrNil("leftSwipeTag", at: at).flatMap { $0.isEmpty ? nil : $0 }
             return Settings(
                 language: language,
@@ -272,7 +276,8 @@ public enum OldStateConverter {
             for (i, pair) in try t.list("td", at: at).enumerated() {
                 let times = try pair.list(at: "\(at).td[\(i)]")
                 guard times.count == 2 else { throw OldStateException("\(at).td[\(i)]: a try is a start and a finish") }
-                tries.append(TestTry(startedAt: try times[0].long(at: "\(at).td[\(i)]"), finishedAt: try times[1].long(at: "\(at).td[\(i)]")))
+                tries.append(
+                    TestTry(startedAt: try times[0].long(at: "\(at).td[\(i)]"), finishedAt: try times[1].long(at: "\(at).td[\(i)]")))
             }
             guard let last = tries.last else { throw OldStateException("\(at): a test with no tries") }
             // The entry's id first, then its session's and its passage's, in the order Android draws them.
@@ -330,11 +335,13 @@ public enum OldStateConverter {
         private func question(_ d: JsonObject, at: String) throws -> TestQuestion {
             var addressOptions: [Address] = []
             for (i, a) in (try d.listOrNil("addressOptions", at: at) ?? []).enumerated() {
-                addressOptions.append(try OldStateConverter.address(try a.object(at: "\(at).addressOptions[\(i)]"), at: "\(at).addressOptions[\(i)]"))
+                addressOptions.append(
+                    try OldStateConverter.address(try a.object(at: "\(at).addressOptions[\(i)]"), at: "\(at).addressOptions[\(i)]"))
             }
             var passageOptionIds: [String] = []
             for (i, p) in (try d.listOrNil("passagesOptions", at: at) ?? []).enumerated() {
-                passageOptionIds.append(passageId(try p.object(at: "\(at).passagesOptions[\(i)]").long("id", at: "\(at).passagesOptions[\(i)]")))
+                passageOptionIds.append(
+                    passageId(try p.object(at: "\(at).passagesOptions[\(i)]").long("id", at: "\(at).passagesOptions[\(i)]")))
             }
             var missingWords: [Int] = []
             for (i, w) in (try d.listOrNil("missingWords", at: at) ?? []).enumerated() {

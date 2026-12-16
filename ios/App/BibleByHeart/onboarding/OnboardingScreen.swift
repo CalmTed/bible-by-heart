@@ -539,9 +539,10 @@ final class OnboardingScreen: Screen {
         cards[passage.id, default: []].append(card)
         if text == nil, let key {
             // The wait outlives the screen when no text comes: it holds the card only weakly.
-            textless.append(Textless(page: page, card: card) { [weak self, weak card] in
-                self?.askText(key) { card?.showText($0) }
-            })
+            textless.append(
+                Textless(page: page, card: card) { [weak self, weak card] in
+                    self?.askText(key) { card?.showText($0) }
+                })
         }
         return card
     }
@@ -561,10 +562,12 @@ final class OnboardingScreen: Screen {
             }
         }
         var bundled: TextWait?
-        bundled = suggestionTexts.ask(key, onMissing: { [weak self] in
-            self?.waits.removeAll { $0 === bundled }
-            byAddress()
-        }, onValue: onText)
+        bundled = suggestionTexts.ask(
+            key,
+            onMissing: { [weak self] in
+                self?.waits.removeAll { $0 === bundled }
+                byAddress()
+            }, onValue: onText)
         if let bundled { waits.append(bundled) } else { byAddress() }
     }
 
@@ -591,8 +594,9 @@ final class OnboardingScreen: Screen {
             let middle = entry.card.center.y
             let y = scroll.contentOffset.y
             let height = scroll.bounds.height
-            let near = abs(Float(entry.page) - position) < 1 && entry.card.superview != nil && half > 0 &&
-                middle + half > y - height && middle - half < y + 2 * height
+            let near =
+                abs(Float(entry.page) - position) < 1 && entry.card.superview != nil && half > 0 && middle + half > y - height
+                && middle - half < y + 2 * height
             if near { asked.append(entry) }
             return near
         }
@@ -606,7 +610,8 @@ final class OnboardingScreen: Screen {
         let translationId = picker?.translation.id ?? self.translationId
         let chosen = (picker?.chosen ?? []).compactMap { passage -> ChosenPassage? in
             guard let address = passage.addressIn(translationId) else { return nil }
-            return ChosenPassage(address, textOf(SuggestionKey(translationId: translationId, passageId: passage.id, address: address))?.text)
+            return ChosenPassage(
+                address, textOf(SuggestionKey(translationId: translationId, passageId: passage.id, address: address))?.text)
         }
         let addedChosen = added.filter(\.chosen)
         guard !chosen.isEmpty || !addedChosen.isEmpty else { return }

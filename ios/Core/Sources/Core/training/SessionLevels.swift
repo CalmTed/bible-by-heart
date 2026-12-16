@@ -27,7 +27,8 @@ public enum SessionLevels {
     /// `autoLevelUp` is on, else offered. The same passage when nothing is earned.
     public static func afterSession(_ passage: Passage, _ history: [HistoryEntry], autoLevelUp: Bool, now: Int64) -> Passage {
         guard let earned = PassageLevel(rawValue: passage.maxLevel.rawValue + 1),
-              PerfectRun.of(history, passage) >= TestRules.perfectRunToLevelUp else { return passage }
+            PerfectRun.of(history, passage) >= TestRules.perfectRunToLevelUp
+        else { return passage }
         var raised = passage
         raised.maxLevel = earned
         raised.level = autoLevelUp ? earned : passage.level

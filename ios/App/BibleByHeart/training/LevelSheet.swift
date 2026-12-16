@@ -28,7 +28,9 @@ final class LevelSheet: Sheet {
         if let sentence = Self.sentence(strings, test) {
             add(Label(theme: theme, style: .body, text: sentence, color: theme.palette.textSecond), gap: Metrics.spaceL)
         }
-        add(Label(theme: theme, style: .caption, text: strings("training_level_note"), color: theme.palette.textSecond), gap: Metrics.spaceS)
+        add(
+            Label(theme: theme, style: .caption, text: strings("training_level_note"), color: theme.palette.textSecond), gap: Metrics.spaceS
+        )
     }
 
     required init?(coder: NSCoder) { nil }

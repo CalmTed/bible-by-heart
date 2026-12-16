@@ -118,7 +118,8 @@ public struct TagChoice: Hashable, Sendable {
         let archives = Set(try parts.tags.all().filter { $0.name == Tag.archivedName }.map(\.id))
         if !on { return tagIds.filter { !archives.contains($0) } }
         if tagIds.contains(where: archives.contains) { return tagIds }
-        let archive = try parts.tags.all().first { $0.name == Tag.archivedName }?.id
+        let archive =
+            try parts.tags.all().first { $0.name == Tag.archivedName }?.id
             ?? parts.tags.save(Tag(id: newId(), updatedAt: 0, name: Tag.archivedName)).id
         return tagIds + [archive]
     }

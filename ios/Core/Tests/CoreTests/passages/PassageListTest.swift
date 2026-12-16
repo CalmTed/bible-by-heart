@@ -241,12 +241,15 @@ final class PassageListTest: XCTestCase {
     }
 
     func testTheFilterOffersWhatThePassagesHaveAndWhatItHides() throws {
-        let listed = try filterable() + items(
-            [try passage("syn", try genesis11(), ShippedTranslations.synodal), try passage("own", try genesis11(), nil, text: "typed")]
-        )
+        let listed =
+            try filterable()
+            + items(
+                [try passage("syn", try genesis11(), ShippedTranslations.synodal), try passage("own", try genesis11(), nil, text: "typed")]
+            )
         let unused = Tag(id: "t3", updatedAt: 1, name: "Unused")
         let hiddenGone = Tag(id: "t4", updatedAt: 1, name: "Hidden")
-        let choices = PassageList.choices(listed, PassageFilter(hiddenTagIds: ["t4"]), tags: [gospel, comfort, archive, unused, hiddenGone])
+        let choices = PassageList.choices(
+            listed, PassageFilter(hiddenTagIds: ["t4"]), tags: [gospel, comfort, archive, unused, hiddenGone])
         XCTAssertTrue(choices.archived)
         XCTAssertEqual(["Comfort", "Gospel", "Hidden"], choices.tags.map(\.name))
         XCTAssertTrue(choices.untagged)

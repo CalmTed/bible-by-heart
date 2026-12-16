@@ -161,11 +161,12 @@ final class HomeScreen: Screen {
     /// What `week` adds up to and the days trained; nil before any day of the week is trained.
     private func weekSummary(_ week: HomeWeek) -> String? {
         if week.daysTrained == 0 { return nil }
-        let totals = switch week.metric {
-        case .verses: "home_week_verses"
-        case .minutes: "home_week_minutes"
-        case .sessions: "home_week_sessions"
-        }
+        let totals =
+            switch week.metric {
+            case .verses: "home_week_verses"
+            case .minutes: "home_week_minutes"
+            case .sessions: "home_week_sessions"
+            }
         return strings.format("home_week_summary", strings.plural(totals, week.total), strings.plural("home_week_days", week.daysTrained))
     }
 
@@ -216,9 +217,11 @@ final class HomeScreen: Screen {
             icon: ArtworkView(SettingsIcon.of(p.textSecond), theme: theme, height: IconButton.icon),
             description: strings("home_settings")
         ) { [weak self] in self?.settings() }
-        let top = ReportButton.titleRow(theme: theme, clock: clock, strings: strings, title: UIView(), open: { [weak self] in
-            self?.report()
-        }, actions: [sliders])
+        let top = ReportButton.titleRow(
+            theme: theme, clock: clock, strings: strings, title: UIView(),
+            open: { [weak self] in
+                self?.report()
+            }, actions: [sliders])
 
         let picture = UIView()
         picture.alpha = 0
@@ -273,7 +276,9 @@ final class HomeScreen: Screen {
     /// fit above the toolbar. The room left over goes a quarter above the picture and the rest to
     /// this week below it.
     private func layOut(_ root: HomeRoot, top: UIView, block: UIView, name: UILabel, week: UIView) {
-        guard let theme = builtTheme, let picture, let days, let weekBars, let weekLine, let celebration, let toolbar, let confetti else { return }
+        guard let theme = builtTheme, let picture, let days, let weekBars, let weekLine, let celebration, let toolbar, let confetti else {
+            return
+        }
         let bounds = root.bounds
         let safe = root.safeAreaInsets
         let edge = CGFloat(Metrics.screenEdge)
@@ -282,7 +287,9 @@ final class HomeScreen: Screen {
         let side = CGFloat(Metrics.spaceL)
         root.toolbarBottom = CGFloat(BottomInset.gap) + safe.bottom
         let toolbarHeight = CGFloat(HomeToolbar.height)
-        place(toolbar, CGRect(x: side, y: bounds.height - root.toolbarBottom - toolbarHeight, width: bounds.width - 2 * side, height: toolbarHeight))
+        place(
+            toolbar,
+            CGRect(x: side, y: bounds.height - root.toolbarBottom - toolbarHeight, width: bounds.width - 2 * side, height: toolbarHeight))
         confetti.frame = bounds
 
         let first = safe.top + CGFloat(TopInset.gap)
@@ -294,14 +301,21 @@ final class HomeScreen: Screen {
         let nameHeight = name.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         let daysHeight = days.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         // The line keeps its room while it has nothing to say.
-        let lineHeight = weekLine.isHidden ? 0 : max(
-            weekLine.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, theme.font(.caption).lineHeight
-        )
-        let celebrationHeight = celebration.isHidden ? 0 : celebration.systemLayoutSizeFitting(
-            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
-            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
-        ).height
-        let below = CGFloat(Metrics.spaceXXL) + CGFloat(Metrics.spaceL)
+        let lineHeight =
+            weekLine.isHidden
+            ? 0
+            : max(
+                weekLine.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, theme.font(.caption).lineHeight
+            )
+        let celebrationHeight =
+            celebration.isHidden
+            ? 0
+            : celebration.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
+            ).height
+        let below =
+            CGFloat(Metrics.spaceXXL) + CGFloat(Metrics.spaceL)
             + (weekLine.isHidden ? 0 : CGFloat(Metrics.spaceS) + lineHeight)
             + (celebration.isHidden ? 0 : CGFloat(Metrics.spaceM) + celebrationHeight)
         let around = CGFloat(Metrics.spaceS) + nameHeight + CGFloat(Metrics.spaceXS) + daysHeight
@@ -315,7 +329,8 @@ final class HomeScreen: Screen {
         var logo = Core.HomeScreen.logoHeight(Int(bounds.width), Int(bounds.height), density: 1)
         for _ in 0..<Core.HomeScreen.shrinkTries {
             let shrunk = Core.HomeScreen.shrunkLogo(
-                logo: logo, bars: Int(share(CGFloat(logo)).bars), least: Int(weekBars.leastHeight.rounded(.up)), gone: Int(Core.HomeScreen.logoGone)
+                logo: logo, bars: Int(share(CGFloat(logo)).bars), least: Int(weekBars.leastHeight.rounded(.up)),
+                gone: Int(Core.HomeScreen.logoGone)
             )
             if shrunk == logo { break }
             logo = shrunk

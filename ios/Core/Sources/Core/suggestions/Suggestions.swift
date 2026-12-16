@@ -105,8 +105,9 @@ public final class Suggestions: Sendable {
 
     private static func address(_ text: String, _ numbering: String, _ id: String) throws -> Address {
         guard let match = addressPattern.matches(in: text).first,
-              let title = match.groups[1], let startChapter = match.groups[2].flatMap({ Int($0) }),
-              let startVerse = match.groups[3].flatMap({ Int($0) }) else {
+            let title = match.groups[1], let startChapter = match.groups[2].flatMap({ Int($0) }),
+            let startVerse = match.groups[3].flatMap({ Int($0) })
+        else {
             throw fail("\(id): unreadable address '\(text)'")
         }
         guard let book = bookByTitle[title] else { throw fail("\(id): no book '\(title)'") }
@@ -114,7 +115,8 @@ public final class Suggestions: Sendable {
         let endChapter = endVerse == nil ? nil : (match.groups[4].flatMap { Int($0) } ?? startChapter)
         let address: Address
         do {
-            address = try Address(book: book, startChapter: startChapter, startVerse: startVerse, endChapter: endChapter, endVerse: endVerse)
+            address = try Address(
+                book: book, startChapter: startChapter, startVerse: startVerse, endChapter: endChapter, endVerse: endVerse)
         } catch {
             throw fail("\(id): '\(text)': \(error)")
         }

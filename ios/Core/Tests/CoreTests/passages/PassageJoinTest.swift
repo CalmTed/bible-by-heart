@@ -73,7 +73,8 @@ final class PassageJoinTest: XCTestCase {
         let later = try passage(
             "And this", try addr(42, 3, 19), .two, .four, ["hope", "faith"], [.one: 10, .two: 20, .three: 30, .four: 40], 7
         )
-        let earlier = try passage("For God", try addr(42, 3, 16, 3, 18), .three, .three, ["faith", "love"], [.one: 11, .two: 12, .three: 13], 3)
+        let earlier = try passage(
+            "For God", try addr(42, 3, 16, 3, 18), .three, .three, ["faith", "love"], [.one: 11, .two: 12, .three: 13], 3)
 
         let joined = try PassageJoin.joined(later, earlier, archiveTagIds: ["archive"], id: "new", now: 100)
 

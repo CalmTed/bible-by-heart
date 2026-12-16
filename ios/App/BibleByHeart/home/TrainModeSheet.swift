@@ -61,7 +61,8 @@ final class TrainModeSheet: UIView {
         heading.accessibilityTraits = .header
         let headingRow = UIStackView(arrangedSubviews: [heading])
         headingRow.isLayoutMarginsRelativeArrangement = true
-        headingRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: edge, leading: edge, bottom: CGFloat(Metrics.spaceS), trailing: edge)
+        headingRow.directionalLayoutMargins = NSDirectionalEdgeInsets(
+            top: edge, leading: edge, bottom: CGFloat(Metrics.spaceS), trailing: edge)
         rows.addArrangedSubview(headingRow)
         for mode in modes {
             let row = ListRow(theme: theme, clock: clock, title: mode.name) { [weak self] in self?.choose(mode.id) }

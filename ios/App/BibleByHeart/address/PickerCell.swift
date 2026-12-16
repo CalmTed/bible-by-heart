@@ -70,10 +70,12 @@ final class PickerCell: PressControl {
         let room = bounds.width * Self.labelWidth
         let wide = (label as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: weight)]).width
         if wide > room, wide > 0 { size *= room / wide }
-        text.attributedText = NSAttributedString(string: label, attributes: [
-            .font: UIFont.systemFont(ofSize: max(size, 1), weight: weight),
-            .foregroundColor: theme.color(theme.palette.text),
-        ])
+        text.attributedText = NSAttributedString(
+            string: label,
+            attributes: [
+                .font: UIFont.systemFont(ofSize: max(size, 1), weight: weight),
+                .foregroundColor: theme.color(theme.palette.text),
+            ])
         text.frame = bounds
     }
 

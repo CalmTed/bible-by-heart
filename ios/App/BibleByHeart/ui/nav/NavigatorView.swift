@@ -93,7 +93,9 @@ final class NavigatorView: UIView, NavigatorDisplay {
             if placed?.over === screen || placed?.under === screen { placed = nil }
         }
 
-        nonisolated func place(over: Screen, under: Screen?, progress: Float) { MainActor.assumeIsolated { placeNow(over: over, under: under, progress: progress) } }
+        nonisolated func place(over: Screen, under: Screen?, progress: Float) {
+            MainActor.assumeIsolated { placeNow(over: over, under: under, progress: progress) }
+        }
 
         private func placeNow(over: Screen, under: Screen?, progress: Float) {
             placed = (over, under, progress)
@@ -102,7 +104,8 @@ final class NavigatorView: UIView, NavigatorDisplay {
             overView.transform = CGAffineTransform(translationX: CGFloat(ScreenSlide.overOffset(progress, width: width)), y: 0)
             // A part keeps its own rise (Entrance) while it slides.
             for (i, part) in over.parts().enumerated() {
-                part.transform = CGAffineTransform(translationX: CGFloat(ScreenSlide.partOffset(progress, index: i, width: width)), y: part.transform.ty)
+                part.transform = CGAffineTransform(
+                    translationX: CGFloat(ScreenSlide.partOffset(progress, index: i, width: width)), y: part.transform.ty)
             }
             let scrim = view.scrim
             guard let under else {

@@ -20,7 +20,8 @@ final class KeyboardRoom: NSObject {
 
     @objc private func changed(_ note: Notification) {
         // A view out of the window, under another screen, has no keyboard over it.
-        guard let view, view.window != nil, let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        guard let view, view.window != nil, let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+        else { return }
         // The keyboard's frame is in the screen's space, which is the window's on a phone.
         let keyboard = view.convert(frame, from: nil)
         onChange(max(view.bounds.maxY - keyboard.minY, 0))

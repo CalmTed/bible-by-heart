@@ -22,11 +22,12 @@ public enum Typeable {
 
     private static func types(_ scalar: Unicode.Scalar, _ language: BookNameLanguage) -> Bool {
         if shared.contains(scalar.value) { return true }
-        let letters = switch language {
-        case .ukrainian: ukrainian
-        case .russian: russian
-        case .english: english
-        }
+        let letters =
+            switch language {
+            case .ukrainian: ukrainian
+            case .russian: russian
+            case .english: english
+            }
         return letters.contains { $0.contains(scalar.value) }
     }
 

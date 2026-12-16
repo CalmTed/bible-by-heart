@@ -5,7 +5,9 @@ final class LevelSheetTest: XCTestCase {
     private func asked(_ reached: PassageLevel) throws -> AskedTest {
         AskedTest(
             planned: PlannedTest(passageId: "john", level: .l10, question: TestQuestion()), prompt: "text", options: ["A"], right: 0,
-            standing: LevelStanding(passage: try GeneratorFixtures.passage("john", Address(book: 42, startChapter: 3, startVerse: 16), maxLevel: reached), perfectRun: 0)
+            standing: LevelStanding(
+                passage: try GeneratorFixtures.passage("john", Address(book: 42, startChapter: 3, startVerse: 16), maxLevel: reached),
+                perfectRun: 0)
         )
     }
 

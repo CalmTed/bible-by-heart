@@ -39,7 +39,8 @@ final class TestRecordTest: XCTestCase {
 
     func testAWrongPassageIsRecordedByItsId() throws {
         let john = try john()
-        let test = AskedTest.placeOf(PlannedTest(passageId: "john", level: .l21, question: TestQuestion()), john, john.text, .english, try standing())
+        let test = AskedTest.placeOf(
+            PlannedTest(passageId: "john", level: .l21, question: TestQuestion()), john, john.text, .english, try standing())
         let entry = TestRecord.of("e", "s", test, [.found(passageId: "romans")], tries)
         XCTAssertEqual([.wrongTextForAddress], entry.errorKinds)
         XCTAssertEqual(["romans"], entry.wrongPassageIds)

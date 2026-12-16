@@ -26,7 +26,7 @@ final class SuggestionTextsTest: XCTestCase {
     }
 
     private func serve(_ status: Int, _ body: String) {
-        server[.suggestionTexts] = Answer(status, body)
+        server[.suggestionTexts] = ServerAnswer(status, body)
     }
 
     /// The ids each request for suggestion texts asked for, in order.
@@ -48,7 +48,8 @@ final class SuggestionTextsTest: XCTestCase {
         let fetched = source.fetch("eng-kjv", ["john-3-16", "romans-3-23"])
 
         XCTAssertEqual([["john-3-16", "romans-3-23"]], askedIds())
-        XCTAssertEqual(.found(SuggestionText(text: "For God so loved the world, that he gave", part: "so loved the world")), fetched["john-3-16"])
+        XCTAssertEqual(
+            .found(SuggestionText(text: "For God so loved the world, that he gave", part: "so loved the world")), fetched["john-3-16"])
         XCTAssertEqual(.found(SuggestionText(text: "For all have sinned", part: nil)), fetched["romans-3-23"])
     }
 
@@ -81,7 +82,7 @@ final class SuggestionTextsTest: XCTestCase {
         serve(200, "not json")
         XCTAssertTrue(isUnavailable(source.fetch("eng-kjv", ["john-3-16"])["john-3-16"]))
 
-        server[.suggestionTexts] = Answer(0, failure: "offline")
+        server[.suggestionTexts] = ServerAnswer(0, failure: "offline")
         XCTAssertTrue(isUnavailable(source.fetch("eng-kjv", ["john-3-16"])["john-3-16"]))
     }
 

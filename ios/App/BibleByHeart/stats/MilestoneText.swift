@@ -7,7 +7,8 @@ enum MilestoneText {
 
     /// `milestone` celebrated in words: "100 verses learned!".
     static func celebration(_ strings: Strings, _ milestone: Milestone) -> String {
-        milestone == .firstTraining ? strings("home_milestone_first_training") : strings.format("milestone_reached", name(strings, milestone))
+        milestone == .firstTraining
+            ? strings("home_milestone_first_training") : strings.format("milestone_reached", name(strings, milestone))
     }
 
     /// `milestone` in words: "100 verses learned"; a run of twelve months and its multiples in years.

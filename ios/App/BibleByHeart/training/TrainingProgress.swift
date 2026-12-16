@@ -67,7 +67,8 @@ final class TrainingProgress: UIView {
         if wideness.count != count {
             for value in wideness.dropFirst(count) { value.stop() }
             wideness = (0..<count).map { i in
-                i < wideness.count ? wideness[i] : AnimatedValue(clock: clock, initial: 0, threshold: 0.01) { [weak self] _ in self?.setNeedsLayout() }
+                i < wideness.count
+                    ? wideness[i] : AnimatedValue(clock: clock, initial: 0, threshold: 0.01) { [weak self] _ in self?.setNeedsLayout() }
             }
             for dot in dots { dot.ring.removeFromSuperlayer() }
             dots = (0..<count).map { _ in

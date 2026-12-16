@@ -69,7 +69,8 @@ public struct HomeSummary: Hashable, Sendable {
 
     /// The week of `today` in `metric`. Verses are counted from `passages`; nil when they are
     /// needed and could not be read.
-    private static func week(_ history: HistoryDays, _ passages: [Passage]?, _ metric: WeeklyMetric, _ today: LocalDate) throws -> HomeWeek? {
+    private static func week(_ history: HistoryDays, _ passages: [Passage]?, _ metric: WeeklyMetric, _ today: LocalDate) throws -> HomeWeek?
+    {
         let counted: [Passage]
         if metric == .verses {
             guard let passages else { return nil }

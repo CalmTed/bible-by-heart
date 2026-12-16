@@ -58,11 +58,15 @@ final class NavigatorTest: XCTestCase {
     }()
 
     private func assertShown(_ expected: [TestScreen], file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(expected.map { ObjectIdentifier($0) }, display.shown.map { ObjectIdentifier($0) }, "\(display.shown)", file: file, line: line)
+        XCTAssertEqual(
+            expected.map { ObjectIdentifier($0) }, display.shown.map { ObjectIdentifier($0) }, "\(display.shown)", file: file, line: line)
     }
 
-    private func assertStack(_ expected: [TestScreen], _ navigator: Navigator<Display>, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(expected.map { ObjectIdentifier($0) }, navigator.screens.map { ObjectIdentifier($0) }, "\(navigator.screens)", file: file, line: line)
+    private func assertStack(_ expected: [TestScreen], _ navigator: Navigator<Display>, file: StaticString = #filePath, line: UInt = #line)
+    {
+        XCTAssertEqual(
+            expected.map { ObjectIdentifier($0) }, navigator.screens.map { ObjectIdentifier($0) }, "\(navigator.screens)", file: file,
+            line: line)
     }
 
     func testBackStepsInsideTheTopScreenBeforeLeavingIt() {

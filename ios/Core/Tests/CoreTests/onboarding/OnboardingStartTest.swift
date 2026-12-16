@@ -24,8 +24,12 @@ final class OnboardingStartTest: XCTestCase {
         )
         XCTAssertEqual(
             [
-                try Passage(id: "id1", updatedAt: 77, createdAt: 76, translationId: ShippedTranslations.kjv, address: try psalm23(), text: "The LORD is my shepherd"),
-                try Passage(id: "id2", updatedAt: 77, createdAt: 77, translationId: ShippedTranslations.kjv, address: try john316(), text: "For God so loved"),
+                try Passage(
+                    id: "id1", updatedAt: 77, createdAt: 76, translationId: ShippedTranslations.kjv, address: try psalm23(),
+                    text: "The LORD is my shepherd"),
+                try Passage(
+                    id: "id2", updatedAt: 77, createdAt: 77, translationId: ShippedTranslations.kjv, address: try john316(),
+                    text: "For God so loved"),
             ],
             made
         )
@@ -36,7 +40,10 @@ final class OnboardingStartTest: XCTestCase {
         let saved = try passages(ShippedTranslations.kjv, [ChosenPassage(try john316(), "For God so loved")])
         let made = try passages(
             ShippedTranslations.kjv,
-            [ChosenPassage(try romans828(), "And we know"), ChosenPassage(try john316(), "For God so loved"), ChosenPassage(try psalm23(), "The LORD")],
+            [
+                ChosenPassage(try romans828(), "And we know"), ChosenPassage(try john316(), "For God so loved"),
+                ChosenPassage(try psalm23(), "The LORD"),
+            ],
             saved
         )
         XCTAssertEqual([try romans828(), try psalm23()], made.map(\.address))
@@ -53,7 +60,8 @@ final class OnboardingStartTest: XCTestCase {
     }
 
     func testAnEsvPassageKeepsNoTextOfItsOwnEvenWhenThePickerHadIt() throws {
-        let made = try passages(TranslationText.esv, [ChosenPassage(try john316(), "For God so loved"), ChosenPassage(try romans828(), nil)])
+        let made = try passages(
+            TranslationText.esv, [ChosenPassage(try john316(), "For God so loved"), ChosenPassage(try romans828(), nil)])
         XCTAssertEqual(["", ""], made.map(\.text))
         XCTAssertEqual([try john316(), try romans828()], made.map(\.address))
     }

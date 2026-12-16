@@ -34,7 +34,9 @@ final class PassageAboutTest: XCTestCase {
     }
 
     func testItCountsSessionsNotTestsAndAddsUpTheTime() throws {
-        let history = [tested(10 * minute, "a"), tested(11 * minute, "a"), tested(50 * minute, "b"), tested(60 * minute, "c", passageId: "other")]
+        let history = [
+            tested(10 * minute, "a"), tested(11 * minute, "a"), tested(50 * minute, "b"), tested(60 * minute, "c", passageId: "other"),
+        ]
         let about = PassageAbout.of(try john(), history, [try john()])
         XCTAssertEqual(2, about.sessions)
         XCTAssertEqual(3 * minute, about.timeMs)

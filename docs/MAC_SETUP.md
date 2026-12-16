@@ -9,13 +9,21 @@
 
 1. macOS Sequoia 15.6 or newer (an Intel Mac mini 2018 runs Sequoia; it cannot run macOS 26,
    so a future Xcode that needs 26 would move store builds to GitHub's hosted Macs).
-2. Xcode 26 from the App Store; open it once and let it install its components.
+2. Xcode 26.3, the last Xcode that runs on Sequoia (26.4 and later need macOS 26, which the
+   2018 Mac mini cannot run, so the App Store does not offer Xcode at all): `Xcode_26.3.xip`
+   from developer.apple.com/download/all, signed in with the developer Apple ID. Expand it,
+   move `Xcode.app` to `/Applications` in place of the old one, open it once and let it
+   install its components. When the App Store starts asking for an iOS 27 SDK (likely spring
+   2027), store builds move to GitHub's hosted Macs; this Mac still builds and tests.
 3. In Terminal:
    ```sh
    sudo xcode-select -s /Applications/Xcode.app
    sudo xcodebuild -license accept
    xcodebuild -downloadPlatform iOS
+   sudo DevToolsSecurity -enable
    ```
+   The last line lets UI tests started over SSH attach to the simulator without asking for a
+   password on the Mac's screen.
 4. Xcode → Settings → Accounts: sign in with the developer Apple ID (team `78UUZH378R`).
 5. System Settings → Energy: "Prevent automatic sleeping when the display is off" on, "Start
    up automatically after a power failure" on.

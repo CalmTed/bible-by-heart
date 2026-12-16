@@ -79,10 +79,11 @@ final class AppScreens {
             tryAgain: { [weak self] onMissedAgain in
                 let found = OnMain { [weak self] (result: Result<StartRoute.Route, any Error>) in
                     // A store that fails on a retry has moved nothing either: the screen stays.
-                    let route: StartRoute.Route = switch result {
-                    case .success(let route): route
-                    case .failure(let error): .moveMissed(reason: StartRoute.reasonOf(error))
-                    }
+                    let route: StartRoute.Route =
+                        switch result {
+                        case .success(let route): route
+                        case .failure(let error): .moveMissed(reason: StartRoute.reasonOf(error))
+                        }
                     if case .moveMissed(let reason) = route { return onMissedAgain(reason) }
                     guard let self else { return }
                     self.navigator?.replace([self.first(route)])
@@ -633,7 +634,8 @@ final class AppScreens {
     /// The screen `saved` describes, built again as it was left; nil for a kind this app does not know.
     func create(_ saved: SavedScreen) -> Screen? {
         switch saved.kind {
-        case Self.moveMissedKind: moveMissed(reason: MoveMissedScreen.reason(saved.state), missedAgain: MoveMissedScreen.missedAgain(saved.state))
+        case Self.moveMissedKind:
+            moveMissed(reason: MoveMissedScreen.reason(saved.state), missedAgain: MoveMissedScreen.missedAgain(saved.state))
         case Self.copyMovedKind: copyMoved(copiedAt: CopyMovedScreen.copiedAt(saved.state), reason: CopyMovedScreen.reason(saved.state))
         case Self.tryMoveMissedKind: tryMoveMissed()
         case Self.tryCopyMovedKind: tryCopyMoved()

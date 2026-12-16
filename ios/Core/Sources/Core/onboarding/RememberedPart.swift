@@ -30,8 +30,9 @@ public struct RememberedPart: Equatable, Sendable {
             short = whole
         } else {
             func goesOn(_ rest: ArraySlice<UInt16>) -> Bool { rest.contains(where: Utf16.isLetterOrDigit) }
-            short = (goesOn(units[..<start]) ? Self.ellipsis : "") + Utf16.string(units[start..<end]) +
-                (goesOn(units[end...]) ? Self.ellipsis : "")
+            short =
+                (goesOn(units[..<start]) ? Self.ellipsis : "") + Utf16.string(units[start..<end])
+                + (goesOn(units[end...]) ? Self.ellipsis : "")
         }
     }
 }

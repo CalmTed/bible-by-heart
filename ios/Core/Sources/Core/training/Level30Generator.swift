@@ -15,7 +15,7 @@ public enum Level30Generator {
         return PlannedTest(
             passageId: passage.id,
             level: .l30,
-            question: TestQuestion(missingWords: Gaps.inBankOrder(missing) { words[$0] })
+            question: TestQuestion(missingWords: BankOrder.sorted(missing, passage) { words[$0] })
         )
     }
 
@@ -24,7 +24,8 @@ public enum Level30Generator {
         if run == TestRules.perfectRunToLevelUp { return Array(words.indices) }
         let sentences = PassageText.sentences(input.textOf(passage))
         let errorWords = ErrorWords.of(input.history, passage.id)
-        let asksSentences = sentences.count > 2 && run != 0
+        let asksSentences =
+            sentences.count > 2 && run != 0
             && PassageText.joinSentences(sentences).utf16.count > TestRules.minSentenceLength
             && input.random.nextDouble() < sentencesChance
         if !asksSentences { return islands(input, words, errorWords, run) }

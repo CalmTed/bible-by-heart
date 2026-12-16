@@ -97,7 +97,8 @@ final class PassageFilterScreen: Screen {
                 }
             case .failure:
                 // The failure is in the device log already.
-                let missing = Label(theme: theme, style: .body, text: self.strings("passage_filters_not_loaded"), color: theme.palette.attention)
+                let missing = Label(
+                    theme: theme, style: .body, text: self.strings("passage_filters_not_loaded"), color: theme.palette.attention)
                 self.add(missing, to: column, gap: Metrics.spaceXL)
                 self.allParts = column.arrangedSubviews
             }
@@ -141,18 +142,20 @@ final class PassageFilterScreen: Screen {
         }
         var other: [Option] = []
         if choices.archived {
-            other.append(Option(name: strings("passage_filters_archived"), shows: { !$0.hideArchived }) { filter in
-                var next = filter
-                next.hideArchived.toggle()
-                return next
-            })
+            other.append(
+                Option(name: strings("passage_filters_archived"), shows: { !$0.hideArchived }) { filter in
+                    var next = filter
+                    next.hideArchived.toggle()
+                    return next
+                })
         }
         if choices.untagged {
-            other.append(Option(name: strings("passage_filters_untagged"), shows: { !$0.hideUntagged }) { filter in
-                var next = filter
-                next.hideUntagged.toggle()
-                return next
-            })
+            other.append(
+                Option(name: strings("passage_filters_untagged"), shows: { !$0.hideUntagged }) { filter in
+                    var next = filter
+                    next.hideUntagged.toggle()
+                    return next
+                })
         }
         if tags.isEmpty {
             add(RowGroup.heading(theme: theme, text: strings("passage_filters_tags")), to: column, gap: Metrics.spaceXXL)
@@ -164,13 +167,15 @@ final class PassageFilterScreen: Screen {
         if !other.isEmpty { rowSection(column, theme, heading: strings("passage_filters_other"), options: other) }
         let hiddenTranslations = filter?.hiddenTranslationIds ?? []
         if choices.translations.count > 1 || choices.translations.contains(where: { hiddenTranslations.contains($0.id) }) {
-            chipSection(column, theme, heading: strings("passage_filters_translations"), options: choices.translations.map { translation in
-                Option(name: translation.name, shows: { !$0.hiddenTranslationIds.contains(translation.id) }) { filter in
-                    var next = filter
-                    next.hiddenTranslationIds = Self.switched(filter.hiddenTranslationIds, translation.id)
-                    return next
-                }
-            })
+            chipSection(
+                column, theme, heading: strings("passage_filters_translations"),
+                options: choices.translations.map { translation in
+                    Option(name: translation.name, shows: { !$0.hiddenTranslationIds.contains(translation.id) }) { filter in
+                        var next = filter
+                        next.hiddenTranslationIds = Self.switched(filter.hiddenTranslationIds, translation.id)
+                        return next
+                    }
+                })
         }
         allParts = column.arrangedSubviews
     }

@@ -37,11 +37,12 @@ public final class Numbering: Sendable {
     }
 
     private static func decode(_ table: String) -> Numbering {
-        Numbering(books: table.split(separator: ";").map { book in
-            book.split(separator: ",").map { verse in
-                guard let last = Int(verse) else { preconditionFailure("a numbering table holds \(verse)") }
-                return last
-            }
-        })
+        Numbering(
+            books: table.split(separator: ";").map { book in
+                book.split(separator: ",").map { verse in
+                    guard let last = Int(verse) else { preconditionFailure("a numbering table holds \(verse)") }
+                    return last
+                }
+            })
     }
 }

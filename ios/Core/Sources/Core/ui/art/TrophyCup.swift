@@ -3,10 +3,12 @@ public enum TrophyCup {
     public static let size: Float = 24
 
     public static func of(_ color: UInt32) -> Artwork {
-        Artwork(width: size, height: size, shapes: [
-            Artwork.Shape(body, fill: .solid(color)),
-            Artwork.Shape(handles, stroke: color, strokeWidth: handleLine),
-        ])
+        Artwork(
+            width: size, height: size,
+            shapes: [
+                Artwork.Shape(body, fill: .solid(color)),
+                Artwork.Shape(handles, stroke: color, strokeWidth: handleLine),
+            ])
     }
 
     private static let handleLine: Float = 1.8

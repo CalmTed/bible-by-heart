@@ -20,7 +20,10 @@ final class HomeToolbar: UIView {
     private var rise: AnimatedValue?
     private var risen = false
 
-    init(theme: Theme, clock: FrameClock, strings: Strings, passages: @escaping () -> Void, train: @escaping () -> Void, stats: @escaping () -> Void) {
+    init(
+        theme: Theme, clock: FrameClock, strings: Strings, passages: @escaping () -> Void, train: @escaping () -> Void,
+        stats: @escaping () -> Void
+    ) {
         self.strings = strings
         let p = theme.palette
         trainLabel = Label(theme: theme, style: .button, text: strings("home_train"))
@@ -100,7 +103,9 @@ final class HomeToolbar: UIView {
     }
 
     /// A side item: its icon over its name.
-    private static func side(_ theme: Theme, _ clock: FrameClock, _ icon: Artwork, _ label: String, _ onPress: @escaping () -> Void) -> Pressable {
+    private static func side(_ theme: Theme, _ clock: FrameClock, _ icon: Artwork, _ label: String, _ onPress: @escaping () -> Void)
+        -> Pressable
+    {
         let button = Pressable(clock: clock, description: label, onPress: onPress)
         let side = CGFloat(IconButton.icon)
         let picture = ArtworkView(icon, theme: theme, height: IconButton.icon)

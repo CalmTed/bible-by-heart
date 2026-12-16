@@ -74,7 +74,8 @@ public enum OnboardingStart {
     public static func saveAdded(_ parts: Storage.Parts, _ added: AddedPassage, now: Int64, selectedName: String) throws {
         let stored = OwnText.storedId(added.translationId)
         try parts.inTransaction {
-            let saved = try stored != nil
+            let saved =
+                try stored != nil
                 && parts.passages.all().contains { $0.translationId == stored && $0.address == added.passage.address }
             guard !saved else { return }
             let tagIds = try added.tags.save(parts, selectedName: selectedName)

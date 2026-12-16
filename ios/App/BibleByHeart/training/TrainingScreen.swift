@@ -594,7 +594,8 @@ final class TrainingScreen: Screen {
         // A later test stepped back is a new one: a missed one waiting there no longer comes back.
         next.waiting = replaced.waiting.filter { !stepped.contains($0.key) }
         if run.picked == nil { endTry() }
-        store(.steppedBack(entry: TestRecord.of(RecordId.random(), session.id, test, run.wrongs, tries, steppedBack: true), passage: passage))
+        store(
+            .steppedBack(entry: TestRecord.of(RecordId.random(), session.id, test, run.wrongs, tries, steppedBack: true), passage: passage))
         self.run = next
         askedAt = Self.elapsed()
         tries = []
@@ -629,7 +630,8 @@ final class TrainingScreen: Screen {
         let interfaceLanguage = interfaceLanguage
         open { [weak self] theme in
             guard let self else { return nil }
-            return AddressSheet(theme: theme, clock: self.clock, strings: self.strings, place: place, interfaceLanguage: interfaceLanguage) {
+            return AddressSheet(theme: theme, clock: self.clock, strings: self.strings, place: place, interfaceLanguage: interfaceLanguage)
+            {
                 [weak self] address in self?.pick(.at(address))
             }
         }
@@ -847,7 +849,8 @@ private final class TestPage: UIView {
         notFit = Label(theme: theme, style: .caption, text: strings("training_not_fit"), color: theme.palette.textSecond)
         typedOnly = Label(theme: theme, style: .caption, text: strings("training_typed_only"), color: theme.palette.textSecond)
         hintLine = Label(theme: theme, style: .caption, color: theme.palette.textSecond)
-        nextButton = Button(theme: theme, clock: clock, title: strings(lookingBack ? "training_back_to_test" : "training_continue")) { [weak screen] in
+        nextButton = Button(theme: theme, clock: clock, title: strings(lookingBack ? "training_back_to_test" : "training_continue")) {
+            [weak screen] in
             guard let screen else { return }
             if lookingBack {
                 if let run = screen.run { screen.lookAt(run.current) }
@@ -905,7 +908,9 @@ private final class TestPage: UIView {
         }
         if let gaps = test.gaps {
             bank = gaps.missing.map { word in
-                let chip = Chip(theme: theme, clock: clock, title: gaps.text(word), style: .scriptureCard) { [weak self] in self?.putBack(word) }
+                let chip = Chip(theme: theme, clock: clock, title: gaps.text(word), style: .scriptureCard) { [weak self] in
+                    self?.putBack(word)
+                }
                 bankFlow.addSubview(chip)
                 return (word: word, chip: chip)
             }
@@ -915,7 +920,9 @@ private final class TestPage: UIView {
             add(scroll, gap: Metrics.spaceM)
         }
         if let place = test.place {
-            let button = Button(theme: theme, clock: clock, title: strings("training_pick_address")) { [weak screen] in screen?.pickPlace(place) }
+            let button = Button(theme: theme, clock: clock, title: strings("training_pick_address")) { [weak screen] in
+                screen?.pickPlace(place)
+            }
             pickPlace = button
             add(button, gap: Metrics.spaceM)
         }
@@ -1024,7 +1031,8 @@ private final class TestPage: UIView {
             // The passages found rise into the room under the address and scroll there when it is
             // short, so the field stays in sight.
             foundOptions = (0..<FirstWords.shownCount).map { i in
-                let option = AnswerOption(theme: theme, clock: clock, text: "", style: answerStyle, alignment: answerAlignment) { [weak self] in
+                let option = AnswerOption(theme: theme, clock: clock, text: "", style: answerStyle, alignment: answerAlignment) {
+                    [weak self] in
                     guard let self, i < self.found.count else { return }
                     self.pickFound(self.found[i])
                 }
@@ -1287,7 +1295,8 @@ private final class TestPage: UIView {
         rowWords = words
         rowLine.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for word in words {
-            rowLine.addArrangedSubview(Chip(theme: theme, clock: clock, title: word, style: .scriptureCard) { [weak self] in self?.take(word) })
+            rowLine.addArrangedSubview(
+                Chip(theme: theme, clock: clock, title: word, style: .scriptureCard) { [weak self] in self?.take(word) })
         }
         rowScroll.contentOffset = .zero
         rowScroll.isHidden = words.isEmpty
@@ -1472,7 +1481,6 @@ private final class TestPage: UIView {
         }
     }
 }
-
 
 extension TrainingScreen {
     fileprivate var stringsForPages: Strings { strings }

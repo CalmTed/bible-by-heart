@@ -96,9 +96,11 @@ public final class Stage<Host: StageHost> {
     public func pop(to: Screen) {
         if under === to && !popping {
             host.focus(to)
-            progress.animateTo(0, spring: Motion.move, startVelocity: releaseVelocity(), onEnd: { [weak self] in
-                self?.settle()
-            })
+            progress.animateTo(
+                0, spring: Motion.move, startVelocity: releaseVelocity(),
+                onEnd: { [weak self] in
+                    self?.settle()
+                })
             return
         }
         settle()
@@ -134,9 +136,11 @@ public final class Stage<Host: StageHost> {
     /// The back gesture lets go without going back: the top screen returns to its place.
     public func cancelDrag() {
         if !dragging { return }
-        progress.animateTo(1, spring: Motion.move, startVelocity: releaseVelocity(), onEnd: { [weak self] in
-            self?.settle()
-        })
+        progress.animateTo(
+            1, spring: Motion.move, startVelocity: releaseVelocity(),
+            onEnd: { [weak self] in
+                self?.settle()
+            })
     }
 
     /// The finger's speed as a drag lets go, in progress per second; without one, the spring's.

@@ -261,9 +261,11 @@ final class PassageEditorScreen: Screen {
             self.saveLink = saveLink
             actions.append(saveLink)
         }
-        let titleRow = ReportButton.titleRow(theme: theme, clock: clock, strings: strings, title: title, open: { [weak self] in
-            self?.report()
-        }, actions: actions)
+        let titleRow = ReportButton.titleRow(
+            theme: theme, clock: clock, strings: strings, title: title,
+            open: { [weak self] in
+                self?.report()
+            }, actions: actions)
         let chip = Chip(theme: theme, clock: clock, title: "") { [weak self] in self?.openTranslations() }
         self.chip = chip
 
@@ -548,7 +550,9 @@ final class PassageEditorScreen: Screen {
             untypeable = Typeable.untypeable(text, language)
         }
         note.isHidden = untypeable.isEmpty
-        if !untypeable.isEmpty { note.show(strings.format("passage_editor_untypeable", untypeable.map(Typeable.shown).joined(separator: "  "))) }
+        if !untypeable.isEmpty {
+            note.show(strings.format("passage_editor_untypeable", untypeable.map(Typeable.shown).joined(separator: "  ")))
+        }
     }
 
     /// Puts the translation's text back into the field, after asking: a hand change is lost.
@@ -648,10 +652,13 @@ final class PassageEditorScreen: Screen {
         waiting = nil
         missing = false
         guard scripture != nil, !typed, let address else { return }
-        waiting = texts.ask(translationId, address, onMissing: { [weak self] in
-            self?.missing = true
-            self?.refresh()
-        }) { [weak self] arrived in
+        waiting = texts.ask(
+            translationId, address,
+            onMissing: { [weak self] in
+                self?.missing = true
+                self?.refresh()
+            }
+        ) { [weak self] arrived in
             guard let self else { return }
             self.edited = self.edited.arrived(arrived)
             if self.edited.editing && self.edited.own == nil { self.fill(self.edited.fetched ?? "") }
@@ -750,11 +757,13 @@ final class PassageEditorScreen: Screen {
             let name = offered.chosen ? strings.format("passage_editor_tag_on", offered.name) : offered.name
             let chip = Chip(theme: theme, clock: clock, title: name) { [weak self] in self?.switchTag(offered) }
             chip.isSelected = offered.chosen
-            chip.accessibilityLabel = strings.format(offered.chosen ? "passage_editor_tag_take_off" : "passage_editor_tag_put_on", offered.name)
+            chip.accessibilityLabel = strings.format(
+                offered.chosen ? "passage_editor_tag_take_off" : "passage_editor_tag_put_on", offered.name)
             flow.addSubview(chip)
         }
         if tagField?.isHidden ?? true {
-            flow.addSubview(Chip(theme: theme, clock: clock, title: strings("passage_editor_new_tag")) { [weak self] in self?.openNewTag() })
+            flow.addSubview(
+                Chip(theme: theme, clock: clock, title: strings("passage_editor_new_tag")) { [weak self] in self?.openNewTag() })
         }
         flow.invalidateIntrinsicContentSize()
         flow.setNeedsLayout()
@@ -828,7 +837,8 @@ final class PassageEditorScreen: Screen {
         block.isHidden = saved == nil || address == nil
         let days = repeatEveryDays
         repeatShown?.show(
-            days == nil ? strings("passage_editor_repeat_off")
+            days == nil
+                ? strings("passage_editor_repeat_off")
                 : days == 1 ? strings("passage_editor_repeat_daily") : strings.plural("passage_editor_repeat_every", days ?? 0)
         )
         guard let next = repeatNext else { return }
@@ -1041,7 +1051,9 @@ final class PassageEditorScreen: Screen {
                 joined = nil
             }
             if let joined {
-                self.toast(self.strings.format("passage_joined", TranslationNames.title(joined.address, joined.translationId, self.interfaceLanguage)))
+                self.toast(
+                    self.strings.format(
+                        "passage_joined", TranslationNames.title(joined.address, joined.translationId, self.interfaceLanguage)))
             } else {
                 self.toast(self.strings("passage_join_failed"))
             }
@@ -1114,7 +1126,9 @@ final class PassageEditorScreen: Screen {
         // A saved passage on its way has an address, so its title does not ask for one meanwhile.
         theme.style(title, address?.format(language) ?? (passageId != nil ? "" : strings("passage_choose_address")), .title)
         title.accessibilityLabel = address.map { strings.format("passage_editor_change_address", $0.format(language)) }
-        chip?.show(ownText ? strings("own_text") : TranslationNames.of(translationId) ?? "", description: strings("passage_editor_change_translation"))
+        chip?.show(
+            ownText ? strings("own_text") : TranslationNames.of(translationId) ?? "",
+            description: strings("passage_editor_change_translation"))
         let text = edited.ready ? edited.text : nil
         if let label = scripture {
             label.numberOfLines = textOpen || text == nil ? 0 : Self.collapsedLines

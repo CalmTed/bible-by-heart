@@ -65,7 +65,8 @@
 - Rules shared with Android are tested against `fixtures/` (written by the Kotlin exporter,
   never by hand); a Swift test of a shared rule reads its fixture. Backups go both ways: each
   side writes one of a shared sample and restores the other's.
-- Lint: `swift format lint` (part of the toolchain).
+- Format and lint by `ios/.swift-format` (4-space indent, 140 columns): `scripts/mac.ps1 format`
+  formats on the Mac and brings the files back; `swift format lint` is part of `mac.ps1 test`.
 
 ## 4. Speed
 

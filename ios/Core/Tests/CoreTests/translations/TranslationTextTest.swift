@@ -18,7 +18,7 @@ final class TranslationTextTest: XCTestCase {
     private func john316() throws -> Address { try addr(42, 3, 16) }
 
     private func serve(_ status: Int, _ body: String) {
-        server[.translationPassage] = Answer(status, body)
+        server[.translationPassage] = ServerAnswer(status, body)
     }
 
     private func askedQuery() -> String? { server.sent.last?.url.query }
@@ -94,7 +94,7 @@ final class TranslationTextTest: XCTestCase {
     }
 
     func testBeingOfflineIsUnavailable() throws {
-        server[.translationPassage] = Answer(0, failure: "timed out")
+        server[.translationPassage] = ServerAnswer(0, failure: "timed out")
 
         guard case .unavailable = source.fetch("esv", try john316()) else { return XCTFail("not unavailable") }
     }

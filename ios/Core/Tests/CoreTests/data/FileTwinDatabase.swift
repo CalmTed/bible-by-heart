@@ -99,10 +99,11 @@ final class FileTwinDatabase: SqlDatabase {
     }
 
     private static func text(_ state: State) -> String {
-        let value = JsonValue.object(JsonObject([
-            ("version", .integer(Int64(state.version))),
-            ("statements", .array(state.statements.map(JsonValue.string))),
-        ]))
+        let value = JsonValue.object(
+            JsonObject([
+                ("version", .integer(Int64(state.version))),
+                ("statements", .array(state.statements.map(JsonValue.string))),
+            ]))
         do {
             return try Json.encode(value)
         } catch {

@@ -68,7 +68,8 @@ public struct AddressPick: Hashable, Sendable {
     /// The picked verses as an address; nil until a verse is picked.
     public var address: Address? {
         guard let book, let start else { return nil }
-        return try? Address(book: book, startChapter: start.chapter, startVerse: start.verse, endChapter: end?.chapter, endVerse: end?.verse)
+        return try? Address(
+            book: book, startChapter: start.chapter, startVerse: start.verse, endChapter: end?.chapter, endVerse: end?.verse)
     }
 
     public func mark(_ verse: Int) -> Mark {

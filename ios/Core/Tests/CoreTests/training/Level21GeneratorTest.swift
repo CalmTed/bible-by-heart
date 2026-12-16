@@ -14,7 +14,9 @@ final class Level21GeneratorTest: XCTestCase {
     func testAsksToFindThePassageByTheAddressAndCarriesNothingElse() throws {
         let library = try library()
         for seed in F.seeds {
-            XCTAssertEqual(PlannedTest(passageId: "j", level: .l21, question: TestQuestion()), Level21Generator.create(F.input(library, seed: seed), library[0]))
+            XCTAssertEqual(
+                PlannedTest(passageId: "j", level: .l21, question: TestQuestion()),
+                Level21Generator.create(F.input(library, seed: seed), library[0]))
         }
     }
 

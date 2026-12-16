@@ -44,16 +44,17 @@ final class Confetti: UIView {
             let direction = (-90 + Double.random(in: -1...1) * Self.spreadDegrees) * .pi / 180
             let speed = CGFloat(Motion.confettiSpeed) * (0.35 + 0.65 * CGFloat.random(in: 0..<1))
             let width = 5 + 5 * CGFloat.random(in: 0..<1)
-            pieces.append(Piece(
-                x: x, y: y,
-                speedX: CGFloat(cos(direction)) * speed,
-                speedY: CGFloat(sin(direction)) * speed,
-                angle: CGFloat.random(in: 0..<360),
-                spin: CGFloat.random(in: -1...1) * Self.maxSpin,
-                width: width,
-                height: width * (0.4 + 0.3 * CGFloat.random(in: 0..<1)),
-                color: colors.randomElement() ?? .white
-            ))
+            pieces.append(
+                Piece(
+                    x: x, y: y,
+                    speedX: CGFloat(cos(direction)) * speed,
+                    speedY: CGFloat(sin(direction)) * speed,
+                    angle: CGFloat.random(in: 0..<360),
+                    spin: CGFloat.random(in: -1...1) * Self.maxSpin,
+                    width: width,
+                    height: width * (0.4 + 0.3 * CGFloat.random(in: 0..<1)),
+                    color: colors.randomElement() ?? .white
+                ))
         }
         if idle {
             lastFrame = 0
@@ -120,7 +121,8 @@ final class Confetti: UIView {
             // Turning about its long side, a piece looks narrower and wider as it falls.
             let turn = CGFloat(cos(Double(piece.angle) * 2 * .pi / 180))
             context.setFillColor(piece.color.withAlphaComponent(fade).cgColor)
-            context.fill(CGRect(x: -piece.width / 2, y: -piece.height * turn / 2, width: piece.width, height: piece.height * turn).standardized)
+            context.fill(
+                CGRect(x: -piece.width / 2, y: -piece.height * turn / 2, width: piece.width, height: piece.height * turn).standardized)
             context.restoreGState()
         }
     }

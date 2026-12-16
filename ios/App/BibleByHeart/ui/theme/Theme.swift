@@ -36,11 +36,12 @@ struct Theme {
     /// `style`'s font at the person's text size, grown further with the phone's text size, as
     /// Android's sp sizes do. Every text is sized through here.
     func font(_ style: TextStyle) -> UIFont {
-        let weight: UIFont.Weight = switch style.font {
-        case .sans: .regular
-        case .sansMedium: .medium
-        case .sansBold: .bold
-        }
+        let weight: UIFont.Weight =
+            switch style.font {
+            case .sans: .regular
+            case .sansMedium: .medium
+            case .sansBold: .bold
+            }
         let base = UIFont.systemFont(ofSize: CGFloat(style.size(at: scriptureSize)), weight: weight)
         return UIFontMetrics.default.scaledFont(for: base)
     }

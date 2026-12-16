@@ -245,7 +245,7 @@ public enum Json {
         private mutating func readWord(_ word: String, _ value: JsonValue) throws(JsonException) -> JsonValue {
             let units = Array(word.utf16)
             guard position + units.count <= text.count,
-                  Array(text[position..<(position + units.count)]) == units
+                Array(text[position..<(position + units.count)]) == units
             else { throw fail("unexpected '\(describe(text[position]))'") }
             position += units.count
             return value

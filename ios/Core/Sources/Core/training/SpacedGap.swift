@@ -71,7 +71,9 @@ public enum SpacedGap {
     /// `sessionStart` to `sessionEnd`: nil when the session did not lengthen it.
     public static func grewTo(_ outcomes: [TestOutcome], _ sessionStart: Int64, _ sessionEnd: Int64, _ zone: TimeZone) -> Int? {
         let before = of(outcomes.filter { $0.at < sessionStart }, zone)
-        guard let after = of(outcomes.filter { $0.at <= sessionEnd }, zone), let earlier = before, after.step > earlier.step else { return nil }
+        guard let after = of(outcomes.filter { $0.at <= sessionEnd }, zone), let earlier = before, after.step > earlier.step else {
+            return nil
+        }
         return after.days
     }
 }

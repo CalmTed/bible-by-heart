@@ -15,7 +15,8 @@ final class PassageTextFixturesTest: XCTestCase {
     }
 
     private func same(_ expected: [String], _ actual: [String], _ what: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(expected.map { Array($0.utf16) }, actual.map { Array($0.utf16) }, "\(what): \(expected) / \(actual)", file: file, line: line)
+        XCTAssertEqual(
+            expected.map { Array($0.utf16) }, actual.map { Array($0.utf16) }, "\(what): \(expected) / \(actual)", file: file, line: line)
     }
 
     private func context(_ value: JsonValue?) throws -> SentenceContext? {

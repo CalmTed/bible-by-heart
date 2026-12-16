@@ -32,7 +32,8 @@ public enum Level11Generator {
             range = start...(input.between(start + 1, mostSentences) - 1)
         }
 
-        return PlannedTest(passageId: passage.id, level: .l11, question: TestQuestion(passageOptionIds: options.map(\.id), sentences: range))
+        return PlannedTest(
+            passageId: passage.id, level: .l11, question: TestQuestion(passageOptionIds: options.map(\.id), sentences: range))
     }
 
     /// How unlike `target` a passage is: another book outweighs everything else together.

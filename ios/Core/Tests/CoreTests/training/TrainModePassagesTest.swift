@@ -32,7 +32,9 @@ final class TrainModePassagesTest: XCTestCase {
 
     func testTheCountsLeaveOutArchivedPassagesAsTheSessionDoes() throws {
         let tags = [Tag(id: "a", updatedAt: 1, name: Tag.archivedName), Tag(id: "g", updatedAt: 1, name: "Gospel")]
-        let passages = [try passage("p1"), try passage("p2", tags: ["a"]), try passage("p3", tags: ["g", "a"]), try passage("p4", tags: ["g"])]
+        let passages = [
+            try passage("p1"), try passage("p2", tags: ["a"]), try passage("p3", tags: ["g", "a"]), try passage("p4", tags: ["g"]),
+        ]
         let trainable = TrainModePassages.unarchived(passages, tags)
         XCTAssertEqual(["p1", "p4"], trainable.map(\.id))
         XCTAssertEqual(2, TrainModePassages.count(mode(), trainable, developerMode: false))
@@ -43,7 +45,8 @@ final class TrainModePassagesTest: XCTestCase {
         XCTAssertTrue(TrainModePassages.takes(mode(), typed, developerMode: false))
         XCTAssertTrue(TrainModePassages.takes(mode(translationId: ShippedTranslations.kjv), try passage("kjv"), developerMode: false))
         XCTAssertFalse(TrainModePassages.takes(mode(translationId: ShippedTranslations.kjv), typed, developerMode: false))
-        XCTAssertFalse(TrainModePassages.takes(mode(translationId: ShippedTranslations.turkoniak), try passage("kjv"), developerMode: false))
+        XCTAssertFalse(
+            TrainModePassages.takes(mode(translationId: ShippedTranslations.turkoniak), try passage("kjv"), developerMode: false))
     }
 
     func testAPassageNeedsEveryIncludedTagAndNoneOfTheLeftOutOnes() throws {
@@ -99,7 +102,9 @@ final class TrainModePassagesTest: XCTestCase {
         let john = try dated("john", created: 3, address: try addr(42, 3, 16), level: .three)
         let jude = try dated("jude", created: 2, address: try addr(64, 1, 1), level: .two)
         func first(_ order: PassageOrder) -> String? {
-            TrainModePassages.pick(mode(sessionLength: 1, order: order), [john, jude, genesis], developerMode: false, random: SeededRandom(seed: Int32(0))).first?.id
+            TrainModePassages.pick(
+                mode(sessionLength: 1, order: order), [john, jude, genesis], developerMode: false, random: SeededRandom(seed: Int32(0))
+            ).first?.id
         }
         XCTAssertEqual("genesis", first(.address))
         XCTAssertEqual("john", first(.recentlyCreated))
@@ -112,6 +117,7 @@ final class TrainModePassagesTest: XCTestCase {
         let left = try passage("left")
         let picked = TrainModePassages.pick(mode(include: ["a"]), [kept, left], developerMode: false, random: SeededRandom(seed: Int32(0)))
         XCTAssertEqual(["kept"], picked.map(\.id))
-        XCTAssertTrue(TrainModePassages.pick(mode(enabled: false), [kept, left], developerMode: false, random: SeededRandom(seed: Int32(0))).isEmpty)
+        XCTAssertTrue(
+            TrainModePassages.pick(mode(enabled: false), [kept, left], developerMode: false, random: SeededRandom(seed: Int32(0))).isEmpty)
     }
 }

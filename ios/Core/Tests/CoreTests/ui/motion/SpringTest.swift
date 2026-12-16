@@ -67,7 +67,8 @@ final class SpringTest: XCTestCase {
             let spring = Spring(stiffness: 400, dampingRatio: ratio)
             let highest = (1...300).map { spring.step(value: 0, velocity: 0, target: 100, seconds: Double($0) * 0.01).value }.max() ?? 0
             XCTAssertLessThanOrEqual(highest, 100, "ratio \(ratio)")
-            XCTAssertEqual(100, spring.step(value: 0, velocity: 0, target: 100, seconds: 10).value, accuracy: 0.01, "ratio \(ratio) settles")
+            XCTAssertEqual(
+                100, spring.step(value: 0, velocity: 0, target: 100, seconds: 10).value, accuracy: 0.01, "ratio \(ratio) settles")
         }
     }
 }

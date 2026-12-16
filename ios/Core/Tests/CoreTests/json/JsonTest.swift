@@ -14,21 +14,23 @@ final class JsonTest: XCTestCase {
 
     func testReadsEveryKindOfValue() throws {
         let value = try Json.decode(#" { "a": [1, -2.5, 3e2, true, false, null], "b": {"c": "d"}, "e": [], "f": {} } "#)
-        let expected = JsonValue.object(JsonObject([
-            ("a", .array([.integer(1), .decimal(-2.5), .decimal(300), .boolean(true), .boolean(false), .null])),
-            ("b", .object(JsonObject([("c", .string("d"))]))),
-            ("e", .array([])),
-            ("f", .object(JsonObject())),
-        ]))
+        let expected = JsonValue.object(
+            JsonObject([
+                ("a", .array([.integer(1), .decimal(-2.5), .decimal(300), .boolean(true), .boolean(false), .null])),
+                ("b", .object(JsonObject([("c", .string("d"))]))),
+                ("e", .array([])),
+                ("f", .object(JsonObject())),
+            ]))
         XCTAssertEqual(expected, value)
     }
 
     func testWritesCompactlyInTheGivenOrder() throws {
-        let value = JsonValue.object(JsonObject([
-            ("z", .integer(1)),
-            ("a", .array([.null, .boolean(true), .decimal(0.5)])),
-            ("m", .object(JsonObject())),
-        ]))
+        let value = JsonValue.object(
+            JsonObject([
+                ("z", .integer(1)),
+                ("a", .array([.null, .boolean(true), .decimal(0.5)])),
+                ("m", .object(JsonObject())),
+            ]))
         XCTAssertEqual(#"{"z":1,"a":[null,true,0.5],"m":{}}"#, try Json.encode(value))
     }
 
@@ -79,13 +81,14 @@ final class JsonTest: XCTestCase {
     }
 
     func testARoundTripGivesBackTheSameValue() throws {
-        let value = JsonValue.object(JsonObject([
-            ("id", .string("a1b2")),
-            ("tags", .array([.string("x"), .string("y")])),
-            ("address", .object(JsonObject([("book", .integer(43)), ("chapter", .integer(3)), ("verse", .integer(16))]))),
-            ("level", .null),
-            ("nested", .array([.array([.array([])])])),
-        ]))
+        let value = JsonValue.object(
+            JsonObject([
+                ("id", .string("a1b2")),
+                ("tags", .array([.string("x"), .string("y")])),
+                ("address", .object(JsonObject([("book", .integer(43)), ("chapter", .integer(3)), ("verse", .integer(16))]))),
+                ("level", .null),
+                ("nested", .array([.array([.array([])])])),
+            ]))
         XCTAssertEqual(value, try Json.decode(try Json.encode(value)))
     }
 

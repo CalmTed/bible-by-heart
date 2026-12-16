@@ -143,7 +143,9 @@ public struct FinishSummary: Hashable, Sendable {
         let byId = Dictionary(passages.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var order: [String] = []
         var trained: [String: [HistoryEntry]] = [:]
-        for test in session.enumerated().sorted(by: { ($0.element.createdAt, $0.offset) < ($1.element.createdAt, $1.offset) }).map(\.element) {
+        for test in session.enumerated().sorted(by: { ($0.element.createdAt, $0.offset) < ($1.element.createdAt, $1.offset) }).map(
+            \.element)
+        {
             if trained[test.passageId] == nil { order.append(test.passageId) }
             trained[test.passageId, default: []].append(test)
         }
@@ -177,7 +179,9 @@ public struct FinishSummary: Hashable, Sendable {
     /// Whether `passage` reached `level` in the session of `firstTest`, its first test there:
     /// after that test, with no test of it in another session, as `testedElsewhere` tells, in
     /// between.
-    static func reachedIn(_ passage: Passage, _ level: PassageLevel, _ firstTest: HistoryEntry, _ testedElsewhere: TestedElsewhere) throws -> Bool {
+    static func reachedIn(_ passage: Passage, _ level: PassageLevel, _ firstTest: HistoryEntry, _ testedElsewhere: TestedElsewhere) throws
+        -> Bool
+    {
         guard let reachedAt = passage.levelReachedAt[level] else { return false }
         let from = firstTest.createdAt
         return try reachedAt >= from && !testedElsewhere(passage.id, firstTest.sessionId, from, reachedAt)

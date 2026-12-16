@@ -1,6 +1,7 @@
-@testable import Core
 import Foundation
 import XCTest
+
+@testable import Core
 
 final class FinishMilestoneTest: XCTestCase {
     private var count = 0
@@ -45,14 +46,18 @@ final class FinishMilestoneTest: XCTestCase {
 
     func testAMilestoneAnEarlierSessionReachedTodayIsNotThisSessions() throws {
         let morning = try at("2026-12-07T09:00")
-        let history = [test("last week", try at("2026-11-30T10:00")), test("morning", morning), test("evening", try at("2026-12-07T19:00"))]
+        let history = [
+            test("last week", try at("2026-11-30T10:00")), test("morning", morning), test("evening", try at("2026-12-07T19:00")),
+        ]
         XCTAssertNil(try milestone(history, [try passage("p", reachedFive: morning + 1)]))
         XCTAssertEqual(.streakMonths(1), try milestone(history, [], session: "morning"))
     }
 
     func testASessionAfterAnotherTodayCelebratesWhatItReachedItself() throws {
         let evening = try at("2026-12-07T19:00")
-        let history = [test("last week", try at("2026-11-30T10:00")), test("morning", try at("2026-12-07T09:00")), test("evening", evening)]
+        let history = [
+            test("last week", try at("2026-11-30T10:00")), test("morning", try at("2026-12-07T09:00")), test("evening", evening),
+        ]
         XCTAssertEqual(.versesLearned(5), try milestone(history, [try passage("p", reachedFive: evening + 1)]))
     }
 

@@ -34,7 +34,7 @@ private func unpairedMarks(_ text: [UInt16], _ mark: UInt16) -> Set<Int> {
         let before = text[..<index].last { !isMark($0) }
         let after = text[(index + 1)...].first { !isMark($0) }
         let inWord = index > 0 && Utf16.isLetterOrDigit(text[index - 1])
-        if (before == nil || before == space || before == hyphen), let after, after != space {
+        if before == nil || before == space || before == hyphen, let after, after != space {
             open.append(index)
         } else if mark == apostrophe && inWord {
             if !(after.map(Utf16.isLetterOrDigit) ?? false) { lastUnsure = index }

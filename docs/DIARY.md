@@ -382,3 +382,9 @@ Done: iOS home UI: HomeScreen (hand layout, picture shrinks first), HomeToolbar,
 
 ### 2026-12-16 16:05
 Done: iOS start: look (language, theme, size, default translation) read before the window shows; fresh start runs StartRoute (old folders, SelectedTag in Core) via AppData.findStart/findRoute; MoveMissedScreen, CopyMovedScreen, ActionColumn, ReportSheet (mailto, share-sheet fallback); try screens built, no settings button yet. Tests: StartRouteTest, SelectedTagTest. Uncompiled: all of ios/, these too. Check first: launch screen stays while the window waits; tuple Result in findStart.
+
+### 2026-12-16 19:05
+Mac set up with Fedir live (no commit): SSH as calmted@192.168.1.147 (bbh-mac), macOS 15.8.4, Intel i3; Fedir put in Xcode 26.3 (App Store hides Xcode: 26.4+ needs macOS 26) and signed in; `bbh` simulator on iOS 26.3, boots headless, `mac.ps1 ping/sync/shot` work. First real compile: Core has 1 error, its tests ~50, the app fails from JoinSheet on, default lint ~40,000 (indent). New top task makes `mac.ps1 test` green, since the commit script now runs it. Left for Fedir: the runner.
+
+### 2026-12-16 20:10
+Done: `mac.ps1 test` green (lint, 1287 Core tests, app + UI tests build); app runs on the iOS 26.3 simulator, LaunchTest passes. ios/.swift-format + `mac.ps1 format` (all ios/ reformatted). Bank order by the passage's language (BankOrder, both apps): the JVM's en collator misordered Cyrillic, so fixtures never matched the phones. Found: Go to home does not stick, relaunch shows the welcome again (not checked against Android). Not done: screenshots of every screen (milestone). Friction: stats WIP from a cut session rides along.

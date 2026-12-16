@@ -159,7 +159,8 @@ public struct AskedTest: Hashable, Sendable {
     ) -> AskedTest {
         let words = PassageText.words(text)
         let missing = planned.question.missingWords
-        let gaps = planned.level == .l32
+        let gaps =
+            planned.level == .l32
             ? Gaps.ofPhrases(words, firsts: missing, end: Phrases.wordsOf(text, planned.question.sentences).upperBound)
             : Gaps(words, missing: missing)
         var test = placeOf(planned, passage, text, language, standing)
@@ -206,7 +207,8 @@ public struct AskedTest: Hashable, Sendable {
         _ language: BookNameLanguage,
         _ standing: LevelStanding
     ) throws(InvalidValue) -> AskedTest {
-        let found = library
+        let found =
+            library
             .filter { $0.translationId == passage.translationId && !$0.deleted }
             .map { FirstWords.Found(passageId: $0.id, text: textOf($0)) }
             .filter { !$0.text.isEmpty }
@@ -261,7 +263,8 @@ public struct AskedTest: Hashable, Sendable {
         }
         let end = range.map { min($0.upperBound + 1, sentences.count) } ?? sentences.count
         let part = PassageText.joinSentences(Array(sentences[start..<max(start, end)]))
-        let shown = part.utf16.count > TestRules.minSentenceLength
+        let shown =
+            part.utf16.count > TestRules.minSentenceLength
             ? (start > 0 ? "..." : "") + part + (end != sentences.count ? "..." : "")
             : text
         if shown.utf16.count < TestRules.optionTextMaxLength { return shown }

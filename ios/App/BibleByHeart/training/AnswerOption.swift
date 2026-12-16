@@ -24,7 +24,10 @@ final class AnswerOption: PressControl {
 
     private(set) var mark: Mark = .plain
 
-    init(theme: Theme, clock: FrameClock, text: String, style: TextStyle, alignment: NSTextAlignment = .center, onPress: @escaping () -> Void = {}) {
+    init(
+        theme: Theme, clock: FrameClock, text: String, style: TextStyle, alignment: NSTextAlignment = .center,
+        onPress: @escaping () -> Void = {}
+    ) {
         self.theme = theme
         self.style = style
         self.alignment = alignment
@@ -78,7 +81,8 @@ final class AnswerOption: PressControl {
 
     private func paintText() {
         let quiet = mark == .pickedWrong || mark == .quiet
-        let text = NSMutableAttributedString(attributedString: theme.text(shownText, style, color: quiet ? theme.palette.textSecond : theme.palette.text))
+        let text = NSMutableAttributedString(
+            attributedString: theme.text(shownText, style, color: quiet ? theme.palette.textSecond : theme.palette.text))
         let whole = NSRange(location: 0, length: text.length)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = CGFloat(style.lineSpacing)
@@ -127,10 +131,12 @@ final class AnswerOption: PressControl {
             invalidateIntrinsicContentSize()
         }
         let text = label.sizeThatFits(CGSize(width: max(bounds.width - startRoom - endRoom, 1), height: .greatestFiniteMagnitude))
-        label.frame = CGRect(x: startRoom, y: (bounds.height - ceil(text.height)) / 2, width: bounds.width - startRoom - endRoom, height: ceil(text.height))
+        label.frame = CGRect(
+            x: startRoom, y: (bounds.height - ceil(text.height)) / 2, width: bounds.width - startRoom - endRoom, height: ceil(text.height))
         let side = check.intrinsicContentSize
         check.frame = CGRect(
-            x: bounds.width - CGFloat(Metrics.spaceL) - side.width, y: (bounds.height - side.height) / 2, width: side.width, height: side.height
+            x: bounds.width - CGFloat(Metrics.spaceL) - side.width, y: (bounds.height - side.height) / 2, width: side.width,
+            height: side.height
         )
         CATransaction.begin()
         CATransaction.setDisableActions(true)

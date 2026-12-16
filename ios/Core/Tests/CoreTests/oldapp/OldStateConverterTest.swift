@@ -1,6 +1,7 @@
-@testable import Core
 import Foundation
 import XCTest
+
+@testable import Core
 
 /// The samples are the ones the old app's own reducer produced, as the old-data notes list them.
 final class OldStateConverterTest: XCTestCase {
@@ -30,7 +31,10 @@ final class OldStateConverterTest: XCTestCase {
         XCTAssertEqual("esv", john.translationId)
         XCTAssertEqual("", john.text)
         XCTAssertEqual(
-            [john.id: "For God so loved the world, that he gave his only Son. Whoever believes in him should not perish but have eternal life."],
+            [
+                john.id:
+                    "For God so loved the world, that he gave his only Son. Whoever believes in him should not perish but have eternal life."
+            ],
             data.esvTexts
         )
         XCTAssertEqual(1_796_029_200_000, john.createdAt)
@@ -177,9 +181,10 @@ final class OldStateConverterTest: XCTestCase {
     }
 
     func testATranslationWithNoTextSourceInAnyLanguageStillConverts() throws {
-        let data = try convert(Self.sampleState.with(
-            #""sourceId": null, "addressLanguage": "ua""#, #""sourceId": null, "addressLanguage": "de""#
-        ))
+        let data = try convert(
+            Self.sampleState.with(
+                #""sourceId": null, "addressLanguage": "ua""#, #""sourceId": null, "addressLanguage": "de""#
+            ))
         XCTAssertNil(data.passages[2].translationId)
     }
 
@@ -193,7 +198,10 @@ final class OldStateConverterTest: XCTestCase {
         XCTAssertEqual(data.passages[0].id, test.passageId)
         XCTAssertEqual(.l10, test.level)
         XCTAssertEqual(
-            [TestTry(startedAt: 1_796_029_200_000, finishedAt: 1_796_029_204_000), TestTry(startedAt: 1_796_029_208_000, finishedAt: 1_796_029_212_000)],
+            [
+                TestTry(startedAt: 1_796_029_200_000, finishedAt: 1_796_029_204_000),
+                TestTry(startedAt: 1_796_029_208_000, finishedAt: 1_796_029_212_000),
+            ],
             test.tries
         )
         XCTAssertEqual(1_796_029_212_000, test.createdAt)
@@ -286,139 +294,139 @@ final class OldStateConverterTest: XCTestCase {
     }
 
     static let sampleState = """
-{
-  "version": "0.1.1",
-  "passages": [
-    {
-      "id": 898389436,
-      "ownerId": null,
-      "address": { "bookIndex": 42, "startChapterNum": 2, "startVerseNum": 15, "endChapterNum": 2, "endVerseNum": 16 },
-      "versesNumber": 2,
-      "verseText": "For God so loved the world, that he gave his only Son. Whoever believes in him should not perish but have eternal life.",
-      "verseTranslation": 1,
-      "dateCreated": 1796029200000,
-      "dateEdited": 1796029300000,
-      "dateTested": 1796029212000,
-      "minIntervalDaysNum": 3,
-      "selectedLevel": 2,
-      "maxLevel": 3,
-      "upgradeDates": { "1": 1796029200000, "2": 1796100000000, "3": 1796200000000, "4": 0, "5": 0 },
-      "isNewLevelAwalible": true,
-      "tags": ["Favourites", "Favourites"],
-      "isReminderOn": true,
-      "isCollapsed": true
-    },
-    {
-      "id": 629046234,
-      "ownerId": null,
-      "address": { "bookIndex": 18, "startChapterNum": 22, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null },
-      "versesNumber": 1,
-      "verseText": "Господь мій пастир, тож не матиму нестатку.",
-      "verseTranslation": null,
-      "dateCreated": 1796029200000,
-      "dateEdited": 1796029200000,
-      "dateTested": 0,
-      "minIntervalDaysNum": null,
-      "selectedLevel": 1,
-      "maxLevel": 1,
-      "upgradeDates": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
-      "isNewLevelAwalible": false,
-      "tags": [],
-      "isReminderOn": false,
-      "isCollapsed": false
-    },
-    {
-      "id": 5551,
-      "ownerId": null,
-      "address": { "bookIndex": 0, "startChapterNum": 0, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null },
-      "versesNumber": 1,
-      "verseText": "На початку",
-      "verseTranslation": 912345678,
-      "dateCreated": 1796029200000,
-      "dateEdited": 1796029200000,
-      "dateTested": 0,
-      "minIntervalDaysNum": null,
-      "selectedLevel": 1,
-      "maxLevel": 1,
-      "upgradeDates": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
-      "isNewLevelAwalible": false,
-      "tags": [],
-      "isReminderOn": false,
-      "isCollapsed": false
-    }
-  ],
-  "testsHistory": [
-    {
-      "i": 249182176, "si": 9285709, "pi": 898389436, "ui": null,
-      "td": [[1796029200000, 1796029204000], [1796029208000, 1796029212000]],
-      "f": true, "l": 10, "d": {}, "en": 1, "et": ["wrongWord"], "wa": [], "wp": [], "ww": [[1, "lovd"]],
-      "errorNumber": null, "errorType": null
-    },
-    {
-      "i": 249182177, "si": 9285709, "pi": 629046234, "ui": null,
-      "td": [[1796029213000, 1796029220000]],
-      "f": true, "l": 21,
-      "d": {
-        "addressOptions": [
-          { "bookIndex": 42, "startChapterNum": 2, "startVerseNum": 15, "endChapterNum": 2, "endVerseNum": 16 },
-          { "bookIndex": 18, "startChapterNum": 22, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null }
-        ],
-        "passagesOptions": [ { "id": 898389436 }, { "id": 629046234 } ],
-        "missingWords": [2, 5],
-        "showAddressOrFirstWords": true,
-        "sentenceRange": [1, 3]
-      },
-      "en": null, "et": ["wrongAddressToVerse", "downgrading"],
-      "wa": [ { "bookIndex": 0, "startChapterNum": 0, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null } ],
-      "wp": [629046234], "ww": [],
-      "errorNumber": null, "errorType": null
-    },
-    {
-      "i": 249182178, "si": 777, "pi": 123, "ui": null,
-      "td": [[1796000000000, 1796000005000]],
-      "f": true, "l": 50, "d": {}, "en": 0, "et": [], "wa": [], "wp": [123], "ww": [],
-      "errorNumber": null, "errorType": null
-    }
-  ],
-  "testsActive": [],
-  "settings": {
-    "langCode": "ua",
-    "theme": "dark",
-    "devModeEnabled": true,
-    "devModeActivationTime": null,
-    "chapterNumbering": "vestern",
-    "hapticsEnabled": false,
-    "soundsEnabled": true,
-    "compressOldTestsData": true,
-    "autoIncreaseLevel": false,
-    "leftSwipeTag": "Archived",
-    "remindersEnabled": true,
-    "remindersSmartTime": false,
-    "remindersList": [],
-    "translations": [
-      { "id": 6, "editable": false, "name": "Переклад Турконяка", "sourceId": "ukr-turk", "addressLanguage": "ua", "isDefault": false },
-      { "id": 1, "editable": false, "name": "ESV®", "sourceId": "esv", "addressLanguage": "en", "isDefault": true },
-      { "id": 912345678, "editable": true, "name": "Моя", "sourceId": null, "addressLanguage": "ua", "isDefault": false }
-    ],
-    "homeScreenStatsType": "auto",
-    "homeScreenWeeklyMetric": "minutes",
-    "trainModesList": [
-      { "id": 3, "editable": false, "name": "Default training mode", "enabled": true,
-        "length": 10, "translation": 0, "includeTags": [], "excludeTags": ["Archived"],
-        "testAsLevel": null, "sort": "oldestToTrain" },
-      { "id": 41, "editable": true, "name": "Ukrainian", "enabled": false,
-        "length": "7", "translation": 6, "includeTags": [], "excludeTags": [],
-        "testAsLevel": 4, "sort": "resentlyCreated" }
-    ],
-    "activeTrainModeId": 41
-  },
-  "filters": { "tags": ["Archived"], "selectedLevels": [], "maxLevels": [], "translations": [] },
-  "sort": "address",
-  "statsDateRange": { "from": 0, "to": -1 },
-  "lastBackup": 0,
-  "lastChange": 1796029300000
-}
-"""
+        {
+          "version": "0.1.1",
+          "passages": [
+            {
+              "id": 898389436,
+              "ownerId": null,
+              "address": { "bookIndex": 42, "startChapterNum": 2, "startVerseNum": 15, "endChapterNum": 2, "endVerseNum": 16 },
+              "versesNumber": 2,
+              "verseText": "For God so loved the world, that he gave his only Son. Whoever believes in him should not perish but have eternal life.",
+              "verseTranslation": 1,
+              "dateCreated": 1796029200000,
+              "dateEdited": 1796029300000,
+              "dateTested": 1796029212000,
+              "minIntervalDaysNum": 3,
+              "selectedLevel": 2,
+              "maxLevel": 3,
+              "upgradeDates": { "1": 1796029200000, "2": 1796100000000, "3": 1796200000000, "4": 0, "5": 0 },
+              "isNewLevelAwalible": true,
+              "tags": ["Favourites", "Favourites"],
+              "isReminderOn": true,
+              "isCollapsed": true
+            },
+            {
+              "id": 629046234,
+              "ownerId": null,
+              "address": { "bookIndex": 18, "startChapterNum": 22, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null },
+              "versesNumber": 1,
+              "verseText": "Господь мій пастир, тож не матиму нестатку.",
+              "verseTranslation": null,
+              "dateCreated": 1796029200000,
+              "dateEdited": 1796029200000,
+              "dateTested": 0,
+              "minIntervalDaysNum": null,
+              "selectedLevel": 1,
+              "maxLevel": 1,
+              "upgradeDates": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
+              "isNewLevelAwalible": false,
+              "tags": [],
+              "isReminderOn": false,
+              "isCollapsed": false
+            },
+            {
+              "id": 5551,
+              "ownerId": null,
+              "address": { "bookIndex": 0, "startChapterNum": 0, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null },
+              "versesNumber": 1,
+              "verseText": "На початку",
+              "verseTranslation": 912345678,
+              "dateCreated": 1796029200000,
+              "dateEdited": 1796029200000,
+              "dateTested": 0,
+              "minIntervalDaysNum": null,
+              "selectedLevel": 1,
+              "maxLevel": 1,
+              "upgradeDates": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
+              "isNewLevelAwalible": false,
+              "tags": [],
+              "isReminderOn": false,
+              "isCollapsed": false
+            }
+          ],
+          "testsHistory": [
+            {
+              "i": 249182176, "si": 9285709, "pi": 898389436, "ui": null,
+              "td": [[1796029200000, 1796029204000], [1796029208000, 1796029212000]],
+              "f": true, "l": 10, "d": {}, "en": 1, "et": ["wrongWord"], "wa": [], "wp": [], "ww": [[1, "lovd"]],
+              "errorNumber": null, "errorType": null
+            },
+            {
+              "i": 249182177, "si": 9285709, "pi": 629046234, "ui": null,
+              "td": [[1796029213000, 1796029220000]],
+              "f": true, "l": 21,
+              "d": {
+                "addressOptions": [
+                  { "bookIndex": 42, "startChapterNum": 2, "startVerseNum": 15, "endChapterNum": 2, "endVerseNum": 16 },
+                  { "bookIndex": 18, "startChapterNum": 22, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null }
+                ],
+                "passagesOptions": [ { "id": 898389436 }, { "id": 629046234 } ],
+                "missingWords": [2, 5],
+                "showAddressOrFirstWords": true,
+                "sentenceRange": [1, 3]
+              },
+              "en": null, "et": ["wrongAddressToVerse", "downgrading"],
+              "wa": [ { "bookIndex": 0, "startChapterNum": 0, "startVerseNum": 0, "endChapterNum": null, "endVerseNum": null } ],
+              "wp": [629046234], "ww": [],
+              "errorNumber": null, "errorType": null
+            },
+            {
+              "i": 249182178, "si": 777, "pi": 123, "ui": null,
+              "td": [[1796000000000, 1796000005000]],
+              "f": true, "l": 50, "d": {}, "en": 0, "et": [], "wa": [], "wp": [123], "ww": [],
+              "errorNumber": null, "errorType": null
+            }
+          ],
+          "testsActive": [],
+          "settings": {
+            "langCode": "ua",
+            "theme": "dark",
+            "devModeEnabled": true,
+            "devModeActivationTime": null,
+            "chapterNumbering": "vestern",
+            "hapticsEnabled": false,
+            "soundsEnabled": true,
+            "compressOldTestsData": true,
+            "autoIncreaseLevel": false,
+            "leftSwipeTag": "Archived",
+            "remindersEnabled": true,
+            "remindersSmartTime": false,
+            "remindersList": [],
+            "translations": [
+              { "id": 6, "editable": false, "name": "Переклад Турконяка", "sourceId": "ukr-turk", "addressLanguage": "ua", "isDefault": false },
+              { "id": 1, "editable": false, "name": "ESV®", "sourceId": "esv", "addressLanguage": "en", "isDefault": true },
+              { "id": 912345678, "editable": true, "name": "Моя", "sourceId": null, "addressLanguage": "ua", "isDefault": false }
+            ],
+            "homeScreenStatsType": "auto",
+            "homeScreenWeeklyMetric": "minutes",
+            "trainModesList": [
+              { "id": 3, "editable": false, "name": "Default training mode", "enabled": true,
+                "length": 10, "translation": 0, "includeTags": [], "excludeTags": ["Archived"],
+                "testAsLevel": null, "sort": "oldestToTrain" },
+              { "id": 41, "editable": true, "name": "Ukrainian", "enabled": false,
+                "length": "7", "translation": 6, "includeTags": [], "excludeTags": [],
+                "testAsLevel": 4, "sort": "resentlyCreated" }
+            ],
+            "activeTrainModeId": 41
+          },
+          "filters": { "tags": ["Archived"], "selectedLevels": [], "maxLevels": [], "translations": [] },
+          "sort": "address",
+          "statsDateRange": { "from": 0, "to": -1 },
+          "lastBackup": 0,
+          "lastChange": 1796029300000
+        }
+        """
 }
 
 /// Converts the old state in `text` at `now`, with ids made in order (`id1`, `id2`, …), so a

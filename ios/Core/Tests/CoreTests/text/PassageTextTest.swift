@@ -84,7 +84,8 @@ final class PassageTextTest: XCTestCase {
 
     func testContextThatFitsExactlyIsNotTruncated() {
         XCTAssertEqual(SentenceContext(text: "One. Two. Three.", truncated: false), PassageText.contextBefore(five, 3...3, maxSentences: 3))
-        XCTAssertEqual(SentenceContext(text: "Three. Four. Five.", truncated: false), PassageText.contextAfter(five, 0...1, maxSentences: 3))
+        XCTAssertEqual(
+            SentenceContext(text: "Three. Four. Five.", truncated: false), PassageText.contextAfter(five, 0...1, maxSentences: 3))
     }
 
     func testShownContextPointsAtTheRangeAndMarksWhatWasLeftOut() {

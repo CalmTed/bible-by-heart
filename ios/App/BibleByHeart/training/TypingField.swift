@@ -99,7 +99,9 @@ final class TypingField: UITextView, UITextViewDelegate {
         storage.beginEditing()
         storage.setAttributes(base, range: whole)
         if let unfitFrom {
-            storage.addAttribute(.foregroundColor, value: theme.color(theme.palette.textSecond), range: NSRange(location: unfitFrom, length: storage.length - unfitFrom))
+            storage.addAttribute(
+                .foregroundColor, value: theme.color(theme.palette.textSecond),
+                range: NSRange(location: unfitFrom, length: storage.length - unfitFrom))
         }
         if let hintAt {
             let range = NSRange(location: hintAt, length: 1)
@@ -122,11 +124,12 @@ final class TypingField: UITextView, UITextViewDelegate {
         }
         layout.ensureLayout(for: textContainer)
         let font = theme.font(.scripture)
-        let unfit = layout.glyphRange(forCharacterRange: NSRange(location: unfitFrom, length: storage.length - unfitFrom), actualCharacterRange: nil)
+        let unfit = layout.glyphRange(
+            forCharacterRange: NSRange(location: unfitFrom, length: storage.length - unfitFrom), actualCharacterRange: nil)
         let path = UIBezierPath()
         let inset = textContainerInset
         let below = -font.descender * CGFloat(baselineShare)
-        layout.enumerateLineFragments(forGlyphRange: unfit) { rect, used, _, lineGlyphs, _ in
+        layout.enumerateLineFragments(forGlyphRange: unfit) { [layout] rect, used, _, lineGlyphs, _ in
             let from = max(unfit.location, lineGlyphs.location)
             let to = min(NSMaxRange(unfit), NSMaxRange(lineGlyphs))
             guard to > from else { return }

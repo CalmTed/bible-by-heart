@@ -65,9 +65,10 @@ final class PassagePickerTest: XCTestCase {
         let choice = try XCTUnwrap(chooser.shown.last)
         chooser.toggle(choice)
         let kept = chooser.shown.count
-        let expected = Array(try ordered(try turk(), after: [choice])
-            .filter { !untouched.shown.contains($0) && !(try sharesVerses($0, choice)) }
-            .prefix(PassagePicker.batch))
+        let expected = Array(
+            try ordered(try turk(), after: [choice])
+                .filter { try !untouched.shown.contains($0) && !sharesVerses($0, choice) }
+                .prefix(PassagePicker.batch))
         let added = chooser.showMore()
         XCTAssertEqual(expected, added)
         XCTAssertNotEqual(untouched.showMore(), added)
