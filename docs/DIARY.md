@@ -391,3 +391,6 @@ Done: `mac.ps1 test` green (lint, 1287 Core tests, app + UI tests build); app ru
 
 ### 2026-12-16 20:31
 Done (Fedir live, two tasks): iOS stats Core: StatsSummary with PassageCount/StatsDays and load, StatsRecords, StatsRepeat, Heatmap (tone, weeks, pop), MonthDays layout, CalendarScreen/DayScreen stepping and saved state, SideTurn in Core, LocalDate.parse/dayOfWeek; Kotlin tests ported (AppTotals, DaySummary, MonthTotals, TrainedTime, ...) and sqlite load tests; 1373 Core tests green on the Mac. The cut first-look session's uncommitted UI fixes ride along. Uncompiled: nothing new.
+
+### 2026-12-16 20:56
+Done: iOS stats screens (StatsScreen, CalendarScreen with MonthPage/MonthDays, DayScreen with WeekStrip/DayOverview, TurnFrame drag, NoteDialog), home's stats and days open them, restored stack, level bar opens the list at that level; en + uk tours in screenshots; `mac.ps1 seed` fills the simulator with months of sample training. Found: Strings.format groups thousands app-wide (calendar "2 026", "1,000"), Android doesn't: needs its own task. Not ported: Android's SampleHistory. Uncompiled: nothing.

@@ -23,7 +23,7 @@
 
 ---
 
-- iOS stats screens: StatsScreen (tiles, heatmap, level bars, milestones, level-ups, repeat), CalendarScreen with MonthDays and MonthPage, DayScreen with WeekStrip and DayOverview (UIKit, en + uk, as Android's), home's stats button opens it, a restored stack builds them again
+- iOS numbers as Android writes them: Strings.format and plural never group thousands (the calendar shows "2 026", milestones "1,000"), one shared rule with a test, every screen checked in en + uk
 - iOS settings, reminders, reports (the bug buttons open the form; waiting text and reports fetched again when the phone comes online, as Android's network callback), account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md
 - iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan

@@ -349,6 +349,30 @@ public final class AppData: Sendable {
             }, onResult: onLoaded)
     }
 
+    /// Reads what the stats screen shows, as of now in the phone's time zone, then calls
+    /// `onLoaded` on the main thread.
+    public func loadStats(_ onLoaded: @escaping @Sendable (Result<StatsSummary, any Error>) -> Void) {
+        let interfaceLanguage = interfaceLanguage
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
+        storage.run({ try StatsSummary.load($0, interfaceLanguage, now: now, zone: zone) }, onResult: onLoaded)
+    }
+
+    /// Reads the calendar's days in the phone's time zone, then calls `onLoaded` on the main thread.
+    public func loadCalendar(_ onLoaded: @escaping @Sendable (Result<CalendarDays, any Error>) -> Void) {
+        let zone = TimeZone.current
+        storage.run({ try CalendarDays.load($0, zone: zone) }, onResult: onLoaded)
+    }
+
+    /// Reads what the day screen shows of `day`, as of now in the phone's time zone, then calls
+    /// `onLoaded` on the main thread.
+    public func loadDay(_ day: LocalDate, _ onLoaded: @escaping @Sendable (Result<DaySummary, any Error>) -> Void) {
+        let interfaceLanguage = interfaceLanguage
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
+        storage.run({ try DaySummary.load($0, day, interfaceLanguage, now: now, zone: zone) }, onResult: onLoaded)
+    }
+
     /// Reads what home shows, as of now in the phone's time zone, then calls `onLoaded` on the main thread.
     public func loadHome(_ onLoaded: @escaping @Sendable (Result<HomeSummary, any Error>) -> Void) {
         let now = Storage.systemClock()

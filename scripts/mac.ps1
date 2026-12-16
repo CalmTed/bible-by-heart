@@ -21,11 +21,14 @@
                          launch the app.
     uitest <class>       sync, then one XCUITest class on the `bbh` simulator; exit code 1
                          unless every test passed.
-    tour                 sync, then the Tour UI test on the `bbh` simulator, which walks through
-                         the screens; their screenshots go to ios/build/screenshots/tour/.
+    tour [class] [lang]  sync, then the Tour UI test (or another that saves screenshots, such as
+                         StatsTour, in English or with "uk" in Ukrainian) on the `bbh` simulator,
+                         which walks through the screens; their screenshots go to
+                         ios/build/screenshots/tour/.
     shot <name>          Save the simulator's screen to ios/build/screenshots/<name>.png.
     seed <months>        Replace the app's data on the simulator with sample use over the last
-                         <months> months (the SampleSeed UI test class), then relaunch.
+                         <months> months, written by the Core package's SampleSeed test, then
+                         relaunch it (the app must be installed: run it once first).
 #>
 param(
   [Parameter(Position = 0, Mandatory = $true)][string]$Command,
@@ -148,13 +151,15 @@ switch ($Command) {
     Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/$($Arguments[0]) test || $(Get-FailuresScript)"
   }
   'tour' {
+    $tourClass = if ($Arguments.Count -gt 0) { $Arguments[0] } else { 'Tour' }
+    $tourLanguage = if ($Arguments.Count -gt 1) { $Arguments[1] } else { 'en' }
     Sync-Sources
     $tourDir = Join-Path $screenshotDir 'tour'
     New-Item -ItemType Directory -Force $tourDir | Out-Null
     Get-ChildItem $tourDir -Filter *.png | Remove-Item
     # xcodebuild hands variables named TEST_RUNNER_* to the test process without the prefix.
     try {
-      Invoke-Mac "rm -rf $remoteRoot/tour && mkdir -p $remoteRoot/tour && $(Get-SimulatorScript) && cd $remoteRoot && TEST_RUNNER_SHOT_DIR=`$HOME/bbh/tour xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/Tour test || $(Get-FailuresScript)"
+      Invoke-Mac "rm -rf $remoteRoot/tour && mkdir -p $remoteRoot/tour && $(Get-SimulatorScript) && cd $remoteRoot && TEST_RUNNER_SHOT_DIR=`$HOME/bbh/tour TEST_RUNNER_TOUR_LANGUAGE=$tourLanguage xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/$tourClass test || $(Get-FailuresScript)"
     } finally {
       & scp @sshOptions -q "${sshHost}:bbh/tour/*.png" $tourDir
       Write-Host 'Saved the tour into ios/build/screenshots/tour'
@@ -172,8 +177,9 @@ switch ($Command) {
   'seed' {
     if ($Arguments.Count -ne 1 -or $Arguments[0] -notmatch '^\d+$') { throw 'usage: mac.ps1 seed <months>' }
     Sync-Sources
-    # xcodebuild hands variables named TEST_RUNNER_* to the test process without the prefix.
-    Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && TEST_RUNNER_SEED_MONTHS=$($Arguments[0]) xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/SampleSeed test && xcrun simctl launch --terminate-running-process $simulatorName $bundleId"
+    Invoke-Mac "cd $remoteRoot/ios/Core && SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$($Arguments[0]) swift test --scratch-path ../../build/core --filter SampleSeed"
+    # The app keeps its database in Application Support; the old one and its journal go first.
+    Invoke-Mac "$(Get-SimulatorScript) && xcrun simctl terminate $simulatorName $bundleId || true; data=`$(xcrun simctl get_app_container $simulatorName $bundleId data) && mkdir -p `"`$data/Library/Application Support`" && rm -f `"`$data/Library/Application Support/bible-by-heart.db`"* && cp $remoteRoot/seed.db `"`$data/Library/Application Support/bible-by-heart.db`" && xcrun simctl launch $simulatorName $bundleId"
   }
   default { throw "unknown command '$Command'; the header of scripts/mac.ps1 lists them" }
 }
