@@ -12,6 +12,10 @@ import UserNotifications
 /// which hands its passage back to onboarding instead of saving it, so it is saved with the
 /// chosen ones. Every screen speaks through `strings` and looks as `theme` says, asked each
 /// time a screen is built. The screens move on through `navigator`, set once it exists.
+///
+/// A fresh start opens where `StartRoute` found: home, the welcome, or a note about the old app's
+/// data when it could not be moved or only its daily copy could. A new passage starts in
+/// `newPassageTranslation`, the default translation as stored.
 @MainActor
 final class AppScreens {
     private let theme: () -> Theme
@@ -19,6 +23,7 @@ final class AppScreens {
     private let strings: Strings
     private let data: AppData
     private let sources: PickerSources
+    private let newPassageTranslation: () -> String
     var navigator: Navigator<NavigatorView>?
 
     /// Stores what training records one result after another, so a session's end sees every
@@ -28,12 +33,87 @@ final class AppScreens {
         data.storeTraining(result) { MainActor.assumeIsolated { stored.value() } }
     }
 
-    init(theme: @escaping () -> Theme, clock: FrameClock, strings: Strings, data: AppData, sources: PickerSources) {
+    init(
+        theme: @escaping () -> Theme,
+        clock: FrameClock,
+        strings: Strings,
+        data: AppData,
+        sources: PickerSources,
+        newPassageTranslation: @escaping () -> String
+    ) {
         self.theme = theme
         self.clock = clock
         self.strings = strings
         self.data = data
         self.sources = sources
+        self.newPassageTranslation = newPassageTranslation
+    }
+
+    /// The first screen of a start that found `route`.
+    func first(_ route: StartRoute.Route) -> Screen {
+        switch route {
+        case .home: home()
+        case .onboarding: welcome(opening: true)
+        case .moveMissed(let reason): moveMissed(reason: reason)
+        case .movedFromCopy(let copiedAt, let reason): copyMoved(copiedAt: copiedAt, reason: reason)
+        }
+    }
+
+    /// Only the old app's daily copy was moved: a note naming its date, then home.
+    func copyMoved(copiedAt: Int64?, reason: String) -> Screen {
+        CopyMovedScreen(
+            kind: Self.copyMovedKind, theme: theme, clock: clock, strings: strings, copiedAt: copiedAt, reason: reason,
+            next: { [weak self] in
+                guard let self else { return }
+                self.data.copyNoteSeen()
+                self.navigator?.replace([self.home()])
+            }
+        )
+    }
+
+    /// Old app data that could not be moved: try again, report it, or go home for now.
+    func moveMissed(reason: String, missedAgain: Bool = false) -> Screen {
+        let data = data
+        return MoveMissedScreen(
+            kind: Self.moveMissedKind, theme: theme, clock: clock, strings: strings, reason: reason, missedAgain: missedAgain,
+            tryAgain: { [weak self] onMissedAgain in
+                let found = OnMain { [weak self] (result: Result<StartRoute.Route, any Error>) in
+                    // A store that fails on a retry has moved nothing either: the screen stays.
+                    let route: StartRoute.Route = switch result {
+                    case .success(let route): route
+                    case .failure(let error): .moveMissed(reason: StartRoute.reasonOf(error))
+                    }
+                    if case .moveMissed(let reason) = route { return onMissedAgain(reason) }
+                    guard let self else { return }
+                    self.navigator?.replace([self.first(route)])
+                }
+                data.findRoute { result in MainActor.assumeIsolated { found.value(result) } }
+            },
+            later: { [weak self] in
+                guard let self else { return }
+                self.navigator?.replace([self.home()])
+            }
+        )
+    }
+
+    /// The note about old data not moved, with a sample reason, for the developer group of
+    /// settings; its buttons only go back: nothing is moved.
+    func tryMoveMissed() -> Screen {
+        MoveMissedScreen(
+            kind: Self.tryMoveMissedKind, theme: theme, clock: clock, strings: strings, reason: Self.sampleReason, missedAgain: false,
+            tryAgain: { onMissedAgain in onMissedAgain(Self.sampleReason) },
+            later: { [weak self] in self?.navigator?.back() }
+        )
+    }
+
+    /// The note about old data from the daily copy, of yesterday, with a sample reason, for the
+    /// developer group of settings; Continue only goes back: nothing is marked as seen.
+    func tryCopyMoved() -> Screen {
+        CopyMovedScreen(
+            kind: Self.tryCopyMovedKind, theme: theme, clock: clock, strings: strings,
+            copiedAt: Storage.systemClock() - Self.dayMs, reason: Self.sampleReason,
+            next: { [weak self] in self?.navigator?.back() }
+        )
     }
 
     /// The welcome; with `opening` it plays its opening as it first shows.
@@ -124,7 +204,7 @@ final class AppScreens {
             kind: kind, theme: theme, clock: clock, strings: strings,
             translations: translations,
             interfaceLanguage: data.interfaceLanguage,
-            translationId: offered ?? ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage),
+            translationId: offered ?? newPassageTranslation(),
             loadSuggestions: { sources.loadSuggestions($0) },
             texts: sources.texts,
             suggestionTexts: sources.suggestionTexts,
@@ -545,14 +625,18 @@ final class AppScreens {
         return defaultTranslation()
     }
 
-    /// The translation a person starts with, by the phone's language.
+    /// The translation a new passage starts in.
     private func defaultTranslation() -> String {
-        ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage)
+        newPassageTranslation()
     }
 
     /// The screen `saved` describes, built again as it was left; nil for a kind this app does not know.
     func create(_ saved: SavedScreen) -> Screen? {
         switch saved.kind {
+        case Self.moveMissedKind: moveMissed(reason: MoveMissedScreen.reason(saved.state), missedAgain: MoveMissedScreen.missedAgain(saved.state))
+        case Self.copyMovedKind: copyMoved(copiedAt: CopyMovedScreen.copiedAt(saved.state), reason: CopyMovedScreen.reason(saved.state))
+        case Self.tryMoveMissedKind: tryMoveMissed()
+        case Self.tryCopyMovedKind: tryCopyMoved()
         case Self.welcomeKind: welcome()
         case Self.homeKind: home()
         case Self.onboardingKind:
@@ -601,6 +685,10 @@ final class AppScreens {
         }
     }
 
+    static let moveMissedKind = "move_missed"
+    static let copyMovedKind = "copy_moved"
+    static let tryMoveMissedKind = "try_move_missed"
+    static let tryCopyMovedKind = "try_copy_moved"
     static let welcomeKind = "welcome"
     static let homeKind = "home"
     static let onboardingKind = "onboarding"
@@ -611,4 +699,7 @@ final class AppScreens {
     static let addressPickerKind = "address_picker"
     static let trainingKind = "training"
     static let finishKind = "finish"
+
+    private static let dayMs: Int64 = 24 * 60 * 60 * 1000
+    private static let sampleReason = "IllegalStateException: a sample reason, from the developer group"
 }

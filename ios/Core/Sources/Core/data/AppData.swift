@@ -24,6 +24,9 @@ public final class AppData: Sendable {
     /// The app's caches folder, where the backup file is made and a picked file copied.
     private let caches: URL
 
+    /// Where the old app may have left its data (see `OldAppStorage.folders`).
+    private let oldFolders: [URL]
+
     public init(
         interfaceLanguage: BookNameLanguage,
         selectedTagName: String,
@@ -32,7 +35,8 @@ public final class AppData: Sendable {
         storage: Storage,
         executor: TaskExecutor,
         api: ApiClient,
-        caches: URL
+        caches: URL,
+        oldFolders: [URL]
     ) {
         self.interfaceLanguage = interfaceLanguage
         self.selectedTagName = selectedTagName
@@ -42,12 +46,47 @@ public final class AppData: Sendable {
         self.executor = executor
         self.api = api
         self.caches = caches
+        self.oldFolders = oldFolders
     }
 
-    /// Reads the stored settings, then calls `onRead` on the main thread.
+    /// Reads the settings stored in `storage`, then calls `onRead` on the main thread: before
+    /// the first frame, while the interface language that builds the app's data is not known yet.
     @discardableResult
-    public func readSettings(_ onRead: @escaping @Sendable (Result<Settings, any Error>) -> Void) -> TaskExecutor.Task {
+    public static func readSettings(
+        _ storage: Storage,
+        _ onRead: @escaping @Sendable (Result<Settings, any Error>) -> Void
+    ) -> TaskExecutor.Task {
         storage.runFor(Storage.settingsTag, { try $0.settings.read() }, onResult: onRead)
+    }
+
+    /// Finds where a fresh start opens (see `StartRoute`), moving the old app's data, and reads
+    /// the settings after it, since the move can bring the old app's; calls `onFound` on the
+    /// main thread.
+    @discardableResult
+    public func findStart(
+        _ onFound: @escaping @Sendable (Result<(route: StartRoute.Route, settings: Settings), any Error>) -> Void
+    ) -> TaskExecutor.Task {
+        let start = startRoute
+        return storage.run({ parts in (route: try start(parts), settings: try parts.settings.read()) }, onResult: onFound)
+    }
+
+    /// Moves the old app's data, then hands `onFound` what it found, on the main thread.
+    @discardableResult
+    public func findRoute(_ onFound: @escaping @Sendable (Result<StartRoute.Route, any Error>) -> Void) -> TaskExecutor.Task {
+        storage.run(startRoute, onResult: onFound)
+    }
+
+    /// Where the app opens, on a worker: the old app's data is moved, and «Selected» is made on
+    /// the first start.
+    private var startRoute: @Sendable (Storage.Parts) throws -> StartRoute.Route {
+        let oldFolders = oldFolders
+        let selectedTagName = selectedTagName
+        let now = Storage.systemClock()
+        return { parts in
+            let route = try StartRoute.find(parts, oldFolders: oldFolders, now: now)
+            try SelectedTag.ensure(parts, name: selectedTagName, now: now)
+            return route
+        }
     }
 
     /// Remembers that the person went on from the note about the old app's daily copy, so a later
