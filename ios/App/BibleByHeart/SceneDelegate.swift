@@ -2,6 +2,11 @@ import Core
 import UIKit
 
 /// The one window: its look, its root view and the stack the system keeps while the app is away.
+///
+/// The person's language, theme and default translation apply from the first frame: the window
+/// shows only once they are read, and on a fresh start once the old app's data is moved and the
+/// first screen known (see `StartRoute`), so the launch screen stays up meanwhile and the person
+/// never sees a screen that is not theirs. Disk work stays off the main thread.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// The restoration activity's type, also listed in Info.plist.
     private static let stackActivity = "com.CalmTed.bibleByHeart.stack"
@@ -10,14 +15,31 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var screens: AppScreens?
 
+    /// The root built for the window while its first screen is found; shown once it is.
+    private var pending: RootViewController?
+
+    /// The stack the system kept, while the look is read, so a save meanwhile does not lose it.
+    private var savedWhileReading: String?
+
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
-        let window = UIWindow(windowScene: windowScene)
-        let root = RootViewController()
-        root.savedStack = session.stateRestorationActivity?.userInfo?[Self.stackKey] as? String
-        window.rootViewController = root
-        window.makeKeyAndVisible()
-        self.window = window
+        window = UIWindow(windowScene: windowScene)
+        let saved = session.stateRestorationActivity?.userInfo?[Self.stackKey] as? String
+        savedWhileReading = saved
+        AppData.readSettings(.app) { read in
+            let look = (try? read.get()).map(Look.of) ?? Look()
+            MainActor.assumeIsolated { [weak self] in self?.open(look, saved: saved) }
+        }
+    }
+
+    /// Builds the screens in `look` and puts the `saved` stack on the window, or the start's own
+    /// route when nothing usable was saved.
+    @MainActor
+    private func open(_ look: Look, saved: String?) {
+        let root = RootViewController(look: look)
+        root.savedStack = saved
+        savedWhileReading = nil
+        pending = root
         let strings = root.strings
         let data = AppData(
             interfaceLanguage: BookNameLanguage.of(strings.language.code) ?? .english,
@@ -27,37 +49,78 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             storage: .app,
             executor: .forApp(),
             api: AppServer.api,
-            caches: .cachesDirectory
+            caches: .cachesDirectory,
+            oldFolders: OldAppStorage.folders(
+                applicationSupport: .applicationSupportDirectory,
+                documents: .documentsDirectory,
+                bundleId: Bundle.main.bundleIdentifier ?? ""
+            )
         )
         let screens = AppScreens(
             theme: { [weak root] in root?.theme ?? .of(traits: .current, locale: .current) },
             clock: root.clock,
             strings: strings,
             data: data,
-            sources: PickerSources(data: data)
+            sources: PickerSources(data: data),
+            newPassageTranslation: { ShippedTranslations.chosen(look.defaultTranslationId, look.language, Strings.phoneLanguage) }
         )
         self.screens = screens
-        root.start(create: screens.create, first: { [screens.welcome(opening: true)] })
+        if root.restore(create: screens.create) { return show(root, screens) }
+        data.findStart { found in
+            MainActor.assumeIsolated { [weak self] in
+                guard let self, self.pending === root else { return }
+                let moved = (try? found.get()).map { Look.of($0.settings) }
+                // The move brought the old app's look: the screens are built again in it.
+                if let moved, moved != look { return self.open(moved, saved: nil) }
+                root.start([screens.first(StartRoute.of(found.map { $0.route }))])
+                self.show(root, screens)
+            }
+        }
+    }
+
+    @MainActor
+    private func show(_ root: RootViewController, _ screens: AppScreens) {
+        pending = nil
         screens.navigator = root.navigator
+        window?.rootViewController = root
+        window?.makeKeyAndVisible()
     }
 
     /// The stack as the person left it, kept by the system and given back on the next start,
     /// also after the app was ended while away.
     func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
-        guard let root = window?.rootViewController as? RootViewController, let stack = root.stackToSave() else {
-            return nil
-        }
+        let root = window?.rootViewController as? RootViewController ?? pending
+        guard let stack = root?.stackToSave() ?? savedWhileReading else { return nil }
         let activity = NSUserActivity(activityType: Self.stackActivity)
         activity.addUserInfoEntries(from: [Self.stackKey: stack])
         return activity
     }
 }
 
-/// Holds the app's root view, the navigator view, and follows the phone's dark mode.
+/// The person's interface language, nil for the phone's, theme, text size and the translation a
+/// new passage starts in, as stored.
+struct Look: Equatable, Sendable {
+    var language: AppLanguage?
+    var appearance: Appearance = .system
+    var scriptureSize: ScriptureSize = .medium
+    var defaultTranslationId: String?
+
+    static func of(_ settings: Settings) -> Look {
+        Look(
+            language: settings.language,
+            appearance: settings.appearance,
+            scriptureSize: settings.scriptureSize,
+            defaultTranslationId: settings.defaultTranslationId
+        )
+    }
+}
+
+/// Holds the app's root view, the navigator view, and follows the phone's dark mode in the
+/// person's look.
 final class RootViewController: UIViewController {
-    /// The interface language: the phone's, as no setting is read before the first frame.
-    let strings = Strings.current(chosen: nil)
-    private(set) lazy var theme = Theme.of(traits: UITraitCollection.current, locale: strings.locale)
+    private let look: Look
+    let strings: Strings
+    private(set) var theme: Theme
     let clock = FrameClock.forApp()
     private lazy var navigatorView = NavigatorView(clock: clock)
     private(set) var navigator: Navigator<NavigatorView>?
@@ -65,6 +128,19 @@ final class RootViewController: UIViewController {
 
     /// The stack the system kept from the last run, until the screens are started.
     var savedStack: String?
+
+    init(look: Look) {
+        self.look = look
+        strings = Strings.current(chosen: look.language)
+        theme = Self.theme(look, traits: UITraitCollection.current, locale: strings.locale)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    private static func theme(_ look: Look, traits: UITraitCollection, locale: Locale) -> Theme {
+        Theme.of(traits: traits, appearance: look.appearance, scriptureSize: look.scriptureSize, locale: locale)
+    }
 
     override func loadView() {
         view = navigatorView
@@ -76,9 +152,9 @@ final class RootViewController: UIViewController {
         applyTheme()
     }
 
-    /// Puts the saved stack on the display, each screen built by `create` with what it saved,
-    /// or `first` when nothing usable was saved.
-    func start(create: (SavedScreen) -> Screen?, first: () -> [Screen]) {
+    /// Puts the saved stack on the display, each screen built by `create` with what it saved;
+    /// false, and nothing put, when nothing usable was saved.
+    func restore(create: (SavedScreen) -> Screen?) -> Bool {
         let restored = savedStack.flatMap { saved in
             SavedStack.restore(saved) { entry in
                 let screen = create(entry)
@@ -87,7 +163,14 @@ final class RootViewController: UIViewController {
             }
         }
         savedStack = nil
-        let navigator = Navigator(screens: restored ?? first(), display: navigatorView)
+        guard let restored else { return false }
+        start(restored)
+        return true
+    }
+
+    /// Puts `stack` on the display.
+    func start(_ stack: [Screen]) {
+        let navigator = Navigator(screens: stack, display: navigatorView)
         self.navigator = navigator
         backSwipe = BackSwipeGesture(navigator: navigator, view: navigatorView)
     }
@@ -102,7 +185,7 @@ final class RootViewController: UIViewController {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if traitCollection.userInterfaceStyle != previous?.userInterfaceStyle {
-            theme = Theme.of(traits: traitCollection, locale: theme.locale)
+            theme = Self.theme(look, traits: traitCollection, locale: theme.locale)
             applyTheme()
         }
     }

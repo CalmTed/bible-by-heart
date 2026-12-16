@@ -25,7 +25,6 @@
 
 
 
-- iOS start: the stored language, theme and default translation read before the first frame (as Android's MainActivity; Strings.current takes the chosen language, the picker's translation follows the stored one), StartRoute run at the app's start over the old app's folders, the missed-move and copy-moved screens (UIKit, en + uk, as Android's MoveMissedScreen and CopyMovedScreen) with their report sheet (MoveReport), the developer-mode try screens for both
 - iOS stats: screen, records, milestones, calendar and day screen
 - iOS settings, reminders, reports (the bug buttons open the form; waiting text and reports fetched again when the phone comes online, as Android's network callback), account (email code; the Expo app's Keychain session moved on first start when its server is this build's), share extension, universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md

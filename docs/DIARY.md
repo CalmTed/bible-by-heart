@@ -379,3 +379,6 @@ Done: split iOS home in two; this is Core: HomeSummary whole with load (train mo
 
 ### 2026-12-16 15:33
 Done: iOS home UI: HomeScreen (hand layout, picture shrinks first), HomeToolbar, WeekBars, TrainModeSheet, CelebrationLabel, TapArtworkView, TapTick; AppData.loadHome/chooseTrainMode; Entrance.grown and TapArtworkView.progressAt in Core with tests; welcome's Go home and onboarding's start (home, training) lead there; UI test. Stats/settings/day/report do nothing yet. Review: day names made per frame, fixed. Uncompiled: all of ios/, these too. Check first: sheet mask outside bounds, toolbar rise vs entrance transform.
+
+### 2026-12-16 16:05
+Done: iOS start: look (language, theme, size, default translation) read before the window shows; fresh start runs StartRoute (old folders, SelectedTag in Core) via AppData.findStart/findRoute; MoveMissedScreen, CopyMovedScreen, ActionColumn, ReportSheet (mailto, share-sheet fallback); try screens built, no settings button yet. Tests: StartRouteTest, SelectedTagTest. Uncompiled: all of ios/, these too. Check first: launch screen stays while the window waits; tuple Result in findStart.
