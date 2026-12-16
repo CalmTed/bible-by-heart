@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		B1B100000000000000000101 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B1B100000000000000000502 /* Core */; };
+		B1B100000000000000000102 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1B100000000000000000204 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeaderOnCopy, ); }; };
+		B1B100000000000000000103 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = B1B100000000000000000503 /* Core */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,17 +20,41 @@
 			remoteGlobalIDString = B1B100000000000000000301;
 			remoteInfo = BibleByHeart;
 		};
+		B1B100000000000000000602 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1B100000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1B100000000000000000303;
+			remoteInfo = ShareExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1B100000000000000000F01 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1B100000000000000000102 /* ShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B1B100000000000000000201 /* BibleByHeart.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BibleByHeart.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1B100000000000000000202 /* BibleByHeartUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BibleByHeartUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1B100000000000000000203 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1B100000000000000000204 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1B100000000000000000205 /* ShareExtension.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ShareExtension.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B1B100000000000000000701 /* BibleByHeart */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BibleByHeart; sourceTree = "<group>"; };
 		B1B100000000000000000702 /* BibleByHeartUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BibleByHeartUITests; sourceTree = "<group>"; };
+		B1B100000000000000000703 /* ShareExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ShareExtension; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -47,6 +73,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1B100000000000000000803 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1B100000000000000000103 /* Core in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -54,7 +88,9 @@
 			isa = PBXGroup;
 			children = (
 				B1B100000000000000000203 /* Info.plist */,
+				B1B100000000000000000205 /* ShareExtension.plist */,
 				B1B100000000000000000701 /* BibleByHeart */,
+				B1B100000000000000000703 /* ShareExtension */,
 				B1B100000000000000000702 /* BibleByHeartUITests */,
 				B1B100000000000000000902 /* Products */,
 			);
@@ -65,6 +101,7 @@
 			children = (
 				B1B100000000000000000201 /* BibleByHeart.app */,
 				B1B100000000000000000202 /* BibleByHeartUITests.xctest */,
+				B1B100000000000000000204 /* ShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,10 +116,12 @@
 				B1B100000000000000000B01 /* Sources */,
 				B1B100000000000000000801 /* Frameworks */,
 				B1B100000000000000000C01 /* Resources */,
+				B1B100000000000000000F01 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B1B100000000000000000D02 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B1B100000000000000000701 /* BibleByHeart */,
@@ -116,6 +155,29 @@
 			productReference = B1B100000000000000000202 /* BibleByHeartUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		B1B100000000000000000303 /* ShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1B100000000000000000A04 /* Build configuration list for PBXNativeTarget "ShareExtension" */;
+			buildPhases = (
+				B1B100000000000000000B03 /* Sources */,
+				B1B100000000000000000803 /* Frameworks */,
+				B1B100000000000000000C03 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B1B100000000000000000703 /* ShareExtension */,
+			);
+			name = ShareExtension;
+			packageProductDependencies = (
+				B1B100000000000000000503 /* Core */,
+			);
+			productName = ShareExtension;
+			productReference = B1B100000000000000000204 /* ShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -132,6 +194,9 @@
 					B1B100000000000000000302 = {
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = B1B100000000000000000301;
+					};
+					B1B100000000000000000303 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
@@ -155,6 +220,7 @@
 			targets = (
 				B1B100000000000000000301 /* BibleByHeart */,
 				B1B100000000000000000302 /* BibleByHeartUITests */,
+				B1B100000000000000000303 /* ShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -168,6 +234,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B1B100000000000000000C02 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1B100000000000000000C03 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -191,6 +264,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1B100000000000000000B03 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -198,6 +278,11 @@
 			isa = PBXTargetDependency;
 			target = B1B100000000000000000301 /* BibleByHeart */;
 			targetProxy = B1B100000000000000000601 /* PBXContainerItemProxy */;
+		};
+		B1B100000000000000000D02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1B100000000000000000303 /* ShareExtension */;
+			targetProxy = B1B100000000000000000602 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -314,6 +399,48 @@
 			};
 			name = Release;
 		};
+		B1B100000000000000000E07 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bible by Heart";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.30;
+				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B1B100000000000000000E08 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Bible by Heart";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.30;
+				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -344,6 +471,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B1B100000000000000000A04 /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1B100000000000000000E07 /* Debug */,
+				B1B100000000000000000E08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -355,6 +491,11 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		B1B100000000000000000502 /* Core */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1B100000000000000000501 /* XCLocalSwiftPackageReference "../Core" */;
+			productName = Core;
+		};
+		B1B100000000000000000503 /* Core */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B1B100000000000000000501 /* XCLocalSwiftPackageReference "../Core" */;
 			productName = Core;

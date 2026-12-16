@@ -516,6 +516,13 @@ final class AppScreens {
         return editor
     }
 
+    /// The passage editor a share opens: the address and verse `shared` read, in the translation it
+    /// named or the default one, with the verse as the person's own text where the translation keeps one.
+    func sharedPassage(_ shared: SharedPassage) -> Screen {
+        let id = orDefault(shared.translationId)
+        return passageEditor(translationId: id, address: shared.address, edited: EditedText(own: sharedOwnText(id, shared.passageText)))
+    }
+
     /// Picking an address in the translation `translationId` or own text, or the default
     /// translation when nil or not offered, from `pick`, or from the books when it does not fit
     /// that translation. A picked address goes back to the passage editor right below the picker;

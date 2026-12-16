@@ -1,0 +1,2 @@
+/* The app's own name, as the app's InfoPlist.strings has it: the share sheet shows the extension by it. */
+"CFBundleDisplayName" = "Bible by Heart";

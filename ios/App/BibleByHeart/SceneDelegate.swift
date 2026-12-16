@@ -34,6 +34,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// The texts of the app as last built, which the reminders are written in.
     private var strings: Strings?
 
+    /// Text shared from another app through the share extension, until the screens show to open it.
+    private var waitingShare: String?
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         data?.sendWaitingReports()
         // A day may have been trained or passed while away: the reminders are set again.
@@ -45,6 +48,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = UIWindow(windowScene: windowScene)
         let saved = session.stateRestorationActivity?.userInfo?[Self.stackKey] as? String
         savedWhileReading = saved
+        waitingShare = connectionOptions.urlContexts.lazy.compactMap { SharedLink.text($0.url) }.first
         AppData.readSettings(.app) { read in
             let look = (try? read.get()).map(Look.of) ?? Look()
             MainActor.assumeIsolated { [weak self] in self?.open(look, saved: saved) }
@@ -138,6 +142,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         screens.navigator = root.navigator
         window?.rootViewController = root
         window?.makeKeyAndVisible()
+        openWaitingShare()
+    }
+
+    /// A link opened while the app runs: shared text opens the passage editor. Any other link is ignored.
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        guard let text = contexts.lazy.compactMap({ SharedLink.text($0.url) }).first else { return }
+        waitingShare = text
+        openWaitingShare()
+    }
+
+    /// Opens the text shared from another app once, on top of the screens shown: the passage editor
+    /// with the address and verse it carried. Before the screens show, showing them opens it.
+    @MainActor
+    private func openWaitingShare() {
+        guard let text = waitingShare, let screens, let navigator = screens.navigator else { return }
+        waitingShare = nil
+        navigator.push(screens.sharedPassage(parseSharedPassage(text, KnownTranslation.shipped)))
     }
 
     /// The stack as the person left it, kept by the system and given back on the next start,
