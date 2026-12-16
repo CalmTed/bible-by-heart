@@ -29,9 +29,15 @@ final class AppScreens {
 
     /// Stores what training records one result after another, so a session's end sees every
     /// test stored before it.
-    private lazy var trainingResults = TrainingResults.Queue { [data] result, onStored in
+    private lazy var trainingResults = TrainingResults.Queue { [data, strings] result, onStored in
         let stored = OnMain(onStored)
-        data.storeTraining(result) { MainActor.assumeIsolated { stored.value() } }
+        data.storeTraining(result) {
+            MainActor.assumeIsolated {
+                // A finished session may have trained today: its reminder is not due any more.
+                if case .ended = result { Reminders.arm(data, strings: strings) }
+                stored.value()
+            }
+        }
     }
 
     init(
@@ -737,6 +743,7 @@ final class AppScreens {
                 data.changeSettings(change) { result in MainActor.assumeIsolated { stored.value(result) } }
             },
             relook: relook,
+            armReminders: { [strings] in Reminders.arm(data, strings: strings) },
             openTrainModes: { [weak self] in
                 guard let self else { return }
                 self.navigator?.push(self.trainModes())
