@@ -26,7 +26,8 @@ final class TrainingFixturesTest: XCTestCase {
         return HistoryEntry(
             id: "h\(passageId)\(createdAt)", createdAt: createdAt, sessionId: "s", passageId: passageId,
             level: try XCTUnwrap(TestLevel.of(try value.int("level"))), tries: [TestTry(startedAt: createdAt - 1, finishedAt: createdAt)],
-            question: TestQuestion(), errorCount: try value.int("errorCount"), wrongAddresses: try value.array("wrongAddresses").map(address)
+            question: TestQuestion(), errorCount: try value.int("errorCount"), wrongAddresses: try value.array("wrongAddresses").map(address),
+            wrongWords: try value.array("wrongWords").map { WrongWord(index: try $0.int("index"), given: try $0.string("given")) }
         )
     }
 
@@ -36,6 +37,10 @@ final class TrainingFixturesTest: XCTestCase {
             11: Level11Generator.create,
             20: Level20Generator.create,
             21: Level21Generator.create,
+            30: Level30Generator.create,
+            32: Level32Generator.create,
+            40: { Level40Generator.create($0, $1) },
+            50: Level50Generator.create,
         ]
         for scenario in try Fixtures.cases("generators") {
             let name = try scenario.string("name")
@@ -54,6 +59,9 @@ final class TrainingFixturesTest: XCTestCase {
                 XCTAssertEqual(try expected.strings("passageOptionIds"), test.question.passageOptionIds, label)
                 let sentences = try expected.optionalInts("sentences")
                 XCTAssertEqual(sentences, test.question.sentences.map { [$0.lowerBound, $0.upperBound] }, label)
+                XCTAssertEqual(try expected.ints("missingWords"), test.question.missingWords, label)
+                let showsAddress: Bool? = if case .boolean(let shown) = expected["showsAddress"] { shown } else { nil }
+                XCTAssertEqual(showsAddress, test.question.showsAddress, label)
             }
         }
     }
