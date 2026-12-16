@@ -4,6 +4,17 @@
 <dict>
 	<key>BBHServer</key>
 	<string>$(BBH_SERVER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.CalmTed.bibleByHeart.share</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bbh</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.CalmTed.bibleByHeart.stack</string>

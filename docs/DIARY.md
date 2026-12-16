@@ -412,3 +412,6 @@ Done (Fedir live, second task, no simulator run as he asked): iOS reminders. Cor
 
 ### 2026-12-16 22:35
 Done: iOS accounts by email code: Core AccountClient/Form/Flows, Session(Store) sealed by TokenVault (Keychain P-256, ECIES), OldAppSession moves the Expo Keychain tokens on production builds only, then forgets them; settings chip, UserScreen (log out, delete), Reset all deletes the account first; report box with the account email. ActionColumn got keyboard room + backdrop. AccountTour ran signed out. Not run: code screen, signed-in screens (no test account). Found: Android loses name on refresh (deleteAccount), empty chip if userInfo fails. Uncompiled: nothing.
+
+### 2026-12-16 22:59
+Done: iOS share extension: Core share package (sanitize, stamp, parse, own text) with Kotlin tests ported; SharedLink bbh://share carries the text; ShareExtension target opens the app through the responder chain (extensions may not open links; Apple could stop it); SceneDelegate opens the editor. ShareTour (link + real share sheet) passes. Not done: universal links, asked (Android opens no web links). Found: editor translation chip says only "Change translation" to VoiceOver; extension version duplicated in pbxproj. Uncompiled: nothing.

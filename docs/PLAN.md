@@ -23,8 +23,8 @@
 
 ---
 
-- iOS share extension and universal links ([api] the apple-app-site-association file)
 - iOS sign in with Apple and Google (Fedir): [shared] [api] provider "apple" in the oauth endpoint, Apple's identity token checked (RS256 against Apple's keys, issuer, audience, expiry, nonce), the Apple token revoked when the account is deleted, failure tests; iOS: the Apple button (AuthenticationServices) and Google through ASWebAuthenticationSession with PKCE (no Google package), en + uk; the keys Fedir must make go to QUESTION.md
+- iOS universal links ([api] the apple-app-site-association file): what a biblebyheart.app link opens — waits for Fedir
 - iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan
 - MILESTONE iOS: first build on the Mac: simulator run of every screen, screenshots, then a staging push to TestFlight for Fedir's friend (needs the GitHub runner on the Mac) — waits for Fedir
 
