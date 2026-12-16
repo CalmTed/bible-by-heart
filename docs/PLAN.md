@@ -25,9 +25,8 @@
 
 
 
-- iOS data, backup: export through the share sheet and restore (a database copy, or the old app's backup), the checks before a restore; a backup test both ways with Android (a database written by each restores on the other)
 - iOS address, text, translations and API client (sign-in by email code only) against the shared fixtures
-- iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android
+- iOS old data: moving the Expo app's data and session on first start, record by record, as oldapp on Android; restoring the old app's backup file (OldBackupImport, and BackupRestore telling a database from the old app's text)
 - iOS onboarding and suggestions
 - iOS passages: list, filter, editor, tags, join
 - iOS training, plan and levels 1–2

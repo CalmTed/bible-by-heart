@@ -312,3 +312,6 @@ Done: split iOS data in three; this part is the records, HistoryJson, IdList, Ta
 
 ### 2026-12-16 01:08
 Done: iOS stores (parts, settings, device, history with day totals and latest, texts, reports, log), Storage (lock, restore, wipe, resets), SerialQueue, AppData (only ported calls), LocalDate/LocalTime, Report, HistoryDays; Kotlin tests ported. Decided: Windows tests use Windows' own winsqlite3 (system module), not a twin, so the stores run on real sqlite; docs follow. Uncompiled: all of ios/. Check first: the WinSQLite3 module, Storage.app, the main-run-loop test.
+
+### 2026-12-16 04:30
+Done: finished the cut-off backup work: Swift BackupExport, BackupRestore (copy then Storage.restore), AppData save/restore, UIKit share sheet and picker; one sample (BackupSample) on both sides, fixtures/backup-android.db by emulator.ps1 fixtures, Swift restores it and writes backup-ios.db, which the Android device test reads from its assets (it skips until then). Old-app backup restore moved into the old data task. Uncompiled: all of ios/, the new backup Swift too. Found: node 24 has node:sqlite to inspect a db.

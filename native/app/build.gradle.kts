@@ -99,6 +99,13 @@ android {
         buildConfig = true
     }
 
+    // The device tests read the iPhone app's backup from the shared fixtures at the repo root.
+    sourceSets {
+        getByName("androidTest") {
+            assets.srcDir("../../fixtures")
+        }
+    }
+
     // The interface language is chosen inside the app, whatever the phone's language, so the
     // store delivers every language's strings to every phone, never only the phone's.
     bundle {

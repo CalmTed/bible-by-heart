@@ -63,7 +63,8 @@
   wins over the phone's.
 - Every animation through our motion engine and its one set of motion values.
 - Rules shared with Android are tested against `fixtures/` (written by the Kotlin exporter,
-  never by hand); a Swift test of a shared rule reads its fixture.
+  never by hand); a Swift test of a shared rule reads its fixture. Backups go both ways: each
+  side writes one of a shared sample and restores the other's.
 - Lint: `swift format lint` (part of the toolchain).
 
 ## 4. Speed
