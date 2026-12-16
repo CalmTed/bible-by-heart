@@ -346,3 +346,6 @@ Done: iOS filter screen (RangeSwitch with RangeRun math, ChipFlow with FlowRows,
 
 ### 2026-12-16 09:48
 Done: split editor; this is the editor screen (text card, field with twins and put back, tags, repeat, levels, About, archive, delete, join), TextArea (UITextView; Android's many-line Input), MinusIcon, dayLabel and duration words, Chip.show, AppData's editor calls; the list opens a passage. Address picker and Add your own: next task. Uncompiled: all of ios/, these too. Check first: refreshCut's textRect in layout, card tap vs Edit link, weak `shown` in AppScreens closures.
+
+### 2026-12-16 09:55
+Done: split address picker; this is the picker: PickerGrid (PickerCellSide in Core, tested), PickerCell, AddressPickerView (steps sliding, translation row, go-on chip, rising Add), the screen with its saved pick; editor's title and chip and the list's "by hand" open it. Review: Add after the picker left is ignored. Onboarding "Add your own": next task. Uncompiled: all of ios/, these too. Check first: grid stretch in the step stack, layoutIfNeeded inside init, cell label fit.

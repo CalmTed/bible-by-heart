@@ -156,8 +156,8 @@ final class AppScreens {
         return picker
     }
 
-    /// The saved passages; a tap opens one in the passage editor. The address picker and the
-    /// report form have no screens in the iPhone app yet: their buttons do nothing.
+    /// The saved passages; a tap opens one in the passage editor, and adding by hand opens the
+    /// address picker. The report form has no screen in the iPhone app yet: its button does nothing.
     func passageList(scrollY: CGFloat? = nil) -> Screen {
         let data = data
         return PassageListScreen(
@@ -190,7 +190,10 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.suggested())
             },
-            byHand: {},
+            byHand: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.addressPicker())
+            },
             report: {},
             restoredScrollY: scrollY
         )
@@ -222,12 +225,13 @@ final class AppScreens {
 
     /// A new passage at `address` in the translation `translationId` or own text, or the default
     /// translation when nil or not offered, with its text as `edited` by hand and the tags `tags`;
-    /// once it is added, the passage list below is built again, so it shows it.
+    /// the address and the translation open the address picker at the address; once the passage
+    /// is added, the passage list below is built again, so it shows it.
     ///
     /// With `passageId`, the saved passage opens in it instead, or the changes made to it, when
     /// the other values are given; Save keeps them, and the passage list below is built again
-    /// likewise, as it is once an archived passage is deleted there. The address picker, training
-    /// and the report form have no screens in the iPhone app yet: their buttons do nothing.
+    /// likewise, as it is once an archived passage is deleted there. Training and the report form
+    /// have no screens in the iPhone app yet: their buttons do nothing.
     func passageEditor(
         translationId: String? = nil,
         address: Address? = nil,
@@ -257,7 +261,10 @@ final class AppScreens {
                 let loaded = OnMain(onLoaded)
                 data.loadTags { result in MainActor.assumeIsolated { loaded.value(result) } }
             },
-            changeAddress: { _, _ in },
+            changeAddress: { [weak self] id, at in
+                guard let self else { return }
+                self.navigator?.push(self.addressPicker(translationId: id, pick: at.map(AddressPick.of) ?? AddressPick()))
+            },
             save: { id, chosen, chosenTags, picked, repeatEvery, onSaved in
                 let saved = OnMain(onSaved)
                 let answer: @Sendable (Result<Void, any Error>) -> Void = { result in MainActor.assumeIsolated { saved.value(result) } }
@@ -329,12 +336,51 @@ final class AppScreens {
         return editor
     }
 
+    /// Picking an address in the translation `translationId` or own text, or the default
+    /// translation when nil or not offered, from `pick`, or from the books when it does not fit
+    /// that translation. A picked address goes back to the passage editor right below the picker;
+    /// with none there, the picker becomes a new passage's editor, its field open at once for own text.
+    func addressPicker(translationId: String? = nil, pick: AddressPick = AddressPick()) -> Screen {
+        let id = orDefault(translationId)
+        let interfaceLanguage = data.interfaceLanguage
+        weak var shown: AddressPickerScreen?
+        let picker = AddressPickerScreen(
+            kind: Self.addressPickerKind, theme: theme, clock: clock, strings: strings,
+            translations: ShippedTranslations.inOrder(interfaceLanguage),
+            interfaceLanguage: interfaceLanguage,
+            translationId: id,
+            pick: pick.fits(OwnText.numbering(id, interfaceLanguage)) ? pick : AddressPick(),
+            picked: { [weak self] pickedId, address in
+                // A tap after the picker has left, as it slides away, finds another screen on top.
+                guard let self, let navigator = self.navigator, let shown, navigator.top === shown else { return }
+                let below = Array(navigator.screens.dropLast())
+                if let editor = below.last as? PassageEditorScreen {
+                    editor.pick(pickedId, address)
+                    _ = navigator.pop()
+                } else {
+                    // Own text is typed: the field opens empty.
+                    let edited = EditedText(editing: TranslationNames.typed(pickedId))
+                    navigator.replace(below + [self.passageEditor(translationId: pickedId, address: address, edited: edited)])
+                }
+            },
+            fallback: defaultTranslation(),
+            report: {}
+        )
+        shown = picker
+        return picker
+    }
+
     /// `translationId`, or the default translation when nil or not offered.
     private func orDefault(_ translationId: String?) -> String {
         if let translationId, PickerTranslations.offers(translationId, ShippedTranslations.all) {
             return translationId
         }
-        return ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage)
+        return defaultTranslation()
+    }
+
+    /// The translation a person starts with, by the phone's language.
+    private func defaultTranslation() -> String {
+        ShippedTranslations.chosen(nil, nil, Strings.phoneLanguage)
     }
 
     /// The screen `saved` describes, built again as it was left; nil for a kind this app does not know.
@@ -359,6 +405,8 @@ final class AppScreens {
                 openedTopics: OnboardingScreen.openedTopics(saved.state),
                 scrollY: OnboardingScreen.scrollY(saved.state)
             )
+        case Self.addressPickerKind:
+            addressPicker(translationId: AddressPickerScreen.translationId(saved.state), pick: AddressPickerScreen.pick(saved.state))
         case Self.passageListKind: passageList(scrollY: PassageListScreen.scrollY(saved.state))
         case Self.passageFiltersKind: passageFilters(scrollY: PassageFilterScreen.scrollY(saved.state))
         case Self.passageEditorKind:
@@ -382,4 +430,5 @@ final class AppScreens {
     static let suggestedKind = "suggested"
     static let passageFiltersKind = "passage_filters"
     static let passageEditorKind = "passage_editor"
+    static let addressPickerKind = "address_picker"
 }
