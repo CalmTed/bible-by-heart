@@ -64,6 +64,7 @@ final class Toggle: UIView {
         offTrack.frame = bounds
         onTrack.frame = bounds
         onTrack.opacity = seen
+        Pill.round(offTrack, onTrack)
         knob.backgroundColor = theme.color(blend(offKnob, Self.knobColor, seen)).cgColor
         knob.cornerRadius = radius
         let x = from + (to - from) * CGFloat(t)

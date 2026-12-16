@@ -170,6 +170,11 @@ final class RootViewController: UIViewController {
 
     /// Puts `stack` on the display.
     func start(_ stack: [Screen]) {
+        // While the navigator is still being made, it shows the top of `stack`.
+        navigatorView.wayBack = { [weak self, weak first = stack.first] screen in
+            guard screen !== (self?.navigator?.screens.first ?? first) else { return nil }
+            return { [weak self] in self?.navigator?.back() }
+        }
         let navigator = Navigator(screens: stack, display: navigatorView)
         self.navigator = navigator
         backSwipe = BackSwipeGesture(navigator: navigator, view: navigatorView)

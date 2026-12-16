@@ -111,6 +111,7 @@ final class HomeToolbar: UIView {
         let picture = ArtworkView(icon, theme: theme, height: IconButton.icon)
         let name = Label(theme: theme, style: .captionStrong, text: label, color: theme.palette.textSecond)
         name.textAlignment = .center
+        name.numberOfLines = 1
         let column = UIStackView(arrangedSubviews: [picture, name])
         column.axis = .vertical
         column.alignment = .center

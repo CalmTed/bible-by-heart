@@ -74,9 +74,10 @@ final class AddressPickerScreen: Screen {
             translationId: startTranslationId, pick: startPick,
             buttonText: { address in strings.format("address_picker_add", address) },
             heading: { [weak self] title in
-                let row = ReportButton.titleRow(theme: theme, clock: clock, strings: strings, title: title) {
-                    self?.report()
-                }
+                let row = ReportButton.titleRow(
+                    theme: theme, clock: clock, strings: strings, title: title,
+                    open: { self?.report() },
+                    back: self?.makeBackButton(theme: theme, clock: clock, strings: strings))
                 return Inset.frame(row, leading: 0, trailing: -ReportButton.reach)
             },
             picked: picked,

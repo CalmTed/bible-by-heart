@@ -265,7 +265,7 @@ final class PassageEditorScreen: Screen {
             theme: theme, clock: clock, strings: strings, title: title,
             open: { [weak self] in
                 self?.report()
-            }, actions: actions)
+            }, actions: actions, back: makeBackButton(theme: theme, clock: clock, strings: strings))
         let chip = Chip(theme: theme, clock: clock, title: "") { [weak self] in self?.openTranslations() }
         self.chip = chip
 

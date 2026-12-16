@@ -21,6 +21,8 @@
                          launch the app.
     uitest <class>       sync, then one XCUITest class on the `bbh` simulator; exit code 1
                          unless every test passed.
+    tour                 sync, then the Tour UI test on the `bbh` simulator, which walks through
+                         the screens; their screenshots go to ios/build/screenshots/tour/.
     shot <name>          Save the simulator's screen to ios/build/screenshots/<name>.png.
     seed <months>        Replace the app's data on the simulator with sample use over the last
                          <months> months (the SampleSeed UI test class), then relaunch.
@@ -101,6 +103,11 @@ function Get-XcodeArgs {
   "-project $project -scheme $scheme -destination 'platform=iOS Simulator,name=$simulatorName' -derivedDataPath build/DerivedData -quiet"
 }
 
+function Get-FailuresScript {
+  # Prints what failed in the last test run (xcodebuild -quiet keeps it to itself), then fails.
+  '{ r=$(ls -td build/DerivedData/Logs/Test/*.xcresult | head -1); xcrun xcresulttool get test-results summary --path "$r" | grep -E ''failureText|testName''; exit 1; }'
+}
+
 function Build-App {
   Sync-Sources
   Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) build"
@@ -138,7 +145,20 @@ switch ($Command) {
   'uitest' {
     if ($Arguments.Count -ne 1) { throw 'usage: mac.ps1 uitest <class>' }
     Sync-Sources
-    Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/$($Arguments[0]) test"
+    Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/$($Arguments[0]) test || $(Get-FailuresScript)"
+  }
+  'tour' {
+    Sync-Sources
+    $tourDir = Join-Path $screenshotDir 'tour'
+    New-Item -ItemType Directory -Force $tourDir | Out-Null
+    Get-ChildItem $tourDir -Filter *.png | Remove-Item
+    # xcodebuild hands variables named TEST_RUNNER_* to the test process without the prefix.
+    try {
+      Invoke-Mac "rm -rf $remoteRoot/tour && mkdir -p $remoteRoot/tour && $(Get-SimulatorScript) && cd $remoteRoot && TEST_RUNNER_SHOT_DIR=`$HOME/bbh/tour xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/Tour test || $(Get-FailuresScript)"
+    } finally {
+      & scp @sshOptions -q "${sshHost}:bbh/tour/*.png" $tourDir
+      Write-Host 'Saved the tour into ios/build/screenshots/tour'
+    }
   }
   'shot' {
     if ($Arguments.Count -ne 1) { throw 'usage: mac.ps1 shot <name>' }

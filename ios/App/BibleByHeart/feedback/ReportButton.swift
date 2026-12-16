@@ -18,19 +18,21 @@ final class ReportButton: IconButton {
 
     /// A screen's `title` with the button for `open` at the end of its row. Its maker lets the
     /// row reach `reach` past the content's edge at the end. `actions`, such as an add button or
-    /// a Save link, sit between the title and the bug, each its own size.
+    /// a Save link, sit between the title and the bug, each its own size. `back`, a pushed
+    /// screen's arrow back, comes before the title.
     static func titleRow(
         theme: Theme,
         clock: FrameClock,
         strings: Strings,
         title: UIView,
         open: @escaping () -> Void,
-        actions: [UIView] = []
+        actions: [UIView] = [],
+        back: BackButton? = nil
     ) -> UIStackView {
         let report = ReportButton(theme: theme, clock: clock, strings: strings, open: open)
         title.setContentHuggingPriority(.defaultLow, for: .horizontal)
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [title] + actions + [report])
+        let row = UIStackView(arrangedSubviews: (back.map { [$0] } ?? []) + [title] + actions + [report])
         row.axis = .horizontal
         row.alignment = .center
         row.setCustomSpacing(CGFloat(Metrics.spaceS), after: actions.last ?? title)

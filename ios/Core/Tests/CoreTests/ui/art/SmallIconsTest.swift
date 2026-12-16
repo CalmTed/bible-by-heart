@@ -10,6 +10,7 @@ final class SmallIconsTest: XCTestCase {
             ("bug", BugIcon.of(color)),
             ("sort", SortIcon.of(color)), ("filter", FilterIcon.of(color)), ("settings", SettingsIcon.of(color)),
             ("passages", PassagesIcon.of(color)), ("stats", StatsIcon.of(color)), ("play", PlayIcon.of(color)),
+            ("back", ChevronIcon.of(color, forward: false)), ("forward", ChevronIcon.of(color, forward: true)),
         ]
     }
 

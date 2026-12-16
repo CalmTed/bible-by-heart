@@ -171,7 +171,7 @@ final class FinishScreen: Screen {
             theme: theme, clock: clock, strings: strings, title: UIView(),
             open: { [weak self] in
                 self?.report()
-            })
+            }, back: makeBackButton(theme: theme, clock: clock, strings: strings))
         add(Inset.frame(top, leading: 0, trailing: -ReportButton.reach), after: 0)
         let cup = ArtworkView(TrophyCup.of(p.trophy), theme: theme, height: Self.cupSize)
         let cupRow = UIView()

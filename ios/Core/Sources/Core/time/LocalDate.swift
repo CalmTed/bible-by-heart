@@ -65,6 +65,22 @@ public struct LocalDate: Hashable, Comparable, Sendable, CustomStringConvertible
 
     public static func < (lhs: LocalDate, rhs: LocalDate) -> Bool { lhs.epochDay < rhs.epochDay }
 
+    /// The day of the week, 1 for Monday to 7 for Sunday.
+    public var dayOfWeek: Int {
+        // 1970-01-01, epoch day 0, was a Thursday.
+        let sinceMonday = (epochDay + 3) % 7
+        return Int(sinceMonday < 0 ? sinceMonday + 7 : sinceMonday) + 1
+    }
+
+    /// The date Android's `LocalDate.toString` wrote as `text`, "2026-03-20"; nil for anything else.
+    public static func parse(_ text: String) -> LocalDate? {
+        let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[1].count == 2, parts[2].count == 2, let year = Int(parts[0]), let month = Int(parts[1]),
+            let day = Int(parts[2])
+        else { return nil }
+        return try? LocalDate(year: year, month: month, day: day)
+    }
+
     /// As Android writes it: 2026-03-20.
     public var description: String {
         let date = civil

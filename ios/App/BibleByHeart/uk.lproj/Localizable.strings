@@ -1,6 +1,7 @@
 /* Written by scripts/iosStrings.mjs from the Android app's strings.xml. Do not edit. */
 
 "app_name" = "Біблія напам'ять";
+"screen_back" = "Назад";
 "onboarding_title" = "Обери уривки";
 "onboarding_start" = "Почати вчити · %1$ld";
 "onboarding_for_you" = "Рекомендації";

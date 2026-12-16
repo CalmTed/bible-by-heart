@@ -187,9 +187,10 @@ final class OnboardingScreen: Screen {
 
         let title = Label(theme: theme, style: .title, text: strings("onboarding_title"))
         title.accessibilityTraits = .header
-        let titleRow = ReportButton.titleRow(theme: theme, clock: clock, strings: strings, title: title) { [weak self] in
-            self?.report()
-        }
+        let titleRow = ReportButton.titleRow(
+            theme: theme, clock: clock, strings: strings, title: title,
+            open: { [weak self] in self?.report() },
+            back: makeBackButton(theme: theme, clock: clock, strings: strings))
         let translationRow = translationRow(theme)
         let pages = Pages(clock: clock, first: min(max(page, Self.forYou), Self.all))
         self.pages = pages
