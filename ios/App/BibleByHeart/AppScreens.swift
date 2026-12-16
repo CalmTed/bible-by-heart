@@ -756,6 +756,14 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.translationDefault { shown?.translationChosen($0) })
             },
+            openSignIn: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.signIn())
+            },
+            openUser: { [weak self] account in
+                guard let self else { return }
+                self.navigator?.push(self.user(account))
+            },
             tries: tries(),
             openLog: { [weak self] in
                 guard let self else { return }
@@ -786,6 +794,79 @@ final class AppScreens {
         )
         shown = settings
         return settings
+    }
+
+    /// The sign-in form: a code that went out opens its form.
+    func signIn() -> Screen {
+        let data = data
+        weak var form: Screen?
+        let screen = SignInScreen(
+            kind: Self.signInKind, theme: theme, clock: clock, strings: strings,
+            requestCode: Self.requestCode(data),
+            openCode: { [weak self] email in
+                // The answer takes a moment; the person may have gone elsewhere meanwhile.
+                guard let self, let form, self.navigator?.top === form else { return }
+                self.navigator?.push(self.emailCode(email))
+            })
+        form = screen
+        return screen
+    }
+
+    /// The form for the code sent to `email`. A sign-in that works goes back past the sign-in form
+    /// too, and the app is built again, so every screen shows the account.
+    func emailCode(_ email: String) -> Screen {
+        let data = data
+        weak var form: Screen?
+        let screen = EmailCodeScreen(
+            kind: Self.emailCodeKind, theme: theme, clock: clock, strings: strings, email: email,
+            logIn: { email, code, onResult in
+                let done = OnMain(onResult)
+                data.logInWithEmailCode(email, code) { result in MainActor.assumeIsolated { done.value(result) } }
+            },
+            requestCode: Self.requestCode(data),
+            done: { [weak self] in
+                guard let self, let form, let navigator = self.navigator, navigator.top === form else { return }
+                let below = Array(navigator.screens.dropLast())
+                navigator.replace(below.last?.kind == Self.signInKind ? Array(below.dropLast()) : below)
+                self.relook()
+            })
+        form = screen
+        return screen
+    }
+
+    private static func requestCode(_ data: AppData) -> SignInScreen.RequestCode {
+        { email, onResult in
+            let done = OnMain(onResult)
+            data.requestEmailCode(email) { result in MainActor.assumeIsolated { done.value(result) } }
+        }
+    }
+
+    /// The signed-in `account`, with sign-out and delete. A change builds the app again, so every
+    /// screen shows the account as it is now; after the phone's data went too it opens on the
+    /// welcome, as a new install does.
+    func user(_ account: AccountSummary) -> Screen {
+        let data = data
+        return UserScreen(
+            kind: Self.userKind, theme: theme, clock: clock, strings: strings, account: account,
+            logOut: { onResult in
+                let done = OnMain(onResult)
+                data.logOut { result in MainActor.assumeIsolated { done.value(result) } }
+            },
+            deleteAccount: { wipePhone, onResult in
+                let done = OnMain(onResult)
+                data.deleteAccount(wipePhone: wipePhone) { result in MainActor.assumeIsolated { done.value(result) } }
+            },
+            changed: { [weak self] phoneWiped in
+                guard let self, let navigator = self.navigator else { return }
+                if phoneWiped {
+                    navigator.replace([self.welcome(opening: true)])
+                } else if navigator.top.kind == Self.userKind {
+                    navigator.replace(Array(navigator.screens.dropLast()))
+                }
+                self.relook()
+            },
+            report: { [weak self] in self?.openReport(from: Self.userKind) }
+        )
     }
 
     /// The translation new passages start in; `chosen` hears of a choice once it is stored.
@@ -968,10 +1049,14 @@ final class AppScreens {
     }
 
     /// The report form opened from `from`; `sent` builds it as its thank-you.
-    func report(from: String, sent: Bool = false) -> Screen {
+    func report(from: String, sent: Bool = false, withAccount: Bool = false) -> Screen {
         let data = data
         return ReportScreen(
-            kind: Self.reportKind, theme: theme, clock: clock, strings: strings, from: from, sent: sent,
+            kind: Self.reportKind, theme: theme, clock: clock, strings: strings, from: from, sent: sent, withAccount: withAccount,
+            accountEmail: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadAccountEmail { result in MainActor.assumeIsolated { loaded.value((try? result.get()) ?? "") } }
+            },
             keep: { text, email, from, onKept in
                 let kept = OnMain(onKept)
                 data.keepReport(text, email: email, screen: from) { result in
@@ -1010,7 +1095,12 @@ final class AppScreens {
         case Self.tryCopyMovedKind: tryCopyMoved()
         case Self.welcomeKind: welcome()
         case Self.homeKind: home()
-        case Self.reportKind: report(from: ReportScreen.from(saved.state), sent: ReportScreen.sent(saved.state))
+        case Self.reportKind:
+            report(
+                from: ReportScreen.from(saved.state), sent: ReportScreen.sent(saved.state),
+                withAccount: ReportScreen.withAccount(saved.state))
+        case Self.signInKind: signIn()
+        case Self.emailCodeKind: EmailCodeScreen.email(saved.state).map(emailCode)
         case Self.onboardingKind:
             onboarding(
                 translationId: OnboardingScreen.translationId(saved.state),
@@ -1095,6 +1185,9 @@ final class AppScreens {
     static let tagKind = "tag"
     static let trainModeEditorKind = "train_mode_editor"
     static let logKind = "log"
+    static let signInKind = "sign_in"
+    static let emailCodeKind = "email_code"
+    static let userKind = "user"
 
     /// One milestone of each kind, short and long streaks.
     private static let sampleMilestones: [Milestone] = [

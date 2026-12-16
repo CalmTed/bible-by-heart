@@ -88,7 +88,8 @@
             let data = AppData(
                 interfaceLanguage: .ukrainian, selectedTagName: "Обрані", appVersion: "1", systemVersion: "1",
                 storage: storage, executor: inlineExecutor, api: testClient(FakeServer()),
-                caches: FileManager.default.temporaryDirectory, oldFolders: []
+                caches: FileManager.default.temporaryDirectory, oldFolders: [], server: .staging, vault: TestVault(),
+                oldSession: NoOldSession()
             )
             let box = ResultBox<Bool>()
 

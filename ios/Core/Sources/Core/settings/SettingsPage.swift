@@ -1,12 +1,14 @@
-/// What the settings page shows: the stored `settings`, and the `swipeTags` a swipe on a passage
-/// can put, in the order they were made.
+/// What the settings page shows: the stored `settings`, the `swipeTags` a swipe on a passage
+/// can put, in the order they were made, and the signed-in `account`, nil when signed out.
 public struct SettingsPage: Hashable, Sendable {
     public var settings: Settings
     public let swipeTags: [Tag]
+    public var account: AccountSummary?
 
-    public init(settings: Settings, swipeTags: [Tag]) {
+    public init(settings: Settings, swipeTags: [Tag], account: AccountSummary? = nil) {
         self.settings = settings
         self.swipeTags = swipeTags
+        self.account = account
     }
 
     /// The tag a swipe puts now; nil for none, also when the stored one is gone.

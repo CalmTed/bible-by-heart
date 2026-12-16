@@ -2,7 +2,8 @@ import Core
 import UIKit
 
 /// A text field inside the gradient outline, with an accent cursor and a quiet hint: one line of
-/// plain text in `style`, `Metrics.buttonHeight` high at the least.
+/// plain text in `style`, `Metrics.buttonHeight` high at the least. A `leadingIcon` names the kind of
+/// input at its start; a trailing icon, set as it is typed, can say whether the text holds.
 @MainActor
 class Input: UITextField {
     private let theme: Theme
@@ -10,7 +11,7 @@ class Input: UITextField {
     private let ring: CAGradientLayer
     private let inside: CALayer
 
-    init(theme: Theme, style: TextStyle = .body, hint: String = "") {
+    init(theme: Theme, style: TextStyle = .body, hint: String = "", leadingIcon: Artwork? = nil) {
         self.theme = theme
         self.style = style
         let outline = theme.gradientOutline(radius: Metrics.cornerInput)
@@ -27,7 +28,25 @@ class Input: UITextField {
         self.hint = hint
         // An initializer does not run the property's own observer.
         showHint()
+        if let leadingIcon {
+            leftView = Self.iconView(leadingIcon, theme)
+            leftViewMode = .always
+        }
     }
+
+    /// Shows `icon` at the field's end, or nothing when nil.
+    func setTrailingIcon(_ icon: Artwork?) {
+        rightView = icon.map { Self.iconView($0, theme) }
+        rightViewMode = icon == nil ? .never : .always
+    }
+
+    private static func iconView(_ icon: Artwork, _ theme: Theme) -> UIView {
+        let view = ArtworkView(icon, theme: theme, height: Self.iconSize)
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    private static let iconSize: Float = 24
 
     required init?(coder: NSCoder) { nil }
 
@@ -65,7 +84,27 @@ class Input: UITextField {
         CATransaction.commit()
     }
 
+    override func leftViewRect(forBounds bounds: CGRect) -> CGRect { iconRect(bounds, x: CGFloat(Metrics.spaceL)) }
+
+    override func rightViewRect(forBounds bounds: CGRect) -> CGRect {
+        iconRect(bounds, x: bounds.width - CGFloat(Metrics.spaceL) - CGFloat(Self.iconSize))
+    }
+
+    private func iconRect(_ bounds: CGRect, x: CGFloat) -> CGRect {
+        let size = CGFloat(Self.iconSize)
+        return CGRect(x: x, y: (bounds.height - size) / 2, width: size, height: size)
+    }
+
+    /// The room an icon and its gap take beside the text.
+    private static var iconRoom: CGFloat { CGFloat(iconSize) + CGFloat(Metrics.spaceS) }
+
     private func padded(_ bounds: CGRect) -> CGRect {
-        bounds.insetBy(dx: CGFloat(Metrics.spaceL), dy: CGFloat(Metrics.spaceM))
+        let edge = CGFloat(Metrics.spaceL)
+        let leading = edge + (leftViewMode == .always ? Self.iconRoom : 0)
+        let trailing = edge + (rightViewMode == .always ? Self.iconRoom : 0)
+        let vertical = CGFloat(Metrics.spaceM)
+        return CGRect(
+            x: bounds.minX + leading, y: bounds.minY + vertical,
+            width: max(bounds.width - leading - trailing, 0), height: max(bounds.height - 2 * vertical, 0))
     }
 }
