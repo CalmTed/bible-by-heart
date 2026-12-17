@@ -6,8 +6,10 @@ The scheduled sessions are switched off: `bbh-next-task-2` (every 15 minutes) an
 the app's Scheduled page with that prompt when you want it again. The "Щодня" schedule of the
 other project (`daily-next-task`) was already paused and is left as it was.
 
-The last task the queue had in flight, **iOS sign in with Apple and Google**, is finished and
-committed (see section 1). Everything else above `STOP WAIT FOR PUBLICATION` waits for you.
+Done and committed in this session: **iOS sign in with Apple and Google**, **iOS delivery**
+(the TestFlight and App Store workflows) and an **open-source tidy**. Everything else above
+`STOP WAIT FOR PUBLICATION` waits for you, and nothing below `STOP` was touched: only you
+delete that line.
 
 ## 1. Push
 
@@ -81,7 +83,19 @@ Section 3 of `docs/MAC_SETUP.md`: the `bbhrunner` user, the App Store Connect ke
 Xcode → Settings → Components. Then write `Answer: done` under the Mac question. This
 unblocks "MILESTONE iOS: first build on the Mac" (TestFlight for your friend).
 
+Also in GitHub → bible-by-heart → Settings → Secrets and variables → Actions: the secret
+`APP_STORE_CONNECT_ISSUER_ID` (App Store Connect → Users and Access → Integrations →
+Issuer ID). Then a push to `staging` uploads to TestFlight by itself.
+
 Also section 4 there: the Small Business Program and the TestFlight testers.
+
+### Before the first push to `production` for the iPhone
+
+- Read and edit `docs/store/whats-new/en-US.txt` and `uk.txt`: the push submits them as
+  "What's new". They mention Google sign-in, so do section 2d first or drop it from the text.
+- Paste the texts and privacy answers from `docs/store/APP_STORE.md` into App Store Connect
+  (a draft: the Ukrainian name is a proposal). Screenshots come after the first Mac build.
+- After Apple approves, press **Release** in App Store Connect.
 
 ## 4. Swift on the PC (optional, about 10 minutes, needs admin)
 
@@ -108,17 +122,34 @@ Answer with an `Answer:` line under each; recommendation first in each one.
 - **iPhone iCloud backup** of the app's data: keep (default) or opt out.
 - **iOS universal links**: drop until there is something to open, or open home
   (blocks the "iOS universal links" task).
+- **Open source: which license** (none yet, so nobody may legally reuse the code), and
+  whether `projectdiary.md` stays public.
 
 ## 6. The queue after this
 
 Top of `docs/PLAN.md`, in order:
 
 1. iOS universal links: waits for your answer (section 5).
-2. iOS delivery: GitHub workflows for the Mac's runner, `appStoreSubmit.mjs`, App Store texts.
-   A session can write it now; it can only be tried once the runner (section 3) exists.
-3. MILESTONE iOS: first build on the Mac: waits for the runner.
-4. `STOP WAIT FOR PUBLICATION`: only you delete it.
+2. MILESTONE iOS: first build on the Mac: waits for the runner (section 3).
+3. `STOP WAIT FOR PUBLICATION`: only you delete it. Below it: account screen fixes, motion,
+   level 32, admin panel, sync, premium, hardening, 1.0. Delete the line when you want
+   sessions to go on with those.
 
 To restart the queue: in the app's Scheduled page make a task from the kept prompt in
 `C:\Users\fedir\.claude\scheduled-tasks\bbh-next-task-2\SKILL.md`, or start one session by
 hand with "do the top task of docs/PLAN.md".
+
+## 7. The open-source tidy
+
+- Removed: `scripts/turkonyakPage.mjs` and `turkonyak-photos.json` (the one-time Турконяк
+  photo reader; every photo was done; it held paths of your PC), `docs/GOOGLE_SIGNIN_SETUP.md`
+  (Android's Google setup, done). Both stay in git history if ever needed.
+- Out of git but kept on this PC: `docs/diary-archive/` (old session diary weeks).
+- `.gitignore` grouped, with the React Native part marked to go with it.
+- `readme.md` rewritten for the public: what the app is, the folders, how to build.
+- The list of what deleting the React Native app removes and keeps is at the top of the
+  "Repo 1" section in `docs/FILEMAP.md`.
+- Not in git, but on this PC, worth your look: `AuthKey_PF576JZ6Z3.p8` in the repo root (the
+  App Store Connect key; move it to the Mac, then delete it here) and old pictures in
+  `.claude/state/` (`image.png`, `image-1.png`, the vecteezy phone frame).
+- Delete this file once you have done what is in it.

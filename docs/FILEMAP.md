@@ -40,7 +40,6 @@ tests, sample data, benchmark), `bundleSuggestionTexts.mjs` (the suggestion text
 or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses across
 numberings), `playUpload.mjs` (CI upload to Play),
 `storeScreenshots.mjs` (the Play listing's pictures in `docs/store`, from screens captured on the emulator),
-`turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text),
 `mac.ps1` (the Mac over SSH: copy, build, tests, simulator, screenshots, sample data),
 `iosRelease.sh` (on the Mac's runner: Core tests, archive, upload to App Store Connect),
 `appStoreSubmit.mjs` (submits an uploaded build for review with `docs/store/whats-new`).
@@ -105,6 +104,17 @@ hand; `scripts/iosStrings.test.mjs` fails while they differ, run by the commit s
 
 ## Repo 1: `c:/Code/bible-by-heart` — mobile app (Expo / React Native / TS)
 
+**Deleting the React Native app** (a plan task, when Fedir says so) removes: `src/`,
+`__tests__/`, `test-utils/`, `assets/` (the native apps have their own icons), `App.tsx`,
+`index.js`, `app.config.js`, `eas.json`, `babel.config.js`, `metro.config.js`,
+`jest.setup.js`, `eslint.config.js`, `tsconfig.json`, `.npmrc`, `.prettierrc`, the React
+Native part of `.gitignore`, this section of the map, the "frozen app" lines of `CLAUDE.md`,
+the two `react native:` checks in `scripts/commit-task.ps1`, and every dependency and the jest
+block of `package.json` with `package-lock.json`. It keeps `package.json` itself (its
+`version` is read by `native/app/build.gradle.kts` and `scripts/iosRelease.sh`; the scripts
+use Node's built-ins only), `docs/old-app-data.md` and `fixtures/` (the native apps still move
+the old app's data and test it), and `projectdiary.md`.
+
 ### Root
 
 | File | Description |
@@ -133,7 +143,7 @@ hand; `scripts/iosStrings.test.mjs` fails while they differ, run by the commit s
 | `CODING_RULES.md` | how code is written in all three repos (read every session) |
 | `PLAN.md` | the task queue; a finished task is deleted by the commit script |
 | `DESIGNS.md` | what Fedir approved per screen, colors and motion values |
-| `DIARY.md` · `diary-archive/` | one entry per session, the only file that carries history; older weeks archived |
+| `DIARY.md` · `diary-archive/` | one entry per session, the only file that carries history; older weeks archived into `diary-archive/`, kept on this PC only (ignored by git) |
 | `FILEMAP.md` | this file |
 | `old-app-data.md` | where and how the React Native app keeps its data, for the move on first start |
 | `MAC_SETUP.md` | Fedir's one-time checklist for the Mac mini: SSH, Xcode, the App Store Connect key, the GitHub runner |
