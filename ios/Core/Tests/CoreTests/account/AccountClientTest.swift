@@ -54,6 +54,17 @@ final class AccountClientTest: XCTestCase {
         XCTAssertEqual("{}", bodySentTo(.removeUser))
     }
 
+    func testAnAppleSignInSendsTheTokenNonceAndCodeAndKeepsTheTokens() {
+        server[.oauthLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
+
+        let request = OauthLoginRequest(provider: .apple, idToken: "id-1", appLanguage: .ukrainian, nonce: "n-1", authorizationCode: "c-1")
+        XCTAssertTrue(client.logInWithProvider(request).isDone)
+        XCTAssertEqual(
+            "{\"provider\":\"apple\",\"idToken\":\"id-1\",\"nonce\":\"n-1\",\"authorizationCode\":\"c-1\",\"appLanguage\":\"ua\"}",
+            bodySentTo(.oauthLogin))
+        XCTAssertEqual([Session(accessToken: "access-1", refreshToken: "refresh-1")], saved.sessions)
+    }
+
     func testASignInKeepsTheTokens() {
         server[.emailCodeLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
 

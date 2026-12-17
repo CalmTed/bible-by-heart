@@ -35,6 +35,18 @@ class AuthModelsTest {
     }
 
     @Test
+    fun aProviderSignInSendsAppleItsNonceAndCodeAndGoogleNeither() {
+        assertEquals(
+            """{"provider":"google","idToken":"t","appLanguage":"en"}""",
+            Json.encode(OauthLoginRequest(OauthProvider.GOOGLE, "t", AppLanguage.ENGLISH).toJson()),
+        )
+        assertEquals(
+            """{"provider":"apple","idToken":"t","nonce":"n","authorizationCode":"c"}""",
+            Json.encode(OauthLoginRequest(OauthProvider.APPLE, "t", nonce = "n", authorizationCode = "c").toJson()),
+        )
+    }
+
+    @Test
     fun answersAreReadFromTheServersJson() {
         assertEquals(
             LoginResponse("a", "r"),
@@ -60,7 +72,7 @@ class AuthModelsTest {
     fun secretsStayOutOfTheTextForm() {
         val texts = listOf(
             LoginResponse("secret", "secret").toString(),
-            OauthLoginRequest(OauthProvider.GOOGLE, "secret").toString(),
+            OauthLoginRequest(OauthProvider.APPLE, "secret", nonce = "secret", authorizationCode = "secret").toString(),
             RequestEmailCodeRequest("secret").toString(),
             EmailCodeLoginRequest("secret", "secret").toString(),
             RefreshTokenRequest("secret", "secret").toString(),

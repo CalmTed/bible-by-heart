@@ -28,11 +28,37 @@ public final class AccountFlows: Sendable {
 
     /// Signs in with the `code` sent to `email`, making the account, with mails in `language`, when there is none.
     public func logInWithEmailCode(_ email: String, _ code: String, _ language: AppLanguage?, onResult: @escaping Done) {
+        signIn({ $0.logInWithEmailCode(email, code, language) }, onResult)
+    }
+
+    /// Signs in with what a provider made on this phone (`request`), making the account when there is none.
+    public func logInWithProvider(_ request: OauthLoginRequest, onResult: @escaping Done) {
+        signIn({ $0.logInWithProvider(request) }, onResult)
+    }
+
+    /// Trades the `code` Google's sheet gave `google` for its ID token through `http`, then signs
+    /// in with the token, making the account, with mails in `language`, when there is none.
+    public func logInWithGoogle(
+        _ google: GoogleWebSignIn, code: String, _ language: AppLanguage?, http: @escaping HttpSend,
+        onOutcome: @escaping @Sendable (ProviderOutcome) -> Void
+    ) {
+        executor.run({ () -> String? in
+            guard let request = google.tokenRequest(code) else { return nil }
+            return GoogleWebSignIn.idToken(http(request))
+        }) { [self] result in
+            guard case .success(let idToken?) = result else { return onOutcome(.noToken) }
+            let request = OauthLoginRequest(provider: .google, idToken: idToken, appLanguage: language)
+            signIn({ $0.logInWithProvider(request) }) { onOutcome(ProviderOutcome.of($0)) }
+        }
+    }
+
+    /// Runs the sign-in `call` and keeps its session with the account's name and email.
+    private func signIn(_ call: @escaping @Sendable (AccountClient) -> AccountResult<LoginResponse>, _ onResult: @escaping Done) {
         let api = api
         executor.run({ () -> (AccountResult<Void>, Session?) in
             let answered = Answered()
             let client = AccountClient(api: api) { answered.session = $0 }
-            let outcome = client.logInWithEmailCode(email, code, language)
+            let outcome = call(client)
             guard outcome.isDone, var session = answered.session else { return (outcome.asVoid, nil) }
             // The name and email are kept with the tokens, so the settings can show them without a call.
             if case .done(let info) = client.userInfo(session.accessToken) {

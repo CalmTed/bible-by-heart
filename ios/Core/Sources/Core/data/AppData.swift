@@ -462,6 +462,27 @@ public final class AppData: Sendable {
         accounts.logInWithEmailCode(email, code, interfaceAppLanguage, onResult: onResult)
     }
 
+    /// Signs in with the ID token `idToken` a provider made for this app (with Apple's `nonce` and
+    /// `authorizationCode`), making the account when there is none; `onResult` hears on the main
+    /// thread, once the session is kept.
+    public func logInWithProvider(
+        _ provider: OauthProvider, idToken: String, nonce: String? = nil, authorizationCode: String? = nil,
+        onResult: @escaping AccountFlows.Done
+    ) {
+        let request = OauthLoginRequest(
+            provider: provider, idToken: idToken, appLanguage: interfaceAppLanguage, nonce: nonce, authorizationCode: authorizationCode)
+        accounts.logInWithProvider(request, onResult: onResult)
+    }
+
+    /// Trades the `code` Google's sheet gave `google` for its ID token, then signs in with it;
+    /// `onOutcome` hears on the main thread, once the session is kept.
+    public func logInWithGoogle(
+        _ google: GoogleWebSignIn, code: String, http: @escaping HttpSend = HttpsSend.send,
+        onOutcome: @escaping @Sendable (ProviderOutcome) -> Void
+    ) {
+        accounts.logInWithGoogle(google, code: code, interfaceAppLanguage, http: http, onOutcome: onOutcome)
+    }
+
     /// Signs out on the server when it answers and on this phone always; `onResult` hears of it on the main thread.
     public func logOut(_ onResult: @escaping AccountFlows.Done) { accounts.logOut(onResult: onResult) }
 

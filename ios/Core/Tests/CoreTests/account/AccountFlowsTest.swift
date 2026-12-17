@@ -45,6 +45,65 @@
             XCTAssertEqual(signedIn, try session(storage))
         }
 
+        func testAProviderSignInKeepsTheTokensWithTheAccountsNameAndEmail() throws {
+            let storage = try storage("flows-provider")
+            server[.oauthLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+
+            let request = OauthLoginRequest(provider: .google, idToken: "id-1")
+            let done = outcome { flows(storage).logInWithProvider(request, onResult: $0) }
+
+            XCTAssertEqual(true, done?.isDone)
+            XCTAssertEqual(signedIn, try session(storage))
+        }
+
+        func testARefusedProviderSignInKeepsNoSession() throws {
+            let storage = try storage("flows-provider-refused")
+            server[.oauthLogin] = ServerAnswer(401, "Unable to login")
+
+            let request = OauthLoginRequest(provider: .apple, idToken: "id-1", nonce: "n", authorizationCode: "c")
+            let done = outcome { flows(storage).logInWithProvider(request, onResult: $0) }
+
+            XCTAssertEqual(.refused, done.map(ProviderOutcome.of))
+            XCTAssertNil(try session(storage))
+        }
+
+        func testGooglesCodeIsTradedForItsTokenWhichSignsIn() throws {
+            let storage = try storage("flows-google")
+            server[.oauthLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            let google = GoogleWebSignIn(clientId: "1-a.apps.googleusercontent.com", verifier: "v", state: "s")
+            let asked = ResultBox<HttpRequest>()
+            let http: HttpSend = { request in
+                asked.result = .success(request)
+                return .answered(status: 200, body: Data("{\"id_token\":\"google-token\"}".utf8))
+            }
+
+            let box = ResultBox<ProviderOutcome>()
+            flows(storage).logInWithGoogle(google, code: "4/c", .english, http: http) { box.result = .success($0) }
+
+            XCTAssertEqual(.signedIn, try box.get())
+            XCTAssertEqual("oauth2.googleapis.com", try asked.get().url.host)
+            let sent = server.sent.last { $0.url.path == "/" + ApiEndpoint.oauthLogin.path }
+            XCTAssertEqual(
+                "{\"provider\":\"google\",\"idToken\":\"google-token\",\"appLanguage\":\"en\"}",
+                sent?.body.map { String(decoding: $0, as: UTF8.self) })
+            XCTAssertEqual(signedIn, try session(storage))
+        }
+
+        func testAGoogleCodeThatGivesNoTokenNeverReachesTheServer() throws {
+            let storage = try storage("flows-google-no-token")
+            let google = GoogleWebSignIn(clientId: "1-a.apps.googleusercontent.com", verifier: "v", state: "s")
+            let http: HttpSend = { _ in .answered(status: 400, body: Data("{\"error\":\"invalid_grant\"}".utf8)) }
+
+            let box = ResultBox<ProviderOutcome>()
+            flows(storage).logInWithGoogle(google, code: "4/c", nil, http: http) { box.result = .success($0) }
+
+            XCTAssertEqual(.noToken, try box.get())
+            XCTAssertEqual(0, server.calls(.oauthLogin))
+            XCTAssertNil(try session(storage))
+        }
+
         func testAWrongCodeKeepsNoSession() throws {
             let storage = try storage("flows-wrong-code")
             server[.emailCodeLogin] = ServerAnswer(401, "Wrong or expired code")
