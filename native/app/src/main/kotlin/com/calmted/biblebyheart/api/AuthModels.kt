@@ -31,18 +31,31 @@ enum class DataVisibility(val wire: String) {
 /** A login provider the server knows. */
 enum class OauthProvider(val wire: String) {
     GOOGLE("google"),
+    APPLE("apple"),
 }
 
-/** [OAUTH_LOGIN][ApiEndpoint.OAUTH_LOGIN], answered with a [LoginResponse]; [idToken] is what the provider made on this phone. */
-data class OauthLoginRequest(val provider: OauthProvider, val idToken: String, val appLanguage: AppLanguage? = null) {
+/**
+ * [OAUTH_LOGIN][ApiEndpoint.OAUTH_LOGIN], answered with a [LoginResponse]; [idToken] is what the provider made on this phone.
+ * Apple's also carry the [nonce] the token was asked over and the one-time [authorizationCode].
+ */
+data class OauthLoginRequest(
+    val provider: OauthProvider,
+    val idToken: String,
+    val appLanguage: AppLanguage? = null,
+    val nonce: String? = null,
+    val authorizationCode: String? = null,
+) {
     fun toJson(): JsonObject = jsonOf(
         "provider" to JsonString(provider.wire),
         "idToken" to JsonString(idToken),
+        "nonce" to nonce?.let(::JsonString),
+        "authorizationCode" to authorizationCode?.let(::JsonString),
         "appLanguage" to appLanguage?.let { JsonString(it.wire) },
     )
 
-    /** Keeps the token out of logs and crash reports. */
-    override fun toString(): String = "OauthLoginRequest(provider=$provider, idToken=***, appLanguage=$appLanguage)"
+    /** Keeps the token, nonce and code out of logs and crash reports. */
+    override fun toString(): String =
+        "OauthLoginRequest(provider=$provider, idToken=***, appLanguage=$appLanguage, nonce=***, authorizationCode=***)"
 }
 
 /**

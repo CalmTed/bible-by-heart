@@ -565,6 +565,10 @@
     <string name="google_not_on_phone">Google sign-in does not work on this phone.</string>
     <string name="google_failed">Google sign-in did not work. The phone may be offline.</string>
     <string name="google_refused">The server did not accept the Google sign-in. Try again later.</string>
+    <!-- The iPhone app's Sign in with Apple; Android offers no Apple sign-in. -->
+    <string name="apple_not_on_phone" tools:ignore="UnusedResources">Sign in with Apple does not work on this phone.</string>
+    <string name="apple_failed" tools:ignore="UnusedResources">Sign in with Apple did not work. The phone may be offline.</string>
+    <string name="apple_refused" tools:ignore="UnusedResources">The server did not accept the Apple sign-in. Try again later.</string>
     <string name="account_rule_email">An email looks like name@example.com.</string>
     <string name="account_check_input">The server did not take what was typed. Check the fields.</string>
     <string name="account_no_answer">The server did not answer. Learning works without an account; try again later.</string>

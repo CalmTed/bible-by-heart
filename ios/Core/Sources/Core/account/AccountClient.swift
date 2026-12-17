@@ -52,6 +52,14 @@ public final class AccountClient: Sendable {
         return result
     }
 
+    /// Signs in with what a provider made on this phone (`request`) and keeps the session. The
+    /// server makes the account, its mails in the request's language, when there is none.
+    public func logInWithProvider(_ request: OauthLoginRequest) -> AccountResult<LoginResponse> {
+        let result = send(.oauthLogin, request.toJson()) { try LoginResponse.from(try Json.decode($0)) }
+        if case .done(let login) = result { saveSession(Session(accessToken: login.token, refreshToken: login.refreshToken)) }
+        return result
+    }
+
     /// Exchanges `session` for a new pair of tokens and keeps the new pair.
     public func refresh(_ session: Session) -> AccountResult<Session> {
         let result = send(

@@ -803,7 +803,8 @@ final class AppScreens {
         return settings
     }
 
-    /// The sign-in form: a code that went out opens its form.
+    /// The sign-in form: a code that went out opens its form; a sign-in with Apple or Google goes
+    /// back to where it was opened from, and the app is built again, so every screen shows the account.
     func signIn() -> Screen {
         let data = data
         weak var form: Screen?
@@ -814,6 +815,37 @@ final class AppScreens {
                 // The answer takes a moment; the person may have gone elsewhere meanwhile.
                 guard let self, let form, self.navigator?.top === form else { return }
                 self.navigator?.push(self.emailCode(email))
+            },
+            logInWithApple: { onEnded in
+                guard let window = form?.view().window else { return onEnded(.notOnPhone) }
+                AppleSignIn(window: window).ask { answer in
+                    switch answer {
+                    case .token(let idToken, let code, let nonce):
+                        let ended = OnMain(onEnded)
+                        data.logInWithProvider(.apple, idToken: idToken, nonce: nonce.raw, authorizationCode: code) { result in
+                            MainActor.assumeIsolated { ended.value(ProviderOutcome.of(result)) }
+                        }
+                    case .ended(let outcome): onEnded(outcome)
+                    }
+                }
+            },
+            logInWithGoogle: GoogleWebSignIn.iphoneClientId.isEmpty
+                ? nil
+                : { onEnded in
+                    guard let window = form?.view().window else { return onEnded(.notOnPhone) }
+                    GoogleSignIn(window: window).ask { answer in
+                        switch answer {
+                        case .code(let code, let signIn):
+                            let ended = OnMain(onEnded)
+                            data.logInWithGoogle(signIn, code: code) { outcome in MainActor.assumeIsolated { ended.value(outcome) } }
+                        case .ended(let outcome): onEnded(outcome)
+                        }
+                    }
+                },
+            done: { [weak self] in
+                guard let self, let form, let navigator = self.navigator, navigator.top === form else { return }
+                navigator.replace(Array(navigator.screens.dropLast()))
+                self.relook()
             })
         form = screen
         return screen

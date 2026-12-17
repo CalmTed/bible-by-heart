@@ -35,6 +35,26 @@ final class Button: PressControl {
 
     required init?(coder: NSCoder) { nil }
 
+    /// A picture at the button's start, `side` points square, such as a provider's mark; the words
+    /// keep to the middle.
+    func setMark(_ view: UIView, side: Float) {
+        mark?.removeFromSuperview()
+        mark = view
+        markSide = CGFloat(side)
+        view.isUserInteractionEnabled = false
+        addSubview(view)
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    private var mark: UIView?
+    private var markSide: CGFloat = 0
+
+    /// How far the words keep from each side: past the mark, when there is one, on both sides alike.
+    private var textInset: CGFloat {
+        mark == nil ? CGFloat(Metrics.spaceXXL) : CGFloat(Metrics.spaceL) + markSide + CGFloat(Metrics.spaceS)
+    }
+
     /// Keeps the words on one line, cut short at the end when the button is narrower than they are.
     func oneLine() {
         oneLined = true
@@ -48,15 +68,18 @@ final class Button: PressControl {
     }
 
     override var intrinsicContentSize: CGSize {
-        let side = CGFloat(Metrics.spaceXXL)
+        let side = textInset
         let text = label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
         return CGSize(width: text.width + 2 * side, height: max(CGFloat(Metrics.buttonHeight), text.height + 2 * CGFloat(Metrics.spaceM)))
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let side = CGFloat(Metrics.spaceXXL)
-        label.frame = bounds.insetBy(dx: side, dy: 0)
+        label.frame = bounds.insetBy(dx: textInset, dy: 0)
+        let markX =
+            effectiveUserInterfaceLayoutDirection == .rightToLeft
+            ? bounds.width - CGFloat(Metrics.spaceL) - markSide : CGFloat(Metrics.spaceL)
+        mark?.frame = CGRect(x: markX, y: (bounds.height - markSide) / 2, width: markSide, height: markSide)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         fill.frame = bounds

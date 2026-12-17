@@ -23,6 +23,46 @@ public enum DataVisibility: String, Sendable {
     case `public` = "public"
 }
 
+/// A login provider the server knows.
+public enum OauthProvider: String, Sendable {
+    case google
+    case apple
+}
+
+/// `ApiEndpoint.oauthLogin`, answered with a `LoginResponse`; `idToken` is what the provider made on
+/// this phone. Apple's also carry the `nonce` the token was asked over and the one-time `authorizationCode`.
+public struct OauthLoginRequest: Equatable, Sendable, CustomStringConvertible {
+    public let provider: OauthProvider
+    public let idToken: String
+    public let appLanguage: AppLanguage?
+    public let nonce: String?
+    public let authorizationCode: String?
+
+    public init(
+        provider: OauthProvider, idToken: String, appLanguage: AppLanguage? = nil, nonce: String? = nil, authorizationCode: String? = nil
+    ) {
+        self.provider = provider
+        self.idToken = idToken
+        self.appLanguage = appLanguage
+        self.nonce = nonce
+        self.authorizationCode = authorizationCode
+    }
+
+    public func toJson() -> JsonValue {
+        jsonOf(
+            ("provider", .string(provider.rawValue)),
+            ("idToken", .string(idToken)),
+            ("nonce", nonce.map { .string($0) }),
+            ("authorizationCode", authorizationCode.map { .string($0) }),
+            ("appLanguage", appLanguage.map { .string($0.wire) })
+        )
+    }
+
+    public var description: String {
+        "OauthLoginRequest(provider=\(provider), idToken=***, appLanguage=\(appLanguage.map { "\($0)" } ?? "nil"), nonce=***, authorizationCode=***)"
+    }
+}
+
 /// `ApiEndpoint.requestEmailCode`: a six-digit sign-in code is sent to `email`, written in
 /// `appLanguage`; answered with 429 and Retry-After when one went out less than a minute ago.
 public struct RequestEmailCodeRequest: Equatable, Sendable, CustomStringConvertible {

@@ -451,6 +451,9 @@
 "google_not_on_phone" = "Google sign-in does not work on this phone.";
 "google_failed" = "Google sign-in did not work. The phone may be offline.";
 "google_refused" = "The server did not accept the Google sign-in. Try again later.";
+"apple_not_on_phone" = "Sign in with Apple does not work on this phone.";
+"apple_failed" = "Sign in with Apple did not work. The phone may be offline.";
+"apple_refused" = "The server did not accept the Apple sign-in. Try again later.";
 "account_rule_email" = "An email looks like name@example.com.";
 "account_check_input" = "The server did not take what was typed. Check the fields.";
 "account_no_answer" = "The server did not answer. Learning works without an account; try again later.";

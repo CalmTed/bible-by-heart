@@ -47,10 +47,20 @@ final class AuthModelsTest: XCTestCase {
         XCTAssertThrowsError(try LoginResponse.from(json)) { XCTAssertTrue($0 is ApiFormatException) }
     }
 
+    func testAProviderSignInSendsAppleItsNonceAndCodeAndGoogleNeither() throws {
+        XCTAssertEqual(
+            "{\"provider\":\"google\",\"idToken\":\"t\",\"appLanguage\":\"en\"}",
+            try Json.encode(OauthLoginRequest(provider: .google, idToken: "t", appLanguage: .english).toJson()))
+        XCTAssertEqual(
+            "{\"provider\":\"apple\",\"idToken\":\"t\",\"nonce\":\"n\",\"authorizationCode\":\"c\"}",
+            try Json.encode(OauthLoginRequest(provider: .apple, idToken: "t", nonce: "n", authorizationCode: "c").toJson()))
+    }
+
     func testSecretsStayOutOfTheTextForm() {
         let texts = [
             "\(LoginResponse(token: "secret", refreshToken: "secret"))",
             "\(RequestEmailCodeRequest(email: "secret"))",
+            "\(OauthLoginRequest(provider: .apple, idToken: "secret", nonce: "secret", authorizationCode: "secret"))",
             "\(EmailCodeLoginRequest(email: "secret", code: "secret"))",
             "\(RefreshTokenRequest(accessToken: "secret", refreshToken: "secret"))",
             "\(RefreshTokenResponse(newAccessToken: "secret", refreshToken: "secret"))",

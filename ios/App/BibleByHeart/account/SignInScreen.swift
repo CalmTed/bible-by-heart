@@ -3,35 +3,47 @@ import UIKit
 
 /// The first sign-in step: an email and Send the code. The field shows as it is typed whether it
 /// is an email. A code that went out opens the form for it (`openCode`); a request that did not
-/// says why under the form. The first sign-in makes the account, which the line under the button
-/// says, with the Privacy policy and the Terms of use.
+/// says why under the form. Sign in with Apple and with Google sign in through the provider's own
+/// sheet and go back to where the form was opened from (`done`); Google only when the app has a
+/// client at Google. The first sign-in makes the account, which the line under the buttons says,
+/// with the Privacy policy and the Terms of use.
 @MainActor
 final class SignInScreen: Screen {
     typealias RequestCode = (_ email: String, _ onResult: @escaping (AccountResult<Void>) -> Void) -> Void
+    typealias ProviderLogIn = (_ onEnded: @escaping (ProviderOutcome) -> Void) -> Void
 
     private let theme: () -> Theme
     private let clock: FrameClock
     private let strings: Strings
     private let requestCode: RequestCode
     private let openCode: (String) -> Void
+    private let logInWithApple: ProviderLogIn
+    private let logInWithGoogle: ProviderLogIn?
+    private let done: () -> Void
 
     private var allParts: [UIView] = []
     private var email: CheckedField?
     private var notice: Label?
     private var button: Button?
+    private var apple: UIControl?
+    private var google: Button?
 
     /// A request was sent and its answer has not come yet.
     private var waiting = false
 
     init(
         kind: String, theme: @escaping () -> Theme, clock: FrameClock, strings: Strings, requestCode: @escaping RequestCode,
-        openCode: @escaping (String) -> Void
+        openCode: @escaping (String) -> Void, logInWithApple: @escaping ProviderLogIn, logInWithGoogle: ProviderLogIn?,
+        done: @escaping () -> Void
     ) {
         self.theme = theme
         self.clock = clock
         self.strings = strings
         self.requestCode = requestCode
         self.openCode = openCode
+        self.logInWithApple = logInWithApple
+        self.logInWithGoogle = logInWithGoogle
+        self.done = done
         super.init(kind: kind)
     }
 
@@ -62,6 +74,14 @@ final class SignInScreen: Screen {
         let button = Button(theme: theme, clock: clock, title: strings("sign_in_send_code")) { [weak self] in self?.submit() }
         self.button = button
         column.addAction(button, top: ActionColumn.firstActionSpace)
+        let apple = appleButton(theme: theme) { [weak self] in self?.submit(.apple) }
+        self.apple = apple
+        column.addActionUnderKeyboard(apple, top: Metrics.spaceM)
+        if logInWithGoogle != nil {
+            let google = googleButton(theme: theme, clock: clock, strings: strings) { [weak self] in self?.submit(.google) }
+            self.google = google
+            column.addActionUnderKeyboard(google, top: Metrics.spaceM)
+        }
         column.addActionUnderKeyboard(
             LegalText.view(theme: theme, strings: strings, template: "sign_in_agree", style: .caption), top: Metrics.spaceM)
         update()
@@ -81,6 +101,26 @@ final class SignInScreen: Screen {
     private func update() {
         email?.refresh()
         button?.isEnabled = !waiting && email?.holds == true
+        apple?.isEnabled = !waiting
+        apple?.alpha = waiting ? 0.5 : 1
+        google?.isEnabled = !waiting
+    }
+
+    private func submit(_ provider: OauthProvider) {
+        guard !waiting, let logIn = provider == .apple ? logInWithApple : logInWithGoogle else { return }
+        waiting = true
+        notice?.isHidden = true
+        update()
+        logIn { [weak self] outcome in
+            guard let self else { return }
+            waiting = false
+            if outcome == .signedIn {
+                signedIn(notice, theme: theme(), clock: clock, strings: strings, done: done)
+            } else if let key = outcome.notice(provider) {
+                showNotice(key)
+            }
+            update()
+        }
     }
 
     private func submit() {
