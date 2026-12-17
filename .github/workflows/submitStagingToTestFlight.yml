@@ -1,0 +1,41 @@
+name: Submit staging to TestFlight
+
+# A push to staging builds the iPhone app on the Mac mini's self-hosted runner (label bbh-mac,
+# its own macOS user) and uploads it to App Store Connect, where it reaches the TestFlight
+# internal testers. The App Store Connect key lives only on the Mac, in the runner user's
+# ~/.appstoreconnect/private_keys; the secret APP_STORE_CONNECT_ISSUER_ID names its issuer.
+# Push only, never pull requests: a pull request's code must never run on the Mac.
+
+on:
+  push:
+    branches:
+      - staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: [self-hosted, macOS, bbh-mac]
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: PF576JZ6Z3
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Find the App Store Connect key
+        run: echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Test, build and upload
+        run: bash scripts/iosRelease.sh staging
