@@ -1,36 +1,45 @@
-node_modules/
-.expo/
-dist/
-npm-debug.*
+# Secrets: keys, keystores, certificates, environment files. Never in git.
 *.jks
+*.keystore
+keystore.properties
 *.p8
 *.p12
 *.key
 *.mobileprovision
-*.orig.*
-web-build/
-*.log
-yarn.lock
-
-# macOS
-.DS_Store
-
-# Temporary files created by Metro to check the health of the file watcher
-.metro-health-check*
-*.code-workspace
 .env
 .env.*
 .agent_key.json
-android/
+
+# Node (scripts/ and the React Native app)
+node_modules/
+npm-debug.*
+yarn.lock
+*.log
 coverage/
-assets/coverage/
-*.keystore
-keystore.properties
-.claude/state/
-.claude/settings.local.json
+
+# Android app: see native/.gitignore
 
 # iPhone app builds
 ios/build/
 ios/**/.build/
 ios/**/DerivedData/
 ios/**/xcuserdata/
+
+# Local working files: the AI sessions' queue state and settings, the old diary entries
+# (scripts/commit-task.ps1 moves them there), editor workspaces
+.claude/state/
+.claude/settings.local.json
+docs/diary-archive/
+*.code-workspace
+*.orig.*
+
+# macOS
+.DS_Store
+
+# React Native app (src/, frozen): goes with it
+.expo/
+dist/
+web-build/
+android/
+assets/coverage/
+.metro-health-check*
