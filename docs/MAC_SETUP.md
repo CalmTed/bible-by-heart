@@ -68,8 +68,9 @@ touches your files or your keychain.
    to the Mac (AirDrop or a USB stick, not a cloud drive) into
    `/Users/bbhrunner/.appstoreconnect/private_keys/`, then in Terminal as `bbhrunner`:
    `chmod 600 ~/.appstoreconnect/private_keys/AuthKey_PF576JZ6Z3.p8`. Delete it from the PC
-   and from the Mac's Downloads. Keep the Issuer ID (App Store Connect → Users and Access →
-   Integrations) at hand: the delivery task asks where it goes.
+   and from the Mac's Downloads. Put the Issuer ID (App Store Connect → Users and Access →
+   Integrations) into GitHub → the repo → Settings → Secrets and variables → Actions as the
+   secret `APP_STORE_CONNECT_ISSUER_ID`.
 3. GitHub → the bible-by-heart repo → Settings → Actions → Runners → **New self-hosted runner**
    → macOS, x64. Run the shown commands in Terminal as `bbhrunner`, in `~/actions-runner`;
    at the labels prompt add `bbh-mac`. Then `./svc.sh install` and `./svc.sh start`.

@@ -23,8 +23,8 @@
 
 ---
 
+- Open-source tidy (Fedir): remove documents, tools, one-time scripts and test leftovers nobody needs, ignore generated files in .gitignore; keep the React Native app for now but list what its removal takes
 - iOS universal links ([api] the apple-app-site-association file): what a biblebyheart.app link opens — waits for Fedir
-- iOS delivery: .github/workflows for the Mac's self-hosted runner, push only (staging → TestFlight, production → upload and submit for review, Fedir presses Release), scripts/appStoreSubmit.mjs with en + uk "What's new", build numbers as Play; App Store texts en + uk, privacy labels, screenshots plan
 - MILESTONE iOS: first build on the Mac: simulator run of every screen, screenshots, then a staging push to TestFlight for Fedir's friend (needs the GitHub runner on the Mac) — waits for Fedir
 
 - STOP WAIT FOR PUBLICATION

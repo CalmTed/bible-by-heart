@@ -270,3 +270,6 @@ Done: iOS share extension: Core share package (sanitize, stamp, parse, own text)
 
 ### 2026-12-17 07:55
 Done (Fedir live; schedules deleted at his ask): finished the cut-off sign-in session. [api] Apple provider: token checked by Apple's keys, issuer, bundle id, nonce hash; code traded for a grant, revoked on account delete; 15 failure tests. iOS: Apple button, Google by web sheet + PKCE (hidden until the iOS client id exists). Core 1583, AccountTour, api 486, Android green. Not run: a real Apple/Google sign-in (no keys yet; steps in docs/HANDOVER.md). Uncompiled: nothing.
+
+### 2026-12-17 08:25
+Done: iOS delivery. Workflows on the Mac runner (bbh-mac), push only: staging → iosRelease.sh (Core tests, archive with Play's build number and package.json version, upload) → TestFlight; production → also appStoreSubmit.mjs (waits for processing, version released by hand, en + uk What's new, submits), 9 tests; ITSAppUsesNonExemptEncryption false; listing draft, privacy table, screenshot plan in docs/store/APP_STORE.md. Not run: any of it on the runner (none yet). Uncompiled: nothing.

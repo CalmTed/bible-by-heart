@@ -41,7 +41,9 @@ or a translation changes), `showSuggestions.mjs` (checks the dataset's addresses
 numberings), `playUpload.mjs` (CI upload to Play),
 `storeScreenshots.mjs` (the Play listing's pictures in `docs/store`, from screens captured on the emulator),
 `turkonyakPage.mjs` with `turkonyak-photos.json` (reads a Турконяк paper photo into bbh-api's text),
-`mac.ps1` (the Mac over SSH: copy, build, tests, simulator, screenshots, sample data).
+`mac.ps1` (the Mac over SSH: copy, build, tests, simulator, screenshots, sample data),
+`iosRelease.sh` (on the Mac's runner: Core tests, archive, upload to App Store Connect),
+`appStoreSubmit.mjs` (submits an uploaded build for review with `docs/store/whats-new`).
 
 ---
 
@@ -117,6 +119,7 @@ hand; `scripts/iosStrings.test.mjs` fails while they differ, run by the commit s
 | `package.json` / `package-lock.json` | scripts (dev, lint, test, build-dev/-prod) + the committed lockfile CI runs `npm ci` against |
 | `.npmrc` | `legacy-peer-deps=true` — required to install |
 | `.github/workflows/submitStagingToPlayMarket.yml` · `submitProductionToPlayMarket.yml` | CI for the **native** app: JDK 21, lint and unit tests, the upload script's tests, a signed bundle, then `scripts/playUpload.mjs` to the internal (staging) or production track |
+| `.github/workflows/submitStagingToTestFlight.yml` · `submitProductionToAppStore.yml` | CI for the **iPhone** app on the Mac's self-hosted runner (`bbh-mac`): `scripts/iosRelease.sh` to TestFlight (staging), then `scripts/appStoreSubmit.mjs` for review (production); listing draft in `docs/store/APP_STORE.md` |
 | `projectdiary.md` | **Fedir's personal diary — never edit** |
 | `readme.md` | public description + roadmap |
 | `test-utils/renderWithContext.tsx` | renders a component under an `AppContext.Provider` with a synthetic value and no side effects. Lives outside `__tests__/`, where jest would collect it as a suite. Every test that renders app UI goes through it. Its `langCode` option moves the state's own setting as well as `t`, because the app builds one from the other and a component that reads the interface language off the state would otherwise be tested against a pairing that cannot happen |

@@ -102,6 +102,10 @@ $stringsChanged = @($appFiles | Where-Object { $_ -match '^(native/app/src/main/
 if ($stringsChanged) {
   Invoke-Check $appRepo 'ios: strings written from Android''s (node --test scripts/iosStrings.test.mjs)' { node --test scripts/iosStrings.test.mjs }
 }
+$scriptsChanged = @($appFiles | Where-Object { $_ -match '^scripts/\w+\.(test\.)?mjs$' }).Count -gt 0
+if ($scriptsChanged) {
+  Invoke-Check $appRepo 'scripts: node --test scripts/*.test.mjs' { node --test (Get-ChildItem scripts -Filter *.test.mjs | ForEach-Object { $_.FullName }) }
+}
 if ($iosChanged) {
   # ios/Core builds on Windows with Swift for Windows; the whole app only on the Mac. A missing
   # toolchain or a Mac that does not answer skips that check loudly, so the code
