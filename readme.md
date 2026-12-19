@@ -13,9 +13,9 @@ English and Ukrainian.
 |---|---|
 | `native/` | The Android app, Kotlin, no UI framework beyond Android's own views |
 | `ios/` | The iPhone app, Swift: `ios/Core` (logic, a Swift package) and `ios/App` (UIKit) |
-| `src/` | The earlier React Native app, frozen; kept as the behaviour reference until it is removed (with `__tests__/`, `assets/`, `test-utils/` and the config files at the root) |
 | `fixtures/` | Test data both native apps check themselves against |
 | `scripts/` | Build, release and maintenance scripts (Node, PowerShell, bash) |
+| `package.json` | The version of both apps |
 | `docs/store/` | Store "What's new" texts and screenshots the release workflows upload |
 | `.github/workflows/` | The release workflows (see Releases) |
 

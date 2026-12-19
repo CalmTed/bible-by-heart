@@ -10,7 +10,7 @@ keystore.properties
 .env.*
 .agent_key.json
 
-# Node (scripts/ and the React Native app)
+# Node (scripts/)
 node_modules/
 npm-debug.*
 yarn.lock
@@ -40,10 +40,5 @@ scripts/commit-task.ps1
 # macOS
 .DS_Store
 
-# React Native app (src/, frozen): goes with it
-.expo/
-dist/
-web-build/
-android/
-assets/coverage/
-.metro-health-check*
+# Fedir's own diary: kept on the PC only
+projectdiary.md

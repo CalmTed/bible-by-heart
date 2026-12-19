@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const apiUrl = "https://api.appstoreconnect.apple.com/v1";
-/** The App Store record the Expo app made, which the native app updates. */
+/** The app's App Store record. */
 export const appId = "6751531075";
 /** App Store locale → the file its "What's new" is read from. */
 export const whatsNewLocales = { "en-US": "en-US.txt", uk: "uk.txt" };
