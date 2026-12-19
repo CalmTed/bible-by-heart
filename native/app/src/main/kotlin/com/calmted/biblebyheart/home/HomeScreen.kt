@@ -17,6 +17,7 @@ import com.calmted.biblebyheart.ui.art.SettingsIcon
 import com.calmted.biblebyheart.ui.art.TapArtworkView
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Confetti
+import com.calmted.biblebyheart.ui.kit.DayFollower
 import com.calmted.biblebyheart.ui.kit.HappyVibration
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
@@ -41,7 +42,8 @@ import java.time.LocalDate
  * bursts confetti with a happy vibration, as often as it is tapped.
  *
  * [loadSummary] hands over what it shows, on the main thread; it is asked each time home comes
- * into sight, so a session just finished shows at once. Train runs [train], or [addPassages]
+ * into sight, so a session just finished shows at once, and when a new day begins (see
+ * [DayFollower]). Train runs [train], or [addPassages]
  * when there are no passages to train. With more than one train mode turned on, Train first
  * grows into a sheet of them (see [TrainModeSheet]) and runs [train] with the chosen mode's id;
  * otherwise it runs [train] with null, for the active mode. Passages runs [passages], Stats
@@ -360,6 +362,7 @@ class HomeScreen(
             toolbar.layoutParams = toolbarParams
             column.setPadding(0, top + theme.dp(TopInset.GAP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
         }
+        root.addView(DayFollower(context, ::load), FrameLayout.LayoutParams(0, 0))
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = load()
 

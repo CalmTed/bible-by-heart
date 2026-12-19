@@ -56,11 +56,13 @@ public struct LocalDate: Hashable, Comparable, Sendable, CustomStringConvertible
         return LocalDate(epochDay: local % millisPerDay < 0 ? day - 1 : day)
     }
 
-    /// The first millisecond of this date in `zone`.
+    /// The first millisecond of this date in `zone`: midnight, or an hour later where the clocks jump over it.
     public func start(in zone: TimeZone) -> Int64 {
         let local = epochDay * Self.millisPerDay
         let guess = local - Int64(zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(local) / 1000))) * 1000
-        return local - Int64(zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(guess) / 1000))) * 1000
+        let first = local - Int64(zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(guess) / 1000))) * 1000
+        // West of Greenwich a midnight jumped over reads as the hour before it, still the day before.
+        return Self.of(first, in: zone) < self ? guess : first
     }
 
     public static func < (lhs: LocalDate, rhs: LocalDate) -> Bool { lhs.epochDay < rhs.epochDay }

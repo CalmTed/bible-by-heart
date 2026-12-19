@@ -15,6 +15,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.RowIcons
 import com.calmted.biblebyheart.ui.kit.BottomInset
+import com.calmted.biblebyheart.ui.kit.DayFollower
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
@@ -362,6 +363,7 @@ class StatsScreen(
             explanation = NoteDialog(context, theme, clock, R.string.stats_score_hint_title, R.string.stats_score_hint).also { it.showIn(root) }
         }
         BottomInset.scrollClear(scroll)
+        root.addView(DayFollower(context, ::reload), FrameLayout.LayoutParams(0, 0))
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) = reload()
 

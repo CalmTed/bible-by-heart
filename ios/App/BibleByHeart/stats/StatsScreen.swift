@@ -383,6 +383,7 @@ final class StatsScreen: Screen {
         let scroll = ScreenScroll(column: column)
         scroll.pin(in: root)
         root.onShown = { [weak self] in self?.reload() }
+        root.addSubview(DayFollower { [weak self] in self?.reload() })
 
         let built = Built(
             theme: theme, root: root, scroll: scroll, score: score, scoreChange: scoreChange, topLine: topLine, notLoaded: notLoaded,

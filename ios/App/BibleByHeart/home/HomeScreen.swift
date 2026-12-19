@@ -275,6 +275,7 @@ final class HomeScreen: Screen {
             self?.layOut(root, top: top, block: block, name: name, week: week)
         }
         root.onShown = { [weak self] in self?.load() }
+        root.addSubview(DayFollower { [weak self] in self?.load() })
 
         allParts = [top, block, week, toolbar]
         if let summary { show(summary) }
