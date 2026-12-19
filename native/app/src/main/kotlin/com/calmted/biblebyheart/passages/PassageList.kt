@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.passages
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.LastTrained
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
@@ -11,6 +12,7 @@ import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TagNames
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationNames
+import java.time.ZoneId
 
 /** A saved passage as the passage list shows it and searches it. */
 data class ListedPassage(
@@ -34,7 +36,7 @@ data class ListedPassage(
     val maxLevel: PassageLevel,
     val createdAt: Long,
     /** When the passage was last trained; null for never. */
-    val trainedAt: Long?,
+    val trained: LastTrained?,
 )
 
 /**
@@ -87,14 +89,14 @@ object PassageList {
      * the Bible to its end. A passage's book is named in its translation's language, or in
      * [interfaceLanguage] when it has no translation; a passage that keeps no text of its own
      * shows the text [keptText] has for its address. Tags that are not among [tags] are left out.
-     * [trainedAt] tells when a passage was last trained, by its id.
+     * [trained] tells when a passage was last trained, by its id.
      */
     fun items(
         passages: List<Passage>,
         tags: List<Tag>,
         interfaceLanguage: BookNameLanguage,
         keptText: (translationId: String, address: Address) -> String?,
-        trainedAt: (id: String) -> Long? = { null },
+        trained: (id: String) -> LastTrained? = { null },
     ): List<ListedPassage> {
         val tagNames = tags.associate { it.id to it.name }
         val archiveTagIds = tags.filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
@@ -114,7 +116,7 @@ object PassageList {
                 level = passage.level,
                 maxLevel = passage.maxLevel,
                 createdAt = passage.createdAt,
-                trainedAt = trainedAt(passage.id),
+                trained = trained(passage.id),
             )
         }
     }
@@ -131,7 +133,7 @@ object PassageList {
             PassageOrder.LEVEL -> byAddress.sortedByDescending { it.level.number }
             PassageOrder.MAX_LEVEL -> byAddress.sortedByDescending { it.maxLevel.number }
             PassageOrder.RECENTLY_CREATED -> byAddress.sortedByDescending { it.createdAt }
-            PassageOrder.OLDEST_TRAINED -> byAddress.sortedWith(compareBy(nullsFirst()) { it.trainedAt })
+            PassageOrder.OLDEST_TRAINED -> byAddress.sortedWith(compareBy(nullsFirst()) { it.trained?.at })
         }
     }
 
@@ -263,10 +265,10 @@ object PassageList {
 
     /**
      * Reads the saved passages from [parts] as [items] lists them, with the list order from the
-     * settings and the built-in tag named [selectedName]. Disk work: run it through [Storage].
+     * settings and the built-in tag named [selectedName], days in [zone]. Disk work: run it through [Storage].
      */
-    fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, selectedName: String): SavedPassages {
-        val trained = parts.history.lastTrainedAt()
+    fun load(parts: Storage.Parts, interfaceLanguage: BookNameLanguage, selectedName: String, zone: ZoneId): SavedPassages {
+        val trained = parts.history.lastTrained(zone)
         val tags = TagNames.shown(parts.tags.all(), selectedName)
         val passages = items(
             parts.passages.all(), tags, interfaceLanguage, parts.passageTexts::get, trained::get,

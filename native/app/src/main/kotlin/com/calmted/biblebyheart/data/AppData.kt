@@ -190,7 +190,7 @@ class AppData(context: Context) {
 
     /** Reads what the saved passage [id]'s history tells, then calls [onLoaded] on the main thread; null when it is gone. */
     fun loadPassageAbout(id: String, onLoaded: (Result<PassageAbout?>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { PassageAbout.load(it, id) }, onLoaded)
+        storage.runFor(Storage.PASSAGES_TAG, { PassageAbout.load(it, id, ZoneId.systemDefault()) }, onLoaded)
     }
 
     /**
@@ -235,7 +235,7 @@ class AppData(context: Context) {
 
     /** Reads the saved passages as the passage list shows them, then calls [onLoaded] on the main thread. */
     fun loadPassages(onLoaded: (Result<SavedPassages>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage, selectedTagName) }, onLoaded)
+        storage.runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage, selectedTagName, ZoneId.systemDefault()) }, onLoaded)
     }
 
     /** Reads what home shows, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
@@ -277,9 +277,8 @@ class AppData(context: Context) {
     /** Stores what training records, one result after another; a failed write is only logged. */
     private val trainingResults by lazy {
         TrainingResults.Queue { result, onStored ->
-            val now = System.currentTimeMillis()
             val tag = TrainingResults.logTag(result)
-            storage.runFor(tag, { TrainingResults.store(it, result, now) }) { stored ->
+            storage.runFor(tag, { TrainingResults.store(it, result) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Training result not stored", it) }
                 stored.onSuccess { storage.logEvent(tag, TrainingResults.logMessage(result)) }
                 onStored()

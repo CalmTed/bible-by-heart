@@ -21,7 +21,7 @@ public enum ReminderTimes {
     /// at least those since `lookbackStart`, finished in the last month before `now`.
     public static func usualTime(_ history: [HistoryEntry], now: Int64, zone: TimeZone) -> LocalTime {
         let since = now - lookbackDays * dayMs
-        let times = history.map(finishedAt).filter { $0 >= since && $0 <= now }.map { time(of: $0, in: zone) }
+        let times = history.map(\.finishedAt).filter { $0 >= since && $0 <= now }.map { time(of: $0, in: zone) }
         guard let hour = mostCommon(times.map(\.hour)),
             let slot = mostCommon(times.filter { $0.hour == hour }.map { $0.minute / slotMinutes })
         else { return fallback }
@@ -56,8 +56,6 @@ public enum ReminderTimes {
         guard let date = calendar.date(bySettingHour: at.hour, minute: at.minute, second: at.second, of: start) else { return nil }
         return Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
-
-    private static func finishedAt(_ entry: HistoryEntry) -> Int64 { entry.tries.last?.finishedAt ?? entry.createdAt }
 
     /// The value that comes up most; a tie goes to the smaller value, so the result is always the same.
     private static func mostCommon(_ values: [Int]) -> Int? {

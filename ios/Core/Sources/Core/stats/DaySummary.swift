@@ -59,7 +59,8 @@ public struct DaySummary: Hashable, Sendable {
         now: Int64,
         zone: TimeZone
     ) throws -> DaySummary {
-        let history = try parts.history.between(day.start(in: zone), day.plusDays(1).start(in: zone))
+        // A training begun just before midnight has tests of the day past it.
+        let history = try parts.history.between(day.start(in: zone), day.plusDays(1).start(in: zone) + lateTrainingMs)
         let passages = try parts.passages.allWithDeleted()
         let testedIds = Set(history.map(\.passageId))
         return try of(
@@ -80,7 +81,7 @@ public struct DaySummary: Hashable, Sendable {
     public static func of(
         _ days: HistoryDays,
         _ history: [HistoryEntry],
-        sessionOf: (String) throws -> [HistoryEntry],
+        sessionOf: @escaping (String) throws -> [HistoryEntry],
         testedElsewhere: TestedElsewhere,
         _ passages: [Passage],
         _ day: LocalDate,
@@ -91,15 +92,16 @@ public struct DaySummary: Hashable, Sendable {
     ) throws -> DaySummary {
         let trained = TrainedTime.of(days)
         let byId = Dictionary(passages.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let tests = history.enumerated()
-            .filter { $0.element.day(zone) == day }
-            .sorted { (startedAt($0.element), $0.offset) < (startedAt($1.element), $1.offset) }
+        let testDays = TestDays(zone, sessionOf)
+        let tests = try history.enumerated()
+            .filter { try testDays.of($0.element) == day }
+            .sorted { ($0.element.startedAt, $0.offset) < ($1.element.startedAt, $1.offset) }
             .map(\.element)
         var words: [String: [String]] = [:]
         var sessions: [DaySession] = []
         for (sessionId, sessionTests) in inOrder(tests, by: \.sessionId) {
             let risen = try levelUps(sessionTests, try sessionOf(sessionId), testedElsewhere, byId)
-            let started = sessionTests.map(startedAt).min() ?? 0
+            let started = sessionTests.map(\.startedAt).min() ?? 0
             let dayTests = sessionTests.compactMap { test -> DayTest? in
                 guard let passage = byId[test.passageId] else { return nil }
                 let passageWords = words[passage.id] ?? PassageText.words(textOf(passage))
@@ -118,7 +120,7 @@ public struct DaySummary: Hashable, Sendable {
             sessions.append(
                 DaySession(
                     startedAt: started,
-                    finishedAt: sessionTests.map(finishedAt).max() ?? 0,
+                    finishedAt: sessionTests.map(\.finishedAt).max() ?? 0,
                     part: DayPart.of(started, zone: zone),
                     tests: dayTests
                 ))
@@ -126,7 +128,7 @@ public struct DaySummary: Hashable, Sendable {
         let tested = sessions.flatMap(\.tests)
         let monday = WeekTotals.monday(day)
         let inARow = inARow(day, trained)
-        let endOfDay = day.plusDays(1).start(in: zone)
+        let endOfDay = days.endOf(day, zone: zone)
         var repeatIds = Set<String>()
         return DaySummary(
             day: day,
@@ -138,7 +140,8 @@ public struct DaySummary: Hashable, Sendable {
             dayAfter: trained.dayAfter(day),
             inARow: inARow,
             trainedWeek: Set((0..<7).map { monday.plusDays(Int64($0)) }.filter(trained.trained)),
-            milestones: Milestone.allOf(days, passages, Streak(inARow, today: inARow > 0), now: min(now, endOfDay - 1), zone: zone),
+            milestones: Milestone.allOf(
+                days, passages, Streak(inARow, today: inARow > 0), now: min(now, endOfDay - 1), zone: zone, today: day),
             toRepeat:
                 tested
                 .filter { $0.slipped && byId[$0.passageId]?.deleted == false }
@@ -191,10 +194,6 @@ public struct DaySummary: Hashable, Sendable {
     }
 
     private static func verses(_ passage: Passage) -> Int { passage.address.verseCount(Numbering.of(passage.translationId)) }
-
-    private static func startedAt(_ test: HistoryEntry) -> Int64 { test.tries.first?.startedAt ?? test.createdAt }
-
-    private static func finishedAt(_ test: HistoryEntry) -> Int64 { test.tries.last?.finishedAt ?? test.createdAt }
 }
 
 /// One training session on a day: from its first try's start to its last try's finish, the

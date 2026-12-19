@@ -151,7 +151,7 @@ final class PassageCard: PressControl {
         case .level: strings.format("passage_list_level", passage.level.number)
         case .maxLevel: strings.format("passage_list_max_level", passage.maxLevel.number)
         case .recentlyCreated: date(passage.createdAt)
-        case .oldestTrained: passage.trainedAt.map(date) ?? strings("passage_list_never_trained")
+        case .oldestTrained: passage.trained.map { date($0.day.start(in: .current)) } ?? strings("passage_list_never_trained")
         }
     }
 

@@ -52,12 +52,12 @@
 
         func testRemovingHistoryEmptiesItAndWhatIsCountedFromItAndKeepsTheRest() throws {
             let (file, storage) = try filled("reset-history")
-            XCTAssertFalse(try read(storage) { try $0.history.lastTrainedAt() }.isEmpty)
+            XCTAssertFalse(try read(storage) { try $0.history.lastTrained(.current) }.isEmpty)
 
             XCTAssertTrue(isSuccess(answer { storage.removeHistory(onResult: $0) }))
 
             XCTAssertEqual([], try read(storage) { try $0.history.all() })
-            XCTAssertEqual([:], try read(storage) { try $0.history.lastTrainedAt() })
+            XCTAssertEqual([:], try read(storage) { try $0.history.lastTrained(.current) })
             XCTAssertEqual(["p1", "p2"], try read(storage) { try $0.passages.all().map(\.id) })
             XCTAssertTrue(try read(storage) { try $0.settings.read().developerMode })
             let db = try SqliteDatabase(file)

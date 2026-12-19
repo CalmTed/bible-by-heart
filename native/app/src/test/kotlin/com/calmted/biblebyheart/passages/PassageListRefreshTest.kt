@@ -1,8 +1,10 @@
 package com.calmted.biblebyheart.passages
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.LastTrained
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Tag
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,7 +26,7 @@ class PassageListRefreshTest {
     ) = ListedPassage(
         id = id, address = address, title = "", interfaceTitle = "", text = "", tagNames = tagNames, tagIds = tagIds,
         archived = false, translationId = null, wholeText = wholeText, level = level, maxLevel = level,
-        createdAt = 1L, trainedAt = trainedAt,
+        createdAt = 1L, trained = trainedAt?.let { LastTrained(it, LocalDate.EPOCH) },
     )
 
     @Test

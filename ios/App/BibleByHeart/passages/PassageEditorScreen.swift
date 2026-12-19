@@ -848,7 +848,7 @@ final class PassageEditorScreen: Screen {
         }
         next.isHidden = false
         let today = Self.today()
-        let day = RepeatEvery.nextDay(days, about.lastTrainedAt, today)
+        let day = RepeatEvery.nextDay(days, about.lastTrainedDay, today)
         let shown = day == today ? strings("passage_editor_repeat_today") : dayLabel(day, today: today, locale: strings.locale)
         next.show(strings.format("passage_editor_repeat_next", shown))
     }
@@ -956,16 +956,16 @@ final class PassageEditorScreen: Screen {
         aboutShown = about
         let theme = theme()
         let today = Self.today()
-        let day = { (at: Int64) in dayLabel(LocalDate.of(at, in: .current), today: today, locale: self.strings.locale) }
-        var lines = [strings.format("passage_editor_added", day(about.addedAt))]
-        if let last = about.lastTrainedAt {
-            lines.append(strings.format("passage_editor_last_trained", day(last)))
+        let shown = { (day: LocalDate) in dayLabel(day, today: today, locale: self.strings.locale) }
+        var lines = [strings.format("passage_editor_added", shown(LocalDate.of(about.addedAt, in: .current)))]
+        if let last = about.lastTrainedDay {
+            lines.append(strings.format("passage_editor_last_trained", shown(last)))
             lines.append(strings.plural("passage_editor_trained", about.sessions, strings.duration(about.timeMs)))
         } else {
             lines.append(strings("passage_editor_not_trained"))
         }
         for reached in about.levelsReached {
-            lines.append(strings.format("passage_editor_level_reached", reached.level.number, day(reached.at)))
+            lines.append(strings.format("passage_editor_level_reached", reached.level.number, shown(reached.day)))
         }
         block.arrangedSubviews.forEach { $0.removeFromSuperview() }
         block.addArrangedSubview(Self.heading(theme, strings("passage_editor_about")))

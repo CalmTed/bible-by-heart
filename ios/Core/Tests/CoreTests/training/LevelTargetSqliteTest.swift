@@ -27,9 +27,9 @@
                     id: "\(session)\(i)", createdAt: done, sessionId: session, passageId: "p", level: level,
                     tries: [TestTry(startedAt: done - 1, finishedAt: done)], question: TestQuestion(), errorCount: 0
                 )
-                try TrainingResults.store(parts, .done(entry), now: done)
+                try TrainingResults.store(parts, .done(entry))
             }
-            try TrainingResults.store(parts, .ended(passageIds: ["p"]), now: at + 10)
+            try TrainingResults.store(parts, .ended(passageIds: ["p"]))
             return try finish(parts, session, now: at + 11)
         }
 

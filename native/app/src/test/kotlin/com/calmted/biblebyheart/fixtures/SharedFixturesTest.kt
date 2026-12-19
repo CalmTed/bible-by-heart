@@ -49,6 +49,7 @@ class SharedFixturesTest {
         "esv-allowance" to TranslationFixtures.esvCases(),
         "suggestion-topics" to SuggestionFixtures.topicCases(),
         "generators" to TrainingFixtures.generatorCases(),
+        "test-days" to TestDayFixtures.cases(),
         "spaced-gaps" to TrainingFixtures.spacedGapCases(),
         "daily-mix" to TrainingFixtures.dailyMixCases(),
         "level-rise" to LevelRiseFixtures.cases(),

@@ -7,6 +7,8 @@ import com.calmted.biblebyheart.data.MigrationHarness.rows
 import com.calmted.biblebyheart.data.MigrationHarness.tables
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Test
 
 /** The app's real migrations run on the phone's own sqlite. */
@@ -135,6 +137,27 @@ class AppSchemaTest {
         // The same as the rule gives a person moved from the old app.
         for (highest in PassageLevel.entries) assertEquals(LevelTarget.reaching(highest), targetAt(highest.number))
         assertEquals(null, targetAt(5, deleted = 1))
+    }
+
+    @Test
+    fun theDayTotalsAreCountedAnewFromTheFourteenthVersionOn() {
+        MigrationHarness.migrateOneStep(newFile("app-v13-to-v14"), AppSchema.schema, from = 13) { db ->
+            insertEveryPart(db)
+            db.execSQL("INSERT INTO history_days VALUES (5, 'p1', 1, 0)")
+            db.execSQL("INSERT INTO history_day_sessions VALUES (5, 's1')")
+            db.execSQL("INSERT INTO device VALUES ('history-days-zone', 'UTC')")
+            db.execSQL("INSERT INTO device VALUES ('old-app-moved-at', '42')")
+        }.use { db ->
+            assertEquals(14, db.version)
+            assertEquals(listOf(listOf("old-app-moved-at", "42")), rows(db, "SELECT key, value FROM device"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            val device = DeviceStore(db)
+            val days = HistoryStore(db, device).days(ZoneId.of("UTC"), testsFrom = null)
+            // The test was made in the first millisecond of 1970, not on the fifth day the old totals told.
+            assertEquals(setOf(LocalDate.EPOCH), days.days)
+            assertEquals(mapOf(LocalDate.EPOCH to 1), days.sessionsByDay)
+            assertEquals("UTC", device.historyDaysZone())
+        }
     }
 
     @Test

@@ -8,7 +8,7 @@ final class PassageJoinTest: XCTestCase {
         ListedPassage(
             id: id, address: address, title: id, interfaceTitle: id, text: text ?? id, tagNames: [], tagIds: [],
             archived: archived, translationId: translationId, wholeText: false, level: .one, maxLevel: .one,
-            createdAt: 1, trainedAt: nil
+            createdAt: 1, trained: nil
         )
     }
 

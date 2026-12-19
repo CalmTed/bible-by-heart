@@ -35,11 +35,17 @@ data class StatsRecords(
             nameOf: (Passage) -> String,
         ): StatsRecords = StatsRecords(
             milestones = Milestone.progress(history, passages, streak, now, zone),
-            recentLevelUps = recentLevelUps(passages, now, zone, nameOf),
+            recentLevelUps = recentLevelUps(history, passages, now, zone, nameOf),
         )
 
         /** The latest level-ups of the passages not deleted, each level above the first, up to [now]. */
-        private fun recentLevelUps(passages: List<Passage>, now: Long, zone: ZoneId, nameOf: (Passage) -> String): List<LevelUp> = passages
+        private fun recentLevelUps(
+            history: HistoryDays,
+            passages: List<Passage>,
+            now: Long,
+            zone: ZoneId,
+            nameOf: (Passage) -> String,
+        ): List<LevelUp> = passages
             .filter { !it.deleted }
             .flatMap { passage ->
                 passage.levelReachedAt
@@ -48,6 +54,6 @@ data class StatsRecords(
             }
             .sortedByDescending { it.third }
             .take(RECENT_LEVEL_UPS)
-            .map { (passage, level, at) -> LevelUp(nameOf(passage), level, dateOf(at, zone), at) }
+            .map { (passage, level, at) -> LevelUp(nameOf(passage), level, history.dayOf(at, zone), at) }
     }
 }

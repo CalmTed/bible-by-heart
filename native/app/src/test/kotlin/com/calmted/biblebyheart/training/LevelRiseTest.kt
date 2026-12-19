@@ -19,7 +19,7 @@ class LevelRiseTest {
     private fun at(level: PassageLevel) = GeneratorFixtures.passage("john", Address(42, 3, 16), maxLevel = level)
 
     private fun after(passage: Passage, test: TestLevel, rise: LevelRise) =
-        SessionLevels.afterSession(passage, perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, test), rise, now = 9L)
+        SessionLevels.afterSession(passage, perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, test), rise)
 
     @Test
     fun untilChosenLevelsRiseToTheSecondAndStayThere() {

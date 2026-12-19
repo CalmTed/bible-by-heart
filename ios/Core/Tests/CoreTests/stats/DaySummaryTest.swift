@@ -68,6 +68,26 @@ final class DaySummaryTest: XCTestCase {
         XCTAssertEqual(6, summary.score)
     }
 
+    func testATrainingBegunJustBeforeMidnightIsWholeOnTheDayItBeganWithWhatItReached() throws {
+        let reached = try at("2026-12-04T00:04")
+        let passages = [try passage("john", reached: [.five: reached]), try passage("acts", reached: [.five: reached])]
+        let history = [
+            try test("2026-12-02T09:00", session: "a"),
+            try test("2026-12-03T23:59", session: "late", minutes: 3),
+            try test("2026-12-04T00:04", session: "late", level: .l40),
+        ]
+        let third = try summary(history, passages)
+        XCTAssertEqual(1, third.sessions.count)
+        XCTAssertEqual([nil, 5], third.sessions.first?.tests.map(\.newLevel))
+        XCTAssertEqual([.versesLearned(5)], third.milestones)
+        // Both passages stand at level 5 at the day's end: 2 × 3 verses × (5 − 1) × 2.
+        XCTAssertEqual(48, third.score)
+        let fourth = try summary(history, passages, day: "2026-12-04")
+        XCTAssertTrue(fourth.sessions.isEmpty)
+        XCTAssertEqual(0, fourth.inARow)
+        XCTAssertEqual([], fourth.milestones)
+    }
+
     func testSessionsRunFromTheirFirstStartToTheirLastFinishInTheOrderTaken() throws {
         let history = [
             try test("2026-12-03T21:00", session: "evening", minutes: 5),

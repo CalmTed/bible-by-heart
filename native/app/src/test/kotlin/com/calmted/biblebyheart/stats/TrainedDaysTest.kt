@@ -63,7 +63,7 @@ class TrainedDaysTest {
 
     @Test
     fun aTestCountsForTheDayItsLastTryFinished() {
-        val trained = days(test(at("2026-12-05T23:59"), at("2026-12-06T00:01")))
+        val trained = days(test(at("2026-12-05T23:50"), at("2026-12-06T00:01")))
         assertEquals(Streak(1, true), trained.streak(today))
     }
 

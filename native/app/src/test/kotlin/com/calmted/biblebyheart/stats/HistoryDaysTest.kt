@@ -26,7 +26,7 @@ class HistoryDaysTest {
     private val history = listOf(
         test("morning", "john", "2026-12-03T08:00"),
         test("morning", "psalm", "2026-12-03T08:01"),
-        test("evening", "john", "2026-12-03T23:58"),
+        test("evening", "john", "2026-12-03T23:50"),
         test("evening", "john", "2026-12-04T00:02"),
         test("evening", "psalm", "2026-12-04T00:03"),
         test("next", "psalm", "2026-12-04T09:00"),
@@ -48,6 +48,36 @@ class HistoryDaysTest {
     fun aSessionOverMidnightKeepsTheDayItStillHasATestOn() {
         assertWithoutIsAsNeverTested(history.filter { it.createdAt > at("2026-12-04T00:00") })
         assertWithoutIsAsNeverTested(listOf(history[2]))
+    }
+
+    /** An evening session, one begun just before midnight with a missed test come back last, and one after it. */
+    private val late = listOf(
+        test("evening", "john", "2026-12-03T21:00"),
+        test("late", "psalm", "2026-12-04T00:01"),
+        test("late", "acts", "2026-12-04T00:06"),
+        test("late", "john", "2026-12-04T00:09", ms = 12 * 60_000),
+        test("night", "john", "2026-12-04T00:30"),
+    )
+
+    @Test
+    fun aTrainingBegunJustBeforeMidnightCountsForTheDayItBeganAsAWhole() {
+        val days = HistoryDays.of(late, kyiv)
+        val third = LocalDate.of(2026, 12, 3)
+        val fourth = LocalDate.of(2026, 12, 4)
+        assertEquals(mapOf(third to 4, fourth to 1), days.testCounts)
+        assertEquals(mapOf(third to 2, fourth to 1), days.sessionsByDay)
+        assertEquals(mapOf(third to at("2026-12-04T00:09")), days.lateUntil)
+        assertEquals(third, days.dayOf(at("2026-12-04T00:09"), kyiv))
+        assertEquals(fourth, days.dayOf(at("2026-12-04T00:10"), kyiv))
+        assertEquals(at("2026-12-05T00:00"), days.endOf(fourth, kyiv))
+    }
+
+    @Test
+    fun withoutALateTrainingTheDayEndsAtMidnightAgain() {
+        val sessionOf = { id: String -> late.filter { it.sessionId == id } }
+        for (removed in listOf(late.drop(1), late.drop(4), late.filter { it.sessionId == "late" })) {
+            assertEquals(HistoryDays.of(late - removed.toSet(), kyiv), HistoryDays.of(late, kyiv).without(removed, kyiv, sessionOf))
+        }
     }
 
     @Test

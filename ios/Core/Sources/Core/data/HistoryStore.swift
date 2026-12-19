@@ -1,5 +1,10 @@
 import Foundation
 
+extension Int64 {
+    /// Makes this `other` when that is larger.
+    fileprivate mutating func raise(to other: Int64) { self = Swift.max(self, other) }
+}
+
 /// The history of finished tests. Entries are only appended: sqlite refuses changing or
 /// deleting one. Beside the entries it keeps each day's totals, counted in one time zone, so a
 /// screen that counts days reads a row a day instead of every entry, and each passage's newest
@@ -24,6 +29,9 @@ public final class HistoryStore {
     /// is refused with an error, and nothing of it is kept.
     public func append(_ entry: HistoryEntry) throws {
         try db.inTransaction {
+            // Totals not counted yet, or counted in a zone this phone cannot name, are counted anew when read.
+            let zone = try device.historyDaysZone().flatMap(TimeZone.init(identifier:))
+            let earlier = zone == nil ? [] : try session(entry.sessionId)
             try db.execute(
                 "INSERT INTO history (id, created_at, session_id, passage_id, level, tries, question, error_count, "
                     + "error_kinds, wrong_addresses, wrong_passage_ids, wrong_words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -35,9 +43,11 @@ public final class HistoryStore {
                     .text(HistoryJson.wrongWords(entry.wrongWords)),
                 ]
             )
-            // Totals not counted yet, or counted in a zone this phone cannot name, are counted anew when read.
-            if let zone = try device.historyDaysZone().flatMap(TimeZone.init(identifier:)) {
-                let day = SqlValue.integer(testDay(entry.tries, createdAt: entry.createdAt, zone: zone).epochDay)
+            if let zone, Self.movesEarlierTests(entry, earlier, zone) {
+                try device.forgetHistoryDaysZone()
+            } else if let zone {
+                let testDay = testDay(entry.finishedAt, zone: zone) { sessionStart(earlier + [entry], otherwise: entry.startedAt) }
+                let day = SqlValue.integer(testDay.epochDay)
                 let time = SqlValue.integer(timeMs(entry.tries))
                 try db.execute(
                     "UPDATE history_days SET tests = tests + 1, time_ms = time_ms + ? WHERE day = ? AND passage_id = ?",
@@ -51,6 +61,12 @@ public final class HistoryStore {
                     "INSERT OR IGNORE INTO history_day_sessions (day, session_id) VALUES (?, ?)",
                     [day, .text(entry.sessionId)]
                 )
+                if testDay != LocalDate.of(entry.finishedAt, in: zone) {
+                    try db.execute(
+                        "UPDATE history_day_sessions SET late_until = max(ifnull(late_until, ?), ?) WHERE day = ? AND session_id = ?",
+                        [.integer(entry.finishedAt), .integer(entry.finishedAt), day, .text(entry.sessionId)]
+                    )
+                }
             }
             // An entry made at the same time as the newest one was added after it, so it is newer.
             try db.execute(
@@ -62,6 +78,15 @@ public final class HistoryStore {
                 [.text(entry.passageId), .text(entry.sessionId), .integer(entry.createdAt)]
             )
         }
+    }
+
+    /// Whether `entry`, a test of the session of the tests `earlier`, can change the days they count
+    /// for in `zone`: it began before them all, and by one start or the other the training began just
+    /// before midnight.
+    private static func movesEarlierTests(_ entry: HistoryEntry, _ earlier: [HistoryEntry], _ zone: TimeZone) -> Bool {
+        let before = sessionStart(earlier, otherwise: entry.startedAt)
+        let after = entry.startedAt
+        return after < before && (lateDay(before, zone: zone) != nil || lateDay(after, zone: zone) != nil)
     }
 
     /// Every entry, oldest first; entries made in the same millisecond in the order added.
@@ -112,13 +137,29 @@ public final class HistoryStore {
         return Self.oldestFirst(found)
     }
 
-    /// When each passage with any history was last trained: the time of its latest entry, by passage id.
-    public func lastTrainedAt() throws -> [String: Int64] {
-        var times: [String: Int64] = [:]
-        for row in try db.query("SELECT passage_id, created_at FROM history_latest") {
-            times[try row.string("passage_id")] = try row.int64("created_at")
+    /// When each passage with any history was last trained, by its latest entry, the day in `zone`; by passage id.
+    public func lastTrained(_ zone: TimeZone) throws -> [String: LastTrained] {
+        let dayOf = dayBySession(zone)
+        var trained: [String: LastTrained] = [:]
+        for row in try db.query("SELECT passage_id, created_at, session_id FROM history_latest") {
+            let at = try row.int64("created_at")
+            trained[try row.string("passage_id")] = LastTrained(at: at, day: try dayOf(at, try row.string("session_id")))
         }
-        return times
+        return trained
+    }
+
+    /// The day in `zone` an entry made at a time in a session counts for; a session is read once,
+    /// only where its start matters.
+    private func dayBySession(_ zone: TimeZone) -> (Int64, String) throws -> LocalDate {
+        var starts: [String: Int64] = [:]
+        return { at, sessionId in
+            try testDay(at, zone: zone) {
+                if let known = starts[sessionId] { return known }
+                let start = sessionStart(try self.session(sessionId), otherwise: at)
+                starts[sessionId] = start
+                return start
+            }
+        }
     }
 
     /// How many of each passage's `recent` latest entries have any error, by passage id; a passage
@@ -138,19 +179,22 @@ public final class HistoryStore {
         return slips
     }
 
-    /// When each test of `passageIds` was made and whether it slipped, oldest first, by passage id;
-    /// a passage with no history is left out. Only two small columns are read, never a test's tries.
-    public func outcomes(_ passageIds: [String]) throws -> [String: [TestOutcome]] {
+    /// When each test of `passageIds` was made, its day in `zone` and whether it slipped, oldest
+    /// first, by passage id; a passage with no history is left out. Only small columns are read, a
+    /// test's tries only soon after midnight, where its session's start matters.
+    public func outcomes(_ passageIds: [String], zone: TimeZone) throws -> [String: [TestOutcome]] {
+        let dayOf = dayBySession(zone)
         var byPassage: [String: [TestOutcome]] = [:]
         for ids in Self.chunks(passageIds) {
             let rows = try db.query(
-                "SELECT passage_id, created_at, error_count > 0 AS slipped FROM history WHERE passage_id IN (\(Self.marks(ids.count))) "
-                    + "ORDER BY created_at, rowid",
+                "SELECT passage_id, created_at, session_id, error_count > 0 AS slipped FROM history "
+                    + "WHERE passage_id IN (\(Self.marks(ids.count))) ORDER BY created_at, rowid",
                 ids.map(SqlValue.text)
             )
             for row in rows {
+                let at = try row.int64("created_at")
                 byPassage[try row.string("passage_id"), default: []].append(
-                    TestOutcome(at: try row.int64("created_at"), slipped: try row.boolean("slipped"))
+                    TestOutcome(at: at, day: try dayOf(at, try row.string("session_id")), slipped: try row.boolean("slipped"))
                 )
             }
         }
@@ -206,8 +250,14 @@ public final class HistoryStore {
             testCounts[day] = try row.int("tests")
         }
         var sessionsByDay: [LocalDate: Int] = [:]
-        for row in try db.query("SELECT day, COUNT(*) AS sessions FROM history_day_sessions GROUP BY day") {
-            sessionsByDay[LocalDate(epochDay: try row.int64("day"))] = try row.int("sessions")
+        var lateUntil: [LocalDate: Int64] = [:]
+        let byDay = try db.query(
+            "SELECT day, COUNT(*) AS sessions, ifnull(MAX(late_until), 0) AS late_until FROM history_day_sessions GROUP BY day")
+        for row in byDay {
+            let day = LocalDate(epochDay: try row.int64("day"))
+            sessionsByDay[day] = try row.int("sessions")
+            let late = try row.int64("late_until")
+            if late > 0 { lateUntil[day] = late }
         }
         let sessions = try db.query("SELECT COUNT(DISTINCT session_id) AS sessions FROM history_day_sessions").first?.int("sessions") ?? 0
         var tests: [LocalDate: [String: Int]] = [:]
@@ -218,7 +268,8 @@ public final class HistoryStore {
             }
         }
         return HistoryDays(
-            time: time, testCounts: testCounts, sessionsByDay: sessionsByDay, sessions: sessions, testsFrom: testsFrom, tests: tests
+            time: time, testCounts: testCounts, sessionsByDay: sessionsByDay, sessions: sessions, testsFrom: testsFrom, tests: tests,
+            lateUntil: lateUntil
         )
     }
 
@@ -233,16 +284,27 @@ public final class HistoryStore {
                 let day: Int64
                 let sessionId: String
             }
-            // Per day and passage: the tests and their time.
-            var totals: [DayPassage: (tests: Int64, time: Int64)] = [:]
-            var sessions = Set<DaySession>()
+            var tests: [(passageId: String, sessionId: String, finishedAt: Int64, time: Int64)] = []
+            var starts: [String: Int64] = [:]
             for row in try db.query("SELECT passage_id, session_id, created_at, tries FROM history") {
                 let tries = try HistoryJson.tries(try row.string("tries"))
-                let day = testDay(tries, createdAt: try row.int64("created_at"), zone: zone).epochDay
-                let key = DayPassage(day: day, passageId: try row.string("passage_id"))
+                let createdAt = try row.int64("created_at")
+                let sessionId = try row.string("session_id")
+                let startedAt = tries.first?.startedAt ?? createdAt
+                starts[sessionId] = min(starts[sessionId] ?? startedAt, startedAt)
+                tests.append((try row.string("passage_id"), sessionId, tries.last?.finishedAt ?? createdAt, timeMs(tries)))
+            }
+            // Per day and passage: the tests and their time.
+            var totals: [DayPassage: (tests: Int64, time: Int64)] = [:]
+            // Per day and session: when its last test of that day past midnight finished, 0 for none.
+            var sessions: [DaySession: Int64] = [:]
+            for test in tests {
+                let testDay = testDay(test.finishedAt, zone: zone) { starts[test.sessionId] ?? test.finishedAt }
+                let key = DayPassage(day: testDay.epochDay, passageId: test.passageId)
                 let total = totals[key] ?? (0, 0)
-                totals[key] = (total.tests + 1, total.time + timeMs(tries))
-                sessions.insert(DaySession(day: day, sessionId: try row.string("session_id")))
+                totals[key] = (total.tests + 1, total.time + test.time)
+                let late = testDay == LocalDate.of(test.finishedAt, in: zone) ? 0 : test.finishedAt
+                sessions[DaySession(day: testDay.epochDay, sessionId: test.sessionId), default: 0].raise(to: late)
             }
             try db.execute("DELETE FROM history_days")
             try db.execute("DELETE FROM history_day_sessions")
@@ -252,10 +314,10 @@ public final class HistoryStore {
                     [.integer(key.day), .text(key.passageId), .integer(total.tests), .integer(total.time)]
                 )
             }
-            for session in sessions {
+            for (session, lateUntil) in sessions {
                 try db.execute(
-                    "INSERT INTO history_day_sessions (day, session_id) VALUES (?, ?)",
-                    [.integer(session.day), .text(session.sessionId)]
+                    "INSERT INTO history_day_sessions (day, session_id, late_until) VALUES (?, ?, nullif(?, 0))",
+                    [.integer(session.day), .text(session.sessionId), .integer(lateUntil)]
                 )
             }
             try device.setHistoryDaysZone(zone.identifier)

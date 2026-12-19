@@ -1,5 +1,3 @@
-import Foundation
-
 /// How long a passage rests before training brings it again, read from its history alone. A day
 /// trained with no slip, once at least `growsFrom` of its rest has passed, lengthens the rest to
 /// the next of `days`; a day with any slip shortens it to the one before; both start the new rest
@@ -48,9 +46,9 @@ public enum SpacedGap {
         }
     }
 
-    /// The standing after the tests `outcomes` of one passage, in `zone`; nil when it has none.
-    public static func of(_ outcomes: [TestOutcome], _ zone: TimeZone) -> Standing? {
-        let byDay = Dictionary(grouping: outcomes) { LocalDate.of($0.at, in: zone) }
+    /// The standing after the tests `outcomes` of one passage; nil when it has none.
+    public static func of(_ outcomes: [TestOutcome]) -> Standing? {
+        let byDay = Dictionary(grouping: outcomes, by: \.day)
         var standing: Standing?
         for day in byDay.keys.sorted() {
             standing = after(standing, day, slipped: byDay[day]?.contains { $0.slipped } ?? false)
@@ -67,11 +65,11 @@ public enum SpacedGap {
         return Standing(step: before.step, restFrom: before.restFrom, lastDay: day)
     }
 
-    /// The rest in days a passage's tests `outcomes` in `zone` lengthened to in the session from
+    /// The rest in days a passage's tests `outcomes` lengthened to in the session from
     /// `sessionStart` to `sessionEnd`: nil when the session did not lengthen it.
-    public static func grewTo(_ outcomes: [TestOutcome], _ sessionStart: Int64, _ sessionEnd: Int64, _ zone: TimeZone) -> Int? {
-        let before = of(outcomes.filter { $0.at < sessionStart }, zone)
-        guard let after = of(outcomes.filter { $0.at <= sessionEnd }, zone), let earlier = before, after.step > earlier.step else {
+    public static func grewTo(_ outcomes: [TestOutcome], _ sessionStart: Int64, _ sessionEnd: Int64) -> Int? {
+        let before = of(outcomes.filter { $0.at < sessionStart })
+        guard let after = of(outcomes.filter { $0.at <= sessionEnd }), let earlier = before, after.step > earlier.step else {
             return nil
         }
         return after.days

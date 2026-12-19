@@ -101,9 +101,15 @@ public struct HomeSummary: Hashable, Sendable {
         now: Int64,
         zone: TimeZone
     ) -> HomeSummary {
-        let kept = copiedAt.flatMap { copied in movedAt.map { OldAppCopy.keptSpan(copiedAt: copied, movedAt: $0) } }
         let today = LocalDate.of(now, in: zone)
-        return HomeSummary(hasPassages: hasPassages, streak: TrainedDays.of(history, zone, kept: kept).streak(today))
+        return HomeSummary(
+            hasPassages: hasPassages, streak: streak(history, copiedAt: copiedAt, movedAt: movedAt, today: today, zone: zone))
+    }
+
+    /// The days of `history` in a row as of `today`, the old app's time kept as `of` says.
+    public static func streak(_ history: HistoryDays, copiedAt: Int64?, movedAt: Int64?, today: LocalDate, zone: TimeZone) -> Streak {
+        let kept = copiedAt.flatMap { copied in movedAt.map { OldAppCopy.keptSpan(copiedAt: copied, movedAt: $0) } }
+        return TrainedDays.of(history, zone, kept: kept).streak(today)
     }
 }
 

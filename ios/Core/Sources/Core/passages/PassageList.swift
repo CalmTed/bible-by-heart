@@ -22,7 +22,7 @@ public struct ListedPassage: Hashable, Sendable {
     public var maxLevel: PassageLevel
     public var createdAt: Int64
     /// When the passage was last trained; nil for never.
-    public var trainedAt: Int64?
+    public var trained: LastTrained?
 
     public init(
         id: String,
@@ -38,7 +38,7 @@ public struct ListedPassage: Hashable, Sendable {
         level: PassageLevel,
         maxLevel: PassageLevel,
         createdAt: Int64,
-        trainedAt: Int64?
+        trained: LastTrained?
     ) {
         self.id = id
         self.address = address
@@ -53,7 +53,7 @@ public struct ListedPassage: Hashable, Sendable {
         self.level = level
         self.maxLevel = maxLevel
         self.createdAt = createdAt
-        self.trainedAt = trainedAt
+        self.trained = trained
     }
 }
 
@@ -133,13 +133,13 @@ public enum PassageList {
     /// of the Bible to its end. A passage's book is named in its translation's language, or in
     /// `interfaceLanguage` when it has no translation; a passage that keeps no text of its own
     /// shows the text `keptText` has for its address. Tags that are not among `tags` are left
-    /// out. `trainedAt` tells when a passage was last trained, by its id.
+    /// out. `trained` tells when a passage was last trained, by its id.
     public static func items(
         _ passages: [Passage],
         tags: [Tag],
         interfaceLanguage: BookNameLanguage,
         keptText: (_ translationId: String, _ address: Address) throws -> String?,
-        trainedAt: (_ id: String) -> Int64? = { _ in nil }
+        trained: (_ id: String) -> LastTrained? = { _ in nil }
     ) rethrows -> [ListedPassage] {
         var tagNames: [String: String] = [:]
         for tag in tags { tagNames[tag.id] = tag.name }
@@ -162,7 +162,7 @@ public enum PassageList {
                 level: passage.level,
                 maxLevel: passage.maxLevel,
                 createdAt: passage.createdAt,
-                trainedAt: trainedAt(passage.id)
+                trained: trained(passage.id)
             )
         }
     }
@@ -179,7 +179,7 @@ public enum PassageList {
         case .recentlyCreated: return stable(byAddress) { $0.createdAt > $1.createdAt }
         case .oldestTrained:
             return stable(byAddress) { first, second in
-                switch (first.trainedAt, second.trainedAt) {
+                switch (first.trained?.at, second.trained?.at) {
                 case (nil, nil): false
                 case (nil, _): true
                 case (_, nil): false
@@ -309,13 +309,16 @@ public enum PassageList {
     }
 
     /// Reads the saved passages from `parts` as `items` lists them, with the list order from the
-    /// settings and the built-in tag named `selectedName`. Disk work: run it through `Storage`.
-    public static func load(_ parts: Storage.Parts, interfaceLanguage: BookNameLanguage, selectedName: String) throws -> SavedPassages {
-        let trained = try parts.history.lastTrainedAt()
+    /// settings and the built-in tag named `selectedName`, days in `zone`. Disk work: run it through
+    /// `Storage`.
+    public static func load(
+        _ parts: Storage.Parts, interfaceLanguage: BookNameLanguage, selectedName: String, zone: TimeZone
+    ) throws -> SavedPassages {
+        let trained = try parts.history.lastTrained(zone)
         let tags = TagNames.shown(try parts.tags.all(), selectedName: selectedName)
         let passages = try items(
             try parts.passages.all(), tags: tags, interfaceLanguage: interfaceLanguage,
-            keptText: { try parts.passageTexts.get($0, $1) }, trainedAt: { trained[$0] }
+            keptText: { try parts.passageTexts.get($0, $1) }, trained: { trained[$0] }
         )
         let settings = try parts.settings.read()
         let filter = settings.passageListFilter

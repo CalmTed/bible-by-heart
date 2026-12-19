@@ -27,10 +27,10 @@ public enum TrainingResults: Hashable, Sendable {
         }
     }
 
-    /// Stores `result` at `now`: a test into the history, a step back with the passage's new
+    /// Stores `result`: a test into the history, a step back with the passage's new
     /// levels, and at the end the levels each trained passage has earned. Disk work: run it
     /// through `Storage`.
-    public static func store(_ parts: Storage.Parts, _ result: TrainingResults, now: Int64) throws {
+    public static func store(_ parts: Storage.Parts, _ result: TrainingResults) throws {
         switch result {
         case .done(let entry):
             try parts.history.append(entry)
@@ -46,7 +46,7 @@ public enum TrainingResults: Hashable, Sendable {
                 for id in passageIds {
                     guard let saved = try parts.passages.get(id) else { continue }
                     let history = try TrainingPlan.historyOf(parts.history, [saved])
-                    let after = SessionLevels.afterSession(saved, history, rise, now: now)
+                    let after = SessionLevels.afterSession(saved, history, rise)
                     if after != saved { try parts.passages.save(after) }
                 }
             }

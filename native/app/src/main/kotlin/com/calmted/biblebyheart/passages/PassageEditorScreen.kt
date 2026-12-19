@@ -28,6 +28,7 @@ import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.onboarding.ChosenPassage
+import com.calmted.biblebyheart.stats.dateOf
 import com.calmted.biblebyheart.stats.dayLabel
 import com.calmted.biblebyheart.stats.duration
 import com.calmted.biblebyheart.text.PassageText
@@ -62,7 +63,6 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import com.calmted.biblebyheart.ui.theme.blend
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -587,7 +587,7 @@ class PassageEditorScreen(
         next.visibility = if (days != null && about != null) View.VISIBLE else View.GONE
         if (days == null || about == null) return
         val today = LocalDate.now()
-        val day = RepeatEvery.nextDay(days, about.lastTrainedAt, today)
+        val day = RepeatEvery.nextDay(days, about.lastTrainedDay, today)
         val shown = if (day == today) context.getString(R.string.passage_editor_repeat_today) else dayLabel(day, today, locale(context))
         next.text = context.getString(R.string.passage_editor_repeat_next, shown)
     }
@@ -651,19 +651,19 @@ class PassageEditorScreen(
         val theme = theme()
         val today = LocalDate.now()
         val locale = locale(context)
-        fun day(at: Long) = dayLabel(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate(), today, locale)
+        fun shown(day: LocalDate) = dayLabel(day, today, locale)
         val lines = buildList {
-            add(context.getString(R.string.passage_editor_added, day(about.addedAt)))
-            val last = about.lastTrainedAt
+            add(context.getString(R.string.passage_editor_added, shown(dateOf(about.addedAt, ZoneId.systemDefault()))))
+            val last = about.lastTrainedDay
             if (last == null) {
                 add(context.getString(R.string.passage_editor_not_trained))
             } else {
-                add(context.getString(R.string.passage_editor_last_trained, day(last)))
+                add(context.getString(R.string.passage_editor_last_trained, shown(last)))
                 add(context.resources.getQuantityString(
                     R.plurals.passage_editor_trained, about.sessions, about.sessions, context.resources.duration(about.timeMs),
                 ))
             }
-            about.levelsReached.forEach { (level, at) -> add(context.getString(R.string.passage_editor_level_reached, level.number, day(at))) }
+            about.levelsReached.forEach { (level, day) -> add(context.getString(R.string.passage_editor_level_reached, level.number, shown(day))) }
         }
         block.removeAllViews()
         block.addView(Label(context, theme, TextStyle.OVERLINE, theme.palette.textSecond).apply { setText(R.string.passage_editor_about) })

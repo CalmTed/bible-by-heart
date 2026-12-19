@@ -84,6 +84,27 @@ class DaySummaryTest {
     }
 
     @Test
+    fun aTrainingBegunJustBeforeMidnightIsWholeOnTheDayItBeganWithWhatItReached() {
+        val midnight = at("2026-12-04T00:04")
+        val passages = listOf(passage("john", reached = mapOf(PassageLevel.FIVE to midnight)), passage("acts", reached = mapOf(PassageLevel.FIVE to midnight)))
+        val history = listOf(
+            test("2026-12-02T09:00", session = "a"),
+            test("2026-12-03T23:59", session = "late", minutes = 3),
+            test("2026-12-04T00:04", session = "late", level = TestLevel.L40),
+        )
+        val third = summary(history, passages)
+        assertEquals(1, third.sessions.size)
+        assertEquals(listOf(null, 5), third.sessions.single().tests.map { it.newLevel })
+        assertEquals(listOf(Milestone.VersesLearned(5)), third.milestones)
+        // Both passages stand at level 5 at the day's end: 2 × 3 verses × (5 − 1) × 2.
+        assertEquals(48, third.score)
+        val fourth = summary(history, passages, LocalDate.of(2026, 12, 4))
+        assertTrue(fourth.sessions.isEmpty())
+        assertEquals(0, fourth.inARow)
+        assertEquals(emptyList<Milestone>(), fourth.milestones)
+    }
+
+    @Test
     fun sessionsRunFromTheirFirstStartToTheirLastFinishInTheOrderTaken() {
         val history = listOf(
             test("2026-12-03T21:00", session = "evening", minutes = 5),

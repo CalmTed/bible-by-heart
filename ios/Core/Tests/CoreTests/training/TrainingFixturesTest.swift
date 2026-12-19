@@ -68,10 +68,11 @@ final class TrainingFixturesTest: XCTestCase {
     }
 
     func testEveryHistoryRestsAsOnAndroid() throws {
-        let kyiv = try XCTUnwrap(TimeZone(identifier: "Europe/Kyiv"))
         for (index, testCase) in try Fixtures.cases("spaced-gaps").enumerated() {
-            let outcomes = try testCase.array("outcomes").map { TestOutcome(at: try $0.int64("at"), slipped: try $0.bool("slipped")) }
-            let standing = SpacedGap.of(outcomes, kyiv)
+            let outcomes = try testCase.array("outcomes").map {
+                TestOutcome(at: try $0.int64("at"), day: LocalDate(epochDay: try $0.int64("day")), slipped: try $0.bool("slipped"))
+            }
+            let standing = SpacedGap.of(outcomes)
             if case .null = testCase["standing"] ?? .null {
                 XCTAssertNil(standing, "case \(index)")
             } else {
@@ -82,7 +83,7 @@ final class TrainingFixturesTest: XCTestCase {
             }
             let grewTo: Int? = if case .integer(let days) = testCase["grewTo"] { Int(days) } else { nil }
             XCTAssertEqual(
-                grewTo, SpacedGap.grewTo(outcomes, try testCase.int64("sessionStart"), try testCase.int64("sessionEnd"), kyiv),
+                grewTo, SpacedGap.grewTo(outcomes, try testCase.int64("sessionStart"), try testCase.int64("sessionEnd")),
                 "case \(index)")
         }
     }

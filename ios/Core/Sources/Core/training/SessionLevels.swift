@@ -22,18 +22,19 @@ public enum SessionLevels {
         return taken
     }
 
-    /// `passage` after a session, with `history` holding its tests: the next level earned at
-    /// `now` once its perfect run reaches `TestRules.perfectRunToLevelUp`, and taken at once when
+    /// `passage` after a session, with `history` holding its tests: the next level earned, at the
+    /// time of its latest test, once its perfect run reaches `TestRules.perfectRunToLevelUp`, and taken at once when
     /// `rise` takes it, else left for the person to take. The same passage when nothing is earned.
-    public static func afterSession(_ passage: Passage, _ history: [HistoryEntry], _ rise: LevelRise, now: Int64) -> Passage {
+    public static func afterSession(_ passage: Passage, _ history: [HistoryEntry], _ rise: LevelRise) -> Passage {
         guard let earned = PassageLevel(rawValue: passage.maxLevel.rawValue + 1),
-            PerfectRun.of(history, passage) >= TestRules.perfectRunToLevelUp
+            PerfectRun.of(history, passage) >= TestRules.perfectRunToLevelUp,
+            let earnedAt = history.filter({ $0.passageId == passage.id }).map(\.createdAt).max()
         else { return passage }
         var raised = passage
         raised.maxLevel = earned
         raised.level = rise.takes(earned) ? earned : passage.level
         raised.levelUpAvailable = !rise.takes(earned)
-        raised.levelReachedAt[earned] = now
+        raised.levelReachedAt[earned] = earnedAt
         return raised
     }
 }

@@ -37,7 +37,7 @@ final class MonthTotalsTest: XCTestCase {
     func testOnlyTheMonthsOwnDaysCount() throws {
         let month = try totals([
             try test("john", "2026-11-30T23:59", "a"), try test("psalm", "2026-12-15T12:00", "b"),
-            try test("john", "2027-01-01T00:00", "c"),
+            try test("john", "2027-01-01T00:01", "c"),
         ])
         XCTAssertEqual(MonthTotals(timeMs: 30_000, verses: 1, sessions: 1, daysTrained: 1), month)
     }

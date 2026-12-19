@@ -3,9 +3,6 @@ import Foundation
 import XCTest
 
 final class DailyMixTest: XCTestCase {
-    private static let utc = TimeZone(secondsFromGMT: 0) ?? .current
-    private let dayMs: Int64 = 86_400_000
-
     private func passage(_ id: String, every: Int? = nil) throws -> Passage {
         try Passage(
             id: id, updatedAt: 1, createdAt: 1, translationId: ShippedTranslations.kjv, address: try addr(42, 3, 16),
@@ -44,15 +41,13 @@ final class DailyMixTest: XCTestCase {
 
     func testAPassageRepeatedEverySoManyDaysIsDueByItsOwnDaysNotItsRest() throws {
         let today = try LocalDate(year: 2026, month: 3, day: 10)
-        let now = today.epochDay * dayMs + 12 * 3_600_000
-        let trained = now - 2 * dayMs
         let longRest = SpacedGap.Standing(step: 4, restFrom: today.plusDays(-2))
-        XCTAssertTrue(DailyMix.turn(try passage("own", every: 1), longRest, trained, 0, now, today).due)
-        XCTAssertFalse(DailyMix.turn(try passage("spaced"), longRest, trained, 0, now, today).due)
+        XCTAssertTrue(DailyMix.turn(try passage("own", every: 1), longRest, 0, today).due)
+        XCTAssertFalse(DailyMix.turn(try passage("spaced"), longRest, 0, today).due)
         let shortRest = SpacedGap.Standing(step: 0, restFrom: today.plusDays(-2))
-        XCTAssertFalse(DailyMix.turn(try passage("own", every: 5), shortRest, trained, 0, now, today).due)
-        XCTAssertTrue(DailyMix.turn(try passage("spaced"), shortRest, trained, 0, now, today).due)
-        XCTAssertEqual(Turn.never, DailyMix.turn(try passage("new"), nil, nil, 0, now, today))
+        XCTAssertFalse(DailyMix.turn(try passage("own", every: 5), shortRest, 0, today).due)
+        XCTAssertTrue(DailyMix.turn(try passage("spaced"), shortRest, 0, today).due)
+        XCTAssertEqual(Turn.never, DailyMix.turn(try passage("new"), nil, 0, today))
     }
 
     /// Half a year of one ten-test session a day over 40 passages: 20 held well (a slip one test
@@ -80,18 +75,17 @@ final class DailyMixTest: XCTestCase {
             let random = SeededRandom(seed: seed)
             let first = try LocalDate(year: 2026, month: 1, day: 1)
             for day in 0..<182 {
-                let now = first.plusDays(Int64(day)).epochDay * 86_400_000 + 19 * 3_600_000
-                let last = outcomes.compactMapValues { $0.last?.at }
+                let today = first.plusDays(Int64(day))
+                let now = today.epochDay * 86_400_000 + 19 * 3_600_000
                 let slips = outcomes.mapValues { $0.suffix(DailyMix.recentTests).filter(\.slipped).count }
-                let turns = DailyMix.turns(
-                    passages, outcomes: outcomes, lastTrainedAt: last, slips: slips, now: now, zone: DailyMixTest.utc)
+                let turns = DailyMix.turns(passages, outcomes: outcomes, slips: slips, today: today)
                 let picked = TrainModePassages.pick(TrainingPlan.everyPassage, passages, developerMode: false, random: random, turns: turns)
                 notDueTaken.append(picked.filter { turns[$0.id]?.due == false }.count)
                 notDueThere.append(turns.values.filter { !$0.due }.count)
                 dueLeft.append(turns.filter { id, turn in turn.due && !picked.contains { $0.id == id } }.count)
                 for (i, passage) in picked.enumerated() {
                     let slipped = random.nextDouble() < (slipChance[passage.id] ?? 0)
-                    outcomes[passage.id, default: []].append(TestOutcome(at: now + Int64(i) * 60_000, slipped: slipped))
+                    outcomes[passage.id, default: []].append(TestOutcome(at: now + Int64(i) * 60_000, day: today, slipped: slipped))
                     times[passage.id, default: 0] += 1
                 }
             }
@@ -99,7 +93,7 @@ final class DailyMixTest: XCTestCase {
 
         private static func ids(_ name: String, _ count: Int) -> [String] { (0..<count).map { "\(name)\($0)" } }
 
-        func rest(_ id: String) -> Int { SpacedGap.of(outcomes[id] ?? [], DailyMixTest.utc)?.days ?? 0 }
+        func rest(_ id: String) -> Int { SpacedGap.of(outcomes[id] ?? [])?.days ?? 0 }
         func timesEach(_ ids: [String]) -> Double { Double(ids.map { times[$0] ?? 0 }.reduce(0, +)) / Double(ids.count) }
     }
 

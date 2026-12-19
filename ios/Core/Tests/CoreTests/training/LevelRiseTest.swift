@@ -10,7 +10,7 @@ final class LevelRiseTest: XCTestCase {
     }
 
     private func after(_ passage: Passage, _ test: TestLevel, _ rise: LevelRise) -> Passage {
-        SessionLevels.afterSession(passage, GeneratorFixtures.perfectRun("john", TestRules.perfectRunToLevelUp, test), rise, now: 9)
+        SessionLevels.afterSession(passage, GeneratorFixtures.perfectRun("john", TestRules.perfectRunToLevelUp, test), rise)
     }
 
     /// The level, the highest one and whether that waits to be taken, as the shared cases write them.

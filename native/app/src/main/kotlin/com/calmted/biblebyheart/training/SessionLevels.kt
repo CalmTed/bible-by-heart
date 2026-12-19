@@ -27,20 +27,21 @@ object SessionLevels {
     }
 
     /**
-     * [passage] after a session, with [history] holding its tests: the next level earned at [now]
-     * once its perfect run reaches [TestRules.PERFECT_RUN_TO_LEVEL_UP], and taken at once when
+     * [passage] after a session, with [history] holding its tests: the next level earned, at the time
+     * of its latest test, once its perfect run reaches [TestRules.PERFECT_RUN_TO_LEVEL_UP], and taken at once when
      * [rise] takes it, else left for the person to take. The same passage when nothing is earned.
      */
-    fun afterSession(passage: Passage, history: List<HistoryEntry>, rise: LevelRise, now: Long): Passage {
+    fun afterSession(passage: Passage, history: List<HistoryEntry>, rise: LevelRise): Passage {
         val top = passage.maxLevel
         if (top == PassageLevel.entries.last() || PerfectRun.of(history, passage) < TestRules.PERFECT_RUN_TO_LEVEL_UP) return passage
         val earned = PassageLevel.entries[top.ordinal + 1]
         val taken = rise.takes(earned)
+        val earnedAt = history.filter { it.passageId == passage.id }.maxOf { it.createdAt }
         return passage.copy(
             maxLevel = earned,
             level = if (taken) earned else passage.level,
             levelUpAvailable = !taken,
-            levelReachedAt = passage.levelReachedAt + (earned to now),
+            levelReachedAt = passage.levelReachedAt + (earned to earnedAt),
         )
     }
 }

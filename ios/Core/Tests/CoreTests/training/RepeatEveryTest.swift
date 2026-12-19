@@ -2,7 +2,7 @@ import Core
 import XCTest
 
 final class RepeatEveryTest: XCTestCase {
-    private let day: Int64 = 24 * 60 * 60 * 1000
+    private func trained() throws -> LocalDate { try LocalDate(year: 2026, month: 12, day: 10) }
 
     private func passage(_ every: Int?, reminderOn: Bool? = nil) throws -> Passage {
         try Passage(
@@ -13,11 +13,12 @@ final class RepeatEveryTest: XCTestCase {
 
     func testAPassageIsDueOnceItsDayHasBegunAndOnlyWhileItIsRepeated() throws {
         let every = try passage(3)
-        XCTAssertFalse(RepeatEvery.due(every, 0, 3 * day))
-        XCTAssertTrue(RepeatEvery.due(every, 0, 3 * day + 1))
-        XCTAssertTrue(RepeatEvery.due(every, nil, 4 * day))
-        XCTAssertFalse(RepeatEvery.due(try passage(3, reminderOn: false), 0, 10 * day))
-        XCTAssertFalse(RepeatEvery.due(try passage(nil), 0, 10 * day))
+        let trained = try trained()
+        XCTAssertFalse(RepeatEvery.due(every, trained, trained.plusDays(2)))
+        XCTAssertTrue(RepeatEvery.due(every, trained, trained.plusDays(3)))
+        XCTAssertTrue(RepeatEvery.due(every, nil, trained))
+        XCTAssertFalse(RepeatEvery.due(try passage(3, reminderOn: false), trained, trained.plusDays(10)))
+        XCTAssertFalse(RepeatEvery.due(try passage(nil), trained, trained.plusDays(10)))
     }
 
     func testARepeatStoredWithItsReminderOffIsNotRepeated() throws {
@@ -26,20 +27,13 @@ final class RepeatEveryTest: XCTestCase {
     }
 
     func testTheNextDayIsTheDayItIsDueOnAndTodayOnceThatHasCome() throws {
-        let today = try LocalDate(year: 2026, month: 12, day: 10)
-        let trained = today.epochDay * day + 15 * 60 * 60 * 1000
+        let trained = try trained()
+        let today = trained
         XCTAssertEqual(try LocalDate(year: 2026, month: 12, day: 17), RepeatEvery.nextDay(7, trained, today))
         XCTAssertEqual(try LocalDate(year: 2026, month: 12, day: 11), RepeatEvery.nextDay(1, trained, today))
         let later = try LocalDate(year: 2026, month: 12, day: 20)
         XCTAssertEqual(later, RepeatEvery.nextDay(7, trained, later))
         XCTAssertEqual(today, RepeatEvery.nextDay(7, nil, today))
-    }
-
-    func testTheNextDayAgreesWithWhenItIsDue() throws {
-        let trained = 20_000 * day + 5
-        let next = RepeatEvery.nextDay(3, trained, LocalDate(epochDay: 20_000))
-        XCTAssertFalse(RepeatEvery.due(try passage(3), trained, next.epochDay * day))
-        XCTAssertTrue(RepeatEvery.due(try passage(3), trained, next.epochDay * day + 1))
     }
 
     func testMoreAndFewerStepByADayFromNotRepeatedUpToTheMost() {

@@ -2,9 +2,7 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.TestOutcome
-import com.calmted.biblebyheart.stats.dateOf
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
@@ -33,37 +31,24 @@ object DailyMix {
     const val RECENT_TESTS = 5
 
     /**
-     * The turn of each of [passages] at [now] in [zone], from its tests [outcomes], when it was
-     * [lastTrainedAt] and its recent [slips], by passage id.
+     * The turn of each of [passages] on [today], from its tests [outcomes] and its recent [slips],
+     * by passage id.
      */
     fun turns(
         passages: List<Passage>,
         outcomes: Map<String, List<TestOutcome>>,
-        lastTrainedAt: Map<String, Long>,
         slips: Map<String, Int>,
-        now: Long,
-        zone: ZoneId,
-    ): Map<String, Turn> {
-        val today = dateOf(now, zone)
-        return passages.associate { passage ->
-            passage.id to turn(passage, SpacedGap.of(outcomes[passage.id].orEmpty(), zone), lastTrainedAt[passage.id], slips[passage.id] ?: 0, now, today)
-        }
+        today: LocalDate,
+    ): Map<String, Turn> = passages.associate { passage ->
+        passage.id to turn(passage, SpacedGap.of(outcomes[passage.id].orEmpty()), slips[passage.id] ?: 0, today)
     }
 
-    /**
-     * The turn of [passage], its [standing] in the rests (null for never trained), last trained at
-     * [lastTrainedAt], with recent [slips], at [now] on [today].
-     */
-    fun turn(passage: Passage, standing: SpacedGap.Standing?, lastTrainedAt: Long?, slips: Int, now: Long, today: LocalDate): Turn {
-        val own = RepeatEvery.days(passage)
-        if (standing == null && (own == null || lastTrainedAt == null)) return Turn.NEVER
-        val lastDay = standing?.lastDay ?: today
-        return if (own != null) {
-            Turn(RepeatEvery.due(passage, lastTrainedAt, now), true, (today.toEpochDay() - lastDay.toEpochDay()).toDouble() / own, slips)
-        } else {
-            val rest = requireNotNull(standing)
-            Turn(rest.dueOn(today), true, rest.sinceTrained(today), slips)
-        }
+    /** The turn of [passage], its [standing] in the rests (null for never trained), with recent [slips], on [today]. */
+    fun turn(passage: Passage, standing: SpacedGap.Standing?, slips: Int, today: LocalDate): Turn {
+        if (standing == null) return Turn.NEVER
+        val own = RepeatEvery.days(passage) ?: return Turn(standing.dueOn(today), true, standing.sinceTrained(today), slips)
+        val passed = (today.toEpochDay() - standing.lastDay.toEpochDay()).toDouble()
+        return Turn(RepeatEvery.due(passage, standing.lastDay, today), true, passed / own, slips)
     }
 
     /**

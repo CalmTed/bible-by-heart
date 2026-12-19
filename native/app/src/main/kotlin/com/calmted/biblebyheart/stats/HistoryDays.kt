@@ -8,7 +8,7 @@ import java.util.TreeMap
 
 /**
  * What was trained on each calendar day, in one time zone: every screen that counts days, time
- * or sessions reads them from here. A test counts for its [day] with all its tries ([timeMs]).
+ * or sessions reads them from here. A test counts for its day ([testDay]) with all its tries ([timeMs]).
  * Counted from the history rows by [of], or read from the totals stored beside them by
  * `HistoryStore.days`; both give the same.
  */
@@ -25,12 +25,24 @@ data class HistoryDays(
     val testsFrom: LocalDate?,
     /** How many tests each passage had on a day, by passage id, for the days from [testsFrom]. */
     val tests: Map<LocalDate, Map<String, Int>>,
+    /** When the last test of each day that ran past midnight finished; a day that ended in time is left out. */
+    val lateUntil: Map<LocalDate, Long> = emptyMap(),
 ) {
     /** The days trained, oldest first. */
     val days: Set<LocalDate> get() = time.keys
 
     /** The first day trained; null with no training. */
     val first: LocalDate? get() = if (time.isEmpty()) null else time.firstKey()
+
+    /** The first moment after [day] in [zone]: midnight, or the end of the training that ran past it. */
+    fun endOf(day: LocalDate, zone: ZoneId): Long = lateUntil[day]?.plus(1) ?: startOf(day.plusDays(1), zone)
+
+    /** The day the moment [at] counts for in [zone], such as a level reached then. */
+    fun dayOf(at: Long, zone: ZoneId): LocalDate {
+        val day = dateOf(at, zone)
+        val before = day.minusDays(1)
+        return if (before in lateUntil && at < endOf(before, zone)) before else day
+    }
 
     /** How many tests each passage had on [day], by passage id; [day] must be one [tests] covers. */
     fun testsOn(day: LocalDate): Map<String, Int> {
@@ -45,12 +57,13 @@ data class HistoryDays(
      */
     fun without(removed: List<HistoryEntry>, zone: ZoneId, sessionOf: (String) -> List<HistoryEntry>): HistoryDays {
         if (removed.isEmpty()) return this
+        val testDays = TestDays(zone, sessionOf)
         val keptTime = TreeMap(time)
         val keptTests = HashMap<LocalDate, MutableMap<String, Int>>()
         val keptCounts = HashMap(testCounts)
         for ((day, byPassage) in tests) keptTests[day] = HashMap(byPassage)
         for (entry in removed) {
-            val day = entry.day(zone)
+            val day = testDays.of(entry)
             require(testsFrom != null && !day.isBefore(testsFrom)) { "the tests of $day were not read" }
             val byPassage = keptTests.getValue(day)
             val left = byPassage.getValue(entry.passageId) - 1
@@ -64,30 +77,39 @@ data class HistoryDays(
             }
         }
         val keptByDay = HashMap(sessionsByDay)
+        val keptLate = HashMap(lateUntil)
         var keptSessions = sessions
         val removedIds = removed.mapTo(HashSet()) { it.id }
         for ((sessionId, gone) in removed.groupBy { it.sessionId }) {
             val kept = sessionOf(sessionId).filter { it.id !in removedIds }
             if (kept.isEmpty()) keptSessions--
-            for (day in gone.mapTo(HashSet()) { it.day(zone) }) {
-                if (kept.any { it.day(zone) == day }) continue
+            for ((day, goneOnDay) in gone.groupBy(testDays::of)) {
+                val keptOnDay = kept.filter { testDays.of(it) == day }
+                if (goneOnDay.any { it.finishedAt() == lateUntil[day] }) {
+                    val late = keptOnDay.map { it.finishedAt() }.filter { dateOf(it, zone) != day }.maxOrNull()
+                    if (late != null) keptLate[day] = late else keptLate.remove(day)
+                }
+                if (keptOnDay.isNotEmpty()) continue
                 val left = keptByDay.getValue(day) - 1
                 if (left == 0) keptByDay.remove(day) else keptByDay[day] = left
             }
         }
-        return HistoryDays(keptTime, keptCounts, keptByDay, keptSessions, testsFrom, keptTests)
+        return HistoryDays(keptTime, keptCounts, keptByDay, keptSessions, testsFrom, keptTests, keptLate)
     }
 
     companion object {
         val NONE = HistoryDays(TreeMap(), emptyMap(), emptyMap(), 0, null, emptyMap())
 
-        /** The days of [history] in [zone], the tests of every day included. */
+        /** The days of [history], which holds every test of its sessions, in [zone], the tests of every day included. */
         fun of(history: List<HistoryEntry>, zone: ZoneId): HistoryDays {
             val time = TreeMap<LocalDate, Long>()
             val sessions = HashMap<LocalDate, MutableSet<String>>()
             val tests = HashMap<LocalDate, MutableMap<String, Int>>()
+            val lateUntil = HashMap<LocalDate, Long>()
+            val testDays = TestDays.within(history, zone)
             for (entry in history) {
-                val day = entry.day(zone)
+                val day = testDays.of(entry)
+                if (day != dateOf(entry.finishedAt(), zone)) lateUntil.merge(day, entry.finishedAt(), ::maxOf)
                 time.merge(day, entry.timeMs(), Long::plus)
                 sessions.getOrPut(day) { HashSet() } += entry.sessionId
                 tests.getOrPut(day) { HashMap() }.merge(entry.passageId, 1, Int::plus)
@@ -99,6 +121,7 @@ data class HistoryDays(
                 sessions = history.mapTo(HashSet()) { it.sessionId }.size,
                 testsFrom = LocalDate.MIN,
                 tests = tests,
+                lateUntil = lateUntil,
             )
         }
     }

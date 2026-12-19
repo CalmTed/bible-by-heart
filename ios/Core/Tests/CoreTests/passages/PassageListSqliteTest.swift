@@ -1,5 +1,6 @@
 #if canImport(SQLite3) || canImport(WinSQLite3)
     import Core
+    import Foundation
     import XCTest
 
     /// The passage list read from and written to real sqlite.
@@ -20,7 +21,7 @@
         }
 
         private func load(_ parts: Storage.Parts) throws -> SavedPassages {
-            try PassageList.load(parts, interfaceLanguage: .english, selectedName: "Selected")
+            try PassageList.load(parts, interfaceLanguage: .english, selectedName: "Selected", zone: .current)
         }
 
         func testTheListReadsSavedPassagesWithTheirTagsAndKeptTextAndLeavesDeletedOnesOut() throws {
@@ -58,8 +59,8 @@
 
             let first = try load(parts)
             XCTAssertEqual(.address, first.order)
-            XCTAssertEqual(900, first.passages.first { $0.id == "genesis" }?.trainedAt)
-            XCTAssertNil(try XCTUnwrap(first.passages.first { $0.id == "john" }).trainedAt)
+            XCTAssertEqual(900, first.passages.first { $0.id == "genesis" }?.trained?.at)
+            XCTAssertNil(try XCTUnwrap(first.passages.first { $0.id == "john" }).trained)
 
             try PassageList.chooseOrder(parts, .oldestTrained)
             XCTAssertEqual(.oldestTrained, try load(parts).order)

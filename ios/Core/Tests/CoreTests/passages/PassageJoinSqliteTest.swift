@@ -1,5 +1,6 @@
 #if canImport(SQLite3) || canImport(WinSQLite3)
     import Core
+    import Foundation
     import XCTest
 
     /// Joining two passages in real sqlite.
@@ -55,8 +56,8 @@
             XCTAssertEqual(.three, first.level)
             XCTAssertEqual(["love", "hope", archive.id], other.tagIds)
             XCTAssertEqual("For God sent not", other.text)
-            XCTAssertEqual(500, try parts.history.lastTrainedAt()["other"])
-            XCTAssertNil(try parts.history.lastTrainedAt()["new"])
+            XCTAssertEqual(500, try parts.history.lastTrained(.current)["other"]?.at)
+            XCTAssertNil(try parts.history.lastTrained(.current)["new"])
             // Archived by the join, the two join nothing again.
             XCTAssertNil(try PassageJoin.join(parts, "first", "other", now: now))
         }

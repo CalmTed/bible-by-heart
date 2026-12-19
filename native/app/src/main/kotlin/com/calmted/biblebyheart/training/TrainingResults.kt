@@ -31,11 +31,11 @@ sealed interface TrainingResults {
         }
 
         /**
-         * Stores [result] at [now]: a test into the history, a step back with the passage's new
+         * Stores [result]: a test into the history, a step back with the passage's new
          * levels, and at the end the levels each trained passage has earned. Disk work: run it
          * through [Storage].
          */
-        fun store(parts: Storage.Parts, result: TrainingResults, now: Long) {
+        fun store(parts: Storage.Parts, result: TrainingResults) {
             when (result) {
                 is Done -> parts.history.append(result.entry)
                 is SteppedBack -> parts.inTransaction {
@@ -48,7 +48,7 @@ sealed interface TrainingResults {
                     parts.inTransaction {
                         for (id in result.passageIds) {
                             val saved = parts.passages.get(id) ?: continue
-                            val after = SessionLevels.afterSession(saved, TrainingPlan.historyOf(parts.history, listOf(saved)), rise, now)
+                            val after = SessionLevels.afterSession(saved, TrainingPlan.historyOf(parts.history, listOf(saved)), rise)
                             if (after != saved) parts.passages.save(after)
                         }
                     }

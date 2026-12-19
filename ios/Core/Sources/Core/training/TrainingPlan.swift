@@ -256,10 +256,9 @@ public enum TrainingPlan {
         let archiveTagIds = Set(tags.filter { $0.name == Tag.archivedName }.map(\.id))
         var turns: [String: Turn] = [:]
         if mode.order == .oldestTrained {
-            let outcomes = try parts.history.outcomes(passages.map(\.id))
-            let lastTrainedAt = try parts.history.lastTrainedAt()
+            let outcomes = try parts.history.outcomes(passages.map(\.id), zone: zone)
             let slips = try parts.history.recentSlips(DailyMix.recentTests)
-            turns = DailyMix.turns(passages, outcomes: outcomes, lastTrainedAt: lastTrainedAt, slips: slips, now: now, zone: zone)
+            turns = DailyMix.turns(passages, outcomes: outcomes, slips: slips, today: LocalDate.of(now, in: zone))
         }
         return try session(
             passages, archiveTagIds: archiveTagIds, historyOf: history, textOf: textOf, languageOf: languageOf, random: random,

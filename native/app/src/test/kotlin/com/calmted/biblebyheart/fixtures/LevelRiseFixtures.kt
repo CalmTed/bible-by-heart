@@ -29,7 +29,7 @@ internal object LevelRiseFixtures {
                 "passages" to JsonArray(passages().map { passage ->
                     obj(
                         "before" to standing(passage),
-                        "afterPerfectRun" to standing(SessionLevels.afterSession(passage, run(passage), rise, now = 9L)),
+                        "afterPerfectRun" to standing(SessionLevels.afterSession(passage, run(passage), rise)),
                         "shown" to standing(rise.shown(passage)),
                         "raised" to standing(rise.raised(passage)),
                     )

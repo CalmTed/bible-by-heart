@@ -41,6 +41,11 @@ public final class DeviceStore {
 
     public func setHistoryDaysZone(_ zoneId: String) throws { try setText(Self.historyDaysZone, zoneId) }
 
+    /// Forgets the zone of the day totals, so they are counted anew when next read.
+    func forgetHistoryDaysZone() throws {
+        try db.execute("DELETE FROM device WHERE key = ?", [.text(Self.historyDaysZone)])
+    }
+
     /// The signed-in session as the account's vault sealed it; nil when signed out.
     public func accountSession() throws -> String? { try text(Self.accountSession) }
 

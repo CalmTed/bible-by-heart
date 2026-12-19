@@ -43,12 +43,14 @@ public struct StatsRecords: Hashable, Sendable {
     ) -> StatsRecords {
         StatsRecords(
             milestones: Milestone.progress(history, passages, streak, now: now, zone: zone),
-            recentLevelUps: recentLevelUps(passages, now: now, zone: zone, nameOf: nameOf)
+            recentLevelUps: recentLevelUps(history, passages, now: now, zone: zone, nameOf: nameOf)
         )
     }
 
     /// The latest level-ups of the passages not deleted, each level above the first, up to `now`.
-    private static func recentLevelUps(_ passages: [Passage], now: Int64, zone: TimeZone, nameOf: (Passage) -> String) -> [LevelUp] {
+    private static func recentLevelUps(
+        _ history: HistoryDays, _ passages: [Passage], now: Int64, zone: TimeZone, nameOf: (Passage) -> String
+    ) -> [LevelUp] {
         var ups: [(passage: Passage, level: PassageLevel, at: Int64, order: Int)] = []
         for passage in passages where !passage.deleted {
             // In level order, so equal moments keep one order on every run.
@@ -60,6 +62,6 @@ public struct StatsRecords: Hashable, Sendable {
         // Stable, as Kotlin's sortedByDescending: equal moments keep the passages' order.
         return ups.sorted { $0.at != $1.at ? $0.at > $1.at : $0.order < $1.order }
             .prefix(recentLevelUpsShown)
-            .map { LevelUp(name: nameOf($0.passage), level: $0.level, day: LocalDate.of($0.at, in: zone), at: $0.at) }
+            .map { LevelUp(name: nameOf($0.passage), level: $0.level, day: history.dayOf($0.at, zone: zone), at: $0.at) }
     }
 }

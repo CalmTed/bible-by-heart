@@ -37,17 +37,17 @@ class SessionLevelsTest {
     @Test
     fun aFullPerfectRunEarnsTheNextLevelAndTakesItWhenLevelsRiseByThemselves() {
         val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L20)
-        val after = SessionLevels.afterSession(atTwo, history, rise = freely, now = 9L)
+        val after = SessionLevels.afterSession(atTwo, history, rise = freely)
         assertEquals(PassageLevel.THREE, after.maxLevel)
         assertEquals(PassageLevel.THREE, after.level)
         assertFalse(after.levelUpAvailable)
-        assertEquals(9L, after.levelReachedAt[PassageLevel.THREE])
+        assertEquals("at the time of the test that earned it", history.maxOf { it.createdAt }, after.levelReachedAt[PassageLevel.THREE])
     }
 
     @Test
     fun withoutAutoLevelUpTheLevelIsOfferedAndTheOldOneKept() {
         val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L20)
-        val after = SessionLevels.afterSession(atTwo, history, rise = byHand, now = 9L)
+        val after = SessionLevels.afterSession(atTwo, history, rise = byHand)
         assertEquals(PassageLevel.THREE, after.maxLevel)
         assertEquals(PassageLevel.TWO, after.level)
         assertTrue(after.levelUpAvailable)
@@ -56,16 +56,16 @@ class SessionLevelsTest {
     @Test
     fun aShortRunOrATestBelowTheTopLevelEarnsNothing() {
         val short = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP - 1, TestLevel.L20)
-        assertEquals(atTwo, SessionLevels.afterSession(atTwo, short, rise = freely, now = 9L))
+        assertEquals(atTwo, SessionLevels.afterSession(atTwo, short, rise = freely))
         val lower = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L10)
-        assertEquals(atTwo, SessionLevels.afterSession(atTwo, lower, rise = freely, now = 9L))
+        assertEquals(atTwo, SessionLevels.afterSession(atTwo, lower, rise = freely))
     }
 
     @Test
     fun theLastLevelEarnsNothingMore() {
         val top = passage("john", Address(42, 3, 16), maxLevel = PassageLevel.FIVE)
         val history = perfectRun("john", TestRules.PERFECT_RUN_TO_LEVEL_UP, TestLevel.L50)
-        assertEquals(top, SessionLevels.afterSession(top, history, rise = freely, now = 9L))
+        assertEquals(top, SessionLevels.afterSession(top, history, rise = freely))
     }
 
     @Test

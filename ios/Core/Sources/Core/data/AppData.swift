@@ -205,7 +205,7 @@ public final class AppData: Sendable {
         storage.runFor(
             Storage.passagesTag,
             {
-                try PassageList.load($0, interfaceLanguage: interfaceLanguage, selectedName: selectedTagName)
+                try PassageList.load($0, interfaceLanguage: interfaceLanguage, selectedName: selectedTagName, zone: .current)
             }, onResult: onLoaded)
     }
 
@@ -267,7 +267,8 @@ public final class AppData: Sendable {
     /// Reads what the saved passage `id`'s history tells, nil when it is gone, then calls
     /// `onLoaded` on the main thread.
     public func loadPassageAbout(_ id: String, onLoaded: @escaping @Sendable (Result<PassageAbout?, any Error>) -> Void) {
-        storage.runFor(Storage.passagesTag, { try PassageAbout.load($0, id) }, onResult: onLoaded)
+        let zone = TimeZone.current
+        storage.runFor(Storage.passagesTag, { try PassageAbout.load($0, id, zone: zone) }, onResult: onLoaded)
     }
 
     /// Saves the passage editor's changes to the saved passage `id`, with the tags `tags`, its
@@ -358,9 +359,8 @@ public final class AppData: Sendable {
     /// the main thread; a failed write is only kept in the log. The screens hand results over
     /// through one `TrainingResults.Queue`, so each is stored after those before it.
     public func storeTraining(_ result: TrainingResults, onStored: @escaping @Sendable () -> Void) {
-        let now = Storage.systemClock()
         let storage = storage
-        storage.runFor(result.logTag, { try TrainingResults.store($0, result, now: now) }) { stored in
+        storage.runFor(result.logTag, { try TrainingResults.store($0, result) }) { stored in
             if case .success = stored { storage.logEvent(result.logTag, result.logMessage) }
             onStored()
         }

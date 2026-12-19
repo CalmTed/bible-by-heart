@@ -30,7 +30,6 @@ import com.calmted.biblebyheart.training.TestInput
 import com.calmted.biblebyheart.training.Turn
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.random.Random
 
 /** The tests the generators make from a seed, the rests a history gives, and a daily session's order. */
@@ -75,21 +74,20 @@ internal object TrainingFixtures {
         )
     }
 
-    /** Histories drawn by chance, in Kyiv's time, with the rest each gives and what a session grew it to. */
+    /** Histories drawn by chance, each test with the day it counts for, with the rest each gives and what a session grew it to. */
     fun spacedGapCases(): List<JsonValue> {
-        val zone = ZoneId.of("Europe/Kyiv")
         val random = Random(11)
         val start = LocalDate.of(2026, 1, 1).toEpochDay() * DAY_MS
         return (0 until 40).map { case ->
             var at = start + random.nextInt(0, 24) * HOUR_MS
             val outcomes = (0 until case % 15).map {
                 at += random.nextInt(1, 24 * 40) * HOUR_MS
-                TestOutcome(at, random.nextInt(4) == 0)
+                TestOutcome(at, LocalDate.ofEpochDay(at / DAY_MS), random.nextInt(4) == 0)
             }
             val sessionStart = if (outcomes.isEmpty()) at else outcomes[random.nextInt(outcomes.size)].at
-            val standing = SpacedGap.of(outcomes, zone)
+            val standing = SpacedGap.of(outcomes)
             obj(
-                "outcomes" to JsonArray(outcomes.map { obj("at" to JsonInteger(it.at), "slipped" to bool(it.slipped)) }),
+                "outcomes" to JsonArray(outcomes.map { obj("at" to JsonInteger(it.at), "day" to JsonInteger(it.day.toEpochDay()), "slipped" to bool(it.slipped)) }),
                 "standing" to (
                     standing?.let {
                         obj(
@@ -101,7 +99,7 @@ internal object TrainingFixtures {
                     ),
                 "sessionStart" to JsonInteger(sessionStart),
                 "sessionEnd" to JsonInteger(at),
-                "grewTo" to int(SpacedGap.grewTo(outcomes, sessionStart, at, zone)),
+                "grewTo" to int(SpacedGap.grewTo(outcomes, sessionStart, at)),
             )
         }
     }

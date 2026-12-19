@@ -11,6 +11,7 @@ import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TrainMode
+import com.calmted.biblebyheart.stats.dateOf
 import com.calmted.biblebyheart.translations.TranslationNames
 import java.time.ZoneId
 import kotlin.random.Random
@@ -224,11 +225,9 @@ object TrainingPlan {
         val archiveTagIds = parts.tags.all().filter { it.name == Tag.ARCHIVED_NAME }.mapTo(HashSet()) { it.id }
         val turns = if (mode.order != PassageOrder.OLDEST_TRAINED) emptyMap() else DailyMix.turns(
             passages,
-            parts.history.outcomes(passages.map { it.id }),
-            parts.history.lastTrainedAt(),
+            parts.history.outcomes(passages.map { it.id }, zone),
             parts.history.recentSlips(DailyMix.RECENT_TESTS),
-            now,
-            zone,
+            dateOf(now, zone),
         )
         return session(passages, archiveTagIds, history, textOf, languageOf, random, mode = mode, turns = turns, developerMode = settings.developerMode)
     }

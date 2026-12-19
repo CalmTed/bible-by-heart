@@ -46,6 +46,11 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setHistoryDaysZone(zoneId: String) = setText(HISTORY_DAYS_ZONE, zoneId)
 
+    /** Forgets the zone of the day totals, so they are counted anew when next read. */
+    fun forgetHistoryDaysZone() {
+        db.delete("device", "key = ?", arrayOf(HISTORY_DAYS_ZONE))
+    }
+
     /** The signed-in session as the account's vault sealed it; null when signed out. */
     fun accountSession(): String? = text(ACCOUNT_SESSION)
 

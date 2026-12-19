@@ -51,7 +51,7 @@ final class TrainedDaysTest: XCTestCase {
     }
 
     func testATestCountsForTheDayItsLastTryFinished() throws {
-        let trained = try days(test(try at("2026-12-05T23:59"), try at("2026-12-06T00:01")))
+        let trained = try days(test(try at("2026-12-05T23:50"), try at("2026-12-06T00:01")))
         XCTAssertEqual(Streak(1, today: true), trained.streak(try today()))
     }
 

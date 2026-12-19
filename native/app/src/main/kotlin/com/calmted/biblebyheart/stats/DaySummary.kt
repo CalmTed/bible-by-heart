@@ -20,7 +20,7 @@ import java.time.ZoneId
  * is the run of days trained in a row that ends on [day] (0 when it was not trained), and
  * [trainedWeek] the days trained in the Monday-to-Sunday week that holds [day]. [milestones] are
  * the milestones reached on [day], in [Milestone.allOf]'s order. [toRepeat] are the passages with a slipped test on
- * [day], each once. A test counts for its [day]; a slip only marks its test, how many there were
+ * [day], each once. A test counts for its day ([testDay]); a slip only marks its test, how many there were
  * is never part of it.
  */
 data class DaySummary(
@@ -51,10 +51,10 @@ data class DaySummary(
             zone: ZoneId,
             now: Long,
         ): DaySummary {
-            val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
-            val end = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            // A training begun just before midnight has tests of the day past it.
+            val until = startOf(day.plusDays(1), zone) + LATE_TRAINING_MS
             return of(
-                parts.history.days(zone, testsFrom = null), parts.history.between(start, end),
+                parts.history.days(zone, testsFrom = null), parts.history.between(startOf(day, zone), until),
                 parts.history::session, parts.history::testedInOtherSession,
                 parts.passages.allWithDeleted(), day, zone, now,
                 textOf = textsToLearn(parts),
@@ -84,7 +84,8 @@ data class DaySummary(
         ): DaySummary {
             val trained = TrainedTime.of(days)
             val byId = passages.associateBy { it.id }
-            val tests = history.filter { it.day(zone) == day }.sortedBy { it.startedAt() }
+            val testDays = TestDays(zone, sessionOf)
+            val tests = history.filter { testDays.of(it) == day }.sortedBy { it.startedAt() }
             val words = HashMap<String, List<String>>()
             val sessions = tests.groupBy { it.sessionId }.map { (sessionId, sessionTests) ->
                 val risen = levelUps(sessionTests, sessionOf(sessionId), testedElsewhere, byId)
@@ -113,7 +114,7 @@ data class DaySummary(
             val tested = sessions.flatMap { it.tests }
             val monday = day.minusDays(day.dayOfWeek.value - 1L)
             val inARow = inARow(day, trained)
-            val endOfDay = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val endOfDay = days.endOf(day, zone)
             return DaySummary(
                 day = day,
                 score = AppTotals.score(passages, endOfDay),
@@ -124,7 +125,7 @@ data class DaySummary(
                 dayAfter = trained.dayAfter(day),
                 inARow = inARow,
                 trainedWeek = (0L..6L).map { monday.plusDays(it) }.filter(trained::trained).toSet(),
-                milestones = Milestone.allOf(days, passages, Streak(inARow, inARow > 0), minOf(now, endOfDay - 1), zone),
+                milestones = Milestone.allOf(days, passages, Streak(inARow, inARow > 0), minOf(now, endOfDay - 1), zone, today = day),
                 toRepeat = tested
                     .filter { it.slipped && byId[it.passageId]?.deleted == false }
                     .distinctBy { it.passageId }
@@ -166,10 +167,6 @@ data class DaySummary(
         }
 
         private fun verses(passage: Passage): Int = passage.address.verseCount(Numbering.of(passage.translationId))
-
-        private fun HistoryEntry.startedAt(): Long = tries.firstOrNull()?.startedAt ?: createdAt
-
-        private fun HistoryEntry.finishedAt(): Long = tries.lastOrNull()?.finishedAt ?: createdAt
     }
 }
 

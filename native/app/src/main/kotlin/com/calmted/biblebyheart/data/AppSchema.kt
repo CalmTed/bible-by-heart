@@ -275,6 +275,16 @@ object AppSchema {
         """,
     )
 
+    /**
+     * A training begun just before midnight counts for the day it began: each session of a day keeps
+     * when its last test of that day past midnight finished, none when there is none. The totals are
+     * counted anew from every entry.
+     */
+    private val lateTrainings = Migration(
+        "ALTER TABLE history_day_sessions ADD COLUMN late_until INTEGER",
+        "DELETE FROM device WHERE key = 'history-days-zone'",
+    )
+
     val schema = Schema(
         listOf(
             parts,
@@ -290,6 +300,7 @@ object AppSchema {
             historyBySession,
             historyLatest,
             levelTargetReached,
+            lateTrainings,
         ),
     )
 

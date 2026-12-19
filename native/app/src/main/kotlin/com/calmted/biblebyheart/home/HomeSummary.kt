@@ -92,9 +92,14 @@ data class HomeSummary(
             now: Long,
             zone: ZoneId,
         ): HomeSummary {
-            val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            return HomeSummary(hasPassages, TrainedDays.of(history, zone, kept).streak(today))
+            return HomeSummary(hasPassages, streak(history, copiedAt, movedAt, today, zone))
+        }
+
+        /** The days of [history] in a row as of [today], the old app's time kept as [of] says. */
+        fun streak(history: HistoryDays, copiedAt: Long?, movedAt: Long?, today: LocalDate, zone: ZoneId): Streak {
+            val kept = if (copiedAt != null && movedAt != null) OldAppCopy.keptSpan(copiedAt, movedAt) else null
+            return TrainedDays.of(history, zone, kept).streak(today)
         }
     }
 }

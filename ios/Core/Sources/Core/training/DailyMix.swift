@@ -31,46 +31,32 @@ public enum DailyMix {
     /// How many of a passage's latest tests count its slips: how many of them had any error.
     public static let recentTests = 5
 
-    /// The turn of each of `passages` at `now` in `zone`, from its tests `outcomes`, when it was
-    /// `lastTrainedAt` and its recent `slips`, by passage id.
+    /// The turn of each of `passages` on `today`, from its tests `outcomes` and its recent `slips`,
+    /// by passage id.
     public static func turns(
         _ passages: [Passage],
         outcomes: [String: [TestOutcome]],
-        lastTrainedAt: [String: Int64],
         slips: [String: Int],
-        now: Int64,
-        zone: TimeZone
+        today: LocalDate
     ) -> [String: Turn] {
-        let today = LocalDate.of(now, in: zone)
         var turns: [String: Turn] = [:]
         for passage in passages {
-            turns[passage.id] = turn(
-                passage, SpacedGap.of(outcomes[passage.id] ?? [], zone), lastTrainedAt[passage.id], slips[passage.id] ?? 0, now, today
-            )
+            turns[passage.id] = turn(passage, SpacedGap.of(outcomes[passage.id] ?? []), slips[passage.id] ?? 0, today)
         }
         return turns
     }
 
-    /// The turn of `passage`, its `standing` in the rests (nil for never trained), last trained at
-    /// `lastTrainedAt`, with recent `slips`, at `now` on `today`.
-    public static func turn(
-        _ passage: Passage,
-        _ standing: SpacedGap.Standing?,
-        _ lastTrainedAt: Int64?,
-        _ slips: Int,
-        _ now: Int64,
-        _ today: LocalDate
-    ) -> Turn {
-        let own = RepeatEvery.days(passage)
-        if let own, standing != nil || lastTrainedAt != nil {
-            let lastDay = standing?.lastDay ?? today
-            return Turn(
-                due: RepeatEvery.due(passage, lastTrainedAt, now), trained: true,
-                restPassed: Double(today.epochDay - lastDay.epochDay) / Double(own), slips: slips
-            )
+    /// The turn of `passage`, its `standing` in the rests (nil for never trained), with recent
+    /// `slips`, on `today`.
+    public static func turn(_ passage: Passage, _ standing: SpacedGap.Standing?, _ slips: Int, _ today: LocalDate) -> Turn {
+        guard let standing else { return .never }
+        guard let own = RepeatEvery.days(passage) else {
+            return Turn(due: standing.dueOn(today), trained: true, restPassed: standing.sinceTrained(today), slips: slips)
         }
-        guard own == nil, let standing else { return .never }
-        return Turn(due: standing.dueOn(today), trained: true, restPassed: standing.sinceTrained(today), slips: slips)
+        return Turn(
+            due: RepeatEvery.due(passage, standing.lastDay, today), trained: true,
+            restPassed: Double(today.epochDay - standing.lastDay.epochDay) / Double(own), slips: slips
+        )
     }
 
     /// The first `count` of `passages` for a session, by their `turns` (a passage missing there

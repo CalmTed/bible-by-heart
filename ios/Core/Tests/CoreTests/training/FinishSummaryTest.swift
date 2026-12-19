@@ -176,20 +176,22 @@ final class FinishSummaryTest: XCTestCase {
 
     func testAPassageWhoseRestLengthenedSaysWhenItComesNextAndOnlyThatOne() throws {
         let day: Int64 = 86_400_000
-        let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        let earlier = [TestOutcome(at: day, slipped: false), TestOutcome(at: 2 * day, slipped: false)]
+        let earlier = [
+            TestOutcome(at: day, day: LocalDate(epochDay: 1), slipped: false),
+            TestOutcome(at: 2 * day, day: LocalDate(epochDay: 2), slipped: false),
+        ]
         let session = test("john", at: 5 * day + 1_000)
-        let outcomes = ["john": earlier + [TestOutcome(at: session.createdAt, slipped: false)]]
+        let outcomes = ["john": earlier + [TestOutcome(at: session.createdAt, day: LocalDate(epochDay: 5), slipped: false)]]
         let summary = try FinishSummary.of(
             [session, test("psalm", at: 5 * day + 2_000)], [try john(), try psalm()], streak, GeneratorFixtures.testedElsewhere([]),
             textOf: { $0.text }, nameOf: { $0.id },
-            restGrewTo: { FinishSummary.restGrewTo($0, outcomes[$0.id] ?? [], session.createdAt, session.createdAt, zone) }
+            restGrewTo: { FinishSummary.restGrewTo($0, outcomes[$0.id] ?? [], session.createdAt, session.createdAt) }
         )
         XCTAssertEqual(7, try trained(summary, "john").againInDays)
         XCTAssertNil(try trained(summary, "psalm").againInDays, "trained the first time: no rest grew")
         let ownDays = RepeatEvery.set(try john(), 2)
         XCTAssertNil(
-            FinishSummary.restGrewTo(ownDays, outcomes["john"] ?? [], session.createdAt, session.createdAt, zone),
+            FinishSummary.restGrewTo(ownDays, outcomes["john"] ?? [], session.createdAt, session.createdAt),
             "the person's own days stay"
         )
     }

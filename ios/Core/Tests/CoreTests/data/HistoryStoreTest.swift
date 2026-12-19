@@ -157,7 +157,78 @@
             try append(entries, to: parts)
             XCTAssertEqual(latestSessionsOf(entries), try parts.history.latestSessions(["p0", "p1", "p2", "p3", "p4"]))
             let lastTrained = Dictionary(grouping: entries, by: \.passageId).mapValues { $0.map(\.createdAt).max() ?? 0 }
-            XCTAssertEqual(lastTrained, try parts.history.lastTrainedAt())
+            XCTAssertEqual(lastTrained, try parts.history.lastTrained(try zone("Europe/Kyiv")).mapValues(\.at))
+        }
+
+        /// Trainings begun within minutes of midnight over a month; some first tests are missed and
+        /// come back as the last ones, some trainings are left open till the morning.
+        private func lateTrainings(_ random: SeededRandom) throws -> [HistoryEntry] {
+            let first = try LocalDate(year: 2026, month: 3, day: 21)
+            let kyiv = try zone("Europe/Kyiv")
+            func entry(_ id: String, _ session: String, _ passage: String, _ tries: [TestTry]) -> HistoryEntry {
+                HistoryEntry(
+                    id: id, createdAt: tries.last?.finishedAt ?? 0, sessionId: session, passageId: passage, level: .l10, tries: tries,
+                    question: TestQuestion(), errorCount: tries.count - 1
+                )
+            }
+            var entries: [HistoryEntry] = []
+            for day in 0..<30 {
+                let begun = first.plusDays(Int64(day)).start(in: kyiv) - 10 * 60_000 + Int64(random.nextInt(until: 12 * 60_000))
+                var at = begun + (random.nextBoolean() ? 10_000 : 5 * 60_000)
+                for test in 0..<random.nextInt(from: 1, until: 6) {
+                    let from = at
+                    at += Int64(random.nextInt(from: 5_000, until: 200_000))
+                    entries.append(
+                        entry("l\(day)-\(test)", "late\(day)", "p\(random.nextInt(until: 3))", [TestTry(startedAt: from, finishedAt: at)]))
+                }
+                if random.nextBoolean() {
+                    let tries = [TestTry(startedAt: begun, finishedAt: begun + 5_000), TestTry(startedAt: at, finishedAt: at + 9_000)]
+                    entries.append(entry("l\(day)-missed", "late\(day)", "p3", tries))
+                }
+                if random.nextInt(until: 4) == 0 {
+                    let tries = [TestTry(startedAt: at, finishedAt: at + 8 * 3_600_000)]
+                    entries.append(entry("l\(day)-open", "late\(day)", "p4", tries))
+                }
+            }
+            return entries
+        }
+
+        func testTrainingsBegunJustBeforeMidnightAreCountedTheSameOneByOneAndAnew() throws {
+            let kyiv = try zone("Europe/Kyiv")
+            let newYork = try zone("America/New_York")
+            let entries = try lateTrainings(SeededRandom(seed: Int32(12)))
+            let expected = HistoryDays.of(entries, zone: kyiv)
+            XCTAssertGreaterThan(expected.lateUntil.count, 3, "some days ran past midnight")
+            let oneByOne = try open("days-late-appended")
+            _ = try allDays(oneByOne, kyiv)
+            for entry in entries {
+                try oneByOne.history.append(entry)
+                if entry.id.hasSuffix("-0") { _ = try allDays(oneByOne, kyiv) }
+            }
+            XCTAssertEqual(expected, try allDays(oneByOne, kyiv))
+            let anew = try open("days-late-counted")
+            try append(entries, to: anew)
+            XCTAssertEqual(expected, try allDays(anew, kyiv))
+            XCTAssertEqual(HistoryDays.of(entries, zone: newYork), try allDays(anew, newYork))
+        }
+
+        func testATrainingBegunJustBeforeMidnightLeavesTheNextDayUntrained() throws {
+            let parts = try open("days-late-one")
+            let kyiv = try zone("Europe/Kyiv")
+            let twentieth = try LocalDate(year: 2026, month: 3, day: 20)
+            let midnight = twentieth.plusDays(1).start(in: kyiv)
+            func test(_ id: String, _ from: Int64, _ to: Int64) -> HistoryEntry {
+                HistoryEntry(
+                    id: id, createdAt: to, sessionId: "s", passageId: "p", level: .l10, tries: [TestTry(startedAt: from, finishedAt: to)],
+                    question: TestQuestion(), errorCount: 0
+                )
+            }
+            _ = try allDays(parts, kyiv)
+            try parts.history.append(test("a", midnight - 120_000, midnight - 60_000))
+            try parts.history.append(test("b", midnight - 60_000, midnight + 60_000))
+            XCTAssertEqual([twentieth], try allDays(parts, kyiv).days)
+            XCTAssertEqual(["p": LastTrained(at: midnight + 60_000, day: twentieth)], try parts.history.lastTrained(kyiv))
+            XCTAssertEqual([twentieth, twentieth], try parts.history.outcomes(["p"], zone: kyiv)["p"]?.map(\.day))
         }
 
         func testOfTestsMadeAtTheSameTimeTheOneAddedLastIsTheNewest() throws {
@@ -226,10 +297,14 @@
             let parts = try open("reads-outcomes")
             try append(try history(SeededRandom(seed: Int32(13)), days: 40), to: parts)
             let ids = ["p0", "p1", "p3"]
+            let utc = try zone("UTC")
             let expected = Dictionary(grouping: try parts.history.all().filter { ids.contains($0.passageId) }, by: \.passageId)
-                .mapValues { tests in tests.map { TestOutcome(at: $0.createdAt, slipped: $0.errorCount > 0) } }
+                .mapValues { tests in
+                    // The sample's trainings begin hours before midnight in this zone, so each test counts for its own date.
+                    tests.map { TestOutcome(at: $0.createdAt, day: LocalDate.of($0.createdAt, in: utc), slipped: $0.errorCount > 0) }
+                }
             XCTAssertEqual(2, Set(expected.values.joined().map(\.slipped)).count, "the sample has slipped and clean tests")
-            XCTAssertEqual(expected, try parts.history.outcomes(ids + ["gone"]))
+            XCTAssertEqual(expected, try parts.history.outcomes(ids + ["gone"], zone: utc))
         }
 
         func testTheNewestEntriesAreReadDownToTheFirstThatEndsThem() throws {

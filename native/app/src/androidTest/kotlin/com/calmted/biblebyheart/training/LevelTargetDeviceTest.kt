@@ -37,9 +37,9 @@ class LevelTargetDeviceTest {
                 id = "$session$i", createdAt = done, sessionId = session, passageId = "p", level = level,
                 tries = listOf(TestTry(done - 1, done)), question = TestQuestion(), errorCount = 0,
             )
-            TrainingResults.store(this, TrainingResults.Done(entry), done)
+            TrainingResults.store(this, TrainingResults.Done(entry))
         }
-        TrainingResults.store(this, TrainingResults.Ended(setOf("p")), at + 10)
+        TrainingResults.store(this, TrainingResults.Ended(setOf("p")))
         return finish(session, at + 11)
     }
 

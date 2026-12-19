@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.passages
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.LastTrained
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
@@ -10,6 +11,7 @@ import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TranslationText
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,7 +46,7 @@ class PassageListTest {
         interfaceLanguage: BookNameLanguage = BookNameLanguage.ENGLISH,
         kept: Map<Pair<String, Address>, String> = emptyMap(),
         trained: Map<String, Long> = emptyMap(),
-    ) = PassageList.items(passages, tags, interfaceLanguage, { id, address -> kept[id to address] }, trained::get)
+    ) = PassageList.items(passages, tags, interfaceLanguage, { id, address -> kept[id to address] }, { id -> trained[id]?.let { LastTrained(it, LocalDate.EPOCH) } })
 
     private val romans828 = Address(44, 8, 28)
 
@@ -105,8 +107,8 @@ class PassageListTest {
         assertEquals(PassageLevel.TWO, r.level)
         assertEquals(PassageLevel.FOUR, r.maxLevel)
         assertEquals(30L, r.createdAt)
-        assertEquals(300L, r.trainedAt)
-        assertEquals(null, mixed.single { it.id == "p" }.trainedAt)
+        assertEquals(300L, r.trained?.at)
+        assertEquals(null, mixed.single { it.id == "p" }.trained)
     }
 
     @Test

@@ -42,7 +42,8 @@ final class PassageListTest: XCTestCase {
     ) -> [ListedPassage] {
         PassageList.items(
             passages, tags: tags ?? [gospel, comfort], interfaceLanguage: interfaceLanguage,
-            keptText: { kept[Kept(translationId: $0, address: $1)] }, trainedAt: { trained[$0] }
+            keptText: { kept[Kept(translationId: $0, address: $1)] },
+            trained: { id in trained[id].map { LastTrained(at: $0, day: LocalDate(epochDay: 0)) } }
         )
     }
 
@@ -108,8 +109,8 @@ final class PassageListTest: XCTestCase {
         XCTAssertEqual(.two, r.level)
         XCTAssertEqual(.four, r.maxLevel)
         XCTAssertEqual(30, r.createdAt)
-        XCTAssertEqual(300, r.trainedAt)
-        XCTAssertNil(try XCTUnwrap(mixed.first { $0.id == "p" }).trainedAt)
+        XCTAssertEqual(300, r.trained?.at)
+        XCTAssertNil(try XCTUnwrap(mixed.first { $0.id == "p" }).trained)
     }
 
     func testTheBookIsNamedInTheLanguageOfThePassagesTranslation() throws {

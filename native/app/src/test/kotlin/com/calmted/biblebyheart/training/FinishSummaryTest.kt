@@ -6,12 +6,14 @@ import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.Settings
+import com.calmted.biblebyheart.data.TestOutcome
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.WrongWord
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.training.GeneratorFixtures.entry
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
 import com.calmted.biblebyheart.training.GeneratorFixtures.testedElsewhere
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -175,18 +177,17 @@ class FinishSummaryTest {
     @Test
     fun aPassageWhoseRestLengthenedSaysWhenItComesNextAndOnlyThatOne() {
         val day = 86_400_000L
-        val zone = java.time.ZoneOffset.UTC
-        val earlier = listOf(com.calmted.biblebyheart.data.TestOutcome(day, false), com.calmted.biblebyheart.data.TestOutcome(2 * day, false))
+        val earlier = listOf(TestOutcome(day, LocalDate.ofEpochDay(1), false), TestOutcome(2 * day, LocalDate.ofEpochDay(2), false))
         val session = test("john", at = 5 * day + 1_000)
-        val outcomes = mapOf("john" to earlier + com.calmted.biblebyheart.data.TestOutcome(session.createdAt, false))
+        val outcomes = mapOf("john" to earlier + TestOutcome(session.createdAt, LocalDate.ofEpochDay(5), false))
         val summary = FinishSummary.of(
             listOf(session, test("psalm", at = 5 * day + 2_000)), listOf(john, psalm), streak, testedElsewhere(emptyList()),
             textOf = { it.text }, nameOf = { it.id },
-            restGrewTo = { FinishSummary.restGrewTo(it, outcomes[it.id].orEmpty(), session.createdAt, session.createdAt, zone) },
+            restGrewTo = { FinishSummary.restGrewTo(it, outcomes[it.id].orEmpty(), session.createdAt, session.createdAt) },
         )
         assertEquals(7, summary.passages.first { it.id == "john" }.againInDays)
         assertNull("trained the first time: no rest grew", summary.passages.first { it.id == "psalm" }.againInDays)
         val ownDays = RepeatEvery.set(john, 2)
-        assertNull("the person's own days stay", FinishSummary.restGrewTo(ownDays, outcomes.getValue("john"), session.createdAt, session.createdAt, zone))
+        assertNull("the person's own days stay", FinishSummary.restGrewTo(ownDays, outcomes.getValue("john"), session.createdAt, session.createdAt))
     }
 }

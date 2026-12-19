@@ -65,14 +65,21 @@ public enum Milestone: Hashable, Sendable {
         allOf(history, passages, streak, now: now, zone: zone).first
     }
 
-    /// Every milestone reached today, as `of` reads them, in this order: the first training, the
-    /// days in a row, the verses, the passages, the hours, the repetitions; at most one of each
+    /// Every milestone reached on `today`, the day of `now` unless another is given, as `of` reads
+    /// them, in this order: the first training, the days in a row, the verses, the passages, the hours, the repetitions; at most one of each
     /// kind, the largest step passed today. The passages' levels count as far as they were
     /// reached by `now`.
-    public static func allOf(_ history: HistoryDays, _ passages: [Passage], _ streak: Streak, now: Int64, zone: TimeZone) -> [Milestone] {
-        let today = LocalDate.of(now, in: zone)
-        let before = Totals.of(history, passages, until: today, at: today.start(in: zone))
-        let after = Totals.of(history, passages, until: today.plusDays(1), at: now + 1)
+    public static func allOf(
+        _ history: HistoryDays,
+        _ passages: [Passage],
+        _ streak: Streak,
+        now: Int64,
+        zone: TimeZone,
+        today given: LocalDate? = nil
+    ) -> [Milestone] {
+        let today = given ?? LocalDate.of(now, in: zone)
+        let before = Totals.of(history, passages, until: today, now: now, zone: zone)
+        let after = Totals.of(history, passages, until: today.plusDays(1), now: now, zone: zone)
         let reached: [Milestone?] = [
             history.first == today ? Milestone.firstTraining : nil,
             streakReached(streak, today),
@@ -88,7 +95,7 @@ public enum Milestone: Hashable, Sendable {
     /// without the first training; a kind past its last step is left out.
     public static func progress(_ history: HistoryDays, _ passages: [Passage], _ streak: Streak, now: Int64, zone: TimeZone) -> [Progress] {
         let today = LocalDate.of(now, in: zone)
-        let totals = Totals.of(history, passages, until: today.plusDays(1), at: now + 1)
+        let totals = Totals.of(history, passages, until: today.plusDays(1), now: now, zone: zone)
         let lastDay = streak.today ? today : today.plusDays(-1)
         let first = lastDay.plusDays(-Int64(streak.days - 1))
         let ways: [Progress?] = [
@@ -150,11 +157,11 @@ private struct Totals {
     let tests: Int64
 
     /// The totals of the days of `history` before `until` and of the passages, not deleted, that
-    /// had reached level 5 before `at`.
-    static func of(_ history: HistoryDays, _ passages: [Passage], until: LocalDate, at: Int64) -> Totals {
+    /// had reached level 5 on one of them in `zone`, by `now`.
+    static func of(_ history: HistoryDays, _ passages: [Passage], until: LocalDate, now: Int64, zone: TimeZone) -> Totals {
         let learned = passages.filter { passage in
             guard !passage.deleted, passage.level == .five, let reached = passage.levelReachedAt[.five] else { return false }
-            return reached < at
+            return reached <= now && history.dayOf(reached, zone: zone) < until
         }
         return Totals(
             verses: learned.reduce(0) { $0 + Int64($1.address.verseCount(Numbering.of($1.translationId))) },

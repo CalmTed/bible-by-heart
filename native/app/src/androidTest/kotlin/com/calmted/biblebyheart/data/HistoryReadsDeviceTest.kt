@@ -5,6 +5,8 @@ import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.HistoryDays
+import com.calmted.biblebyheart.stats.TestDays
+import com.calmted.biblebyheart.stats.dateOf
 import com.calmted.biblebyheart.training.DailyMix
 import com.calmted.biblebyheart.training.ErrorWords
 import com.calmted.biblebyheart.training.FinishSummary
@@ -59,10 +61,9 @@ class HistoryReadsDeviceTest {
 
     /** Each passage's tests as scheduling reads them, from [all] its entries. */
     private fun outcomesOf(all: List<HistoryEntry>): Map<String, List<TestOutcome>> =
-        all.groupBy { it.passageId }.mapValues { (_, tests) -> tests.map { TestOutcome(it.createdAt, it.errorCount > 0) } }
-
-    /** When each passage was last trained, from [all] its entries. */
-    private fun lastTrainedOf(all: List<HistoryEntry>): Map<String, Long> = all.groupBy { it.passageId }.mapValues { (_, tests) -> tests.maxOf { it.createdAt } }
+        TestDays.within(all, zone).let { days ->
+            all.groupBy { it.passageId }.mapValues { (_, tests) -> tests.map { TestOutcome(it.createdAt, days.of(it), it.errorCount > 0) } }
+        }
 
     private fun sessionOf(all: List<HistoryEntry>) = { id: String -> all.filter { it.sessionId == id } }
 
@@ -91,7 +92,7 @@ class HistoryReadsDeviceTest {
         val parts = lived("reads-slips").parts
         val expected = slipsOf(parts.history.all())
         assertTrue("the sample has passages that slipped lately", expected.isNotEmpty())
-        assertTrue("and passages that did not", expected.size < parts.history.lastTrainedAt().size)
+        assertTrue("and passages that did not", expected.size < parts.history.lastTrained(zone).size)
         assertEquals(expected, parts.history.recentSlips(DailyMix.RECENT_TESTS))
     }
 
@@ -102,7 +103,7 @@ class HistoryReadsDeviceTest {
         val ids = parts.passages.all().map { it.id }
         val expected = outcomesOf(all).filterKeys { it in ids }
         assertTrue("the sample has slipped and clean tests", expected.values.flatten().map { it.slipped }.toSet().size == 2)
-        assertEquals(expected, parts.history.outcomes(ids + "gone"))
+        assertEquals(expected, parts.history.outcomes(ids + "gone", zone))
     }
 
     @Test
@@ -115,7 +116,7 @@ class HistoryReadsDeviceTest {
             assertEquals(passage.id, PerfectRun.of(all, passage), PerfectRun.of(read, passage))
             assertEquals(passage.id, ErrorWords.of(all, passage.id), ErrorWords.of(read, passage.id))
             assertEquals(passage.id, all.filter { it.passageId == passage.id }.flatMap { it.wrongAddresses }, read.flatMap { it.wrongAddresses })
-            assertEquals(passage.id, SessionLevels.afterSession(passage, all, rise, now = 1L), SessionLevels.afterSession(passage, read, rise, now = 1L))
+            assertEquals(passage.id, SessionLevels.afterSession(passage, all, rise), SessionLevels.afterSession(passage, read, rise))
         }
     }
 
@@ -129,7 +130,7 @@ class HistoryReadsDeviceTest {
         val all = parts.history.all()
         val expected = TrainingPlan.session(
             parts.passages.all(), emptySet(), { all }, textOf, languageOf, Random(5), TrainingPlan.EVERY_PASSAGE,
-            turns = DailyMix.turns(parts.passages.all(), outcomesOf(all), lastTrainedOf(all), slipsOf(all), lived.now, zone),
+            turns = DailyMix.turns(parts.passages.all(), outcomesOf(all), slipsOf(all), dateOf(lived.now, zone)),
         ).tests
         assertTrue(planned.isNotEmpty())
         assertEquals(expected, planned)
@@ -142,7 +143,7 @@ class HistoryReadsDeviceTest {
         val all = parts.history.all()
         val passages = parts.passages.all()
         val withDeleted = parts.passages.allWithDeleted()
-        val streakAt = { tested: HistoryDays, at: Long -> HomeSummary.of(tested, true, null, null, at, zone).streak }
+        val streakOn = { tested: HistoryDays, day: LocalDate -> HomeSummary.streak(tested, null, null, day, zone) }
         val everyDay = HistoryDays.of(all, zone)
         val recent = all.filter { it.createdAt > lived.now - 4 * 86_400_000L }.map { it.sessionId }.distinct()
         assertTrue(recent.size > 3)
@@ -150,13 +151,13 @@ class HistoryReadsDeviceTest {
         for (sessionId in recent) {
             val session = all.filter { it.sessionId == sessionId }
             val expected = FinishSummary.of(
-                session, passages, streakAt(everyDay, lived.now), elsewhere(all),
+                session, passages, streakOn(everyDay, FinishSummary.shownDay(session, lived.now, zone)), elsewhere(all),
                 textsToLearn(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
                 restGrewTo = { passage ->
                     val tests = outcomes[passage.id].orEmpty()
-                    FinishSummary.restGrewTo(passage, tests, session.minOf { it.createdAt }, session.maxOf { it.createdAt }, zone)
+                    FinishSummary.restGrewTo(passage, tests, session.minOf { it.createdAt }, session.maxOf { it.createdAt })
                 },
-            ).copy(milestone = FinishSummary.milestoneOf(everyDay, session, all, sessionOf(all), withDeleted, streakAt, lived.now, zone))
+            ).copy(milestone = FinishSummary.milestoneOf(everyDay, session, all, sessionOf(all), withDeleted, streakOn, lived.now, zone))
             val loaded = FinishSummary.load(parts, sessionId, BookNameLanguage.ENGLISH, lived.now, zone)
             val asked = loaded.copy(haptics = expected.haptics, askNotifications = expected.askNotifications, askLevelTarget = expected.askLevelTarget)
             assertEquals(sessionId, expected, asked)

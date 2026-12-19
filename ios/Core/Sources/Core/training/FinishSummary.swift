@@ -5,9 +5,9 @@ import Foundation
 public typealias TestedElsewhere = (_ passageId: String, _ sessionId: String, _ from: Int64, _ until: Int64) throws -> Bool
 
 /// What the finish screen shows of one training session: how long its tests took, the days
-/// trained in a row, and each passage trained in it, in the order first trained. A slip only marks
+/// trained in a row as of the session's day, and each passage trained in it, in the order first trained. A slip only marks
 /// its passage worth repeating; how many there were is never part of it. `milestone` is what the
-/// session reached today, nil for none or when it could not be read; `haptics` when the person
+/// session reached on its day, nil for none or when it could not be read; `haptics` when the person
 /// lets the app vibrate.
 public struct FinishSummary: Hashable, Sendable {
     public var timeMs: Int64
@@ -62,23 +62,23 @@ public struct FinishSummary: Hashable, Sendable {
         let session = try parts.history.session(sessionId)
         // The tests from the session's first on, which its milestone is told apart by.
         let later = try session.first.map { try parts.history.since($0.createdAt) } ?? []
-        let days = try parts.history.days(zone, testsFrom: later.map { $0.day(zone) }.min())
+        let days = try parts.history.days(zone, testsFrom: later.map(TestDays(zone, parts.history.session).of).min())
         let copiedAt = try parts.device.oldAppCopiedAt()
         let movedAt = try parts.device.oldAppMovedAt()
-        let streakAt = { (tested: HistoryDays, at: Int64) in
-            HomeSummary.of(tested, hasPassages: true, copiedAt: copiedAt, movedAt: movedAt, now: at, zone: zone).streak
+        let streakOn = { (tested: HistoryDays, day: LocalDate) in
+            HomeSummary.streak(tested, copiedAt: copiedAt, movedAt: movedAt, today: day, zone: zone)
         }
-        let outcomes = try parts.history.outcomes(session.map(\.passageId))
+        let outcomes = try parts.history.outcomes(session.map(\.passageId), zone: zone)
         let start = session.map(\.createdAt).min() ?? 0
         let end = session.map(\.createdAt).max() ?? 0
         let settings = try parts.settings.read()
         let passages = try parts.passages.all().map(LevelRise.of(settings).shown)
         let trainedIds = Set(session.map(\.passageId))
         var summary = try of(
-            session, passages, streakAt(days, now), parts.history.testedInOtherSession,
+            session, passages, streakOn(days, shownDay(session, now: now, zone: zone)), parts.history.testedInOtherSession,
             textOf: try textsToLearn(parts, passages.filter { trainedIds.contains($0.id) }),
             nameOf: nameOf(interfaceLanguage),
-            restGrewTo: { passage in restGrewTo(passage, outcomes[passage.id] ?? [], start, end, zone) }
+            restGrewTo: { passage in restGrewTo(passage, outcomes[passage.id] ?? [], start, end) }
         )
         // Deleted passages count toward milestones too; when a stored passage cannot be read, the
         // milestone is left out rather than the summary.
@@ -89,7 +89,7 @@ public struct FinishSummary: Hashable, Sendable {
             withDeleted = nil
         }
         if let withDeleted {
-            summary.milestone = try milestoneOf(days, session, later, parts.history.session, withDeleted, streakAt, now: now, zone: zone)
+            summary.milestone = try milestoneOf(days, session, later, parts.history.session, withDeleted, streakOn, now: now, zone: zone)
         }
         summary.haptics = settings.haptics
         summary.askNotifications = try settings.reminders && parts.device.notificationsAskedAt() == nil
@@ -107,33 +107,43 @@ public struct FinishSummary: Hashable, Sendable {
             && trained.contains { $0.maxLevel > PassageLevel.one.number }
     }
 
-    /// The milestone the tests `session` reached, as of `now` in `zone`: the first of today's, in
-    /// `Milestone.allOf`'s order, that was not reached yet before the session's first test. Tests
+    /// The day the finish screen of the tests `session` shows at `now` in `zone`: the day the last of
+    /// them counts for while the training has just ended, though midnight came since; else today.
+    static func shownDay(_ session: [HistoryEntry], now: Int64, zone: TimeZone) -> LocalDate {
+        guard let last = session.max(by: { $0.createdAt < $1.createdAt }), now - last.finishedAt < lateTrainingMs else {
+            return LocalDate.of(now, in: zone)
+        }
+        return testDay(last.finishedAt, zone: zone) { sessionStart(session, otherwise: last.startedAt) }
+    }
+
+    /// The milestone the tests `session` reached, as of `now` in `zone`: the first of those of its
+    /// `shownDay`, in `Milestone.allOf`'s order, that was not reached yet before its first test. Tests
     /// after its last one are left out, so a later session's milestone is not this one's. `days`
     /// are the days of every test, `later` holds every test from the session's first on and
-    /// `sessionOf` gives a session's tests; `streakAt` gives the days in a row of some days as of
-    /// a time. Nil when the session reached none.
+    /// `sessionOf` gives a session's tests; `streakOn` gives the days in a row of some days as of
+    /// a day. Nil when the session reached none.
     static func milestoneOf(
         _ days: HistoryDays,
         _ session: [HistoryEntry],
         _ later: [HistoryEntry],
-        _ sessionOf: (String) throws -> [HistoryEntry],
+        _ sessionOf: @escaping (String) throws -> [HistoryEntry],
         _ passages: [Passage],
-        _ streakAt: (HistoryDays, Int64) -> Streak,
+        _ streakOn: (HistoryDays, LocalDate) -> Streak,
         now: Int64,
         zone: TimeZone
     ) throws -> Milestone? {
         guard let start = session.map(\.createdAt).min(), let end = session.map(\.createdAt).max() else { return nil }
         let earlier = try days.without(later.filter { $0.createdAt >= start }, zone: zone, sessionOf: sessionOf)
         let until = try days.without(later.filter { $0.createdAt > end }, zone: zone, sessionOf: sessionOf)
-        let before = Milestone.allOf(earlier, passages, streakAt(earlier, start - 1), now: start - 1, zone: zone)
-        return Milestone.allOf(until, passages, streakAt(until, now), now: now, zone: zone).first { !before.contains($0) }
+        let day = shownDay(session, now: now, zone: zone)
+        let before = Milestone.allOf(earlier, passages, streakOn(earlier, day), now: start - 1, zone: zone, today: day)
+        return Milestone.allOf(until, passages, streakOn(until, day), now: now, zone: zone, today: day).first { !before.contains($0) }
     }
 
     /// The rest in days `passage` lengthened to in the session from `start` to `end`, by its tests
-    /// `outcomes` in `zone`; nil when it did not, or when the person set its own days.
-    static func restGrewTo(_ passage: Passage, _ outcomes: [TestOutcome], _ start: Int64, _ end: Int64, _ zone: TimeZone) -> Int? {
-        RepeatEvery.days(passage) != nil ? nil : SpacedGap.grewTo(outcomes, start, end, zone)
+    /// `outcomes`; nil when it did not, or when the person set its own days.
+    static func restGrewTo(_ passage: Passage, _ outcomes: [TestOutcome], _ start: Int64, _ end: Int64) -> Int? {
+        RepeatEvery.days(passage) != nil ? nil : SpacedGap.grewTo(outcomes, start, end)
     }
 
     /// A passage's address as shown, named as `interfaceLanguage` says for own text.

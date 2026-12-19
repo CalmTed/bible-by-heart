@@ -16,7 +16,7 @@ final class PassageListRefreshTest: XCTestCase {
         ListedPassage(
             id: id, address: try address ?? addr(42, 3, 16), title: "", interfaceTitle: "", text: "", tagNames: tagNames, tagIds: tagIds,
             archived: false, translationId: nil, wholeText: wholeText, level: level, maxLevel: level,
-            createdAt: 1, trainedAt: trainedAt
+            createdAt: 1, trained: trainedAt.map { LastTrained(at: $0, day: LocalDate(epochDay: 0)) }
         )
     }
 

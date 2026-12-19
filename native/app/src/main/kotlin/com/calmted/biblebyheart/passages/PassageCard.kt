@@ -8,6 +8,7 @@ import android.view.ViewConfiguration
 import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageOrder
+import com.calmted.biblebyheart.stats.startOf
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
@@ -17,6 +18,7 @@ import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.text.DateFormat
+import java.time.ZoneId
 import java.util.Date
 import kotlin.math.roundToInt
 
@@ -113,7 +115,7 @@ class PassageCard(context: Context, theme: Theme, private val clock: FrameClock)
         PassageOrder.LEVEL -> context.getString(R.string.passage_list_level, passage.level.number)
         PassageOrder.MAX_LEVEL -> context.getString(R.string.passage_list_max_level, passage.maxLevel.number)
         PassageOrder.RECENTLY_CREATED -> date(passage.createdAt)
-        PassageOrder.OLDEST_TRAINED -> passage.trainedAt?.let(::date) ?: context.getString(R.string.passage_list_never_trained)
+        PassageOrder.OLDEST_TRAINED -> passage.trained?.let { date(startOf(it.day, ZoneId.systemDefault())) } ?: context.getString(R.string.passage_list_never_trained)
     }
 
     private val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM, resources.configuration.locales[0])

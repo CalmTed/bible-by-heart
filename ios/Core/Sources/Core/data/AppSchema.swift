@@ -268,6 +268,14 @@ public enum AppSchema {
         """
     )
 
+    /// A training begun just before midnight counts for the day it began: each session of a day keeps
+    /// when its last test of that day past midnight finished, none when there is none. The totals are
+    /// counted anew from every entry.
+    private static let lateTrainings = Migration(
+        "ALTER TABLE history_day_sessions ADD COLUMN late_until INTEGER",
+        "DELETE FROM device WHERE key = 'history-days-zone'"
+    )
+
     public static let schema = Schema([
         parts,
         namedTranslationsAndDevice,
@@ -282,6 +290,7 @@ public enum AppSchema {
         historyBySession,
         historyLatest,
         levelTargetReached,
+        lateTrainings,
     ])
 
     /// Empties the history of `db`, a copy of the state about to replace it, with the day totals

@@ -9,14 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlin.random.Random
 
 class DailyMixTest {
-    private val zone: ZoneId = ZoneOffset.UTC
-    private val dayMs = 86_400_000L
-
     private fun passage(id: String, every: Int? = null) = Passage(
         id = id, updatedAt = 1L, createdAt = 1L, translationId = ShippedTranslations.KJV, address = Address(42, 3, 16),
         text = "For God so loved the world.", repeatEveryDays = every, repeatReminderOn = every != null,
@@ -57,15 +52,13 @@ class DailyMixTest {
     @Test
     fun aPassageRepeatedEverySoManyDaysIsDueByItsOwnDaysNotItsRest() {
         val today = LocalDate.of(2026, 3, 10)
-        val now = today.toEpochDay() * dayMs + 12 * 3_600_000L
-        val trained = now - 2 * dayMs
         val longRest = SpacedGap.Standing(step = 4, restFrom = today.minusDays(2))
-        assertTrue(DailyMix.turn(passage("own", every = 1), longRest, trained, 0, now, today).due)
-        assertFalse(DailyMix.turn(passage("spaced"), longRest, trained, 0, now, today).due)
+        assertTrue(DailyMix.turn(passage("own", every = 1), longRest, 0, today).due)
+        assertFalse(DailyMix.turn(passage("spaced"), longRest, 0, today).due)
         val shortRest = SpacedGap.Standing(step = 0, restFrom = today.minusDays(2))
-        assertFalse(DailyMix.turn(passage("own", every = 5), shortRest, trained, 0, now, today).due)
-        assertTrue(DailyMix.turn(passage("spaced"), shortRest, trained, 0, now, today).due)
-        assertEquals(Turn.NEVER, DailyMix.turn(passage("new"), null, null, 0, now, today))
+        assertFalse(DailyMix.turn(passage("own", every = 5), shortRest, 0, today).due)
+        assertTrue(DailyMix.turn(passage("spaced"), shortRest, 0, today).due)
+        assertEquals(Turn.NEVER, DailyMix.turn(passage("new"), null, 0, today))
     }
 
     /**
@@ -88,24 +81,23 @@ class DailyMixTest {
 
         init {
             val random = Random(seed)
-            val zone: ZoneId = ZoneOffset.UTC
             for (day in 0 until days) {
-                val now = first.plusDays(day.toLong()).toEpochDay() * 86_400_000L + 19 * 3_600_000L
-                val last = outcomes.mapValues { (_, tests) -> tests.last().at }
+                val today = first.plusDays(day.toLong())
+                val now = today.toEpochDay() * 86_400_000L + 19 * 3_600_000L
                 val slips = outcomes.mapValues { (_, tests) -> tests.takeLast(DailyMix.RECENT_TESTS).count { it.slipped } }
-                val turns = DailyMix.turns(passages, outcomes, last, slips, now, zone)
+                val turns = DailyMix.turns(passages, outcomes, slips, today)
                 val picked = TrainModePassages.pick(TrainingPlan.EVERY_PASSAGE, passages, false, random, turns)
                 notDueTaken += picked.count { !turns.getValue(it.id).due }
                 notDueThere += turns.count { !it.value.due }
                 dueLeft += turns.count { (id, turn) -> turn.due && picked.none { it.id == id } }
                 picked.forEachIndexed { i, passage ->
-                    outcomes.getOrPut(passage.id) { ArrayList() } += TestOutcome(now + i * 60_000L, random.nextDouble() < slipChance.getValue(passage.id))
+                    outcomes.getOrPut(passage.id) { ArrayList() } += TestOutcome(now + i * 60_000L, today, random.nextDouble() < slipChance.getValue(passage.id))
                     times.merge(passage.id, 1, Int::plus)
                 }
             }
         }
 
-        fun rest(id: String): Int = SpacedGap.of(outcomes.getValue(id), ZoneOffset.UTC)?.days ?: 0
+        fun rest(id: String): Int = SpacedGap.of(outcomes.getValue(id))?.days ?: 0
         fun timesEach(ids: List<String>): Double = ids.map { times[it] ?: 0 }.average()
     }
 

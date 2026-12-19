@@ -1,4 +1,5 @@
 import Core
+import Foundation
 import XCTest
 
 final class PassageAboutTest: XCTestCase {
@@ -23,10 +24,27 @@ final class PassageAboutTest: XCTestCase {
         )
     }
 
+    private let utc = TimeZone(secondsFromGMT: 0) ?? .current
+
+    private func about(_ passage: Passage, _ history: [HistoryEntry], _ passages: [Passage]) throws -> PassageAbout {
+        try PassageAbout.of(passage, history, passages, zone: utc) { id in history.filter { $0.sessionId == id } }
+    }
+
+    func testATrainingBegunJustBeforeMidnightIsTheLastDayTrainedAndTheDayItsLevelWasReached() throws {
+        let seventh = try LocalDate(year: 2026, month: 12, day: 7)
+        let midnight = seventh.plusDays(1).start(in: utc)
+        let history = [tested(midnight - minute, "late", passageId: "other"), tested(midnight + 2 * minute, "late")]
+        var passage = try john()
+        passage.levelReachedAt = [.two: midnight + 2 * minute]
+        let about = try about(passage, history, [])
+        XCTAssertEqual(seventh, about.lastTrainedDay)
+        XCTAssertEqual([PassageAbout.LevelReached(.two, seventh)], about.levelsReached)
+    }
+
     func testAPassageNeverTrainedTellsOnlyWhenItWasAddedAndItsLevels() throws {
-        let about = PassageAbout.of(try john(), [], [])
+        let about = try about(try john(), [], [])
         XCTAssertEqual(100, about.addedAt)
-        XCTAssertNil(about.lastTrainedAt)
+        XCTAssertNil(about.lastTrainedDay)
         XCTAssertEqual(0, about.sessions)
         XCTAssertEqual(0, about.timeMs)
         XCTAssertEqual([], about.slipping)
@@ -37,18 +55,14 @@ final class PassageAboutTest: XCTestCase {
         let history = [
             tested(10 * minute, "a"), tested(11 * minute, "a"), tested(50 * minute, "b"), tested(60 * minute, "c", passageId: "other"),
         ]
-        let about = PassageAbout.of(try john(), history, [try john()])
+        let about = try about(try john(), history, [try john()])
         XCTAssertEqual(2, about.sessions)
         XCTAssertEqual(3 * minute, about.timeMs)
-        XCTAssertEqual(50 * minute, about.lastTrainedAt)
+        XCTAssertEqual(LocalDate(epochDay: 0), about.lastTrainedDay)
     }
 
     func testTheLevelsReachedComeLowestFirst() throws {
-        let about = PassageAbout.of(try john(), [], [])
-        XCTAssertEqual(
-            [PassageAbout.LevelReached(.one, 100), PassageAbout.LevelReached(.two, 2_000), PassageAbout.LevelReached(.three, 3_000)],
-            about.levelsReached
-        )
+        XCTAssertEqual([.one, .two, .three], try about(try john(), [], []).levelsReached.map(\.level))
     }
 
     func testTheWordsThatSlipAndTheAddressMixedUpComeFromTheErrors() throws {
@@ -56,7 +70,7 @@ final class PassageAboutTest: XCTestCase {
             tested(10 * minute, "a", wrongWords: [2], wrongAddresses: [try john318()]),
             tested(20 * minute, "b", wrongWords: [2], wrongAddresses: [try john318()]),
         ]
-        let about = PassageAbout.of(try john(), history, [try john()])
+        let about = try about(try john(), history, [try john()])
         XCTAssertEqual([2], about.slipping)
         XCTAssertEqual(try john318(), about.oftenMixedUpWith)
     }

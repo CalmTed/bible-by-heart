@@ -12,7 +12,7 @@ class PassageJoinTest {
     private fun listed(id: String, address: Address, archived: Boolean = false, translationId: String? = "eng-kjv", text: String = id) = ListedPassage(
         id = id, address = address, title = id, interfaceTitle = id, text = text, tagNames = emptyList(), tagIds = emptyList(),
         archived = archived, translationId = translationId, wholeText = false, level = PassageLevel.ONE, maxLevel = PassageLevel.ONE,
-        createdAt = 1L, trainedAt = null,
+        createdAt = 1L, trained = null,
     )
 
     private val john = listed("john", Address(42, 3, 16, 3, 18))

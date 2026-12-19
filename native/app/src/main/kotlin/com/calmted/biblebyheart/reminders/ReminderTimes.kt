@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.reminders
 
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.stats.TrainedDays
+import com.calmted.biblebyheart.stats.finishedAt
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
@@ -34,7 +35,7 @@ object ReminderTimes {
     fun usualTime(history: List<HistoryEntry>, now: Instant, zone: ZoneId): LocalTime {
         val since = now.minus(Duration.ofDays(LOOKBACK_DAYS))
         val times = history
-            .map { finishedAt(it) }
+            .map { Instant.ofEpochMilli(it.finishedAt()) }
             .filter { !it.isBefore(since) && !it.isAfter(now) }
             .map { it.atZone(zone).toLocalTime() }
         val hour = mostCommon(times.map { it.hour }) ?: return FALLBACK
@@ -58,9 +59,6 @@ object ReminderTimes {
         }
         return null
     }
-
-    private fun finishedAt(entry: HistoryEntry): Instant =
-        Instant.ofEpochMilli(entry.tries.lastOrNull()?.finishedAt ?: entry.createdAt)
 
     /** The value that comes up most; a tie goes to the smaller value, so the result is always the same. */
     private fun mostCommon(values: List<Int>): Int? = values
