@@ -563,7 +563,8 @@ class AppData(context: Context) {
     /**
      * The process's one request queue for the suggested passages' text from the API: the keys asked
      * for in one turn of the main thread go together, one request a translation, on a worker. Text
-     * that could not come is fetched again when the phone comes online (see [textRequests]).
+     * that could not come is fetched again after a pause and when the phone comes online (see
+     * [textRequests]).
      */
     fun suggestionTextRequests(): Requests<SuggestionKey, SuggestionText> = suggestionTexts ?: run {
         val source = SuggestionTexts(api)
@@ -578,7 +579,7 @@ class AppData(context: Context) {
                     inTranslation.forEach { key -> onAnswer(key, found[key.passageId] ?: Fetched.Unavailable("not fetched")) }
                 }
             }
-        }, later = { main.post(it) })
+        }, later = { main.post(it) }, afterPause = { main.postDelayed(it, Requests.PAUSE_MS) })
         suggestionTexts = requests
         requests
     }
@@ -593,7 +594,8 @@ class AppData(context: Context) {
         val source = TranslationText(api)
         // Held for the whole process: it holds the storage, never this instance.
         val storage = storage
-        val requests = TextRequests { translationId, address, onAnswer ->
+        val main = Handler(Looper.getMainLooper())
+        val requests = TextRequests(afterPause = { main.postDelayed(it, Requests.PAUSE_MS) }) { translationId, address, onAnswer ->
             storage.runFor(Storage.TRANSLATIONS_TAG, { parts ->
                 val cache = PassageTextCache(parts)
                 source.text(translationId, address, cache::get, cache::keep)
@@ -627,7 +629,7 @@ class AppData(context: Context) {
                     online = false
                 }
             },
-            Handler(Looper.getMainLooper()),
+            main,
         )
         texts = requests
         requests

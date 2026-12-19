@@ -5,19 +5,20 @@ import com.calmted.biblebyheart.address.Address
 /**
  * Passage text that has to be fetched address by address, asked for by screens, through
  * [Requests]: each translation and address is fetched once at a time, arrived text is remembered
- * for the process, text that cannot come now is fetched again on [retry].
+ * for the process, text that cannot come now is fetched again on [retry] and after a pause.
  *
  * [fetch] gets the text on a worker and calls back on the main thread. Used on the main thread
  * only.
  */
 class TextRequests(
+    afterPause: (block: () -> Unit) -> Unit = {},
     fetch: (translationId: String, address: Address, onAnswer: (TranslationText.Answer) -> Unit) -> Unit,
 ) {
     private data class Key(val translationId: String, val address: Address)
 
     private val requests = Requests<Key, String>({ keys, onAnswer ->
         keys.forEach { key -> fetch(key.translationId, key.address) { onAnswer(key, fetched(it)) } }
-    })
+    }, afterPause = afterPause)
 
     /** The text of [address] in [translationId] when it has arrived, else null. */
     fun text(translationId: String, address: Address): String? = requests.value(Key(translationId, address))

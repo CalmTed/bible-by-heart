@@ -1,3 +1,6 @@
+/// How long a refused request rests: long enough to spare a server that refuses, and nobody waits for hours.
+public let requestPauseMs: Int64 = 60_000
+
 /// What a fetch of one key found.
 public enum Fetched<V> {
     case found(V)
@@ -26,8 +29,10 @@ public final class TextWait {
 /// one call, so a server that answers many keys at once is asked once. `fetch` works on a worker
 /// and answers each key it was handed on the main thread.
 ///
-/// A key whose value cannot come now is fetched again on `retry`, while still waited for; a key
-/// found to have no value is never asked for again. Used on the main thread only.
+/// A key whose value cannot come now is fetched again on `retry` and, by itself, each time the
+/// block handed to `afterPause` runs, while still waited for: a server that refused for now is not
+/// asked at once, and not forgotten either. A key found to have no value is never asked for again.
+/// Used on the main thread only.
 public final class Requests<K: Hashable, V> {
     private final class Wait {
         let onValue: (V) -> Void
@@ -41,6 +46,7 @@ public final class Requests<K: Hashable, V> {
 
     private let fetch: (_ keys: [K], _ onAnswer: @escaping (K, Fetched<V>) -> Void) -> Void
     private let later: (_ block: @escaping () -> Void) -> Void
+    private let afterPause: (_ block: @escaping () -> Void) -> Void
 
     private var arrived: [K: V] = [:]
     private var notFound: Set<K> = []
@@ -55,12 +61,17 @@ public final class Requests<K: Hashable, V> {
     /// Keys whose fetch was under way when `retry` was asked: fetched again if it ends without a value.
     private var retryAfter: Set<K> = []
 
+    /// Whether a block handed to `afterPause` has not run yet.
+    private var pausing = false
+
     public init(
         fetch: @escaping (_ keys: [K], _ onAnswer: @escaping (K, Fetched<V>) -> Void) -> Void,
-        later: @escaping (_ block: @escaping () -> Void) -> Void = { $0() }
+        later: @escaping (_ block: @escaping () -> Void) -> Void = { $0() },
+        afterPause: @escaping (_ block: @escaping () -> Void) -> Void = { _ in }
     ) {
         self.fetch = fetch
         self.later = later
+        self.afterPause = afterPause
     }
 
     /// The value of `key` when it has arrived, else nil.
@@ -129,7 +140,17 @@ public final class Requests<K: Hashable, V> {
             stopWaiting(key)
             waits.forEach { $0.onMissing() }
         case .unavailable:
-            if again && waiting[key] != nil { start(key) }
+            guard waiting[key] != nil else { return }
+            if again { start(key) } else { retryAfterPause() }
+        }
+    }
+
+    private func retryAfterPause() {
+        guard !pausing else { return }
+        pausing = true
+        afterPause { [weak self] in
+            self?.pausing = false
+            self?.retry()
         }
     }
 }

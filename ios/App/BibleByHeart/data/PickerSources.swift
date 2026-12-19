@@ -68,7 +68,8 @@ final class PickerSources {
             later: { block in
                 let block = OnMain(block)
                 DispatchQueue.main.async { MainActor.assumeIsolated { block.value() } }
-            }
+            },
+            afterPause: Self.afterPause
         )
         builtSuggestionTexts = requests
         return requests
@@ -80,7 +81,7 @@ final class PickerSources {
     var texts: TextRequests {
         if let built = builtTexts { return built }
         let data = data
-        let requests = TextRequests { translationId, address, onAnswer in
+        let requests = TextRequests(afterPause: Self.afterPause) { translationId, address, onAnswer in
             let answer = OnMain(onAnswer)
             data.fetchText(translationId, address) { text in MainActor.assumeIsolated { answer.value(text) } }
         }
@@ -89,6 +90,11 @@ final class PickerSources {
     }
 
     private var builtTexts: TextRequests?
+
+    private static func afterPause(_ block: @escaping () -> Void) {
+        let block = OnMain(block)
+        Later.run(afterMs: requestPauseMs) { block.value() }
+    }
 
     /// Fetches again the text that could not come and is still waited for, in the queues a
     /// picker has used: when the phone comes online.
