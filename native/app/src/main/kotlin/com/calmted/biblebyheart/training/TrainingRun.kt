@@ -86,6 +86,9 @@ data class TrainingRun(
     val finished: Boolean
         get() = current >= tests.size
 
+    /** Whether the test [index] is done: answered right, now or before. Only then it shows its passage's whole text. */
+    fun isDone(index: Int): Boolean = index < current || (index == current && pickedRight)
+
     val pickedRight: Boolean
         get() = picked?.let { test?.isRight(it) } == true
 

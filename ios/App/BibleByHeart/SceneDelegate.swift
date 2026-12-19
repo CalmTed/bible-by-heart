@@ -239,18 +239,18 @@ final class RootViewController: UIViewController {
         }
         savedStack = nil
         guard let restored else { return false }
-        start(restored)
+        start(restored, opens: false)
         return true
     }
 
-    /// Puts `stack` on the display.
-    func start(_ stack: [Screen]) {
+    /// Puts `stack` on the display, its top opened anew when `opens`.
+    func start(_ stack: [Screen], opens: Bool = true) {
         // While the navigator is still being made, it shows the top of `stack`.
         navigatorView.wayBack = { [weak self, weak first = stack.first] screen in
             guard screen !== (self?.navigator?.screens.first ?? first) else { return nil }
             return { [weak self] in self?.navigator?.back() }
         }
-        let navigator = Navigator(screens: stack, display: navigatorView)
+        let navigator = Navigator(screens: stack, display: navigatorView, opens: opens)
         self.navigator = navigator
         backSwipe = BackSwipeGesture(navigator: navigator, view: navigatorView)
     }

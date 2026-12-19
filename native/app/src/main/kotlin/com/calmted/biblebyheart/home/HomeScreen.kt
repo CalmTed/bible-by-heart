@@ -81,6 +81,15 @@ class HomeScreen(
     private var root: FrameLayout? = null
     private var modeSheet: TrainModeSheet? = null
 
+    /** Home opened before its picture was there: the picture settles in as it shows. */
+    private var settlesIn = false
+
+    /** The picture's size while it settles in, 1 at rest. */
+    private val pictureScale = AnimatedValue(clock, 1f, threshold = 0.001f) { scale ->
+        picture?.scaleX = scale
+        picture?.scaleY = scale
+    }
+
     /** The picture on screen, and whether it is the trained-today one. */
     private var pictureKind: HomePicture.Kind? = null
     private var pictureTrained = false
@@ -195,19 +204,22 @@ class HomeScreen(
             pictureKind = kind
             pictureTrained = trainedToday
         }
-        if (holder.visibility != View.VISIBLE) settleIn(holder)
         holder.visibility = View.VISIBLE
+        if (settlesIn) settleIn()
     }
 
-    /** Lets the picture, shown for the first time, settle from a little larger to its size. */
-    private fun settleIn(picture: View) {
-        AnimatedValue(clock, 1f, threshold = 0.001f) { scale ->
-            picture.scaleX = scale
-            picture.scaleY = scale
-        }.apply {
-            snapTo(Motion.PICTURE_START_SCALE)
-            animateTo(1f, Motion.GENTLE)
-        }
+    /** The toolbar rises, the picture settles and the week's bars grow in. */
+    override fun opened() {
+        toolbar?.riseIn()
+        weekBars?.growIn()
+        if (picture?.visibility == View.VISIBLE) settleIn() else settlesIn = true
+    }
+
+    /** Lets the picture settle from a little larger to its size. */
+    private fun settleIn() {
+        settlesIn = false
+        pictureScale.snapTo(Motion.PICTURE_START_SCALE)
+        pictureScale.animateTo(1f, Motion.GENTLE)
     }
 
     override fun createView(context: Context): View {

@@ -88,6 +88,12 @@ class Screen: StackScreen {
 
     nonisolated func stepBack() { MainActor.assumeIsolated { stepBackInside() } }
 
+    /// The screen comes on the display: pushed, uncovered by going back, or the first one as the
+    /// app starts. Its view is on the display already. It plays its opening motion here, with what
+    /// it shows or once that is loaded. Not called for a screen built again where it stood, nor when
+    /// the app itself comes back into view, so without it the view stands as it is at rest.
+    func opened() {}
+
     /// The parts of the view that arrive one after another when the screen comes in, in the
     /// order they arrive: descendants of the view, such as the cards of a column. They trail
     /// behind the screen's edge and catch up as it settles, and leave in the reverse order.

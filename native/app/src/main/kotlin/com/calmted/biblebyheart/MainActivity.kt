@@ -169,7 +169,7 @@ class MainActivity : Activity() {
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
-            start(root, screens, restored)
+            start(root, screens, restored, opens = false)
         } else {
             route(root, screens, look)
         }
@@ -290,9 +290,9 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Puts [stack] on the display and lets back follow it. */
-    private fun start(root: NavigatorView, screens: AppScreens, stack: List<Screen>) {
-        navigator = Navigator(stack, root)
+    /** Puts [stack] on the display, its top opened anew when [opens], and lets back follow it. */
+    private fun start(root: NavigatorView, screens: AppScreens, stack: List<Screen>, opens: Boolean = true) {
+        navigator = Navigator(stack, root, opens)
         screens.navigator = navigator
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Registered only while there is a screen to go back to. At the root screen the

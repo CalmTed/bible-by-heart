@@ -149,6 +149,7 @@ final class WelcomeScreen: Screen {
         ])
         if !opened {
             opened = true
+            guard Entrance.moves else { return root }
             (words + buttons).forEach { $0.alpha = 0 }
             root.onFirstLayout = { [weak self] in
                 self?.open(sword, words: words, buttons: buttons)

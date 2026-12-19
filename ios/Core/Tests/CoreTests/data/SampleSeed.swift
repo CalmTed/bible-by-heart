@@ -10,13 +10,16 @@
     /// `SEED_MONTHS` and `SEED_LANGUAGE`, the language of the passages); the script puts the file in
     /// the simulator's app.
     final class SampleSeed: XCTestCase {
-        // Books are counted from 1 here, as people count them.
+        // Books are counted from 1 here, as people count them; a fourth number is the last verse.
         private static let english: [([Int], String)] = [
             (
                 [43, 3, 16],
                 "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
             ),
-            ([19, 23, 1], "The LORD is my shepherd; I shall not want."),
+            (
+                [19, 23, 1, 3],
+                "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake."
+            ),
             (
                 [45, 8, 28],
                 "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."
@@ -57,7 +60,11 @@
         private static let speaksUkrainian = ProcessInfo.processInfo.environment["SEED_LANGUAGE"] == "uk"
         private static let translation = speaksUkrainian ? "ukr-turk" : "eng-kjv"
         private static let texts: [(Address, String)] = (speaksUkrainian ? ukrainian : english).compactMap { numbers, text in
-            (try? Address(book: numbers[0] - 1, startChapter: numbers[1], startVerse: numbers[2])).map { ($0, text) }
+            let last = numbers.count > 3 ? numbers[3] : nil
+            let address = try? Address(
+                book: numbers[0] - 1, startChapter: numbers[1], startVerse: numbers[2],
+                endChapter: last.map { _ in numbers[1] }, endVerse: last)
+            return address.map { ($0, text) }
         }
 
         func testSeed() throws {

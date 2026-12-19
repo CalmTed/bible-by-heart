@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.motion.FrameClock
 
 /**
@@ -41,7 +42,7 @@ class NavigatorView(context: Context, clock: FrameClock) : FrameLayout(context),
         addView(scrim, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    override fun show(screen: Screen) = stage.show(screen)
+    override fun show(screen: Screen, opens: Boolean) = stage.show(screen, opens)
 
     override fun push(screen: Screen) = stage.push(screen)
 
@@ -103,6 +104,8 @@ class NavigatorView(context: Context, clock: FrameClock) : FrameLayout(context),
             val params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
             if (below) addView(view, 0, params) else addView(view, params)
         }
+
+        override fun opened(screen: Screen) = Entrance.open(screen)
 
         override fun detach(screen: Screen) {
             val view = screen.view(context)

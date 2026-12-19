@@ -5,6 +5,9 @@ public protocol StageHost: AnyObject {
     /// Adds `screen`'s view above the views there, or below them when `below`.
     func attach(_ screen: Screen, below: Bool)
 
+    /// `screen`, just attached, is opened: it comes on the display by a step of the person's.
+    func opened(_ screen: Screen)
+
     /// Removes `screen`'s view and undoes everything `place` did to it.
     func detach(_ screen: Screen)
 
@@ -61,14 +64,14 @@ public final class Stage<Host: StageHost> {
         under != nil && !dragging && progress.target == 0
     }
 
-    /// Shows `screen` at once, removing whatever else is on the display.
-    public func show(_ screen: Screen) {
+    /// Shows `screen` at once, removing whatever else is on the display; it is opened when `opens`.
+    public func show(_ screen: Screen, opens: Bool = true) {
         dragging = false
         progress.snapTo(1)
         for shown in [over, under].compactMap({ $0 }) where shown !== screen {
             host.detach(shown)
         }
-        if over !== screen && under !== screen { host.attach(screen, below: false) }
+        if over !== screen && under !== screen { attach(screen, below: false, opens: opens) }
         over = screen
         under = nil
         placeAll()
@@ -86,7 +89,7 @@ public final class Stage<Host: StageHost> {
         settle()
         under = over
         over = screen
-        host.attach(screen, below: false)
+        attach(screen, below: false)
         host.focus(screen)
         progress.snapTo(0)
         progress.animateTo(1, spring: Motion.move, onEnd: { [weak self] in self?.settle() })
@@ -106,7 +109,7 @@ public final class Stage<Host: StageHost> {
         settle()
         if over == nil || over === to { return show(to) }
         under = to
-        host.attach(to, below: true)
+        attach(to, below: true)
         host.focus(to)
         placeAll()
         progress.animateTo(0, spring: Motion.move, onEnd: { [weak self] in self?.settle() })
@@ -120,7 +123,7 @@ public final class Stage<Host: StageHost> {
                 settle()
                 if over == nil || over === to { return }
                 under = to
-                host.attach(to, below: true)
+                attach(to, below: true)
             }
             progress.stop()
             dragging = true
@@ -169,6 +172,12 @@ public final class Stage<Host: StageHost> {
         let moved = progress.value != 1
         progress.snapTo(1)
         if !moved { placeAll() }
+    }
+
+    /// Puts `screen` on the display, opened unless it only comes back as it stood.
+    private func attach(_ screen: Screen, below: Bool, opens: Bool = true) {
+        host.attach(screen, below: below)
+        if opens { host.opened(screen) }
     }
 
     private func placeAll() {

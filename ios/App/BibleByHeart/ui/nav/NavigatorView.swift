@@ -33,7 +33,7 @@ final class NavigatorView: UIView, NavigatorDisplay {
     required init?(coder: NSCoder) { nil }
 
     // The navigator is not bound to the main actor, though it runs only there.
-    nonisolated func show(_ screen: Screen) { MainActor.assumeIsolated { stage.show(screen) } }
+    nonisolated func show(_ screen: Screen, opens: Bool) { MainActor.assumeIsolated { stage.show(screen, opens: opens) } }
 
     nonisolated func push(_ screen: Screen) { MainActor.assumeIsolated { stage.push(screen) } }
 
@@ -84,6 +84,8 @@ final class NavigatorView: UIView, NavigatorDisplay {
             child.layoutIfNeeded()
             screen.restorePendingViews()
         }
+
+        nonisolated func opened(_ screen: Screen) { MainActor.assumeIsolated { Entrance.open(screen) } }
 
         nonisolated func detach(_ screen: Screen) { MainActor.assumeIsolated { detachNow(screen) } }
 

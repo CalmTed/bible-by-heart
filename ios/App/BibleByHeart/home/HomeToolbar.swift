@@ -3,7 +3,7 @@ import UIKit
 
 /// Home's menu in reach of the thumb: a floating pill in the card color with Passages at the
 /// left, a wide gradient Train in the middle and Stats at the right; each sinks under the finger.
-/// `passages`, `train` and `stats` run on a tap. The first time it is shown it rises in from
+/// `passages`, `train` and `stats` run on a tap. `riseIn` brings it in from
 /// below the screen's edge.
 @MainActor
 final class HomeToolbar: UIView {
@@ -18,7 +18,6 @@ final class HomeToolbar: UIView {
 
     /// How far down it still is, as a share of the way from below the edge to its place.
     private var rise: AnimatedValue?
-    private var risen = false
 
     init(
         theme: Theme, clock: FrameClock, strings: Strings, passages: @escaping () -> Void, train: @escaping () -> Void,
@@ -82,10 +81,8 @@ final class HomeToolbar: UIView {
         view.center = CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard window != nil, !risen else { return }
-        risen = true
+    /// Rises into its place from below the screen's edge.
+    func riseIn() {
         let rise = AnimatedValue(clock: trainButton.clock, initial: 1, threshold: 0.001) { [weak self] _ in self?.applyRise() }
         self.rise = rise
         applyRise()

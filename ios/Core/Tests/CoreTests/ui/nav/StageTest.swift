@@ -12,11 +12,17 @@ final class StageTest: XCTestCase {
         /// The screens on the display, bottom to top.
         var attached: [TestScreen] = []
         var focused: [TestScreen] = []
+        var opened: [String] = []
         var placed: Placed?
 
         func attach(_ screen: TestScreen, below: Bool) {
             XCTAssertFalse(attached.contains { $0 === screen }, "\(screen) attached twice")
             if below { attached.insert(screen, at: 0) } else { attached.append(screen) }
+        }
+
+        func opened(_ screen: TestScreen) {
+            XCTAssertTrue(attached.contains { $0 === screen }, "\(screen) opened but not attached")
+            opened.append(screen.description)
         }
 
         func detach(_ screen: TestScreen) {
@@ -177,6 +183,47 @@ final class StageTest: XCTestCase {
         assertAtRest(c)
         frames.runToRest()
         assertAtRest(c)
+    }
+
+    func testAScreenOpensEachTimeItComesOnTheDisplay() {
+        stage.show(a)
+        stage.push(b)
+        frames.runToRest()
+        stage.pop(to: a)
+        frames.runToRest()
+        stage.push(b)
+        frames.runToRest()
+        XCTAssertEqual(["a", "b", "a", "b"], host.opened)
+    }
+
+    func testAScreenBuiltAgainWhereItStoodDoesNotOpenButTheOneBelowItDoes() {
+        stage.show(b, opens: false)
+        XCTAssertEqual([], host.opened)
+        stage.pop(to: a)
+        XCTAssertEqual(["a"], host.opened)
+    }
+
+    func testAScreenStillOnTheDisplayDoesNotOpenAgain() {
+        stage.show(a)
+        stage.push(b)
+        frames.frames(4)
+        // Turned around both ways, neither screen ever left.
+        stage.pop(to: a)
+        frames.frames(2)
+        stage.push(b)
+        frames.runToRest()
+        XCTAssertEqual(["a", "b"], host.opened)
+    }
+
+    func testTheBackGestureOpensTheScreenItUncoversAndNotTheOneItBringsBack() {
+        restingOn(a, b)
+        host.opened.removeAll()
+        dragTo(a, 0.2)
+        dragTo(a, 0.3)
+        XCTAssertEqual(["a"], host.opened)
+        stage.cancelDrag()
+        frames.runToRest()
+        XCTAssertEqual(["a"], host.opened)
     }
 
     /// The back gesture's finger moves on, one frame later.

@@ -22,8 +22,8 @@ final class LevelBars: UIView {
     private var rows: [Row] = []
 
     /// How far the bars have grown, 0 to 1; each bar starts a little after the one above it.
-    private var shown: Float = 0
-    private lazy var growth = AnimatedValue(clock: clock, initial: 0, threshold: 0.002) { [weak self] in
+    private var shown: Float = 1
+    private lazy var growth = AnimatedValue(clock: clock, initial: 1, threshold: 0.002) { [weak self] in
         self?.shown = $0
         self?.setNeedsDisplay()
     }
@@ -74,6 +74,9 @@ final class LevelBars: UIView {
 
     /// Lets the bars grow out from the left one after another.
     func grow() { growth.animateTo(1, spring: Motion.gentle) }
+
+    /// Shows the bars with no length until `grow` or `settle`.
+    func clear() { growth.snapTo(0) }
 
     /// Shows the bars at full length at once.
     func settle() { growth.snapTo(1) }

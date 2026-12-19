@@ -13,8 +13,8 @@ public protocol StackScreen: AnyObject {
 public protocol NavigatorDisplay: AnyObject {
     associatedtype Screen: StackScreen
 
-    /// Shows `screen` at once, with nothing else on the display.
-    func show(_ screen: Screen)
+    /// Shows `screen` at once, with nothing else on the display; it is opened when `opens`.
+    func show(_ screen: Screen, opens: Bool)
 
     /// Brings `screen` in over the screen on top.
     func push(_ screen: Screen)
@@ -48,12 +48,13 @@ public final class Navigator<Display: NavigatorDisplay> {
 
     public var onCanGoBackChanged: ((Bool) -> Void)?
 
-    /// `screens` hold a root and each screen once (`isStack`).
-    public init(screens: [Screen], display: Display) {
+    /// `screens` hold a root and each screen once (`isStack`). The top of a stack built again
+    /// where it stood does not open anew: `opens` is false for it.
+    public init(screens: [Screen], display: Display, opens: Bool = true) {
         precondition(Self.isStack(screens), "a stack has its root and each screen once")
         stack = screens
         self.display = display
-        display.show(top)
+        display.show(top, opens: opens)
     }
 
     public convenience init(root: Screen, display: Display) {

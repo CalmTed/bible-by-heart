@@ -7,7 +7,8 @@ final class LevelSheetTest: XCTestCase {
             planned: PlannedTest(passageId: "john", level: .l10, question: TestQuestion()), prompt: "text", options: ["A"], right: 0,
             standing: LevelStanding(
                 passage: try GeneratorFixtures.passage("john", Address(book: 42, startChapter: 3, startVerse: 16), maxLevel: reached),
-                perfectRun: 0)
+                perfectRun: 0),
+            whole: WholeText.of("text", nil)
         )
     }
 

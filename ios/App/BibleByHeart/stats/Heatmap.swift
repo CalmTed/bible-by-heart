@@ -7,7 +7,7 @@ import UIKit
 /// Wednesday and Friday stand at the left, a month's short name above the first week that starts
 /// in it.
 ///
-/// Nothing is drawn until `play` or `settle`.
+/// `clear` leaves it empty until `play` or `settle`.
 @MainActor
 final class Heatmap: UIView {
     private let theme: Theme
@@ -23,7 +23,7 @@ final class Heatmap: UIView {
     private var monthNames: [String] = []
 
     /// Time since `play` began, as a share of `Motion.popInMs`; every cell is shown in full at 1.
-    private var played: Float = 0
+    private var played: Float = 1
     private var playing: FrameClock.Listener?
 
     init(theme: Theme, clock: FrameClock, strings: Strings) {
@@ -56,9 +56,7 @@ final class Heatmap: UIView {
     /// Lets the cells pop in, each growing from small a little past its size and settling, in a
     /// sweep from the oldest week to today. `onEnd` runs when the last cell has settled.
     func play(_ onEnd: @escaping () -> Void) {
-        stop()
-        played = 0
-        setNeedsDisplay()
+        clear()
         let start = clock.nowNanos()
         let listener = FrameClock.Listener { [weak self] frame in
             guard let self else { return }
@@ -71,6 +69,13 @@ final class Heatmap: UIView {
         }
         playing = listener
         clock.add(listener)
+    }
+
+    /// Shows no cell until `play` or `settle`.
+    func clear() {
+        stop()
+        played = 0
+        setNeedsDisplay()
     }
 
     /// Shows every cell at once, stopping a `play` under way.

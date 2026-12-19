@@ -64,6 +64,9 @@ final class TrainingScreen: Screen {
     /// The sheet open over the session, if any: the leave question, the levels or the address.
     private var sheet: Sheet?
 
+    /// The screen opened and no test was there yet to let its answers arrive.
+    private var opens = false
+
     /// When the test being asked was first asked, on the clock that runs while the phone sleeps too.
     private var askedAt: Int64 = 0
 
@@ -283,14 +286,24 @@ final class TrainingScreen: Screen {
             showMessage("training_nothing")
         } else {
             show(run, slideFrom: 0)
-            // The session's first test is read before it is answered: its answers arrive a moment after it.
-            if saved == nil, let page { Entrance.inTurn(page.answering(), clock: clock, delayMs: Motion.answersAfterMs) }
+            if opens { answersArrive() }
         }
         if let saved {
             if let page, page.index == run.current { page.firstWordsTyped = saved.firstWords }
             // A right answer saved on its way to the next test moves on, as it would have.
             if run.pickedRight { waitToMoveOn() }
         }
+    }
+
+    override func opened() {
+        if page == nil { opens = true } else { answersArrive() }
+    }
+
+    /// The test in sight is read before it is answered: its answers arrive a moment after it.
+    private func answersArrive() {
+        opens = false
+        guard let page, run?.pickedRight != true else { return }
+        Entrance.inTurn(page.answering(), clock: clock, delayMs: Motion.answersAfterMs)
     }
 
     private func showMessage(_ key: String) {
@@ -752,6 +765,8 @@ private final class TrainingStage: UIView, UIGestureRecognizerDelegate {
 /// row of words to take at the bottom; once typed, the text settles from the field into the card,
 /// and a wrong word taken shows the text up to it there, the right word ringed. Once answered,
 /// the right answer shows where the answers would, and a wrong one stands crossed out under it.
+/// Once a test is done, the whole text of its passage stands above the answers, whatever part was
+/// asked (see `WholeText`), the rest of it quiet beside that part; a long text scrolls there.
 /// A done test `lookingBack` at shows its right answer and a button back to the test being
 /// asked, and nothing in it can be picked.
 @MainActor
@@ -768,6 +783,14 @@ private final class TestPage: UIView {
     private let caption: Label
     private let promptText: PromptText
     private let promptScroll = UIScrollView()
+
+    /// Under an address that asks for the text: the whole text in a card, once the test is done.
+    private var textUnderAddress: PromptText?
+    private var underAddress: UIView?
+    private var wholeShown = false
+
+    /// The text that shows the whole passage once the test is done.
+    private var wholeText: PromptText { textUnderAddress ?? promptText }
     private var options: [AnswerOption] = []
     private let wrongPick: AnswerOption
     private var pickPlace: Button?
@@ -798,6 +821,9 @@ private final class TestPage: UIView {
 
     private var typingField: TypingField?
     private var wasTyping = false
+
+    /// The sentences before the part, over the field and the card.
+    private var surroundingBefore: SurroundingText?
 
     /// The sentences after the part: under the field while it is typed, then right under the card.
     private var surroundingAfter: SurroundingText?
@@ -1007,14 +1033,27 @@ private final class TestPage: UIView {
     /// The prompt in a card, or the address large with the passages found by first words rising
     /// over it; it takes the room the answers leave, at least `TrainingScreen.promptLeast`.
     private func room(_ clock: FrameClock, _ answerStyle: TextStyle, _ answerAlignment: NSTextAlignment) -> UIView {
+        let prompt = UIStackView()
+        prompt.axis = .vertical
+        prompt.spacing = CGFloat(Metrics.spaceM)
         if test.firstWords != nil {
-            scrollPrompt(Label(theme: theme, style: .addressLarge, text: test.prompt))
+            prompt.addArrangedSubview(Label(theme: theme, style: .addressLarge, text: test.prompt))
         } else {
             promptText.show(test.prompt)
             let card = Card(theme: theme)
             card.addArrangedSubview(promptText)
-            scrollPrompt(card)
+            prompt.addArrangedSubview(card)
         }
+        if test.choosesText || test.firstWords != nil {
+            let text = PromptText(theme: theme, style: .scripture)
+            let card = Card(theme: theme)
+            card.addArrangedSubview(text)
+            card.isHidden = true
+            textUnderAddress = text
+            underAddress = card
+            prompt.addArrangedSubview(card)
+        }
+        scrollPrompt(prompt)
         let room = UIView()
         promptScroll.translatesAutoresizingMaskIntoConstraints = false
         room.addSubview(promptScroll)
@@ -1067,7 +1106,11 @@ private final class TestPage: UIView {
             room.addArrangedSubview(view)
         }
         if test.place == nil { add(Label(theme: theme, style: .addressLarge, text: test.prompt), gap: 0) }
-        if !typing.before.isEmpty { add(SurroundingText(theme: theme, text: typing.before, before: true), gap: Metrics.spaceM) }
+        if !typing.before.isEmpty {
+            let before = SurroundingText(theme: theme, text: typing.before, before: true)
+            surroundingBefore = before
+            add(before, gap: Metrics.spaceM)
+        }
         let card = Card(theme: theme)
         card.addArrangedSubview(promptText)
         typedCard = card
@@ -1178,11 +1221,32 @@ private final class TestPage: UIView {
                 renderTyping(typing, run, wrongAt: wrongAt, answered: answered)
             }
         }
+        // A typed test shows it before its text settles into the card.
+        if run.isDone(index), test.typing == nil { showWhole() }
         var pasted = false
         if case .pasted? = shown { pasted = true }
         line.isHidden = !(wrong && pasted)
         nextButton.isHidden = !(wrong || lookingBack)
         showStepBack(lookingBack ? nil : screen.flatMap { run.stepBack($0.spentNow) })
+    }
+
+    /// Shows the passage's whole text, the part that was asked in sight and the rest quiet around it.
+    private func showWhole() {
+        let whole = test.whole
+        let shown = whole.text
+        let text = NSMutableAttributedString(string: shown, attributes: wholeText.attributes)
+        let quiet = theme.color(theme.palette.textSecond)
+        let asked = whole.askedRange
+        for rest in [0..<asked.lowerBound, asked.upperBound..<text.length] where !rest.isEmpty {
+            text.addAttribute(.foregroundColor, value: quiet, range: NSRange(rest))
+        }
+        wholeText.show(text, spoken: shown)
+        underAddress?.isHidden = false
+        // The sentences around a typed part stand in the whole text now.
+        for around in [surroundingBefore, surroundingAfter, cardAfter] { around?.isHidden = true }
+        // Once: shown again, the text stays where the person has scrolled it.
+        if !wholeShown { bringIntoSight(character: asked.lowerBound, of: wholeText) }
+        wholeShown = true
     }
 
     /// Shows `gaps` as `run` has filled them, all of them on a test looked back at; a `wrongWord`
@@ -1233,11 +1297,15 @@ private final class TestPage: UIView {
             let text = NSMutableAttributedString(string: before.isEmpty ? "" : before + " ", attributes: promptText.attributes)
             text.append(RingSpan.of(right, attributes: promptText.attributes, theme: theme))
             promptText.show(text, spoken: before.isEmpty ? right : before + " " + right)
+        } else if run.isDone(index) {
+            showWhole()
         } else {
             promptText.show(typing.text)
         }
         if !typingNow {
-            if let settleFrom { settleInto(settleFrom.textAt, settleFrom.height) }
+            if let settleFrom {
+                settleInto(settleFrom.textAt, settleFrom.height, from: run.isDone(index) ? test.whole.askedRange.lowerBound : 0)
+            }
             notFit.isHidden = true
             typedOnly.isHidden = true
             hintLine.isHidden = true
@@ -1267,9 +1335,9 @@ private final class TestPage: UIView {
         wasTyping = true
     }
 
-    /// Starts the card at the field's `height`, its text where the field's stood at `textAt`, and
-    /// settles it on the move spring to its own size and place.
-    private func settleInto(_ textAt: CGPoint, _ height: CGFloat) {
+    /// Starts the card at the field's `height`, its text, what was typed standing at `offset` in it,
+    /// where the field's stood at `textAt`, and settles it on the move spring to its own size and place.
+    private func settleInto(_ textAt: CGPoint, _ height: CGFloat, from offset: Int) {
         settleHeight = height
         settleShift = .zero
         settle.snapTo(0)
@@ -1277,7 +1345,8 @@ private final class TestPage: UIView {
         // The card's text has its place once the card is laid out at the field's height.
         layoutIfNeeded()
         let cardText = promptText.convert(CGPoint.zero, to: self)
-        settleShift = CGPoint(x: textAt.x - cardText.x, y: textAt.y - cardText.y)
+        let typedLine = promptText.lineRect(at: offset)?.minY ?? 0
+        settleShift = CGPoint(x: textAt.x - cardText.x, y: textAt.y - cardText.y - typedLine)
         applySettle()
         settle.animateTo(1, spring: Motion.move)
     }
@@ -1341,10 +1410,18 @@ private final class TestPage: UIView {
 
     /// Scrolls the card's text, once it is laid out, so the line of the word `word` stands in sight.
     private func bringIntoSight(word: Int) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, word < self.wordStarts.count, let line = self.promptText.lineRect(at: self.wordStarts[word]) else { return }
+        guard word < wordStarts.count else { return }
+        bringIntoSight(character: wordStarts[word], of: promptText)
+    }
+
+    /// Scrolls `text`, once it is laid out, so the line of its character at `offset` stands in sight.
+    private func bringIntoSight(character offset: Int, of text: PromptText) {
+        DispatchQueue.main.async { [weak self, weak text] in
+            guard let self, let text else { return }
+            self.layoutIfNeeded()
+            guard let line = text.lineRect(at: offset) else { return }
             let scroll = self.promptScroll
-            let rect = self.promptText.convert(line, to: scroll)
+            let rect = text.convert(line, to: scroll)
             let seen = CGRect(origin: scroll.contentOffset, size: scroll.bounds.size)
             guard !seen.contains(rect) else { return }
             let most = max(scroll.contentSize.height - scroll.bounds.height, 0)

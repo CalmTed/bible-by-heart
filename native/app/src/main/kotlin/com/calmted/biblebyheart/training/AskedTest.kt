@@ -16,7 +16,7 @@ import com.calmted.biblebyheart.translations.OwnText
  * start of the right passage. A test answered by putting missing words back has its [gaps], and
  * its [place] to name the address once they are all back. A test answered by typing the passage
  * has its [typing]; its one option is the address, and its [place] when the address is asked
- * after the text instead of given.
+ * after the text instead of given. Once it is done it shows the [whole] text of its passage.
  */
 data class AskedTest(
     val planned: PlannedTest,
@@ -24,6 +24,7 @@ data class AskedTest(
     val options: List<String>,
     val right: Int,
     val standing: LevelStanding,
+    val whole: WholeText,
     val place: Place? = null,
     val firstWords: FirstWords? = null,
     val gaps: Gaps? = null,
@@ -125,6 +126,7 @@ data class AskedTest(
                 options = addresses.map { it.format(language) },
                 right = addresses.indexOf(passage.address),
                 standing = standing,
+                whole = WholeText.of(text, planned.question.sentences),
             )
         }
 
@@ -139,6 +141,7 @@ data class AskedTest(
                 options = listOf(passage.address.format(language)),
                 right = 0,
                 standing = standing,
+                whole = WholeText.of(text, planned.question.sentences),
                 place = Place(passage.address, passage.translationId ?: OwnText.ID, language),
             )
 
@@ -212,6 +215,7 @@ data class AskedTest(
                 options = listOf(FirstWords.shown(right.text)),
                 right = 0,
                 standing = standing,
+                whole = WholeText.of(right.text, planned.question.sentences),
                 firstWords = FirstWords(found),
             )
         }
@@ -241,29 +245,33 @@ data class AskedTest(
                 },
                 right = ids.indexOf(passage.id),
                 standing = standing,
+                whole = WholeText.of(textOf(passage), optionRange(textOf(passage), planned.question.sentences)),
             )
         }
 
         /**
-         * What an option shows of [text]: every option shows the same [range] of sentences, pulled
-         * back to what a shorter text has; the whole text when that part is too short to tell
-         * passages apart; cut with "..." past [TestRules.OPTION_TEXT_MAX_LENGTH] characters.
+         * The sentences of [text] an option shows: the planned [range], pulled back to what a
+         * shorter text has; null, all of them, when that part is too short to tell passages apart.
          */
-        fun optionText(text: String, range: IntRange?): String {
+        private fun optionRange(text: String, range: IntRange?): IntRange? {
+            if (range == null) return null
             val sentences = PassageText.sentences(text)
             val start = when {
-                range == null -> 0
                 sentences.size > range.first -> range.first
                 sentences.size > 1 && range.first > 0 -> 1
                 else -> 0
             }
-            val end = if (range == null) sentences.size else minOf(range.last + 1, sentences.size)
-            val part = PassageText.joinSentences(sentences.subList(start, maxOf(start, end)))
-            val shown = if (part.length > TestRules.MIN_SENTENCE_LENGTH) {
-                (if (start > 0) "..." else "") + part + (if (end != sentences.size) "..." else "")
-            } else {
-                text
-            }
+            val end = maxOf(start, minOf(range.last + 1, sentences.size))
+            val part = PassageText.joinSentences(sentences.subList(start, end))
+            return if (part.length > TestRules.MIN_SENTENCE_LENGTH) start until end else null
+        }
+
+        /**
+         * What an option shows of [text]: every option shows the same [range] of sentences (see
+         * [optionRange]), cut with "..." past [TestRules.OPTION_TEXT_MAX_LENGTH] characters.
+         */
+        fun optionText(text: String, range: IntRange?): String {
+            val shown = PassageText.rangeDisplayText(text, optionRange(text, range))
             if (shown.length < TestRules.OPTION_TEXT_MAX_LENGTH) return shown
             return shown.take(TestRules.OPTION_TEXT_MAX_LENGTH).trim().dropLast(1) + "..."
         }

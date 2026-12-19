@@ -397,19 +397,23 @@ class PassageListScreen(
 
     override fun parts(): List<View> = parts
 
+    override fun opened() {
+        adapter?.open()
+    }
+
     private fun edged(edge: Int, top: Int) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { setMargins(edge, top, edge, 0) }
 
     /**
-     * The cards of the passages found, reusing the ones that scroll out of sight. The first cards
-     * the list shows rise in one after another, as the suggestions do.
+     * The cards of the passages found, reusing the ones that scroll out of sight. Each time the
+     * list opens the cards in sight rise in one after another, as the suggestions do (see [open]).
      */
     private inner class CardAdapter(private val theme: Theme) : BaseAdapter() {
         private var shown: List<ListedPassage> = emptyList()
 
-        /** Whether cards have been shown; while the first ones are laid out, [arriving]. */
-        private var filled = false
+        /** The list opened and no card has risen in yet; while they are laid out to, [arriving]. */
+        private var opens = false
         private var arriving = false
 
         /** The rows that rose in while arriving: a row handed out again in the same layout rises once. */
@@ -417,16 +421,26 @@ class PassageListScreen(
 
         fun show(passages: List<ListedPassage>) {
             shown = passages
-            if (!filled && passages.isNotEmpty()) {
-                filled = true
-                arriving = true
-                // Posted after the layout the change asks for, which builds the cards in sight.
-                root?.post {
-                    arriving = false
-                    risen.clear()
-                }
-            }
+            if (opens && passages.isNotEmpty()) arrive()
             notifyDataSetChanged()
+        }
+
+        /** Lets the cards in sight rise in, at once or when the list first has some. */
+        fun open() {
+            opens = true
+            if (shown.isEmpty()) return
+            arrive()
+            notifyDataSetChanged()
+        }
+
+        private fun arrive() {
+            opens = false
+            arriving = true
+            // Posted after the layout the change asks for, which hands out the cards in sight.
+            root?.post {
+                arriving = false
+                risen.clear()
+            }
         }
 
         override fun getCount(): Int = shown.size
@@ -444,7 +458,8 @@ class PassageListScreen(
                 }
             }
             val item = shown[position]
-            if (arriving && risen.add(row)) Entrance.riseIn(row, position, clock, theme)
+            // Handed out from the top one in sight down, so the list scrolled far rises as one at its top.
+            if (arriving && risen.add(row)) Entrance.riseIn(row, risen.size - 1, clock, theme)
             if (card.passage?.id != item.id) row.closeNow()
             card.show(item, order)
             val left = leftChange(item)

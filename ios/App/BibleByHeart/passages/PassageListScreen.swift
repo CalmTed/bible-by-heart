@@ -378,6 +378,19 @@ final class PassageListScreen: Screen {
         empty.show(strings(all.isEmpty ? "passage_list_empty" : "passage_list_nothing_found"))
         // With no search typed, the line under the cards says why the list is empty.
         emptyRoom.isHidden = !found.shown.isEmpty || (!all.isEmpty && query.isEmpty)
+        handOut(cards, table)
+        restoreScroll()
+    }
+
+    /// The cards in sight rise in, at once or when the list first has some.
+    override func opened() {
+        guard let cards, let table else { return }
+        cards.open()
+        if cards.arriving { handOut(cards, table) }
+    }
+
+    /// Hands out the cards in sight again, rising in when they are `arriving`.
+    private func handOut(_ cards: CardSource, _ table: UITableView) {
         table.reloadData()
         if cards.arriving && table.bounds.height > 0 {
             // The cards in sight are built now, rising in; the ones scrolled to later only appear.
@@ -387,7 +400,6 @@ final class PassageListScreen: Screen {
             // Not laid out yet: the first layout, coming before this, builds the cards in sight.
             Later.run(afterMs: 0) { [weak self] in self?.cards?.arrived() }
         }
-        restoreScroll()
     }
 
     /// "3 passages hidden: archived, level", in the interface language.
@@ -531,8 +543,8 @@ final class PassageListScreen: Screen {
 }
 
 /// The cards of the passages found, reusing the ones that scroll out of sight, and under them the
-/// line naming how many are hidden and why. The first cards the list shows rise in one after
-/// another, as the suggestions do.
+/// line naming how many are hidden and why. Each time the list opens the cards in sight rise in one
+/// after another, as the suggestions do (see `open`).
 @MainActor
 private final class CardSource: NSObject, UITableViewDataSource {
     private let theme: Theme
@@ -544,8 +556,8 @@ private final class CardSource: NSObject, UITableViewDataSource {
     /// Fills a card's cell with its passage; set by the screen.
     var fill: (PassageCell, ListedPassage) -> Void = { _, _ in }
 
-    /// Whether cards have been shown; while the first ones are built, `arriving`.
-    private var filled = false
+    /// The list opened and no card has risen in yet; while they are built to, `arriving`.
+    private var opens = false
     private(set) var arriving = false
 
     /// The rows that rose in while arriving: a row handed out again in the same pass rises once.
@@ -560,10 +572,18 @@ private final class CardSource: NSObject, UITableViewDataSource {
     func show(_ passages: [ListedPassage], hiddenLine: String?) {
         shown = passages
         self.hiddenLine = hiddenLine
-        if !filled && !passages.isEmpty {
-            filled = true
-            arriving = true
-        }
+        if opens && !passages.isEmpty { arrive() }
+    }
+
+    /// The next cards handed out rise in, at once or when the list first has some.
+    func open() {
+        opens = true
+        if !shown.isEmpty { arrive() }
+    }
+
+    private func arrive() {
+        opens = false
+        arriving = true
     }
 
     /// Puts `item` in place of the passage of the same id.
@@ -595,7 +615,8 @@ private final class CardSource: NSObject, UITableViewDataSource {
         passageCell.spaceAbove(indexPath.row > 0)
         fill(passageCell, shown[indexPath.row])
         if arriving, let row = passageCell.row, risen.insert(ObjectIdentifier(row)).inserted {
-            Entrance.riseIn(row, order: indexPath.row, clock: clock)
+            // Built from the top one in sight down, so the list scrolled far rises as one at its top.
+            Entrance.riseIn(row, order: risen.count - 1, clock: clock)
         }
         return passageCell
     }

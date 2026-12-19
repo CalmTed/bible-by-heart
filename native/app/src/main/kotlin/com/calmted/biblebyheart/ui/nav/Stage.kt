@@ -27,6 +27,9 @@ class Stage(private val clock: FrameClock, private val host: Host) {
         /** Adds [screen]'s view above the views there, or below them when [below]. */
         fun attach(screen: Screen, below: Boolean)
 
+        /** [screen], just attached, is opened: it comes on the display by a step of the person's. */
+        fun opened(screen: Screen)
+
         /** Removes [screen]'s view and undoes everything [place] did to it. */
         fun detach(screen: Screen)
 
@@ -58,12 +61,12 @@ class Stage(private val clock: FrameClock, private val host: Host) {
     private val popping: Boolean
         get() = under != null && !dragging && progress.target == 0f
 
-    /** Shows [screen] at once, removing whatever else is on the display. */
-    fun show(screen: Screen) {
+    /** Shows [screen] at once, removing whatever else is on the display; it is opened when [opens]. */
+    fun show(screen: Screen, opens: Boolean = true) {
         dragging = false
         progress.snapTo(1f)
         listOfNotNull(over, under).forEach { if (it !== screen) host.detach(it) }
-        if (over !== screen && under !== screen) host.attach(screen, below = false)
+        if (over !== screen && under !== screen) attach(screen, below = false, opens)
         over = screen
         under = null
         placeAll()
@@ -81,7 +84,7 @@ class Stage(private val clock: FrameClock, private val host: Host) {
         settle()
         under = over
         over = screen
-        host.attach(screen, below = false)
+        attach(screen, below = false)
         host.focus(screen)
         progress.snapTo(0f)
         progress.animateTo(1f, Motion.MOVE, onEnd = ::settle)
@@ -97,7 +100,7 @@ class Stage(private val clock: FrameClock, private val host: Host) {
         settle()
         if (over == null || over === to) return show(to)
         under = to
-        host.attach(to, below = true)
+        attach(to, below = true)
         host.focus(to)
         placeAll()
         progress.animateTo(0f, Motion.MOVE, onEnd = ::settle)
@@ -113,7 +116,7 @@ class Stage(private val clock: FrameClock, private val host: Host) {
                 settle()
                 if (over == null || over === to) return
                 under = to
-                host.attach(to, below = true)
+                attach(to, below = true)
             }
             progress.stop()
             dragging = true
@@ -157,6 +160,12 @@ class Stage(private val clock: FrameClock, private val host: Host) {
         val moved = progress.value != 1f
         progress.snapTo(1f)
         if (!moved) placeAll()
+    }
+
+    /** Puts [screen] on the display, opened unless it only comes back as it stood. */
+    private fun attach(screen: Screen, below: Boolean, opens: Boolean = true) {
+        host.attach(screen, below)
+        if (opens) host.opened(screen)
     }
 
     private fun placeAll() {

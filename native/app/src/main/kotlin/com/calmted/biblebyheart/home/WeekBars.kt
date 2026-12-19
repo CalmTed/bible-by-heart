@@ -28,7 +28,7 @@ import java.util.Locale
  * A long press on a trained day's column runs [openDay] with that day, with the long-press tick
  * when haptics are on (see [show]); a day with nothing trained does not answer.
  *
- * The first week shown grows in: the bars rise from an empty day's height one after another (see [Entrance.grown]).
+ * Each time home opens the bars grow in: they rise from an empty day's height one after another (see [growIn]).
  */
 class WeekBars(
     context: Context,
@@ -39,7 +39,7 @@ class WeekBars(
     private var week: HomeWeek? = null
 
     /** How far the bars have grown in, from an empty day's height (0) to their own (1). */
-    private val growth = AnimatedValue(clock, 0f, threshold = 0.001f) { invalidate() }
+    private val growth = AnimatedValue(clock, 1f, threshold = 0.001f) { invalidate() }
 
     /** Where the last touch went down, across the view; the long press opens that column's day. */
     private var downX = Float.NaN
@@ -75,8 +75,9 @@ class WeekBars(
     fun show(week: HomeWeek, haptics: Boolean) {
         isHapticFeedbackEnabled = haptics
         if (week == this.week) return
-        if (this.week == null) growth.animateTo(1f, Motion.GENTLE)
+        val first = this.week == null
         this.week = week
+        if (first && growth.value < 1f) growth.animateTo(1f, Motion.GENTLE)
         contentDescription = week.days.joinToString(", ") { day ->
             resources.getString(
                 R.string.home_week_day, day.date.dayOfWeek.getDisplayName(DayNameStyle.FULL_STANDALONE, locale), day.total,
@@ -84,6 +85,12 @@ class WeekBars(
         }
         layoutBars()
         invalidate()
+    }
+
+    /** Lets the bars grow from an empty day's height one after another (see [Entrance.grown]), once there is a week to show. */
+    fun growIn() {
+        growth.snapTo(0f)
+        if (week != null) growth.animateTo(1f, Motion.GENTLE)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

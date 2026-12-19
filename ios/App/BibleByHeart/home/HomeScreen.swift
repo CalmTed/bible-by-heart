@@ -52,6 +52,9 @@ final class HomeScreen: Screen {
     private var pictureTrained = false
     private var pictureSettle: AnimatedValue?
 
+    /// Home opened before its picture was there: the picture settles in as it shows.
+    private var settlesIn = false
+
     init(
         kind: String,
         theme: @escaping () -> Theme,
@@ -189,12 +192,20 @@ final class HomeScreen: Screen {
             pictureKind = kind
             pictureTrained = trainedToday
         }
-        if holder.alpha < 1 { settleIn(holder) }
         holder.alpha = 1
+        if settlesIn { settleIn(holder) }
     }
 
-    /// Lets the picture, shown for the first time, settle from a little larger to its size.
+    /// The toolbar rises, the picture settles and the week's bars grow in.
+    override func opened() {
+        toolbar?.riseIn()
+        weekBars?.growIn()
+        if let picture, picture.alpha == 1 { settleIn(picture) } else { settlesIn = true }
+    }
+
+    /// Lets the picture settle from a little larger to its size.
     private func settleIn(_ picture: UIView) {
+        settlesIn = false
         let settle = AnimatedValue(clock: clock, initial: 1, threshold: 0.001) { [weak picture] scale in
             picture?.transform = CGAffineTransform(scaleX: CGFloat(scale), y: CGFloat(scale))
         }

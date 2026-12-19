@@ -43,7 +43,7 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
     private var today: LocalDate = LocalDate.MIN
 
     /** Time since [play] began, as a share of [Motion.POP_IN_MS]; every cell is shown in full at 1. */
-    private var played = 0f
+    private var played = 1f
     private var playing: FrameClock.Listener? = null
 
     init {
@@ -63,9 +63,7 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
      * sweep from the oldest week to today. [onEnd] runs when the last cell has settled.
      */
     fun play(onEnd: () -> Unit) {
-        stop()
-        played = 0f
-        invalidate()
+        clear()
         val start = clock.nowNanos()
         val listener = object : FrameClock.Listener {
             override fun onFrame(frameTimeNanos: Long) {
@@ -79,6 +77,13 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
         }
         playing = listener
         clock.add(listener)
+    }
+
+    /** Shows no cell until [play] or [settle]. */
+    fun clear() {
+        stop()
+        played = 0f
+        invalidate()
     }
 
     /** Shows every cell at once, stopping a [play] under way. */

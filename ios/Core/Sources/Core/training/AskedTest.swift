@@ -7,7 +7,7 @@ import Foundation
 /// start of the right passage. A test answered by putting missing words back has its `gaps`, and
 /// its `place` to name the address once they are all back. A test answered by typing the passage
 /// has its `typing`; its one option is the address, and its `place` when the address is asked
-/// after the text instead of given.
+/// after the text instead of given. Once it is done it shows the `whole` text of its passage.
 public struct AskedTest: Hashable, Sendable {
     /// Where the passage is written, for a test answered in the address picker: its `address`, the
     /// picker's `translationId` (own text's for a passage in no listed translation), and the
@@ -29,6 +29,7 @@ public struct AskedTest: Hashable, Sendable {
     public var options: [String]
     public var right: Int
     public var standing: LevelStanding
+    public var whole: WholeText
     public var place: Place?
     public var firstWords: FirstWords?
     public var gaps: Gaps?
@@ -40,6 +41,7 @@ public struct AskedTest: Hashable, Sendable {
         options: [String],
         right: Int,
         standing: LevelStanding,
+        whole: WholeText,
         place: Place? = nil,
         firstWords: FirstWords? = nil,
         gaps: Gaps? = nil,
@@ -50,6 +52,7 @@ public struct AskedTest: Hashable, Sendable {
         self.options = options
         self.right = right
         self.standing = standing
+        self.whole = whole
         self.place = place
         self.firstWords = firstWords
         self.gaps = gaps
@@ -132,7 +135,8 @@ public struct AskedTest: Hashable, Sendable {
             prompt: PassageText.rangeDisplayText(text, planned.question.sentences),
             options: addresses.map { $0.format(language) },
             right: right,
-            standing: standing
+            standing: standing,
+            whole: WholeText.of(text, planned.question.sentences)
         )
     }
 
@@ -147,6 +151,7 @@ public struct AskedTest: Hashable, Sendable {
             options: [passage.address.format(language)],
             right: 0,
             standing: standing,
+            whole: WholeText.of(text, planned.question.sentences),
             place: Place(address: passage.address, translationId: passage.translationId ?? OwnText.id, language: language)
         )
     }
@@ -221,6 +226,7 @@ public struct AskedTest: Hashable, Sendable {
             options: [FirstWords.shown(right.text)],
             right: 0,
             standing: standing,
+            whole: WholeText.of(right.text, planned.question.sentences),
             firstWords: FirstWords(found)
         )
     }
@@ -245,28 +251,34 @@ public struct AskedTest: Hashable, Sendable {
             guard let option = byId[id] else { throw InvalidValue("an option is not in the library: \(id)") }
             options.append(optionText(textOf(option), planned.question.sentences))
         }
-        return AskedTest(planned: planned, prompt: passage.address.format(language), options: options, right: right, standing: standing)
+        return AskedTest(
+            planned: planned, prompt: passage.address.format(language), options: options, right: right, standing: standing,
+            whole: WholeText.of(textOf(passage), optionRange(textOf(passage), planned.question.sentences))
+        )
     }
 
-    /// What an option shows of `text`: every option shows the same `range` of sentences, pulled
-    /// back to what a shorter text has; the whole text when that part is too short to tell
-    /// passages apart; cut with "..." past `TestRules.optionTextMaxLength` characters.
-    public static func optionText(_ text: String, _ range: ClosedRange<Int>?) -> String {
+    /// The sentences of `text` an option shows: the planned `range`, pulled back to what a shorter
+    /// text has; nil, all of them, when that part is too short to tell passages apart.
+    private static func optionRange(_ text: String, _ range: ClosedRange<Int>?) -> ClosedRange<Int>? {
+        guard let range else { return nil }
         let sentences = PassageText.sentences(text)
         let start: Int
-        if let range, sentences.count > range.lowerBound {
+        if sentences.count > range.lowerBound {
             start = range.lowerBound
-        } else if let range, sentences.count > 1, range.lowerBound > 0 {
+        } else if sentences.count > 1, range.lowerBound > 0 {
             start = 1
         } else {
             start = 0
         }
-        let end = range.map { min($0.upperBound + 1, sentences.count) } ?? sentences.count
-        let part = PassageText.joinSentences(Array(sentences[start..<max(start, end)]))
-        let shown =
-            part.utf16.count > TestRules.minSentenceLength
-            ? (start > 0 ? "..." : "") + part + (end != sentences.count ? "..." : "")
-            : text
+        let end = max(start, min(range.upperBound + 1, sentences.count))
+        let part = PassageText.joinSentences(Array(sentences[start..<end]))
+        return part.utf16.count > TestRules.minSentenceLength ? start...(end - 1) : nil
+    }
+
+    /// What an option shows of `text`: every option shows the same `range` of sentences (see
+    /// `optionRange`), cut with "..." past `TestRules.optionTextMaxLength` characters.
+    public static func optionText(_ text: String, _ range: ClosedRange<Int>?) -> String {
+        let shown = PassageText.rangeDisplayText(text, optionRange(text, range))
         if shown.utf16.count < TestRules.optionTextMaxLength { return shown }
         let cut = Utf16.string(shown.utf16.prefix(TestRules.optionTextMaxLength)).trimmingCharacters(in: .whitespacesAndNewlines)
         return Utf16.string(cut.utf16.dropLast()) + "..."

@@ -161,7 +161,7 @@ class AppScreensTest {
     }
 
     private val display = object : Navigator.Display {
-        override fun show(screen: Screen) {}
+        override fun show(screen: Screen, opens: Boolean) {}
         override fun push(screen: Screen) {}
         override fun pop(to: Screen) {}
         override fun drag(to: Screen, share: Float) {}

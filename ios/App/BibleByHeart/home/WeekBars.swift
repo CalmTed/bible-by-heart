@@ -9,8 +9,8 @@ import UIKit
 /// A long press on a trained day's column runs `openDay` with that day, with a tick when haptics
 /// are on (see `show`); a day with nothing trained does not answer.
 ///
-/// The first week shown grows in: the bars rise from an empty day's height one after another
-/// (see `Entrance.grown`).
+/// Each time home opens the bars grow in: they rise from an empty day's height one after another
+/// (see `growIn`).
 @MainActor
 final class WeekBars: UIView {
     private let theme: Theme
@@ -24,7 +24,7 @@ final class WeekBars: UIView {
 
     /// How far the bars have grown in, from an empty day's height (0) to their own (1).
     private var growth: AnimatedValue?
-    private var grownIn: Float = 0
+    private var grownIn: Float = 1
     private let clock: FrameClock
 
     private let numberFont: UIFont
@@ -55,15 +55,9 @@ final class WeekBars: UIView {
     func show(_ week: HomeWeek, haptics: Bool) {
         self.haptics = haptics
         if week == self.week { return }
-        if self.week == nil {
-            let growth = AnimatedValue(clock: clock, initial: 0, threshold: 0.001) { [weak self] grown in
-                self?.grownIn = grown
-                self?.setNeedsDisplay()
-            }
-            self.growth = growth
-            growth.animateTo(1, spring: Motion.gentle) { [weak self] in self?.growth = nil }
-        }
+        let first = self.week == nil
         self.week = week
+        if first && grownIn < 1 { grow() }
         // Made once per week shown, not per frame drawn: a formatter is slow to make.
         let formatter = DateFormatter()
         formatter.locale = strings.locale
@@ -75,6 +69,24 @@ final class WeekBars: UIView {
             strings.format("home_week_day", Self.dayName(day.date, formatter), day.total)
         }.joined(separator: ", ")
         setNeedsDisplay()
+    }
+
+    /// Lets the bars grow from an empty day's height one after another (see `Entrance.grown`),
+    /// once there is a week to show.
+    func growIn() {
+        growth = nil
+        grownIn = 0
+        setNeedsDisplay()
+        if week != nil { grow() }
+    }
+
+    private func grow() {
+        let growth = AnimatedValue(clock: clock, initial: 0, threshold: 0.001) { [weak self] grown in
+            self?.grownIn = grown
+            self?.setNeedsDisplay()
+        }
+        self.growth = growth
+        growth.animateTo(1, spring: Motion.gentle) { [weak self] in self?.growth = nil }
     }
 
     @objc private func pressed(_ gesture: UILongPressGestureRecognizer) {

@@ -123,6 +123,9 @@ class OnboardingScreen(
     private var startButton: Button? = null
     private var startShown: AnimatedValue? = null
 
+    /** The picker opened and its first cards have not risen in yet. */
+    private var opens = false
+
     /** Every card in sight on any page, by passage id: a passage has a card on more than one page. */
     private val cards = HashMap<String, MutableList<SuggestionCard>>()
 
@@ -297,7 +300,23 @@ class OnboardingScreen(
     private fun showSuggestions(suggestions: Suggestions, held: List<PassagePicker.Held>) {
         val translation = translations.firstOrNull { it.id == translationId } ?: return
         picker = PassagePicker(suggestions, translation, shownIds, chosenIds, openedTopics, held)
-        layOut()
+        layOut(rise = opens)
+        opens = false
+    }
+
+    /** The cards in sight rise in, at once or when the suggestions are there. */
+    override fun opened() {
+        if (picker == null) {
+            opens = true
+            return
+        }
+        val page = pages?.current ?: return
+        val scroll = scrolls.getOrNull(page) ?: return
+        val column = columns.getOrNull(page) ?: return
+        val inSight = scroll.scrollY..(scroll.scrollY + scroll.height)
+        (0 until column.childCount).map(column::getChildAt)
+            .filter { it.visibility == View.VISIBLE && it.bottom > inSight.first && it.top < inSight.last }
+            .forEachIndexed { i, view -> riseIn(view, i) }
     }
 
     /** The suggestions could not be read: a calm line in their place, and nothing to choose. */
@@ -310,9 +329,9 @@ class OnboardingScreen(
 
     /**
      * Lays out every page again for the picker's translation: the recommendations at once, Topics
-     * and All a few cards a frame after them.
+     * and All a few cards a frame after them. The recommendations rise in with [rise].
      */
-    private fun layOut() {
+    private fun layOut(rise: Boolean = true) {
         val picker = picker ?: return
         steps.clear()
         cards.clear()
@@ -325,7 +344,7 @@ class OnboardingScreen(
         while (forYou.childCount > firstSuggested + 2) forYou.removeViewAt(firstSuggested)
         columns[TOPICS].removeAllViews()
         columns[ALL].removeAllViews()
-        addRecommendations(picker.shown)
+        addRecommendations(picker.shown, rise)
 
         val theme = theme()
         picker.topics.forEach { topic ->
@@ -433,10 +452,10 @@ class OnboardingScreen(
     }
 
     /**
-     * Puts cards for [passages] at the end of the recommendations. They rise in on the move
-     * spring, each from a little further down than the one above, so they arrive one after another.
+     * Puts cards for [passages] at the end of the recommendations. With [rise] they rise in on the
+     * move spring, each from a little further down than the one above, so they arrive one after another.
      */
-    private fun addRecommendations(passages: List<SuggestedPassage>) {
+    private fun addRecommendations(passages: List<SuggestedPassage>, rise: Boolean = true) {
         val picker = picker ?: return
         val theme = theme()
         val forYou = columns[FOR_YOU]
@@ -444,7 +463,7 @@ class OnboardingScreen(
             val card = card(passage, FOR_YOU)
             // Before the more and add-own buttons.
             forYou.addView(card, forYou.childCount - 2, spaced(theme, Metrics.SPACE_M))
-            riseIn(card, i)
+            if (rise) riseIn(card, i)
         }
         more?.visibility = if (picker.hasMore) View.VISIBLE else View.GONE
         followChoices()

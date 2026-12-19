@@ -63,8 +63,8 @@ final class StatsScreen: Screen {
         let sessions: ListRow
         let sections: [UIView]
 
-        /// Whether the numbers have moved in once; later loads only change them.
-        var moved = false
+        /// The screen opened and its numbers have not moved in yet; any other load only changes them.
+        var opens = false
 
         /// The score's count and its growth's lift, while they move in.
         var count: AnimatedValue?
@@ -171,20 +171,41 @@ final class StatsScreen: Screen {
         built.sections.forEach { $0.alpha = 1 }
         built.repeatSection.isHidden = summary.repeatPassages.isEmpty
         built.repeatSection.alpha = 1
-        if built.moved {
-            settle(built, totals)
-        } else {
-            built.moved = true
+        if built.opens {
+            built.opens = false
             moveIn(built, totals)
+        } else {
+            settle(built, totals)
         }
         restoreScroll()
     }
 
-    /// Ends the motion where it would settle: a later load only changes the numbers.
-    private func settle(_ built: Built, _ totals: AppTotals) {
+    /// The numbers move in once they are read again; until then those shown before stand where the
+    /// motion starts.
+    override func opened() {
+        guard let built else { return }
+        built.opens = true
+        if let summary { ready(built, summary.totals) }
+    }
+
+    /// Stops the motion and puts everything where it starts.
+    private func ready(_ built: Built, _ totals: AppTotals) {
+        stop(built)
+        built.score.show(Self.grouped(totals.score - totals.scoreChange))
+        built.scoreChange.alpha = 0
+        built.heatmap.clear()
+        built.levelBars.clear()
+    }
+
+    private func stop(_ built: Built) {
         built.starts += 1
         built.lift?.stop()
         built.count?.stop()
+    }
+
+    /// Ends the motion where it would settle: a later load only changes the numbers.
+    private func settle(_ built: Built, _ totals: AppTotals) {
+        stop(built)
         built.scoreChange.alpha = 1
         built.scoreChange.transform = .identity
         built.score.show(Self.grouped(totals.score))
@@ -194,9 +215,8 @@ final class StatsScreen: Screen {
 
     /// The score's growth rises in and the score counts up, then the heatmap pops in, then the bars grow.
     private func moveIn(_ built: Built, _ totals: AppTotals) {
+        ready(built, totals)
         let from = totals.score - totals.scoreChange
-        built.score.show(Self.grouped(from))
-        built.starts += 1
         let asked = built.starts
         if totals.scoreChange == 0 {
             Later.run(afterMs: Motion.afterEnterMs) { [weak built] in
@@ -206,7 +226,6 @@ final class StatsScreen: Screen {
             return
         }
         let rise = CGFloat(Motion.rise)
-        built.scoreChange.alpha = 0
         built.scoreChange.transform = CGAffineTransform(translationX: 0, y: rise)
         let count = AnimatedValue(clock: clock, initial: Float(from), threshold: 0.5) { [weak built] in
             built?.score.show(Self.grouped(Int($0.rounded())))
@@ -395,7 +414,10 @@ final class StatsScreen: Screen {
             case .success(let summary): self.show(summary)
             // The failure is in the device log. Numbers shown before stay; with none yet, a calm
             // line says they could not be read.
-            case .failure: if self.summary == nil { self.built?.notLoaded.isHidden = false }
+            case .failure:
+                guard let built = self.built else { return }
+                built.opens = false
+                if let shown = self.summary { self.settle(built, shown.totals) } else { built.notLoaded.isHidden = false }
             }
         }
     }

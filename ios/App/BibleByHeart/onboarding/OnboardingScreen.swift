@@ -77,6 +77,9 @@ final class OnboardingScreen: Screen {
     private var chips: [(id: String, chip: Chip)] = []
     private var picker: PassagePicker?
     private var pages: Pages?
+
+    /// The picker opened and its first cards have not risen in yet.
+    private var opens = false
     private var root: PickerView?
 
     /// The columns of the three pages, and the scrolling views around them, in page order.
@@ -339,7 +342,22 @@ final class OnboardingScreen: Screen {
     private func showSuggestions(_ suggestions: Suggestions, held: [PassagePicker.Held]) {
         guard let translation = translations.first(where: { $0.id == translationId }) else { return }
         picker = PassagePicker(suggestions, translation, shownIds: shownIds, chosenIds: chosenIds, openedCodes: openedTopics, held: held)
-        layOut()
+        layOut(rise: opens)
+        opens = false
+    }
+
+    /// The cards in sight rise in, at once or when the suggestions are there.
+    override func opened() {
+        guard picker != nil else {
+            opens = true
+            return
+        }
+        guard let pages, scrolls.indices.contains(pages.current) else { return }
+        let scroll = scrolls[pages.current]
+        let inSight = columns[pages.current].arrangedSubviews.filter { view in
+            !view.isHidden && scroll.bounds.intersects(view.convert(view.bounds, to: scroll))
+        }
+        for (i, view) in inSight.enumerated() { Entrance.riseIn(view, order: i, clock: clock) }
     }
 
     /// The suggestions could not be read: a calm line in their place, and nothing to choose.
@@ -353,7 +371,7 @@ final class OnboardingScreen: Screen {
 
     /// Lays out every page again for the picker's translation: the recommendations at once,
     /// Topics and All a few cards a frame after them.
-    private func layOut() {
+    private func layOut(rise: Bool = true) {
         guard let picker else { return }
         steps.removeAll()
         cards.removeAll()
@@ -367,7 +385,7 @@ final class OnboardingScreen: Screen {
         while forYou.count > firstSuggested + 2 { forYou.remove(forYou.arrangedSubviews[firstSuggested]) }
         columns[Self.topics].removeAll()
         columns[Self.all].removeAll()
-        addRecommendations(picker.shown)
+        addRecommendations(picker.shown, rise: rise)
 
         let names = Strings(language: SuggestionTheme.nameLanguage(picker.translation.language))
         for topic in picker.topics {
@@ -506,16 +524,16 @@ final class OnboardingScreen: Screen {
         scroll.contentOffset = CGPoint(x: 0, y: min(y, end))
     }
 
-    /// Puts cards for `passages` at the end of the recommendations. They rise in on the move
+    /// Puts cards for `passages` at the end of the recommendations. With `rise` they rise in on the move
     /// spring, each from a little further down than the one above, so they arrive one after another.
-    private func addRecommendations(_ passages: [SuggestedPassage]) {
+    private func addRecommendations(_ passages: [SuggestedPassage], rise: Bool = true) {
         guard let picker else { return }
         let forYou = columns[Self.forYou]
         for (i, passage) in passages.enumerated() {
             let card = card(passage, page: Self.forYou, picker: picker)
             // Before the more and add-own buttons.
             forYou.insert(card, at: forYou.count - 2, top: Metrics.spaceM)
-            Entrance.riseIn(card, order: i, clock: clock)
+            if rise { Entrance.riseIn(card, order: i, clock: clock) }
         }
         more?.isHidden = !picker.hasMore
         followChoices()

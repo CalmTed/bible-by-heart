@@ -123,6 +123,10 @@ public struct TrainingRun: Hashable, Sendable {
 
     public var finished: Bool { current >= tests.count }
 
+    /// Whether the test `index` is done: answered right, now or before. Only then it shows its
+    /// passage's whole text.
+    public func isDone(_ index: Int) -> Bool { index < current || (index == current && pickedRight) }
+
     public var pickedRight: Bool {
         guard let picked, let test else { return false }
         return test.isRight(picked)

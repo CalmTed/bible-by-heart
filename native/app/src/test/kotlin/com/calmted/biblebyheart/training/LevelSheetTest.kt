@@ -11,6 +11,7 @@ class LevelSheetTest {
     private fun asked(reached: PassageLevel) = AskedTest(
         PlannedTest("john", TestLevel.L10, TestQuestion()), "text", listOf("A"), 0,
         LevelStanding(GeneratorFixtures.passage("john", Address(42, 3, 16), maxLevel = reached), perfectRun = 0),
+        WholeText.of("text", null),
     )
 
     @Test

@@ -23,9 +23,9 @@ final class NavigatorTest: XCTestCase {
         var shown: [TestScreen] = []
         var moves: [String] = []
 
-        func show(_ screen: TestScreen) {
+        func show(_ screen: TestScreen, opens: Bool) {
             shown.append(screen)
-            moves.append("show")
+            moves.append(opens ? "show" : "show again")
         }
 
         func push(_ screen: TestScreen) {
@@ -164,7 +164,7 @@ final class NavigatorTest: XCTestCase {
     func testARestoredStackShowsOnlyItsTopAndGoesBackThroughEveryScreen() {
         let first = TestScreen("first")
         let second = TestScreen("second")
-        let restored = Navigator(screens: [root, first, second], display: display)
+        let restored = Navigator(screens: [root, first, second], display: display, opens: false)
         assertShown([second])
         XCTAssertTrue(second === restored.top)
         XCTAssertTrue(restored.canGoBack)
@@ -173,7 +173,7 @@ final class NavigatorTest: XCTestCase {
         XCTAssertTrue(restored.back())
         XCTAssertTrue(root === restored.top)
         XCTAssertFalse(restored.back())
-        XCTAssertEqual(["show", "pop", "pop"], display.moves)
+        XCTAssertEqual(["show again", "pop", "pop"], display.moves)
     }
 
     func testTheStackForSavingFollowsPushAndBack() {

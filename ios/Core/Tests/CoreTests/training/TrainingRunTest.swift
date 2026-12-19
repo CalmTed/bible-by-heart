@@ -14,7 +14,8 @@ final class TrainingRunTest: XCTestCase {
         AskedTest(
             planned: PlannedTest(passageId: id, level: .l10, question: TestQuestion()), prompt: "text of \(id)",
             options: ["A", "B", "C", "D"],
-            right: right, standing: LevelStanding(passage: try F.passage(id, try addr(43, 3, 16)), perfectRun: 0)
+            right: right, standing: LevelStanding(passage: try F.passage(id, try addr(43, 3, 16)), perfectRun: 0),
+            whole: WholeText.of("text of \(id)", nil)
         )
     }
 
@@ -23,6 +24,19 @@ final class TrainingRunTest: XCTestCase {
     private func second() throws -> TrainingRun { try twoTests().pick(1).next() }
 
     private func ids(_ run: TrainingRun) -> [String] { run.tests.map(\.planned.passageId) }
+
+    func testATestIsDoneOnceItIsAnsweredRightAndStaysSo() throws {
+        let run = try twoTests()
+        XCTAssertFalse(run.isDone(0))
+        XCTAssertFalse(run.pick(0).isDone(0))
+        let right = run.pick(1)
+        XCTAssertTrue(right.isDone(0))
+        XCTAssertFalse(right.isDone(1))
+        let next = right.next()
+        XCTAssertTrue(next.isDone(0))
+        XCTAssertTrue(next.lookAt(0).isDone(0))
+        XCTAssertFalse(next.lookAt(0).isDone(1))
+    }
 
     func testARightPickMovesOnToTheNextTest() throws {
         let picked = try twoTests().pick(1)
@@ -108,7 +122,8 @@ final class TrainingRunTest: XCTestCase {
         let addresses = [try addr(43, 3, 16), try addr(1, 1, 1), try addr(19, 23, 1)]
         let test = AskedTest(
             planned: PlannedTest(passageId: "a", level: .l10, question: TestQuestion(addressOptions: addresses)), prompt: "",
-            options: ["J", "G", "P"], right: 0, standing: LevelStanding(passage: try F.passage("a", addresses[0]), perfectRun: 0)
+            options: ["J", "G", "P"], right: 0, standing: LevelStanding(passage: try F.passage("a", addresses[0]), perfectRun: 0),
+            whole: WholeText.of("", nil)
         )
         let reordered = test.reordered([2, 0, 1])
         XCTAssertEqual(["P", "J", "G"], reordered.options)

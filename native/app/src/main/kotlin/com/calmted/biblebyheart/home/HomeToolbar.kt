@@ -42,8 +42,7 @@ class HomeToolbar(
     val trainButton: LinearLayout
 
     /** How far down it still is, as a share of the way from below the edge to its place. */
-    private val rise = AnimatedValue(clock, 1f, threshold = 0.001f) { applyRise() }
-    private var risen = false
+    private val rise = AnimatedValue(clock, 0f, threshold = 0.001f) { applyRise() }
 
     init {
         orientation = HORIZONTAL
@@ -71,10 +70,9 @@ class HomeToolbar(
         trainLabel.setText(if (hasPassages) R.string.home_train else R.string.home_add_passages)
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (risen) return
-        risen = true
+    /** Rises into its place from below the screen's edge. */
+    fun riseIn() {
+        rise.snapTo(1f)
         rise.animateTo(0f, Motion.MOVE)
     }
 
