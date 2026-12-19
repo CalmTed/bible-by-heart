@@ -26,6 +26,12 @@ final class WholeTextTest: XCTestCase {
         XCTAssertEqual(text, end.text)
     }
 
+    func testAPartIsAskedWhenSentencesAreLeftOnEitherSide() {
+        for range in [0...1, 1...1, 1...5] { XCTAssertTrue(WholeText.of(text, range).isPartAsked, "\(range)") }
+        for range in [0...2, 3...3] { XCTAssertFalse(WholeText.of(text, range).isPartAsked, "\(range)") }
+        XCTAssertFalse(WholeText.of(text, nil).isPartAsked)
+    }
+
     func testWithoutAPartOrWithOnePastAnEditedTextAllOfItWasAsked() {
         XCTAssertEqual(WholeText(before: "", asked: text, after: ""), WholeText.of(text, nil))
         XCTAssertEqual(WholeText(before: "", asked: text, after: ""), WholeText.of(text, 3...3))

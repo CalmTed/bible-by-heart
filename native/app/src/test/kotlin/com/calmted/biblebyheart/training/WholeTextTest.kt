@@ -33,6 +33,12 @@ class WholeTextTest {
     }
 
     @Test
+    fun aPartIsAskedWhenSentencesAreLeftOnEitherSide() {
+        assertEquals(listOf(true, true, true), listOf(0..1, 1..1, 1..5).map { WholeText.of(text, it).isPartAsked })
+        assertEquals(listOf(false, false, false), listOf(0..2, 3..3, null).map { WholeText.of(text, it).isPartAsked })
+    }
+
+    @Test
     fun withoutAPartOrWithOnePastAnEditedTextAllOfItWasAsked() {
         assertEquals(WholeText("", text, ""), WholeText.of(text, null))
         assertEquals(WholeText("", text, ""), WholeText.of(text, 3..3))

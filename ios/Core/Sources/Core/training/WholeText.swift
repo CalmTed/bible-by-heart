@@ -19,6 +19,9 @@ public struct WholeText: Hashable, Sendable {
         return from..<(from + asked.utf16.count)
     }
 
+    /// Whether only a part of the passage was asked, so the rest of it is new to see once the test is done.
+    public var isPartAsked: Bool { !before.isEmpty || !after.isEmpty }
+
     /// `text` with the sentences of `range` asked; all of it for no range, and for one past the end
     /// of a text edited since the test was planned.
     public static func of(_ text: String, _ range: ClosedRange<Int>?) -> WholeText {

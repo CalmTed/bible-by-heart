@@ -245,6 +245,44 @@ class TrainingRunTest {
         assertEquals(run, run.pick(Answer.At(john316)))
     }
 
+    private fun partAsked(id: String) = asked(id).copy(whole = WholeText("One is here.", "Two follows.", ""))
+
+    @Test
+    fun aRightAnswerToAPartWaitsForContinueAndOneToTheWholeTextMovesOn() {
+        val part = TrainingRun(listOf(partAsked("a"), asked("b")))
+        assertFalse(part.waits)
+        val missed = part.pick(if (part.tests[0].right == 0) 1 else 0)
+        assertFalse(missed.waits || missed.movesOn)
+        val waiting = part.pick(part.tests[0].right)
+        assertTrue(waiting.waits)
+        assertFalse(waiting.movesOn)
+        val next = waiting.next()
+        assertEquals(1, next.current)
+        val whole = next.pick(next.tests[1].right)
+        assertTrue(whole.movesOn)
+        assertFalse(whole.waits)
+    }
+
+    @Test
+    fun leavingWhileAPartWaitsCountsItsPassageAsTrained() {
+        val run = TrainingRun(listOf(asked("a"), partAsked("b"), asked("c")))
+        assertEquals(emptySet<String>(), run.trained)
+        val second = run.pick(1).next()
+        assertEquals(setOf("a"), second.trained)
+        assertEquals(setOf("a"), second.pick(0).trained)
+        assertEquals(setOf("a", "b"), second.pick(1).trained)
+    }
+
+    @Test
+    fun whileAPartWaitsTheTestsBeforeItCanBeLookedBackAt() {
+        val run = TrainingRun(listOf(asked("a"), partAsked("b"))).pick(1).next()
+        val waiting = run.pick(run.tests[1].right)
+        val looking = waiting.lookAt(0)
+        assertEquals(0, looking.shown)
+        assertEquals(looking, looking.next())
+        assertEquals(waiting, looking.lookAt(1))
+    }
+
     @Test
     fun aRightAnswerOnItsWayIsNotInterruptedByLookingBack() {
         val right = second.pick(1)

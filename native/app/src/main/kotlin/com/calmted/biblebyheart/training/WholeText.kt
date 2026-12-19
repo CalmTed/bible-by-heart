@@ -13,6 +13,9 @@ data class WholeText(val before: String, val asked: String, val after: String) {
     val askedFrom: Int = if (before.isEmpty()) 0 else before.length + 1
     val askedUntil: Int = askedFrom + asked.length
 
+    /** Whether only a part of the passage was asked, so the rest of it is new to see once the test is done. */
+    val isPartAsked: Boolean get() = before.isNotEmpty() || after.isNotEmpty()
+
     companion object {
         /**
          * [text] with the sentences of [range] asked; all of it for no range, and for one past the

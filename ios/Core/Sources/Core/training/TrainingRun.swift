@@ -127,10 +127,19 @@ public struct TrainingRun: Hashable, Sendable {
     /// passage's whole text.
     public func isDone(_ index: Int) -> Bool { index < current || (index == current && pickedRight) }
 
+    /// The passages of the tests done so far.
+    public var trained: Set<String> { Set(tests.indices.filter(isDone).map { tests[$0].planned.passageId }) }
+
     public var pickedRight: Bool {
         guard let picked, let test else { return false }
         return test.isRight(picked)
     }
+
+    /// Whether the test, answered right, stays on the passage's whole text until Continue: it asked
+    /// only a part, so the person reads the rest. One that asked all of it `movesOn` by itself.
+    public var waits: Bool { pickedRight && test?.whole.isPartAsked == true }
+
+    public var movesOn: Bool { pickedRight && !waits }
 
     public var pickedWrong: Bool {
         guard let picked, let test else { return false }
@@ -323,7 +332,7 @@ public struct TrainingRun: Hashable, Sendable {
     /// Looks back at the done test `index`, or comes back to the one being asked when `index` is
     /// it. A right answer on its way to the next test is not interrupted.
     public func lookAt(_ index: Int) -> TrainingRun {
-        if finished || pickedRight { return self }
+        if finished || movesOn { return self }
         var next = self
         if index == current {
             next.looking = nil

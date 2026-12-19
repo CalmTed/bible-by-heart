@@ -291,7 +291,7 @@ final class TrainingScreen: Screen {
         if let saved {
             if let page, page.index == run.current { page.firstWordsTyped = saved.firstWords }
             // A right answer saved on its way to the next test moves on, as it would have.
-            if run.pickedRight { waitToMoveOn() }
+            if run.movesOn { waitToMoveOn() }
         }
     }
 
@@ -321,7 +321,7 @@ final class TrainingScreen: Screen {
     /// right answer left in sight when the person went to another screen moves on once they are back.
     private func inSight(_ inWindow: Bool) {
         if inWindow {
-            if run?.pickedRight == true { waitToMoveOn() }
+            if run?.movesOn == true { waitToMoveOn() }
             if let run { scheduleStepBack(run) }
         } else {
             moveOnWait += 1
@@ -377,7 +377,7 @@ final class TrainingScreen: Screen {
     /// Whether a drag may move the tests sideways from `point`, in the window: nothing settling, no
     /// right answer on its way, and not on the row of words, which scrolls sideways itself.
     private func mayDrag(_ point: CGPoint) -> Bool {
-        guard let run, !run.finished, !run.pickedRight, !slide.isAnimating else { return false }
+        guard let run, !run.finished, !run.movesOn, !slide.isAnimating else { return false }
         return page?.scrollsSideways(point) != true
     }
 
@@ -505,8 +505,10 @@ final class TrainingScreen: Screen {
         page?.render(picked)
         if picked.pickedRight {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+        if picked.movesOn {
             waitToMoveOn()
-        } else if picked.pickedWrong {
+        } else if picked.pickedWrong || picked.waits {
             // The keyboard stays through a right answer's pause, as the next test may want it too.
             hideKeyboard()
         }
@@ -586,8 +588,7 @@ final class TrainingScreen: Screen {
     private func end() {
         guard let run, !ended else { return }
         ended = true
-        let trained = Set(run.tests.prefix(run.current).map(\.planned.passageId))
-        if !trained.isEmpty { store(.ended(passageIds: trained)) }
+        if !run.trained.isEmpty { store(.ended(passageIds: run.trained)) }
     }
 
     /// Steps the passage of the test being asked back to `level`: the test goes into the history
@@ -1226,7 +1227,7 @@ private final class TestPage: UIView {
         var pasted = false
         if case .pasted? = shown { pasted = true }
         line.isHidden = !(wrong && pasted)
-        nextButton.isHidden = !(wrong || lookingBack)
+        nextButton.isHidden = !(wrong || lookingBack || run.waits)
         showStepBack(lookingBack ? nil : screen.flatMap { run.stepBack($0.spentNow) })
     }
 

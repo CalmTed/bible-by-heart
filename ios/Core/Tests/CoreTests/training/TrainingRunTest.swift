@@ -239,6 +239,47 @@ final class TrainingRunTest: XCTestCase {
         XCTAssertEqual(run, run.pick(.at(try john316())))
     }
 
+    private func partAsked(_ id: String) throws -> AskedTest {
+        AskedTest(
+            planned: PlannedTest(passageId: id, level: .l10, question: TestQuestion()), prompt: "text of \(id)",
+            options: ["A", "B", "C", "D"],
+            right: 1, standing: LevelStanding(passage: try F.passage(id, try addr(43, 3, 16)), perfectRun: 0),
+            whole: WholeText(before: "One is here.", asked: "Two follows.", after: "")
+        )
+    }
+
+    func testARightAnswerToAPartWaitsForContinueAndOneToTheWholeTextMovesOn() throws {
+        let part = TrainingRun([try partAsked("a"), try asked("b")])
+        XCTAssertFalse(part.waits)
+        let missed = part.pick(0)
+        XCTAssertFalse(missed.waits || missed.movesOn)
+        let waiting = part.pick(1)
+        XCTAssertTrue(waiting.waits)
+        XCTAssertFalse(waiting.movesOn)
+        let next = waiting.next()
+        XCTAssertEqual(1, next.current)
+        let whole = next.pick(1)
+        XCTAssertTrue(whole.movesOn)
+        XCTAssertFalse(whole.waits)
+    }
+
+    func testLeavingWhileAPartWaitsCountsItsPassageAsTrained() throws {
+        let run = TrainingRun([try asked("a"), try partAsked("b"), try asked("c")])
+        XCTAssertEqual([], run.trained)
+        let second = run.pick(1).next()
+        XCTAssertEqual(["a"], second.trained)
+        XCTAssertEqual(["a"], second.pick(0).trained)
+        XCTAssertEqual(["a", "b"], second.pick(1).trained)
+    }
+
+    func testWhileAPartWaitsTheTestsBeforeItCanBeLookedBackAt() throws {
+        let waiting = TrainingRun([try asked("a"), try partAsked("b")]).pick(1).next().pick(1)
+        let looking = waiting.lookAt(0)
+        XCTAssertEqual(0, looking.shown)
+        XCTAssertEqual(looking, looking.next())
+        XCTAssertEqual(waiting, looking.lookAt(1))
+    }
+
     func testARightAnswerOnItsWayIsNotInterruptedByLookingBack() throws {
         let right = try second().pick(1)
         XCTAssertEqual(right, right.lookAt(0))

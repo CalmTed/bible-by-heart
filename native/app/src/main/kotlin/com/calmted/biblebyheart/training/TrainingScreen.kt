@@ -234,7 +234,7 @@ class TrainingScreen(
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
                 // A right answer left in sight when the person went to another screen moves on once they are back.
-                if (this@TrainingScreen.run?.pickedRight == true) view.postDelayed(moveOn, RIGHT_PAUSE_MS)
+                if (this@TrainingScreen.run?.movesOn == true) view.postDelayed(moveOn, RIGHT_PAUSE_MS)
             }
 
             // The session moves on only in sight, so its end never replaces a screen opened over it.
@@ -294,7 +294,7 @@ class TrainingScreen(
                 if (saved != null) {
                     page?.takeIf { it.index == run.current }?.firstWordsTyped = saved.firstWords
                     // A right answer saved on its way to the next test moves on, as it would have.
-                    if (run.pickedRight) root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
+                    if (run.movesOn) root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
                 }
             }.onFailure { error ->
                 Log.w(LOG_TAG, "Training not planned", error)
@@ -373,7 +373,7 @@ class TrainingScreen(
         val gesture = swipeGesture ?: return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             val run = run
-            swipeTouch = run != null && !run.finished && !run.pickedRight && !slide.isAnimating &&
+            swipeTouch = run != null && !run.finished && !run.movesOn && !slide.isAnimating &&
                 page?.scrollsSideways(event.rawX, event.rawY) != true
         }
         if (!swipeTouch) return false
@@ -480,8 +480,10 @@ class TrainingScreen(
             page?.performHapticFeedback(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
             )
+        }
+        if (picked.movesOn) {
             root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
-        } else if (picked.pickedWrong) {
+        } else if (picked.pickedWrong || picked.waits) {
             // The keyboard stays through a right answer's pause, as the next test may want it too.
             hideKeyboard()
         }
@@ -551,8 +553,7 @@ class TrainingScreen(
         val run = run ?: return
         if (ended) return
         ended = true
-        val trained = run.tests.take(run.current).mapTo(HashSet()) { it.planned.passageId }
-        if (trained.isNotEmpty()) store(TrainingResults.Ended(trained))
+        if (run.trained.isNotEmpty()) store(TrainingResults.Ended(run.trained))
     }
 
     /**
@@ -1021,7 +1022,7 @@ class TrainingScreen(
                 }
             }
             line.visibility = if (wrong && shown is Answer.Pasted) View.VISIBLE else View.GONE
-            next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
+            next.visibility = if (wrong || lookingBack || run.waits) View.VISIBLE else View.GONE
             val lower = if (lookingBack) null else run.stepBack(spent())
             stepBack.visibility = if (lower == null) View.GONE else View.VISIBLE
             if (lower != null) {

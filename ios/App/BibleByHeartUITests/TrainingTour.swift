@@ -2,7 +2,8 @@ import XCTest
 
 /// Trains one passage of several sentences in the sample data (`scripts/mac.ps1 seed`), answering
 /// right, and looks back at each test: once done it shows the passage's whole text, whatever part
-/// was asked. Saves a screenshot of each test asked and looked back at (`scripts/mac.ps1 tour`).
+/// was asked, and stays on it until Continue when that was only a part. Saves a screenshot of
+/// each test asked, waiting and looked back at (`scripts/mac.ps1 tour`).
 final class TrainingTour: XCTestCase {
     private let address = "Psalm 23:1-3"
     private let sentences = [
@@ -33,6 +34,7 @@ final class TrainingTour: XCTestCase {
         expect(chip, "the first test")
 
         let whole = sentences.joined(separator: " ")
+        var waited = 0
         for (test, level) in [(1, 1), (2, 4)] {
             expect(chip, "test \(test)")
             ask(at: level, app, chip)
@@ -44,15 +46,25 @@ final class TrainingTour: XCTestCase {
             shot("training-\(test)-asked")
             if level == 4 { typeRight(app) } else { answerRight(app) }
             sleep(2)
+            let goOn = app.buttons["Continue"]
+            let shown = app.staticTexts.matching(NSPredicate(format: "label == %@", whole)).firstMatch
+            if goOn.exists {
+                shot("training-\(test)-waits")
+                XCTAssertTrue(shown.exists, "the whole text of test \(test) before Continue")
+                XCTAssertEqual(0, app.keyboards.count, "the keyboard closed")
+                goOn.tap()
+                sleep(1)
+                waited += 1
+            }
             app.swipeRight()
             let back = app.buttons["Back to the test"]
             expect(back, "the test looked back at")
             shot("training-\(test)-done")
-            let shown = app.staticTexts.matching(NSPredicate(format: "label == %@", whole)).firstMatch
             XCTAssertTrue(shown.exists, "the whole text of test \(test)")
             back.tap()
             sleep(1)
         }
+        XCTAssertGreaterThan(waited, 0, "a test of a part waits for Continue")
     }
 
     /// Has the open test asked at `level`, through the level chip's sheet.

@@ -89,8 +89,22 @@ data class TrainingRun(
     /** Whether the test [index] is done: answered right, now or before. Only then it shows its passage's whole text. */
     fun isDone(index: Int): Boolean = index < current || (index == current && pickedRight)
 
+    /** The passages of the tests done so far. */
+    val trained: Set<String>
+        get() = tests.filterIndexed { index, _ -> isDone(index) }.mapTo(HashSet()) { it.planned.passageId }
+
     val pickedRight: Boolean
         get() = picked?.let { test?.isRight(it) } == true
+
+    /**
+     * Whether the test, answered right, stays on the passage's whole text until Continue: it asked
+     * only a part, so the person reads the rest. One that asked all of it [movesOn] by itself.
+     */
+    val waits: Boolean
+        get() = pickedRight && test?.whole?.isPartAsked == true
+
+    val movesOn: Boolean
+        get() = pickedRight && !waits
 
     val pickedWrong: Boolean
         get() = picked?.let { test?.isRight(it) } == false
@@ -242,7 +256,7 @@ data class TrainingRun(
      * it. A right answer on its way to the next test is not interrupted.
      */
     fun lookAt(index: Int): TrainingRun = when {
-        finished || pickedRight -> this
+        finished || movesOn -> this
         index == current -> copy(looking = null)
         index in 0 until current -> copy(looking = index)
         else -> this
