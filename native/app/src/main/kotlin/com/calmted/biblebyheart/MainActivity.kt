@@ -327,7 +327,7 @@ class MainActivity : Activity() {
     /**
      * Opens what another app sent once: shared text opens the passage editor with the address and
      * verse. The intent is replaced by an empty one, so a recreate does not open it again. Anything
-     * else is ignored.
+     * else is ignored: a link to the site only brings the app to the front as it is.
      */
     private fun openIncoming() {
         val screens = appScreens ?: return

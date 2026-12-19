@@ -67,14 +67,17 @@ xcodebuild -exportArchive \
   -authenticationKeyID "$ASC_KEY_ID" \
   -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-# Without this right the app would install and run, and only Sign in with Apple would fail.
+# Without these rights the app would install and run, and only Sign in with Apple and the site's
+# links would fail.
 ipa="$(find "$work/export" -name '*.ipa' | head -n 1)"
 unzip -q "$ipa" -d "$work/signed"
 rights="$(codesign -d --entitlements - --xml "$work"/signed/Payload/*.app 2>/dev/null)"
-if [[ "$rights" != *com.apple.developer.applesignin* ]]; then
-  echo "The signed app lost its Sign in with Apple right; it was not uploaded" >&2
-  exit 1
-fi
+for right in com.apple.developer.applesignin com.apple.developer.associated-domains; do
+  if [[ "$rights" != *"$right"* ]]; then
+    echo "The signed app lost its right $right; it was not uploaded" >&2
+    exit 1
+  fi
+done
 
 API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" \
   xcrun altool --upload-app -f "$ipa" -t ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"

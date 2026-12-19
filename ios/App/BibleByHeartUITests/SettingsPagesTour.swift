@@ -93,7 +93,8 @@ final class SettingsPagesTour: XCTestCase {
     /// A row, named by its title and maybe more after it.
     @MainActor
     private func row(_ app: XCUIApplication, _ title: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        // The account's "Log in" begins as the log's row does.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label != %@", title, "Log in")).firstMatch
     }
 
     /// Waits for the row titled `title` and taps it.

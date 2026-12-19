@@ -42,6 +42,13 @@ val apiServers = listOf("staging", "production")
 val releaseApiServer: String = providers.gradleProperty("bbh.server").orNull ?: "staging"
 require(releaseApiServer in apiServers) { "bbh.server is one of ${apiServers.joinToString()}, not $releaseApiServer" }
 
+// The hosts whose web links open the app, by server, as the manifest's link filter names them.
+// Android checks each host's assetlinks.json; the production site answers on both of its names.
+val linkHosts = mapOf(
+    "staging" to mapOf("linkHost" to "staging.biblebyheart.app", "linkHostWww" to "staging.biblebyheart.app"),
+    "production" to mapOf("linkHost" to "biblebyheart.app", "linkHostWww" to "www.biblebyheart.app"),
+)
+
 plugins {
     id("com.android.application")
 }
@@ -78,12 +85,14 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "API_SERVER", "\"staging\"")
+            manifestPlaceholders += linkHosts.getValue("staging")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "API_SERVER", "\"$releaseApiServer\"")
+            manifestPlaceholders += linkHosts.getValue(releaseApiServer)
             if (uploadKey.isNotEmpty()) signingConfig = signingConfigs.getByName("upload")
         }
         // A release build signed with the debug key, so speed is measured on the emulator

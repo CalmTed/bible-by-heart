@@ -22,7 +22,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -31,6 +31,24 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- A link to the server's site opens the app, but not the pages made for a browser (bbh-api's
+                 BROWSER_PATHS): no address that starts with /ad, /ap, /st, /ro or a dot. Before
+                 Android 12, which has no such patterns, only the site's own address does. The empty path is
+                 that address written without a slash at its end, which "/" does not match. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${linkHost}" />
+                <data android:host="${linkHostWww}" />
+                <data android:path="" tools:ignore="AppLinkUrlError" />
+                <data android:path="/" />
+                <data android:pathAdvancedPattern="/[^asr.].*" tools:targetApi="s" />
+                <data android:pathAdvancedPattern="/a[^dp].*" tools:targetApi="s" />
+                <data android:pathAdvancedPattern="/s[^t].*" tools:targetApi="s" />
+                <data android:pathAdvancedPattern="/r[^o].*" tools:targetApi="s" />
             </intent-filter>
         </activity>
         <provider
