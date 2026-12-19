@@ -19,7 +19,11 @@ final class ReportScreen: Screen {
     let from: String
     private let keep: (_ text: String, _ email: String?, _ from: String, _ onKept: @escaping (Bool) -> Void) -> Void
     private let close: () -> Void
-    private let accountEmail: (@escaping (String) -> Void) -> Void
+    private let accountNews: AccountNews
+    private let loadAccount: UserScreen.Load
+
+    /// Hears of each change of the account while the screen is on the stack.
+    private var following: AccountNews.Following?
 
     /// The signed-in account's email, once it is known; nil while no one is signed in.
     private var account: String?
@@ -52,7 +56,8 @@ final class ReportScreen: Screen {
         from: String,
         sent: Bool,
         withAccount: Bool,
-        accountEmail: @escaping (@escaping (String) -> Void) -> Void,
+        accountNews: AccountNews,
+        loadAccount: @escaping UserScreen.Load,
         keep: @escaping (_ text: String, _ email: String?, _ from: String, _ onKept: @escaping (Bool) -> Void) -> Void,
         close: @escaping () -> Void
     ) {
@@ -62,7 +67,8 @@ final class ReportScreen: Screen {
         self.from = from
         self.sent = sent
         self.withAccount = withAccount
-        self.accountEmail = accountEmail
+        self.accountNews = accountNews
+        self.loadAccount = loadAccount
         self.keep = keep
         self.close = close
         super.init(kind: kind)
@@ -122,9 +128,25 @@ final class ReportScreen: Screen {
         return emailInput?.text
     }
 
-    /// Puts the account's box in the email field's place when someone is signed in; `email` is empty otherwise.
+    private func readAccount() {
+        loadAccount { [weak self] loaded in
+            if case .success(let account) = loaded { self?.showAccount(account?.email ?? "") }
+        }
+    }
+
+    /// Shows the account's box in the email field's place when someone is signed in, the field when `email` is empty.
     private func showAccount(_ email: String) {
-        guard let slot = emailSlot, !email.isEmpty, account == nil else { return }
+        // The tick was for the account it was given for, so it goes with that account.
+        if email.isEmpty || (account != nil && email != account) { withAccount = false }
+        guard let slot = emailSlot, email != account ?? "" else { return }
+        if email.isEmpty {
+            account = nil
+            slot.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            slot.addArrangedSubview(makeEmailField(theme()))
+            emailNote?.isHidden = false
+            updateSend()
+            return
+        }
         account = email
         let box = CheckBox(theme: theme(), clock: clock, title: strings.format("report_account_email", email), on: withAccount) {
             [weak self] on in self?.withAccount = on
@@ -167,15 +189,9 @@ final class ReportScreen: Screen {
         textWatch.onChange = { [weak self] in self?.updateSend() }
         self.input = input
         column.addContent(input, top: Metrics.spaceXL)
-        let emailInput = Input(theme: theme, hint: strings("report_email_hint"))
-        emailInput.keyboardType = .emailAddress
-        emailInput.textContentType = .emailAddress
-        emailInput.autocapitalizationType = .none
-        emailInput.autocorrectionType = .no
-        emailInput.addAction(UIAction { [weak self] _ in self?.updateSend() }, for: .editingChanged)
-        self.emailInput = emailInput
         // The slot holds the email field, or the account's box once the account is known.
-        let emailSlot = UIStackView(arrangedSubviews: [emailInput])
+        account = nil
+        let emailSlot = UIStackView(arrangedSubviews: [makeEmailField(theme)])
         emailSlot.axis = .vertical
         self.emailSlot = emailSlot
         column.addContent(emailSlot, top: Metrics.spaceM)
@@ -194,7 +210,19 @@ final class ReportScreen: Screen {
         column.addAction(sendButton, top: ActionColumn.firstActionSpace)
         updateSend()
         allParts = column.parts()
-        accountEmail { [weak self] email in self?.showAccount(email) }
+        following = accountNews.follow { [weak self] in MainActor.assumeIsolated { self?.readAccount() } }
+        readAccount()
+    }
+
+    private func makeEmailField(_ theme: Theme) -> Input {
+        let field = Input(theme: theme, hint: strings("report_email_hint"))
+        field.keyboardType = .emailAddress
+        field.textContentType = .emailAddress
+        field.autocapitalizationType = .none
+        field.autocorrectionType = .no
+        field.addAction(UIAction { [weak self] _ in self?.updateSend() }, for: .editingChanged)
+        emailInput = field
+        return field
     }
 
     private func showThanks() {

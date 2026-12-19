@@ -1,5 +1,5 @@
-/// The tokens of a signed-in account, with the name and email the server gave for it. They are
-/// kept sealed on the phone, never in plain settings.
+/// The tokens of a signed-in account, with the name it is shown by (`AccountName.of`) and its
+/// email. They are kept sealed on the phone, never in plain settings.
 public struct Session: Equatable, Sendable, CustomStringConvertible {
     public let accessToken: String
     public let refreshToken: String
@@ -25,6 +25,11 @@ public struct Session: Equatable, Sendable, CustomStringConvertible {
     /// What the settings show of the account: never the tokens.
     public var summary: AccountSummary { AccountSummary(userName: userName, email: email) }
 
+    /// This account with `known` as its name and email.
+    func with(_ known: AccountSummary) -> Session {
+        Session(accessToken: accessToken, refreshToken: refreshToken, userName: known.userName, email: known.email)
+    }
+
     /// Keeps the tokens out of logs and crash reports.
     public var description: String { "Session(accessToken=***, refreshToken=***)" }
 
@@ -49,7 +54,7 @@ public struct Session: Equatable, Sendable, CustomStringConvertible {
     }
 }
 
-/// The account as the settings show it.
+/// The account as the screens show it. Either part is empty while the server has not told it.
 public struct AccountSummary: Equatable, Hashable, Sendable {
     public let userName: String
     public let email: String
@@ -59,9 +64,18 @@ public struct AccountSummary: Equatable, Hashable, Sendable {
         self.email = email
     }
 
-    /// What names the account on a button: its name, else its email, else nil, for the caller's own word.
+    /// The email with half of its name hidden; empty when it is not known.
+    public var hiddenEmail: String { AccountName.hiddenEmail(email) }
+
+    /// What names the account: its name, else its half-hidden email, else nil, for the caller's own word.
     public var shownName: String? {
         if !userName.isEmpty { return userName }
-        return email.isEmpty ? nil : email
+        return email.isEmpty ? nil : hiddenEmail
+    }
+
+    /// The letter in the account's picture: the first letter or digit of its name, else of its
+    /// email; empty when there is none.
+    public var initial: String {
+        (userName + email).first { $0.isLetter || $0.isNumber }.map { $0.uppercased() } ?? ""
     }
 }

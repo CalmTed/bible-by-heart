@@ -14,7 +14,9 @@ import android.util.Log
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.StartRoute
 import com.calmted.biblebyheart.account.AccountFlows
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.account.SessionStore
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.ApiHost
@@ -86,7 +88,10 @@ class AppData(context: Context) {
 
     private val storage: Storage = Storage.forApp(appContext)
 
-    private val accounts: AccountFlows get() = AccountFlows(api, executor, storage)
+    private val accounts = AccountFlows(api, executor, storage, sharedNews)
+
+    /** Tells the screens that show the account each time it changes. */
+    val accountNews: AccountNews get() = sharedNews
 
     /** Reads the stored settings, then calls [onRead] on the main thread. */
     fun readSettings(onRead: (Result<Settings>) -> Unit): TaskExecutor.Task =
@@ -144,9 +149,9 @@ class AppData(context: Context) {
         storage.runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it, selectedTagName).copy(account = SessionStore(it.device).load()?.summary()) }, onLoaded)
     }
 
-    /** Reads the signed-in account's email, empty when none, then calls [onLoaded] on the main thread. */
-    fun loadAccountEmail(onLoaded: (Result<String>) -> Unit) {
-        storage.runFor(Storage.SETTINGS_TAG, { SessionStore(it.device).load()?.email ?: "" }, onLoaded)
+    /** Reads the signed-in account, null when there is none, then calls [onLoaded] on the main thread. */
+    fun loadAccount(onLoaded: (Result<AccountSummary?>) -> Unit) {
+        storage.runFor(Storage.SETTINGS_TAG, { SessionStore(it.device).load()?.summary() }, onLoaded)
     }
 
     /**
@@ -502,6 +507,9 @@ class AppData(context: Context) {
     fun logInWithGoogle(idToken: String, onResult: (AccountResult<Unit>) -> Unit) =
         accounts.logInWithGoogle(idToken, AppLanguage.of(interfaceLanguage.code), onResult)
 
+    /** Gives the signed-in account the name [name]; [onResult] hears on the main thread whether the server took it. */
+    fun renameAccount(name: String, onResult: (AccountResult<Unit>) -> Unit) = accounts.rename(name, onResult)
+
     /** Signs out here and on the server; [onResult] hears of it on the main thread. */
     fun logOut(onResult: (AccountResult<Unit>) -> Unit) = accounts.logOut(onResult)
 
@@ -609,6 +617,8 @@ class AppData(context: Context) {
                         requests.retry()
                         suggestionTexts?.retry()
                         sendReports(storage)
+                        // A sign-in whose name and email did not come learns them now.
+                        AccountFlows(api, executor, storage, sharedNews).completeSummary()
                     }
                     online = now
                 }
@@ -628,6 +638,7 @@ class AppData(context: Context) {
 
         /** One per process, so an activity started again shares the workers and the read suggestions. */
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
+        private val sharedNews = AccountNews()
         private val api: ApiClient by lazy { ApiClient(ApiHost.URL) }
         private val reports: ReportQueue by lazy { ReportQueue(ReportSender(api)::send) }
         private var suggestions: SuggestionList? = null

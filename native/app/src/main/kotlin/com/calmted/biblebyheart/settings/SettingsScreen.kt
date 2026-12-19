@@ -14,7 +14,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import com.calmted.biblebyheart.R
-import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountHero
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.backup.BackupShare
 import com.calmted.biblebyheart.data.ScriptureSize
@@ -62,6 +63,9 @@ import kotlin.random.Random
  * thread. A changed language or theme is applied by [relook] once it is stored, which builds the
  * app again in it.
  *
+ * The account under the title and what Reset all says of it follow [accountNews]: each change is
+ * read again through [loadAccount].
+ *
  * The feedback row and the bug both run [report].
  */
 class SettingsScreen(
@@ -75,7 +79,9 @@ class SettingsScreen(
     private val openTags: () -> Unit,
     private val openTranslation: () -> Unit,
     private val openSignIn: () -> Unit,
-    private val openUser: (AccountSummary) -> Unit,
+    private val openUser: () -> Unit,
+    private val accountNews: AccountNews,
+    private val loadAccount: (onLoaded: (Result<AccountSummary?>) -> Unit) -> Unit,
     private val tries: List<Action>,
     private val openLog: () -> Unit,
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
@@ -145,18 +151,30 @@ class SettingsScreen(
                 },
             )
         }
+        accountNews.follow(root) {
+            loadAccount { loaded -> loaded.fold(::accountChanged) { Log.e(LOG_TAG, "Account not loaded", it) } }
+        }
         return root
     }
 
     override fun parts(): List<View> = parts
+
+    /** Shows the page with [account], the one signed in now; a page not loaded yet reads it itself. */
+    private fun accountChanged(account: AccountSummary?) {
+        val shown = page ?: return
+        if (shown.account == account) return
+        val next = shown.copy(account = account)
+        page = next
+        shows.forEach { it(next) }
+    }
 
     /** Builds the groups for [loaded]. */
     private fun show(column: LinearLayout, loaded: SettingsPage) {
         page = loaded
         val context = column.context
         column.addView(
-            accountChip(context, loaded.account),
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            accountBlock(context, loaded.account),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = theme().dp(Metrics.SPACE_M)
             },
         )
@@ -645,10 +663,41 @@ class SettingsScreen(
 
     private fun openLink(context: Context, url: String) = openWebLink(context, url)
 
-    /** The button under the title: the signed-in name, which opens the account, or a way to log in. */
-    private fun accountChip(context: Context, account: AccountSummary?): View = Chip(context, theme(), clock).apply {
-        text = account?.userName ?: context.getString(R.string.settings_account_login)
-        setOnClickListener { if (account == null) openSignIn() else openUser(account) }
+    /**
+     * What stands under the title: the signed-in account, which opens its screen, or a way to log
+     * in. It changes with the page's account, [first] shown until then.
+     */
+    private fun accountBlock(context: Context, first: AccountSummary?): View {
+        val holder = FrameLayout(context)
+        var shown = first
+        fun fill() {
+            val account = shown
+            holder.removeAllViews()
+            if (account == null) {
+                holder.addView(
+                    Chip(context, theme(), clock).apply {
+                        setText(R.string.settings_account_login)
+                        setOnClickListener { openSignIn() }
+                    },
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT),
+                )
+            } else {
+                holder.addView(
+                    AccountHero(context, theme(), clock, account, account.hiddenEmail) { openUser() },
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL,
+                    ),
+                )
+            }
+        }
+        fill()
+        shows += { page ->
+            if (page.account != shown) {
+                shown = page.account
+                fill()
+            }
+        }
+        return holder
     }
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(

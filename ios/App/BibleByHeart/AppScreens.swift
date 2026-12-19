@@ -767,10 +767,12 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.signIn())
             },
-            openUser: { [weak self] account in
+            openUser: { [weak self] in
                 guard let self else { return }
-                self.navigator?.push(self.user(account))
+                self.navigator?.push(self.user())
             },
+            accountNews: data.accountNews,
+            loadAccount: Self.loadAccount(data),
             tries: tries(),
             openLog: { [weak self] in
                 guard let self else { return }
@@ -790,8 +792,7 @@ final class AppScreens {
             },
             reset: { [weak self] what, onDone in
                 let done = OnMain { [weak self] (removed: Bool) in
-                    if removed, what == .all, let self { self.navigator?.replace([self.welcome(opening: true)]) }
-                    if removed { self?.relook() }
+                    if removed { if what == .all { self?.startAgain() } else { self?.relook() } }
                     onDone(removed)
                 }
                 data.resetPhone(what) { removed in MainActor.assumeIsolated { done.value(removed) } }
@@ -804,7 +805,7 @@ final class AppScreens {
     }
 
     /// The sign-in form: a code that went out opens its form; a sign-in with Apple or Google goes
-    /// back to where it was opened from, and the app is built again, so every screen shows the account.
+    /// back to where it was opened from.
     func signIn() -> Screen {
         let data = data
         weak var form: Screen?
@@ -843,16 +844,14 @@ final class AppScreens {
                     }
                 },
             done: { [weak self] in
-                guard let self, let form, let navigator = self.navigator, navigator.top === form else { return }
-                navigator.replace(Array(navigator.screens.dropLast()))
-                self.relook()
+                guard let form, let navigator = self?.navigator, navigator.top === form else { return }
+                _ = navigator.pop()
             })
         form = screen
         return screen
     }
 
-    /// The form for the code sent to `email`. A sign-in that works goes back past the sign-in form
-    /// too, and the app is built again, so every screen shows the account.
+    /// The form for the code sent to `email`. A sign-in that works goes back past the sign-in form too.
     func emailCode(_ email: String) -> Screen {
         let data = data
         weak var form: Screen?
@@ -864,10 +863,8 @@ final class AppScreens {
             },
             requestCode: Self.requestCode(data),
             done: { [weak self] in
-                guard let self, let form, let navigator = self.navigator, navigator.top === form else { return }
-                let below = Array(navigator.screens.dropLast())
-                navigator.replace(below.last?.kind == Self.signInKind ? Array(below.dropLast()) : below)
-                self.relook()
+                guard let form, let navigator = self?.navigator, navigator.top === form, navigator.pop() else { return }
+                if navigator.top.kind == Self.signInKind { _ = navigator.pop() }
             })
         form = screen
         return screen
@@ -880,13 +877,32 @@ final class AppScreens {
         }
     }
 
-    /// The signed-in `account`, with sign-out and delete. A change builds the app again, so every
-    /// screen shows the account as it is now; after the phone's data went too it opens on the
-    /// welcome, as a new install does.
-    func user(_ account: AccountSummary) -> Screen {
+    /// Opens the app as a new install does, every screen built again, after the phone's data is gone.
+    private func startAgain() {
+        navigator?.replace([welcome(opening: true)])
+        relook()
+    }
+
+    private static func loadAccount(_ data: AppData) -> UserScreen.Load {
+        { onLoaded in
+            let loaded = OnMain(onLoaded)
+            data.loadAccount { result in MainActor.assumeIsolated { loaded.value(result) } }
+        }
+    }
+
+    /// The signed-in account, with its name to change, sign-out and delete; signed out, it goes back
+    /// to where it was opened from.
+    func user() -> Screen {
         let data = data
-        return UserScreen(
-            kind: Self.userKind, theme: theme, clock: clock, strings: strings, account: account,
+        weak var shown: Screen?
+        let user = UserScreen(
+            kind: Self.userKind, theme: theme, clock: clock, strings: strings,
+            accountNews: data.accountNews,
+            loadAccount: Self.loadAccount(data),
+            rename: { name, onResult in
+                let done = OnMain(onResult)
+                data.renameAccount(name) { result in MainActor.assumeIsolated { done.value(result) } }
+            },
             logOut: { onResult in
                 let done = OnMain(onResult)
                 data.logOut { result in MainActor.assumeIsolated { done.value(result) } }
@@ -895,17 +911,15 @@ final class AppScreens {
                 let done = OnMain(onResult)
                 data.deleteAccount(wipePhone: wipePhone) { result in MainActor.assumeIsolated { done.value(result) } }
             },
-            changed: { [weak self] phoneWiped in
-                guard let self, let navigator = self.navigator else { return }
-                if phoneWiped {
-                    navigator.replace([self.welcome(opening: true)])
-                } else if navigator.top.kind == Self.userKind {
-                    navigator.replace(Array(navigator.screens.dropLast()))
-                }
-                self.relook()
+            left: { [weak self] phoneWiped in
+                guard let self else { return }
+                if phoneWiped { return startAgain() }
+                if let shown, let navigator, navigator.top === shown { _ = navigator.pop() }
             },
             report: { [weak self] in self?.openReport(from: Self.userKind) }
         )
+        shown = user
+        return user
     }
 
     /// The translation new passages start in; `chosen` hears of a choice once it is stored.
@@ -1092,10 +1106,8 @@ final class AppScreens {
         let data = data
         return ReportScreen(
             kind: Self.reportKind, theme: theme, clock: clock, strings: strings, from: from, sent: sent, withAccount: withAccount,
-            accountEmail: { onLoaded in
-                let loaded = OnMain(onLoaded)
-                data.loadAccountEmail { result in MainActor.assumeIsolated { loaded.value((try? result.get()) ?? "") } }
-            },
+            accountNews: data.accountNews,
+            loadAccount: Self.loadAccount(data),
             keep: { text, email, from, onKept in
                 let kept = OnMain(onKept)
                 data.keepReport(text, email: email, screen: from) { result in
@@ -1139,6 +1151,7 @@ final class AppScreens {
                 from: ReportScreen.from(saved.state), sent: ReportScreen.sent(saved.state),
                 withAccount: ReportScreen.withAccount(saved.state))
         case Self.signInKind: signIn()
+        case Self.userKind: user()
         case Self.emailCodeKind: EmailCodeScreen.email(saved.state).map(emailCode)
         case Self.onboardingKind:
             onboarding(

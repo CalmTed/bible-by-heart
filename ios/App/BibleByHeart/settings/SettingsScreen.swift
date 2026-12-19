@@ -9,8 +9,9 @@ import UIKit
 /// thread. A changed language or theme is applied by `relook` once it is stored, which builds the
 /// app again in it.
 ///
-/// Under the title, the account's chip: the signed-in name, which opens the account (`openUser`), or
-/// a way to sign in (`openSignIn`).
+/// Under the title, the signed-in account, which opens its screen (`openUser`), or a way to sign in
+/// (`openSignIn`). It and what Reset all says of the account follow `accountNews`: each change is
+/// read again through `loadAccount`.
 ///
 /// The feedback row and the bug both run `report`.
 @MainActor
@@ -30,7 +31,9 @@ final class SettingsScreen: Screen {
     private let openTags: () -> Void
     private let openTranslation: () -> Void
     private let openSignIn: () -> Void
-    private let openUser: (AccountSummary) -> Void
+    private let openUser: () -> Void
+    private let accountNews: AccountNews
+    private let loadAccount: UserScreen.Load
     private let tries: [Action]
     private let openLog: () -> Void
     private let saveBackup: (@escaping (Result<URL, any Error>) -> Void) -> Void
@@ -84,7 +87,9 @@ final class SettingsScreen: Screen {
         openTags: @escaping () -> Void,
         openTranslation: @escaping () -> Void,
         openSignIn: @escaping () -> Void,
-        openUser: @escaping (AccountSummary) -> Void,
+        openUser: @escaping () -> Void,
+        accountNews: AccountNews,
+        loadAccount: @escaping UserScreen.Load,
         tries: [Action],
         openLog: @escaping () -> Void,
         saveBackup: @escaping (@escaping (Result<URL, any Error>) -> Void) -> Void,
@@ -107,6 +112,8 @@ final class SettingsScreen: Screen {
         self.openTranslation = openTranslation
         self.openSignIn = openSignIn
         self.openUser = openUser
+        self.accountNews = accountNews
+        self.loadAccount = loadAccount
         self.tries = tries
         self.openLog = openLog
         self.saveBackup = saveBackup
@@ -142,6 +149,7 @@ final class SettingsScreen: Screen {
         column.addArrangedSubview(Inset.frame(titleRow, leading: 0, trailing: -ReportButton.reach))
         allParts = column.arrangedSubviews
 
+        following = accountNews.follow { [weak self] in MainActor.assumeIsolated { self?.readAccount() } }
         loadSettings { [weak self, weak column] loaded in
             guard let self, let column else { return }
             switch loaded {
@@ -160,6 +168,19 @@ final class SettingsScreen: Screen {
             }
         }
         return root
+    }
+
+    /// Hears of each change of the account while the screen is on the stack.
+    private var following: AccountNews.Following?
+
+    /// Shows the page with the account signed in now; a page not loaded yet reads it itself.
+    private func readAccount() {
+        loadAccount { [weak self] loaded in
+            // A failure is in the device log already.
+            guard let self, case .success(let account) = loaded, var next = page, next.account != account else { return }
+            next.account = account
+            showPage(next)
+        }
     }
 
     override func save(into state: inout JsonObject) {
@@ -184,7 +205,7 @@ final class SettingsScreen: Screen {
         page = loaded
         let theme = theme()
         let accent = theme.palette.accent
-        accountChip(column, loaded.account)
+        accountBlock(column, loaded.account)
         group(
             column, "settings_training",
             opens(RowIcons.sessions, "settings_train_modes") { [weak self] in self?.openTrainModes() },
@@ -320,10 +341,10 @@ final class SettingsScreen: Screen {
             to: box, theme: theme, heading: strings("settings_developer"),
             rows: [
                 opens(RowIcons.doc, "settings_log") { [weak self] in self?.openLog() },
-                resetRow("settings_remove_passages", line: "settings_remove_passages_line", .passages),
-                resetRow("settings_remove_history", line: "settings_remove_history_line", .history),
+                resetRow("settings_remove_passages", line: { _ in "settings_remove_passages_line" }, .passages),
+                resetRow("settings_remove_history", line: { _ in "settings_remove_history_line" }, .history),
                 resetRow(
-                    "settings_reset_all", line: page?.account == nil ? "settings_reset_all_line" : "settings_reset_all_line_account", .all),
+                    "settings_reset_all", line: { $0.account == nil ? "settings_reset_all_line" : "settings_reset_all_line_account" }, .all),
             ]
         )
         RowGroup.add(
@@ -494,8 +515,8 @@ final class SettingsScreen: Screen {
     }
 
     /// A developer row that removes `what` once asked.
-    private func resetRow(_ title: String, line: String, _ what: PhoneReset) -> UIView {
-        opens(RowIcons.code, title, subtitle: { [strings] _ in strings(line) }) { [weak self] in self?.confirmReset(what) }
+    private func resetRow(_ title: String, line: @escaping (SettingsPage) -> String, _ what: PhoneReset) -> UIView {
+        opens(RowIcons.code, title, subtitle: { [strings] page in strings(line(page)) }) { [weak self] in self?.confirmReset(what) }
     }
 
     // MARK: The choices
@@ -743,21 +764,37 @@ final class SettingsScreen: Screen {
         return presenter
     }
 
-    /// Shows `text` over the window, so it stays when the app is built again.
-    /// The chip under the title: the signed-in account's name, which opens the account, or a way to sign in.
-    private func accountChip(_ column: UIStackView, _ account: AccountSummary?) {
-        let theme = theme()
-        let title = account.map { $0.shownName ?? strings("settings_account") } ?? strings("settings_account_login")
-        let chip = Chip(theme: theme, clock: clock, title: title) { [weak self] in
-            guard let self else { return }
-            if let account { openUser(account) } else { openSignIn() }
+    /// What stands under the title: the signed-in account, which opens its screen, or a way to sign
+    /// in. It changes with the page's account, `first` shown until then.
+    private func accountBlock(_ column: UIStackView, _ first: AccountSummary?) {
+        let holder = UIStackView()
+        holder.axis = .horizontal
+        var shown = first
+        let fill = { [weak self, weak holder] in
+            guard let self, let holder else { return }
+            holder.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            if let account = shown {
+                holder.addArrangedSubview(
+                    AccountHero(theme: theme(), clock: clock, strings: strings, account: account, email: account.hiddenEmail) {
+                        [weak self] in self?.openUser()
+                    })
+            } else {
+                holder.addArrangedSubview(
+                    Chip(theme: theme(), clock: clock, title: strings("settings_account_login")) { [weak self] in self?.openSignIn() })
+                holder.addArrangedSubview(UIView())
+            }
         }
-        let line = UIStackView(arrangedSubviews: [chip, UIView()])
-        line.axis = .horizontal
+        fill()
+        shows.append { page in
+            guard page.account != shown else { return }
+            shown = page.account
+            fill()
+        }
         if let above = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceM), after: above) }
-        column.addArrangedSubview(line)
+        column.addArrangedSubview(holder)
     }
 
+    /// Shows `text` over the window, so it stays when the app is built again.
     private func toast(_ text: String) {
         guard let root else { return }
         Toast.show(text, in: root.window ?? root, theme: theme(), clock: clock)

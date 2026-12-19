@@ -55,6 +55,7 @@ import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
 import com.calmted.biblebyheart.ui.kit.TopInset
+import com.calmted.biblebyheart.ui.kit.openKeyboard
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
@@ -306,7 +307,7 @@ class PassageEditorScreen(
         if (edited.editing) {
             val typeNow = typed && edited.text.isNullOrEmpty()
             fill(edited.text.orEmpty())
-            if (typeNow) showKeyboard()
+            if (typeNow) field?.openKeyboard()
         }
 
         val column = LinearLayout(context).apply {
@@ -1001,17 +1002,8 @@ class PassageEditorScreen(
         if (saving || !editable || edited.editing || (edited.fetched == null && !missing && !typed)) return
         edited = edited.open()
         fill(edited.text.orEmpty())
-        showKeyboard()
+        field?.openKeyboard()
         refresh()
-    }
-
-    /** Puts the cursor in the field and brings up the keyboard, once the field is on the screen. */
-    private fun showKeyboard() {
-        val field = field ?: return
-        field.post {
-            field.requestFocus()
-            field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
-        }
     }
 
     /** Done: the field closes into the card, keeping what it holds. */

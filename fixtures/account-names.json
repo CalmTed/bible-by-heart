@@ -1,0 +1,17 @@
+[
+{"title":"","userName":"asadov","email":"asadov@asd.asd","name":"asadov","shownName":"asadov","initial":"A","hiddenEmail":"asa*@asd.asd","clean":null},
+{"title":"Анна Марія","userName":"anna2","email":"anna.maria.k@gmail.com","name":"Анна Марія","shownName":"Анна Марія","initial":"А","hiddenEmail":"anna*@gmail.com","clean":"Анна Марія"},
+{"title":"  Оля  ","userName":"olya","email":"ol@ukr.net","name":"Оля","shownName":"Оля","initial":"О","hiddenEmail":"o*@ukr.net","clean":"Оля"},
+{"title":"   ","userName":"ann","email":"a@b.c","name":"ann","shownName":"ann","initial":"A","hiddenEmail":"*@b.c","clean":null},
+{"title":"","userName":"","email":"reader@example.com","name":"","shownName":"rea*@example.com","initial":"R","hiddenEmail":"rea*@example.com","clean":null},
+{"title":"","userName":"","email":"@example.com","name":"","shownName":"*@example.com","initial":"E","hiddenEmail":"*@example.com","clean":null},
+{"title":"","userName":"","email":"reader","name":"","shownName":"rea*","initial":"R","hiddenEmail":"rea*","clean":null},
+{"title":"","userName":"","email":"","name":"","shownName":null,"initial":"","hiddenEmail":"","clean":null},
+{"title":"«2 Іван»","userName":"ivan","email":"abc@a-very-long-domain-of-a-school.example.org","name":"«2 Іван»","shownName":"«2 Іван»","initial":"2","hiddenEmail":"a*@a-very-long….example.org","clean":"«2 Іван»"},
+{"title":"","userName":"","email":"7up@twenty-four-letters.info","name":"","shownName":"7*@twenty-four-letters.info","initial":"7","hiddenEmail":"7*@twenty-four-letters.info","clean":null},
+{"title":"їжак","userName":"x","email":"x@y@example.com","name":"їжак","shownName":"їжак","initial":"Ї","hiddenEmail":"x*@example.com","clean":"їжак"},
+{"title":"ab","userName":"abc","email":"a@b.c","name":"ab","shownName":"ab","initial":"A","hiddenEmail":"*@b.c","clean":null},
+{"title":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","userName":"abc","email":"a@b.c","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","shownName":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","initial":"A","hiddenEmail":"*@b.c","clean":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+{"title":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","userName":"abc","email":"a@b.c","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","shownName":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","initial":"A","hiddenEmail":"*@b.c","clean":null},
+{"title":"Anna\nB","userName":"abc","email":"a@b.c","name":"Anna\nB","shownName":"Anna\nB","initial":"A","hiddenEmail":"*@b.c","clean":null}
+]

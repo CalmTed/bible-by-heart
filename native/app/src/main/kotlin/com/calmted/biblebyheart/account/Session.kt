@@ -5,8 +5,8 @@ import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
 
 /**
- * The tokens of a signed-in account, with the name and email the server gave for it. They are kept
- * sealed on the phone, never in plain settings.
+ * The tokens of a signed-in account, with the name it is shown by ([AccountName.of]) and its email.
+ * They are kept sealed on the phone, never in plain settings.
  */
 data class Session(
     val accessToken: String,
@@ -25,6 +25,9 @@ data class Session(
 
     /** What the settings show of the account: never the tokens. */
     fun summary(): AccountSummary = AccountSummary(userName, email)
+
+    /** This account with [known] as its name and email. */
+    fun with(known: AccountSummary): Session = copy(userName = known.userName, email = known.email)
 
     /** Keeps the tokens out of logs and crash reports. */
     override fun toString(): String = "Session(accessToken=***, refreshToken=***)"
@@ -50,5 +53,15 @@ data class Session(
     }
 }
 
-/** The account as the settings show it. */
-data class AccountSummary(val userName: String, val email: String)
+/** The account as the screens show it. Either part is empty while the server has not told it. */
+data class AccountSummary(val userName: String, val email: String) {
+    /** The email with half of its name hidden; empty when it is not known. */
+    val hiddenEmail: String get() = AccountName.hiddenEmail(email)
+
+    /** What names the account: its name, else its half-hidden email, else null, for the caller's own word. */
+    val shownName: String? get() = userName.ifEmpty { hiddenEmail }.ifEmpty { null }
+
+    /** The letter in the account's picture: the first letter or digit of its name, else of its email; empty when there is none. */
+    val initial: String
+        get() = (userName + email).firstOrNull(Char::isLetterOrDigit)?.uppercase().orEmpty()
+}

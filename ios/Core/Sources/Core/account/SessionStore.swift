@@ -35,6 +35,13 @@ public struct SessionStore {
 
     public func clear() throws { try device.setAccountSession(nil) }
 
+    /// Keeps `fresh` in place of `old`, or signs out when it is nil, unless the phone holds
+    /// another session by now: a late answer never undoes a sign-out or a newer sign-in.
+    public func replace(_ old: Session, with fresh: Session?) throws {
+        guard try load()?.accessToken == old.accessToken else { return }
+        if let fresh { try save(fresh) } else { try clear() }
+    }
+
     private static let serverKey = "server"
 
     /// What `save` seals: `session` and the `server` that issued it.

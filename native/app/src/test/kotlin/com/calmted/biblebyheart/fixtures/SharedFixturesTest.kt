@@ -1,5 +1,7 @@
 package com.calmted.biblebyheart.fixtures
 
+import com.calmted.biblebyheart.account.AccountName
+import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.HistoryJson
@@ -37,6 +39,7 @@ class SharedFixturesTest {
     private fun fixtures(): Map<String, List<JsonValue>> = mapOf(
         "random" to randomCases(),
         "durations" to durationCases(),
+        "account-names" to accountNameCases(),
         "schema" to schemaCases(),
         "history-json" to historyJsonCases(),
         "addresses" to AddressFixtures.cases(),
@@ -81,6 +84,37 @@ class SharedFixturesTest {
             "booleans" to JsonArray(List(8) { JsonBoolean(random.nextBoolean()) }),
             "shuffled" to ints((0 until 10).toList().shuffled(random)),
             "picked" to JsonInteger(listOf(10, 20, 30, 40, 50).random(random).toLong()),
+        )
+    }
+
+    /** How an account is shown: its name, the letter in its picture, its half-hidden email, and the name as it is sent. */
+    private fun accountNameCases(): List<JsonValue> = listOf(
+        listOf("", "asadov", "asadov@asd.asd"),
+        listOf("Анна Марія", "anna2", "anna.maria.k@gmail.com"),
+        listOf("  Оля  ", "olya", "ol@ukr.net"),
+        listOf("   ", "ann", "a@b.c"),
+        listOf("", "", "reader@example.com"),
+        listOf("", "", "@example.com"),
+        listOf("", "", "reader"),
+        listOf("", "", ""),
+        listOf("«2 Іван»", "ivan", "abc@a-very-long-domain-of-a-school.example.org"),
+        listOf("", "", "7up@twenty-four-letters.info"),
+        listOf("їжак", "x", "x@y@example.com"),
+        listOf("ab", "abc", "a@b.c"),
+        listOf("a".repeat(50), "abc", "a@b.c"),
+        listOf("a".repeat(51), "abc", "a@b.c"),
+        listOf("Anna\nB", "abc", "a@b.c"),
+    ).map { (title, userName, email) ->
+        val shown = AccountSummary(AccountName.of(title, userName), email)
+        obj(
+            "title" to JsonString(title),
+            "userName" to JsonString(userName),
+            "email" to JsonString(email),
+            "name" to JsonString(shown.userName),
+            "shownName" to str(shown.shownName),
+            "initial" to JsonString(shown.initial),
+            "hiddenEmail" to JsonString(shown.hiddenEmail),
+            "clean" to str(AccountName.clean(title)),
         )
     }
 

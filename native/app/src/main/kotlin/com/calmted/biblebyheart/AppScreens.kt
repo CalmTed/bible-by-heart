@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.account.GoogleOutcome
 import com.calmted.biblebyheart.account.EmailCodeScreen
@@ -166,7 +167,6 @@ class AppScreens(
     ) -> Unit,
     private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val keepReport: (text: String, email: String?, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
-    private val loadAccountEmail: (onLoaded: (Result<String>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
@@ -203,6 +203,9 @@ class AppScreens(
     private val requestCode: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logInWithCode: (email: String, code: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logInWithGoogle: (onEnded: (GoogleOutcome) -> Unit) -> Unit,
+    private val accountNews: AccountNews,
+    private val loadAccount: (onLoaded: (Result<AccountSummary?>) -> Unit) -> Unit,
+    private val renameAccount: (name: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
@@ -582,10 +585,23 @@ class AppScreens(
         restoredScrollY = restoredScrollY,
     )
 
-    /** The signed-in account, with sign-out and delete. */
-    fun user(account: AccountSummary): Screen = UserScreen(
-        USER, theme, clock, account, logOut, deleteAccount, relook,
-    )
+    /** The signed-in account, with its name to change, sign-out and delete; signed out, it goes back to where it was opened from. */
+    fun user(): Screen {
+        lateinit var user: Screen
+        user = UserScreen(
+            USER, theme, clock, accountNews, loadAccount, renameAccount, logOut, deleteAccount,
+            left = { phoneWiped ->
+                if (phoneWiped) startAgain() else if (navigator.top === user) navigator.pop()
+            },
+        )
+        return user
+    }
+
+    /** Opens the app as a new install does, every screen built again, after the phone's data is gone. */
+    private fun startAgain() {
+        navigator.replace(listOf(welcome(opening = true)))
+        relook()
+    }
 
     fun settings(restoredScrollY: Int = 0): Screen {
         lateinit var screen: SettingsScreen
@@ -595,7 +611,9 @@ class AppScreens(
             openTags = { navigator.push(tags()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             openSignIn = { navigator.push(signIn()) },
-            openUser = { navigator.push(user(it)) },
+            openUser = { navigator.push(user()) },
+            accountNews = accountNews,
+            loadAccount = loadAccount,
             tries = tries(),
             openLog = { navigator.push(log()) },
             saveBackup = saveBackup,
@@ -606,8 +624,7 @@ class AppScreens(
             // it opens on the welcome as a new install does.
             reset = { what, onDone ->
                 resetPhone(what) { done ->
-                    if (done && what == PhoneReset.ALL) navigator.replace(listOf(welcome(opening = true)))
-                    if (done) relook()
+                    if (done) if (what == PhoneReset.ALL) startAgain() else relook()
                     onDone(done)
                 }
             },
@@ -684,7 +701,7 @@ class AppScreens(
      * [withAccount] with the account's email ticked for a reply.
      */
     fun report(from: String, sent: Boolean = false, withAccount: Boolean = false, restoredScrollY: Int = 0): Screen = ReportScreen(
-        REPORT, theme, clock, from, sent, withAccount, keepReport, loadAccountEmail,
+        REPORT, theme, clock, from, sent, withAccount, keepReport, accountNews, loadAccount,
         close = { navigator.back() },
         restoredScrollY = restoredScrollY,
     )
@@ -789,6 +806,7 @@ class AppScreens(
         TRY_MOVE_MISSED -> tryMoveMissed()
         TRY_COPY_MOVED -> tryCopyMoved()
         SIGN_IN -> signIn()
+        USER -> user()
         else -> null
     }
 

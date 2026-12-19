@@ -38,7 +38,7 @@ final class SessionTest: XCTestCase {
 
     func testTheAccountIsNamedByItsNameElseItsEmail() {
         XCTAssertEqual("Anna", AccountSummary(userName: "Anna", email: "a@b.c").shownName)
-        XCTAssertEqual("a@b.c", AccountSummary(userName: "", email: "a@b.c").shownName)
+        XCTAssertEqual("*@b.c", AccountSummary(userName: "", email: "a@b.c").shownName)
         XCTAssertNil(AccountSummary(userName: "", email: "").shownName)
     }
 }

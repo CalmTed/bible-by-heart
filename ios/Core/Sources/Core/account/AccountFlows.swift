@@ -1,19 +1,25 @@
 /// The account calls as the screens make them. The call runs on `executor` and its answer reaches
 /// `onResult` on the main thread. A sign-in keeps its session through `storage`, sealed by
 /// `vault` for `server`, before it reports done, so done always means the session is on the phone.
+/// Every change of the session kept here is told through `news` before the call reports back, so
+/// each place that shows the account shows it as it is.
 public final class AccountFlows: Sendable {
     private let api: ApiClient
     private let executor: TaskExecutor
     private let storage: Storage
     private let vault: any SessionStore.Vault
     private let server: ApiHost.Server
+    private let news: AccountNews
 
-    public init(api: ApiClient, executor: TaskExecutor, storage: Storage, vault: any SessionStore.Vault, server: ApiHost.Server) {
+    public init(
+        api: ApiClient, executor: TaskExecutor, storage: Storage, vault: any SessionStore.Vault, server: ApiHost.Server, news: AccountNews
+    ) {
         self.api = api
         self.executor = executor
         self.storage = storage
         self.vault = vault
         self.server = server
+        self.news = news
     }
 
     public typealias Done = @Sendable (AccountResult<Void>) -> Void
@@ -28,7 +34,7 @@ public final class AccountFlows: Sendable {
 
     /// Signs in with the `code` sent to `email`, making the account, with mails in `language`, when there is none.
     public func logInWithEmailCode(_ email: String, _ code: String, _ language: AppLanguage?, onResult: @escaping Done) {
-        signIn({ $0.logInWithEmailCode(email, code, language) }, onResult)
+        signIn({ $0.logInWithEmailCode(email, code, language) }, knownEmail: email, onResult)
     }
 
     /// Signs in with what a provider made on this phone (`request`), making the account when there is none.
@@ -52,25 +58,27 @@ public final class AccountFlows: Sendable {
         }
     }
 
-    /// Runs the sign-in `call` and keeps its session with the account's name and email.
-    private func signIn(_ call: @escaping @Sendable (AccountClient) -> AccountResult<LoginResponse>, _ onResult: @escaping Done) {
+    /// Runs the sign-in `call` and keeps its session with the account's name and email, or with
+    /// `knownEmail` when they do not come.
+    private func signIn(
+        _ call: @escaping @Sendable (AccountClient) -> AccountResult<LoginResponse>, knownEmail: String = "", _ onResult: @escaping Done
+    ) {
         let api = api
         executor.run({ () -> (AccountResult<Void>, Session?) in
             let answered = Answered()
             let client = AccountClient(api: api) { answered.session = $0 }
             let outcome = call(client)
-            guard outcome.isDone, var session = answered.session else { return (outcome.asVoid, nil) }
-            // The name and email are kept with the tokens, so the settings can show them without a call.
-            if case .done(let info) = client.userInfo(session.accessToken) {
-                session.userName = info.userName
-                session.email = info.email
-            }
-            return (.done(()), session)
+            guard outcome.isDone, let session = answered.session else { return (outcome.asVoid, nil) }
+            // The name and email are kept with the tokens, so the screens can show them without a call.
+            var known = AccountSummary(userName: "", email: knownEmail)
+            if case .done(let info) = client.userInfo(session.accessToken) { known = info }
+            return (.done(()), session.with(known))
         }) { [self] result in
             switch result {
             case .success((let outcome, let session)):
                 guard outcome.isDone else { return onResult(outcome) }
-                keep(session, onResult)
+                guard let session else { return onResult(.unavailable(reason: "no session came back")) }
+                change({ try $0.save(session) }) { onResult($0 ? .done(()) : .unavailable(reason: "session not kept")) }
             case .failure: onResult(.unavailable(reason: "sign-in did not run"))
             }
         }
@@ -83,21 +91,41 @@ public final class AccountFlows: Sendable {
         storage.run({ [self] in try store($0).load() }) { [self] loaded in
             guard case .success(let read) = loaded, let session = read else {
                 // An unreadable session is forgotten too: the phone is signed out either way.
-                storage.run({ [self] in try store($0).clear() }) { _ in onResult(.done(())) }
+                change({ try $0.clear() }) { _ in onResult(.done(())) }
                 return
             }
             executor.run({ AccountClient(api: api) { _ in }.logOut(session.accessToken) }) { [self] _ in
-                storage.run({ [self] in try store($0).clear() }) { _ in onResult(.done(())) }
+                change({ try $0.clear() }) { _ in onResult(.done(())) }
             }
+        }
+    }
+
+    /// Gives the signed-in account the name `name`, one `AccountName.clean` made; the old name
+    /// stays when the server does not take it.
+    public func rename(_ name: String, onResult: @escaping Done) {
+        signedInCall({ $0.rename($1, name) }, onResult) { [self] session in
+            let renamed = session.with(AccountSummary(userName: name, email: session.email))
+            change({ try $0.replace(session, with: renamed) }) { _ in onResult(.done(())) }
         }
     }
 
     /// Removes the signed-in account from the server and signs the phone out. With `wipePhone`
     /// the phone's own data is replaced by an empty state as well, and that is not undone; then
-    /// `afterWipe` runs on the empty state before `onResult` hears of it. A refreshed session is
-    /// kept even when the removal is refused, so the next try does not need a sign-in.
+    /// `afterWipe` runs on the empty state before `onResult` hears of it.
     public func deleteAccount(
         wipePhone: Bool, afterWipe: @escaping @Sendable (Storage.Parts) throws -> Void = { _ in }, onResult: @escaping Done
+    ) {
+        signedInCall({ $0.remove($1) }, onResult) { [self] _ in
+            change({ try $0.clear() }) { [self] _ in finishDelete(wipePhone, afterWipe, onResult) }
+        }
+    }
+
+    /// Makes `call` for the signed-in account, then hands its session to `onDone`. The answer of a
+    /// call that does not end well goes to `onResult`; tokens renewed on the way are kept then too,
+    /// so the next try does not need a sign-in.
+    private func signedInCall(
+        _ call: @escaping @Sendable (_ client: AccountClient, _ accessToken: String) -> AccountResult<Void>,
+        _ onResult: @escaping Done, onDone: @escaping @Sendable (Session) -> Void
     ) {
         let api = api
         storage.run({ [self] in try store($0).load() }) { [self] loaded in
@@ -105,23 +133,26 @@ public final class AccountFlows: Sendable {
             let renewed = Answered()
             executor.run({ () -> AccountResult<Void> in
                 let client = AccountClient(api: api) { renewed.session = $0 }
-                let first = client.remove(session.accessToken)
-                guard case .refused(let status, _) = first, status == Self.unauthorized else { return first }
-                switch client.refresh(session) {
-                case .done(let fresh): return client.remove(fresh.accessToken)
-                case let other: return other.asVoid
-                }
+                return client.renewing(session) { call(client, $0) }
             }) { [self] result in
                 let outcome = (try? result.get()) ?? .unavailable(reason: "account call did not run")
-                if outcome.isDone {
-                    storage.run({ [self] in try store($0).clear() }) { [self] _ in finishDelete(wipePhone, afterWipe, onResult) }
-                } else {
-                    if let fresh = renewed.session {
-                        storage.run({ [self] in try store($0).save(Self.withSummary(fresh, of: session)) }) { _ in }
-                    }
-                    onResult(outcome)
-                }
+                let fresh = renewed.session
+                let go: @Sendable () -> Void = { outcome.isDone ? onDone(fresh ?? session) : onResult(outcome) }
+                guard let fresh else { return go() }
+                change({ try $0.replace(session, with: fresh) }) { _ in go() }
             }
+        }
+    }
+
+    /// The one way the session kept on this phone changes: stores `write`, tells `news`, then
+    /// `then` whether it was stored.
+    private func change(
+        _ write: @escaping @Sendable (SessionStore) throws -> Void, then: @escaping @Sendable (_ stored: Bool) -> Void = { _ in }
+    ) {
+        storage.run({ [self] in try write(store($0)) }) { [news] result in
+            guard case .success = result else { return then(false) }
+            news.tell()
+            then(true)
         }
     }
 
@@ -139,51 +170,27 @@ public final class AccountFlows: Sendable {
     }
 
     /// Reads the signed-in account's name and email from the server when the phone does not
-    /// know them yet, as after the old app's session was moved, and keeps them with the tokens.
-    /// An expired access token is renewed once. Nothing changes when the server does not answer;
-    /// `onKnown` hears on the main thread whether the account's name or email changed.
-    public func completeSummary(onKnown: @escaping @Sendable (Bool) -> Void = { _ in }) {
+    /// know them yet, as after the old app's session was moved or a sign-in whose details did not
+    /// come, and keeps them with the tokens. Nothing changes when the server does not answer;
+    /// tokens it takes no more sign the phone out.
+    public func completeSummary() {
         let api = api
         storage.run({ [self] in try store($0).load() }) { [self] loaded in
-            guard case .success(let session?) = loaded, session.email.isEmpty else { return onKnown(false) }
+            guard case .success(let session?) = loaded, session.userName.isEmpty || session.email.isEmpty else { return }
             let renewed = Answered()
-            executor.run({ () -> Session? in
+            executor.run({ () -> AccountResult<AccountSummary> in
                 let client = AccountClient(api: api) { renewed.session = $0 }
-                var current = session
-                var info = client.userInfo(current.accessToken)
-                if case .refused(let status, _) = info, status == Self.unauthorized {
-                    switch client.refresh(session) {
-                    case .done(let fresh):
-                        current = fresh
-                        info = client.userInfo(fresh.accessToken)
-                    case .refused(let refused, _) where refused == Self.unauthorized:
-                        // The server takes these tokens no more: the phone is signed out.
-                        return nil
-                    default: break
-                    }
-                }
-                if case .done(let summary) = info {
-                    current.userName = summary.userName
-                    current.email = summary.email
-                    return current
-                }
-                return renewed.session
+                return client.renewing(session, client.userInfo)
             }) { [self] result in
-                guard case .success(let answer) = result else { return onKnown(false) }
-                guard let known = answer else {
-                    storage.run({ [self] in try store($0).clear() }) { _ in onKnown(false) }
-                    return
-                }
-                storage.run({ [self] in try store($0).save(known) }) { saved in
-                    if case .success = saved { onKnown(!known.email.isEmpty) } else { onKnown(false) }
+                guard case .success(let outcome) = result else { return }
+                let fresh = renewed.session
+                switch outcome {
+                case .done(let known): change({ try $0.replace(session, with: (fresh ?? session).with(known)) })
+                case .refused(AccountClient.unauthorized, _) where fresh == nil: change({ try $0.replace(session, with: nil) })
+                default: if let fresh { change({ try $0.replace(session, with: fresh) }) }
                 }
             }
         }
-    }
-
-    /// `fresh` tokens with the name and email `old` had.
-    private static func withSummary(_ fresh: Session, of old: Session) -> Session {
-        Session(accessToken: fresh.accessToken, refreshToken: fresh.refreshToken, userName: old.userName, email: old.email)
     }
 
     private func finishDelete(
@@ -206,16 +213,6 @@ public final class AccountFlows: Sendable {
             }
         }
     }
-
-    private func keep(_ session: Session?, _ onResult: @escaping Done) {
-        guard let session else { return onResult(.unavailable(reason: "no session came back")) }
-        storage.run({ [self] in try store($0).save(session) }) { kept in
-            if case .success = kept { onResult(.done(())) } else { onResult(.unavailable(reason: "session not kept")) }
-        }
-    }
-
-    /// The status the API answers an expired or unknown access token with.
-    private static let unauthorized = 401
 
     /// The session a client handed to its `saveSession`, read after the call on the same worker.
     private final class Answered: @unchecked Sendable {

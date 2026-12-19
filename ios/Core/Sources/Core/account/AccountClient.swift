@@ -60,14 +60,15 @@ public final class AccountClient: Sendable {
         return result
     }
 
-    /// Exchanges `session` for a new pair of tokens and keeps the new pair.
+    /// Exchanges `session` for one with a new pair of tokens, its name and email the same, and keeps it.
     public func refresh(_ session: Session) -> AccountResult<Session> {
         let result = send(
             .refreshToken, RefreshTokenRequest(accessToken: session.accessToken, refreshToken: session.refreshToken).toJson()
         ) { try RefreshTokenResponse.from(try Json.decode($0)) }
         switch result {
         case .done(let pair):
-            let fresh = Session(accessToken: pair.newAccessToken, refreshToken: pair.refreshToken)
+            let fresh = Session(
+                accessToken: pair.newAccessToken, refreshToken: pair.refreshToken, userName: session.userName, email: session.email)
             saveSession(fresh)
             return .done(fresh)
         case .refused(let status, let message): return .refused(status: status, message: message)
@@ -75,14 +76,50 @@ public final class AccountClient: Sendable {
         }
     }
 
+    /// The status the API answers an expired or unknown access token with.
+    static let unauthorized = 401
+
+    /// Makes `call` with the access token of `session`; a token that has expired is renewed and
+    /// the call made once more.
+    public func renewing<T>(_ session: Session, _ call: (_ accessToken: String) -> AccountResult<T>) -> AccountResult<T> {
+        let first = call(session.accessToken)
+        guard case .refused(Self.unauthorized, _) = first else { return first }
+        switch refresh(session) {
+        case .done(let fresh): return call(fresh.accessToken)
+        case .refused(let status, let message): return .refused(status: status, message: message)
+        case .unavailable(let reason): return .unavailable(reason: reason)
+        }
+    }
+
     /// The name and email the server keeps for the account of `accessToken`.
     public func userInfo(_ accessToken: String) -> AccountResult<AccountSummary> {
+        userData(accessToken) { members in
+            // The title is null in an account made before people had one.
+            var title = ""
+            if case .string(let chosen) = members["userTitle"] { title = chosen }
+            return AccountSummary(
+                userName: AccountName.of(title: title, userName: try Self.text(members, "userName")),
+                email: try Self.text(members, "email"))
+        }
+    }
+
+    /// Gives the account of `accessToken` the name `name`.
+    public func rename(_ accessToken: String, _ name: String) -> AccountResult<Void> {
+        let found = userData(accessToken) { try Self.text($0, "uuid") }
+        guard case .done(let uuid) = found else { return found.asVoid }
+        return send(.editUserData, EditUserRequest(uuid: uuid, userTitle: name).toJson(), accessToken: accessToken) { _ in () }
+    }
+
+    private func userData<T: Sendable>(_ accessToken: String, read: (JsonObject) throws -> T) -> AccountResult<T> {
         send(.getUserData, nil, method: .get, accessToken: accessToken) { body in
             guard case .object(let members) = try Json.decode(body) else { throw ApiFormatException("not an object") }
-            guard case .string(let userName) = members["userName"] else { throw ApiFormatException("userName is not a string") }
-            guard case .string(let email) = members["email"] else { throw ApiFormatException("email is not a string") }
-            return AccountSummary(userName: userName, email: email)
+            return try read(members)
         }
+    }
+
+    private static func text(_ members: JsonObject, _ key: String) throws -> String {
+        guard case .string(let value) = members[key] else { throw ApiFormatException("\(key) is not a string") }
+        return value
     }
 
     /// Ends the server session of `accessToken`.

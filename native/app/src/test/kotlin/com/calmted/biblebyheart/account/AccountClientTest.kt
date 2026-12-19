@@ -47,6 +47,53 @@ class AccountClientTest {
     }
 
     @Test
+    fun theTitleAPersonChoseIsTheNameShown() {
+        server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, """{"uuid":"u-1","userName":"Anna","userTitle":"Анна Марія","email":"a@b.c"}""")
+
+        assertEquals(AccountResult.Done(AccountSummary("Анна Марія", "a@b.c")), client.userInfo("access-1"))
+    }
+
+    @Test
+    fun anAccountWithoutATitleIsShownByItsUserName() {
+        listOf("""""""", "null", """"  """").forEach { title ->
+            server.answers[ApiEndpoint.GET_USER_DATA.path] =
+                Answer(200, """{"uuid":"u-1","userName":"Anna","userTitle":$title,"email":"a@b.c"}""")
+
+            assertEquals(AccountResult.Done(AccountSummary("Anna", "a@b.c")), client.userInfo("access-1"))
+        }
+    }
+
+    @Test
+    fun aNewNameIsSentAsTheTitleOfTheTokensOwnAccount() {
+        server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, """{"uuid":"u-1","userName":"Anna","email":"a@b.c"}""")
+        server.answers[ApiEndpoint.EDIT_USER_DATA.path] = Answer(200, "User data updated")
+
+        assertEquals(AccountResult.Done(Unit), client.rename("access-1", "Оля"))
+        assertEquals("""{"uuid":"u-1","userTitle":"Оля"}""", sentTo(ApiEndpoint.EDIT_USER_DATA))
+        assertEquals("Bearer access-1", server.opened.last().headers["Authorization"])
+    }
+
+    @Test
+    fun aNameTheServerRefusesOrDoesNotAnswerIsNotDone() {
+        server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, """{"uuid":"u-1","userName":"Anna","email":"a@b.c"}""")
+        server.answers[ApiEndpoint.EDIT_USER_DATA.path] = Answer(400, "[]")
+        assertEquals(400, (client.rename("access-1", "ab") as AccountResult.Refused).status)
+
+        server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, "", failure = IOException("offline"))
+        assertTrue(client.rename("access-1", "Anna B") is AccountResult.Unavailable)
+        assertEquals(1, server.calls(ApiEndpoint.EDIT_USER_DATA))
+    }
+
+    @Test
+    fun aRefreshKeepsTheAccountsNameAndEmail() {
+        server.answers[ApiEndpoint.REFRESH_TOKEN.path] = Answer(200, """{"newAccessToken":"access-2","refreshToken":"refresh-2"}""")
+
+        client.refresh(Session("access-1", "refresh-1", userName = "Anna", email = "a@b.c"))
+
+        assertEquals(listOf(Session("access-2", "refresh-2", userName = "Anna", email = "a@b.c")), saved)
+    }
+
+    @Test
     fun removeSendsADeleteWithTheAccessTokenAndNoUserId() {
         server.answers[ApiEndpoint.REMOVE_USER.path] = Answer(200, "User was removed if existed")
 

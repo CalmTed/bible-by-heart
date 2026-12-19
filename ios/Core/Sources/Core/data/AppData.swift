@@ -35,6 +35,11 @@ public final class AppData: Sendable {
     private let oldSession: any OldAppSession.Keychain
     private let accounts: AccountFlows
 
+    /// Tells the screens that show the account each time it changes. One per process, since a call
+    /// outlives the app data that made it when the app is built again in another language.
+    public let accountNews = AppData.sharedNews
+    private static let sharedNews = AccountNews()
+
     public init(
         interfaceLanguage: BookNameLanguage,
         selectedTagName: String,
@@ -62,7 +67,7 @@ public final class AppData: Sendable {
         self.server = server
         self.vault = vault
         self.oldSession = oldSession
-        accounts = AccountFlows(api: api, executor: executor, storage: storage, vault: vault, server: server)
+        accounts = AccountFlows(api: api, executor: executor, storage: storage, vault: vault, server: server, news: accountNews)
     }
 
     /// Reads the settings stored in `storage`, then calls `onRead` on the main thread: before
@@ -442,12 +447,12 @@ public final class AppData: Sendable {
             }, onResult: onLoaded)
     }
 
-    /// Reads the signed-in account's email, empty when none, then calls `onLoaded` on the main thread.
-    public func loadAccountEmail(_ onLoaded: @escaping @Sendable (Result<String, any Error>) -> Void) {
+    /// Reads the signed-in account, nil when there is none, then calls `onLoaded` on the main thread.
+    public func loadAccount(_ onLoaded: @escaping @Sendable (Result<AccountSummary?, any Error>) -> Void) {
         let vault = vault
         let server = server
         storage.runFor(
-            Storage.settingsTag, { try SessionStore($0.device, vault: vault, server: server).load()?.email ?? "" }, onResult: onLoaded)
+            Storage.settingsTag, { try SessionStore($0.device, vault: vault, server: server).load()?.summary }, onResult: onLoaded)
     }
 
     /// Asks for a sign-in code to be sent to `email`, written in the interface's language; `onResult`
@@ -483,6 +488,9 @@ public final class AppData: Sendable {
         accounts.logInWithGoogle(google, code: code, interfaceAppLanguage, http: http, onOutcome: onOutcome)
     }
 
+    /// Gives the signed-in account the name `name`; `onResult` hears on the main thread whether the server took it.
+    public func renameAccount(_ name: String, onResult: @escaping AccountFlows.Done) { accounts.rename(name, onResult: onResult) }
+
     /// Signs out on the server when it answers and on this phone always; `onResult` hears of it on the main thread.
     public func logOut(_ onResult: @escaping AccountFlows.Done) { accounts.logOut(onResult: onResult) }
 
@@ -494,10 +502,8 @@ public final class AppData: Sendable {
     }
 
     /// Reads the account's name and email from the server when the phone does not know them yet
-    /// (`AccountFlows.completeSummary`); `onKnown` hears on the main thread whether they came.
-    public func completeAccount(_ onKnown: @escaping @Sendable (Bool) -> Void = { _ in }) {
-        accounts.completeSummary(onKnown: onKnown)
-    }
+    /// (`AccountFlows.completeSummary`).
+    public func completeAccount() { accounts.completeSummary() }
 
     /// The interface's language as the API names the language of its emails.
     private var interfaceAppLanguage: AppLanguage? { AppLanguage.of(interfaceLanguage.rawValue) }

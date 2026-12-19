@@ -31,6 +31,15 @@ class SessionStore(private val device: DeviceStore) {
 
     fun clear() = device.setAccountSession(null)
 
+    /**
+     * Keeps [fresh] in place of [old], or signs out when it is null, unless the phone holds another
+     * session by now: a late answer never undoes a sign-out or a newer sign-in.
+     */
+    fun replace(old: Session, fresh: Session?) {
+        if (load()?.accessToken != old.accessToken) return
+        if (fresh == null) clear() else save(fresh)
+    }
+
     companion object {
         private const val SERVER = "server"
 

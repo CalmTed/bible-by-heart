@@ -68,7 +68,7 @@ object RowIcons {
     /** An arrow up out of a tray: a copy taken back onto the phone. */
     const val UPLOAD = "M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4.5H19"
 
-    /** A head and shoulders: the account. */
+    /** A bin with its lid. */
     const val TRASH = "M5 7H19M9 7V4.5H15V7M7 7L8 20H16L17 7M10 11V16M14 11V16"
 
     private const val LINE = 1.9f

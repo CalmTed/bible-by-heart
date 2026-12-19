@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.ApiEndpoint
 import com.calmted.biblebyheart.api.ApiFormatException
 import com.calmted.biblebyheart.api.ApiResult
+import com.calmted.biblebyheart.api.EditUserRequest
 import com.calmted.biblebyheart.api.EmailCodeLoginRequest
 import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.api.OauthLoginRequest
@@ -64,7 +65,7 @@ class AccountClient(
         return result
     }
 
-    /** Exchanges [session] for a new pair of tokens and keeps the new pair. */
+    /** Exchanges [session] for one with a new pair of tokens, its name and email the same, and keeps it. */
     fun refresh(session: Session): AccountResult<Session> {
         val result = send(
             ApiEndpoint.REFRESH_TOKEN,
@@ -72,18 +73,43 @@ class AccountClient(
         ) { RefreshTokenResponse.from(Json.decode(it)) }
         return when (result) {
             is AccountResult.Done -> AccountResult.Done(
-                Session(result.value.newAccessToken, result.value.refreshToken).also(saveSession),
+                session.copy(accessToken = result.value.newAccessToken, refreshToken = result.value.refreshToken).also(saveSession),
             )
             is AccountResult.Refused -> result
             is AccountResult.Unavailable -> result
         }
     }
 
+    /** Makes [call] with the access token of [session]; a token that has expired is renewed and the call made once more. */
+    fun <T> renewing(session: Session, call: (accessToken: String) -> AccountResult<T>): AccountResult<T> {
+        val first = call(session.accessToken)
+        if (first !is AccountResult.Refused || first.status != UNAUTHORIZED) return first
+        return when (val fresh = refresh(session)) {
+            is AccountResult.Done -> call(fresh.value.accessToken)
+            is AccountResult.Refused -> fresh
+            is AccountResult.Unavailable -> fresh
+        }
+    }
+
     /** The name and email the server keeps for the account of [accessToken]. */
-    fun userInfo(accessToken: String): AccountResult<AccountSummary> =
+    fun userInfo(accessToken: String): AccountResult<AccountSummary> = userData(accessToken) { members ->
+        // The title is null in an account made before people had one.
+        val title = (members["userTitle"] as? JsonString)?.value.orEmpty()
+        AccountSummary(userName = AccountName.of(title, members.text("userName")), email = members.text("email"))
+    }
+
+    /** Gives the account of [accessToken] the name [name]. */
+    fun rename(accessToken: String, name: String): AccountResult<Unit> =
+        when (val uuid = userData(accessToken) { it.text("uuid") }) {
+            is AccountResult.Done ->
+                send(ApiEndpoint.EDIT_USER_DATA, EditUserRequest(uuid.value, userTitle = name).toJson(), accessToken = accessToken) { Unit }
+            is AccountResult.Refused -> uuid
+            is AccountResult.Unavailable -> uuid
+        }
+
+    private fun <T> userData(accessToken: String, read: (Map<String, JsonValue>) -> T): AccountResult<T> =
         send(ApiEndpoint.GET_USER_DATA, body = null, method = ApiClient.Method.GET, accessToken = accessToken) { body ->
-            val members = (Json.decode(body) as? JsonObject)?.members ?: throw ApiFormatException("not an object")
-            AccountSummary(userName = members.text("userName"), email = members.text("email"))
+            read((Json.decode(body) as? JsonObject)?.members ?: throw ApiFormatException("not an object"))
         }
 
     /** Ends the server session of [accessToken]. */
@@ -116,4 +142,9 @@ class AccountClient(
             is ApiResult.NoAnswer -> AccountResult.Unavailable(answer.reason)
             is ApiResult.Incompatible -> AccountResult.Unavailable("server speaks ${answer.serverVersion}")
         }
+
+    companion object {
+        /** The status the API answers an expired or unknown access token with. */
+        const val UNAUTHORIZED = 401
+    }
 }

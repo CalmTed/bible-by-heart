@@ -620,6 +620,11 @@
     <string name="account_rule_email">Email має вигляд name@example.com.</string>
     <string name="account_check_input">Сервер не прийняв введене. Перевір поля.</string>
     <string name="account_no_answer">Сервер не відповів. Навчання працює й без акаунта; спробуй пізніше.</string>
+    <string name="account_name_change">Змінити ім\'я</string>
+    <string name="account_name_change_line">Показується в налаштуваннях</string>
+    <string name="account_name_title">Ім\'я акаунта</string>
+    <string name="account_name_rule">Від %1$d до %2$d символів.</string>
+    <string name="account_name_failed">Ім\'я лишилося таким, як було. Можливо, телефон не в мережі.</string>
     <string name="settings_log_out">Вийти з акаунта</string>
     <string name="settings_log_out_line">Списки й історія лишаться на телефоні</string>
     <string name="settings_delete_account">Видалити акаунт</string>

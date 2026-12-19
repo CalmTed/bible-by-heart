@@ -12,6 +12,8 @@ import android.view.View
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.account.AccountNews
+import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Input
@@ -31,8 +33,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * was opened [from] to [keep], which keeps it on the phone and sends it when it can; once it is
  * kept, the form gives way to a thank-you whose button [close]s the screen. A report not kept says
  * so and the text stays, to send again. [sent] builds the screen as the thank-you, as it was left,
- * and [withAccount] with the account checkbox ticked. [accountEmail] hands over the signed-in
- * account's email, or nothing when no one is signed in; it may arrive after the form is shown.
+ * and [withAccount] with the account checkbox ticked. [loadAccount] hands over the signed-in
+ * account, or null when no one is signed in; it may arrive after the form is shown, and is read
+ * again each time [accountNews] tells of a change.
  */
 class ReportScreen(
     override val kind: String,
@@ -42,7 +45,8 @@ class ReportScreen(
     sent: Boolean,
     withAccount: Boolean,
     private val keep: (text: String, email: String?, from: String, onKept: (Result<Unit>) -> Unit) -> Unit,
-    private val accountEmail: (onLoaded: (Result<String>) -> Unit) -> Unit,
+    private val accountNews: AccountNews,
+    private val loadAccount: (onLoaded: (Result<AccountSummary?>) -> Unit) -> Unit,
     val close: () -> Unit,
     restoredScrollY: Int = 0,
 ) : Screen() {
@@ -125,7 +129,9 @@ class ReportScreen(
         scroll.onBottomChanged = {
             if (input?.hasFocus() == true) scroll.post { scroll.scrollTo(0, scroll.getChildAt(0)?.height ?: 0) }
         }
-        if (!sent) accountEmail { loaded -> showAccount(loaded.getOrNull().orEmpty()) }
+        accountNews.follow(scroll) {
+            loadAccount { loaded -> loaded.onSuccess { showAccount(it?.email.orEmpty()) } }
+        }
         return scroll
     }
 
@@ -157,21 +163,11 @@ class ReportScreen(
         }
         this.input = input
         column.addContent(input, Metrics.SPACE_XL)
-        val emailInput = Input(context, theme).apply {
-            id = EMAIL
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
-            setHint(R.string.report_email_hint)
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) = updateSend()
-            })
-        }
-        this.emailInput = emailInput
         // The slot holds the email field, or the account checkbox once the account is known.
-        val emailSlot = FrameLayout(context).apply { addView(emailInput) }
+        val emailSlot = FrameLayout(context)
         this.emailSlot = emailSlot
+        account = null
+        showEmailField(emailSlot)
         column.addContent(emailSlot, Metrics.SPACE_M)
         val emailNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
             setText(R.string.report_email_note)
@@ -198,10 +194,37 @@ class ReportScreen(
     private fun emailFor(): String? =
         if (account != null) account.takeIf { withAccount } else emailInput?.text?.toString()
 
-    /** Replaces the email field with the account's checkbox when someone is signed in; [email] is empty otherwise. */
+    private fun showEmailField(slot: FrameLayout) {
+        val emailInput = Input(slot.context, theme()).apply {
+            id = EMAIL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            filters = arrayOf(InputFilter.LengthFilter(Report.EMAIL_MAX))
+            setHint(R.string.report_email_hint)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) = updateSend()
+            })
+        }
+        this.emailInput = emailInput
+        slot.removeAllViews()
+        slot.addView(emailInput)
+    }
+
+    /** Shows the account's checkbox in the email field's place when someone is signed in, the field when [email] is empty. */
     private fun showAccount(email: String) {
         val slot = emailSlot ?: return
-        if (email.isEmpty() || account != null) return
+        // The tick was for the account it was given for, so it goes with that account.
+        if (email.isEmpty() || (account != null && email != account)) withAccount = false
+        if (email == account.orEmpty()) return
+        if (email.isEmpty()) {
+            account = null
+            accountBox = null
+            showEmailField(slot)
+            emailNote?.visibility = View.VISIBLE
+            updateSend()
+            return
+        }
         account = email
         val context = slot.context
         val theme = theme()
@@ -214,7 +237,7 @@ class ReportScreen(
             setOnCheckedChangeListener { _, on -> withAccount = on }
         }
         accountBox = box
-        emailInput?.let(slot::removeView)
+        slot.removeAllViews()
         // The typed email is dropped with its field: the account's email is the one that goes.
         emailInput = null
         slot.addView(box)

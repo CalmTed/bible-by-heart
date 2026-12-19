@@ -12,8 +12,23 @@
             Storage(file: try newDatabaseFile(name), executor: inlineExecutor, clock: { 1 }, open: openSqlite)
         }
 
+        private let news = AccountNews()
+
         private func flows(_ storage: Storage) -> AccountFlows {
-            AccountFlows(api: testClient(server), executor: inlineExecutor, storage: storage, vault: TestVault(), server: .staging)
+            AccountFlows(
+                api: testClient(server), executor: inlineExecutor, storage: storage, vault: TestVault(), server: .staging, news: news)
+        }
+
+        /// The account kept in `storage`, as a screen that follows the news reads it at each piece of news.
+        private func shown(_ storage: Storage) -> (told: ResultBox<[AccountSummary?]>, following: AccountNews.Following) {
+            let told = ResultBox<[AccountSummary?]>()
+            told.result = .success([])
+            let following = news.follow {
+                storage.run({ try SessionStore($0.device, vault: TestVault(), server: .staging).load()?.summary }) { loaded in
+                    told.result = .success(((try? told.get()) ?? []) + [(try? loaded.get()) ?? nil])
+                }
+            }
+            return (told, following)
         }
 
         private func session(_ storage: Storage) throws -> Session? {
@@ -177,19 +192,80 @@
             try keep(Session(accessToken: "access-1", refreshToken: "refresh-1"), in: storage)
             server[.getUserData] = ServerAnswer(401, "Expired")
             server[.refreshToken] = ServerAnswer(200, "{\"newAccessToken\":\"access-2\",\"refreshToken\":\"refresh-2\"}")
-            let box = ResultBox<Bool>()
 
-            flows(storage).completeSummary { box.result = .success($0) }
+            flows(storage).completeSummary()
 
-            XCTAssertFalse(try box.get())
             XCTAssertEqual(Session(accessToken: "access-2", refreshToken: "refresh-2"), try session(storage))
 
             server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
-            flows(storage).completeSummary { box.result = .success($0) }
+            flows(storage).completeSummary()
 
-            XCTAssertTrue(try box.get())
             XCTAssertEqual(
                 Session(accessToken: "access-2", refreshToken: "refresh-2", userName: "Anna", email: "a@b.c"), try session(storage))
+        }
+
+        func testEveryChangeOfTheAccountIsToldBeforeItsCallEnds() throws {
+            let storage = try storage("flows-told")
+            let (told, following) = shown(storage)
+            server[.emailCodeLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"anna\",\"userTitle\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.editUserData] = ServerAnswer(200, "User data updated")
+            server[.logout] = ServerAnswer(200, failure: "offline")
+            let flows = flows(storage)
+
+            let toldFirst = ResultBox<Bool>()
+            flows.logInWithEmailCode("a@b.c", "123456", nil) { _ in toldFirst.result = .success((try? told.get().count) == 1) }
+            XCTAssertTrue(try toldFirst.get())
+            XCTAssertEqual(true, outcome { flows.rename("Anna Maria", onResult: $0) }?.isDone)
+            XCTAssertEqual(true, outcome { flows.logOut(onResult: $0) }?.isDone)
+
+            let named = { AccountSummary(userName: $0, email: "a@b.c") }
+            XCTAssertEqual([named("Anna"), named("Anna Maria"), nil], try told.get())
+            withExtendedLifetime(following) {}
+        }
+
+        func testASignInWhoseDetailsDoNotComeKeepsTheEmailAndLearnsTheNameLater() throws {
+            let storage = try storage("flows-details-later")
+            server[.emailCodeLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
+            server[.getUserData] = ServerAnswer(500, "Down")
+
+            XCTAssertEqual(true, outcome { flows(storage).logInWithEmailCode("a@b.c", "123456", nil, onResult: $0) }?.isDone)
+            XCTAssertEqual(AccountSummary(userName: "", email: "a@b.c"), try session(storage)?.summary)
+
+            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            flows(storage).completeSummary()
+            XCTAssertEqual(signedIn, try session(storage))
+        }
+
+        func testANameChangedWithoutANetworkOrRefusedLeavesTheOldOne() throws {
+            let storage = try storage("flows-rename-refused")
+            try keep(signedIn, in: storage)
+            server[.getUserData] = ServerAnswer(200, failure: "offline")
+            XCTAssertEqual(false, outcome { flows(storage).rename("Anna Maria", onResult: $0) }?.isDone)
+
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.editUserData] = ServerAnswer(400, "[]")
+            XCTAssertEqual(false, outcome { flows(storage).rename("Anna Maria", onResult: $0) }?.isDone)
+            XCTAssertEqual(signedIn, try session(storage))
+        }
+
+        func testALateAnswerDoesNotUndoASignOutOrANewerSignIn() throws {
+            let storage = try storage("flows-late")
+            let newer = Session(accessToken: "access-9", refreshToken: "refresh-9", userName: "Olya")
+            let late = signedIn
+            try read(storage) { parts in
+                let store = SessionStore(parts.device, vault: TestVault(), server: .staging)
+                try store.save(late)
+                try store.clear()
+                try store.replace(late, with: late)
+            }
+            XCTAssertNil(try session(storage))
+            try read(storage) { parts in
+                let store = SessionStore(parts.device, vault: TestVault(), server: .staging)
+                try store.save(newer)
+                try store.replace(late, with: nil)
+            }
+            XCTAssertEqual(newer, try session(storage))
         }
 
         func testASessionTheServerNoLongerTakesIsSignedOut() throws {

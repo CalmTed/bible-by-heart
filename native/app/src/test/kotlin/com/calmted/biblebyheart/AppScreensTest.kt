@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart
 
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
@@ -73,7 +74,9 @@ class AppScreensTest {
         loadPassageAbout = { _, _ -> },
         saveLevel = { _, _, _ -> },
         keepReport = { text, email, screen, onKept -> reports += text to screen; reportEmails += email; keeping = onKept },
-        loadAccountEmail = { onLoaded -> onLoaded(Result.success("")) },
+        accountNews = AccountNews(),
+        loadAccount = { onLoaded -> onLoaded(Result.success(null)) },
+        renameAccount = { _, _ -> },
         loadPassages = {},
         chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
