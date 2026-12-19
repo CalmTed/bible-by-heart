@@ -86,14 +86,14 @@ final class SuggestionsTest: XCTestCase {
     }
 
     func testEveryThemeHasPassages() throws {
-        XCTAssertEqual(Set(SuggestionTheme.allCases), Set(try shipped().passages.map(\.theme)))
+        XCTAssertEqual(Set(try shipped().themes), Set(try shipped().passages.map(\.theme)))
     }
 
     func testEveryThemeFillsItsHeadingInEveryLanguage() throws {
         // A topic's heading shows its three most learned passages.
         for language in BookNameLanguage.allCases {
             let counts = Dictionary(grouping: try shipped().popular(language), by: \.theme).mapValues(\.count)
-            for theme in SuggestionTheme.allCases {
+            for theme in try shipped().themes {
                 XCTAssertGreaterThanOrEqual(counts[theme] ?? 0, 3, "\(theme) in \(language)")
             }
         }
@@ -186,6 +186,6 @@ final class SuggestionsTest: XCTestCase {
     }
 
     private func dataset(_ passages: String..., popular: String = "{\"en\": []}") -> String {
-        "{\"passages\": [\(passages.joined(separator: ", "))], \"popular\": \(popular)}"
+        "{\"topics\": [{\"code\": \"sharing\", \"en\": \"Faith\", \"uk\": \"Віра\"}], \"passages\": [\(passages.joined(separator: ", "))], \"popular\": \(popular)}"
     }
 }

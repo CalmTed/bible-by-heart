@@ -113,7 +113,7 @@ final class PassagePickerTest: XCTestCase {
         let picker = try makePicker(try turk())
         let popular = try ordered(try turk())
         let themes = picker.topics.map(\.theme)
-        XCTAssertEqual(SuggestionTheme.allCases.filter { themes.contains($0) }, themes)
+        XCTAssertEqual(try shipped().themes.filter { themes.contains($0) }, themes)
         for topic in picker.topics {
             XCTAssertFalse(topic.passages.isEmpty)
             XCTAssertTrue(topic.passages.allSatisfy { $0.theme == topic.theme })

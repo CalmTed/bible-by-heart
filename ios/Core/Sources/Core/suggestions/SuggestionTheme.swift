@@ -1,28 +1,21 @@
 /// The topic a suggested passage belongs to, so a picker can group passages and lean towards the
 /// topics a person keeps choosing. Topics name a situation or a goal someone brings to scripture
-/// (suffering, purity, who I am in Christ), never a bare subject. `rawValue` is how the bundled
-/// dataset names it; `titleKey` is its name's key in the interface strings, so the name is
-/// in the interface's language whatever the translation.
-public enum SuggestionTheme: String, CaseIterable, Sendable {
-    case sharing
-    case forgiveness
-    case identity
-    case fear
-    case suffering
-    case purity
-    case devotion
-    case prayer
-    case praise
-    case word
-    case others
-    case wisdom
-    case work
-    case feasts
-    case heaven
+/// (suffering, purity, who I am in Christ), never a bare subject. They come with the dataset, in
+/// the order they are shown: `code` is how its passages name one, `english` and `ukrainian` how it
+/// reads.
+public struct SuggestionTheme: Hashable, Sendable {
+    public let code: String
+    private let english: String
+    private let ukrainian: String
 
-    public var code: String { rawValue }
+    public init(code: String, english: String, ukrainian: String) {
+        self.code = code
+        self.english = english
+        self.ukrainian = ukrainian
+    }
 
-    public var titleKey: String { "suggestion_theme_\(rawValue)" }
-
-    public static func of(_ code: String) -> SuggestionTheme? { SuggestionTheme(rawValue: code) }
+    /// Its name in the language of the interface, whatever the translation.
+    public func name(_ interfaceLanguage: BookNameLanguage) -> String {
+        interfaceLanguage == .english ? english : ukrainian
+    }
 }

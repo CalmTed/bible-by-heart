@@ -388,7 +388,7 @@ final class OnboardingScreen: Screen {
         addRecommendations(picker.shown, rise: rise)
 
         for topic in picker.topics {
-            let heading = TopicHeading(topic, name: strings(topic.theme.titleKey))
+            let heading = TopicHeading(topic, name: topic.theme.name(interfaceLanguage))
             headings.append(heading)
             steps.append { [weak self] in
                 guard let self else { return }
@@ -449,6 +449,7 @@ final class OnboardingScreen: Screen {
                 if let heading { self?.openTopic(heading) }
             }
             link.setContentHuggingPriority(.required, for: .horizontal)
+            link.setContentCompressionResistancePriority(.required, for: .horizontal)
             row.addArrangedSubview(link)
             heading.link = link
         }

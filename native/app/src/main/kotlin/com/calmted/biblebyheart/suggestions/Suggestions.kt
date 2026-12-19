@@ -21,6 +21,8 @@ import com.calmted.biblebyheart.json.Json
  * [SuggestionList]).
  */
 class Suggestions private constructor(
+    /** Every topic, in the order they are shown; one may have no passages. */
+    val themes: List<SuggestionTheme>,
     val passages: List<SuggestedPassage>,
     private val popular: Map<BookNameLanguage, List<SuggestedPassage>>,
     private val together: Map<String, List<SuggestedPassage>>,
@@ -45,15 +47,25 @@ class Suggestions private constructor(
 
         /**
          * Reads the dataset from its JSON [text]. The dataset is checked whole: an unknown theme or
-         * passage, a verse its numbering does not have, or a passage listed twice is refused with
+         * passage, a theme with no name, a verse its numbering does not have, or a passage or theme listed twice is refused with
          * a [StoredDataException], never skipped.
+         *
+         * A passage's `theme` is one the apps that shipped with a fixed set of them know; where its
+         * own is another, `topic` names it.
          */
         fun read(text: String): Suggestions {
             val root = Json.decode(text).asObject()
+            val themes = root.required("topics").asArray().map { it.asObject() }.map { row ->
+                val code = row.required("code").asString()
+                fun name(language: String) = row.required(language).asString().ifBlank { fail("theme '$code' has no name") }
+                SuggestionTheme(code, name("en"), name("uk"))
+            }
+            val themeByCode = themes.associateBy { it.code }
+            if (themeByCode.size != themes.size) fail("a theme is listed twice")
             val rows = root.required("passages").asArray().map { it.asObject() }
             val passages = rows.map { row ->
                 val id = row.required("id").asString()
-                val theme = row.required("theme").asString()
+                val theme = (row["topic"] ?: row.required("theme")).asString()
                 val default = row.required("address").asString()
                 val overrides = row["in"]?.asObject()?.members.orEmpty()
                 overrides.keys.firstOrNull { it !in OTHER_NUMBERINGS }?.let { fail("$id: no numbering '$it'") }
@@ -62,7 +74,7 @@ class Suggestions private constructor(
                 }
                 SuggestedPassage(
                     id = id,
-                    theme = SuggestionTheme.of(theme) ?: fail("$id: no theme '$theme'"),
+                    theme = themeByCode[theme] ?: fail("$id: no theme '$theme'"),
                     addresses = written.mapNotNull { (numbering, address) ->
                         address?.let { numbering to address(it, numbering, id) }
                     }.toMap(),
@@ -90,6 +102,7 @@ class Suggestions private constructor(
                 language to listed
             }
             return Suggestions(
+                themes,
                 passages,
                 popular,
                 links.mapValues { (_, ids) -> ids.map { byId.getValue(it) } },

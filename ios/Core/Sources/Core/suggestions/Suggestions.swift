@@ -8,15 +8,19 @@ public final class Suggestions: Sendable {
     /// The shipped dataset's file name among the app's resources.
     public static let fileName = "suggestions.json"
 
+    /// Every topic, in the order they are shown; one may have no passages.
+    public let themes: [SuggestionTheme]
     public let passages: [SuggestedPassage]
     private let popular: [BookNameLanguage: [SuggestedPassage]]
     private let together: [String: [SuggestedPassage]]
 
     private init(
+        _ themes: [SuggestionTheme],
         _ passages: [SuggestedPassage],
         _ popular: [BookNameLanguage: [SuggestedPassage]],
         _ together: [String: [SuggestedPassage]]
     ) {
+        self.themes = themes
         self.passages = passages
         self.popular = popular
         self.together = together
@@ -36,12 +40,19 @@ public final class Suggestions: Sendable {
     }
 
     /// Reads the dataset from its JSON `text`. The dataset is checked whole: an unknown theme or
-    /// passage, a verse its numbering does not have, or a passage listed twice is refused with a
-    /// `StoredDataError`, never skipped.
+    /// passage, a theme with no name, a verse its numbering does not have, or a passage or theme
+    /// listed twice is refused with a `StoredDataError`, never skipped.
+    ///
+    /// A passage's `theme` is one the apps that shipped with a fixed set of them know; where its
+    /// own is another, `topic` names it.
     public static func read(_ text: String) throws -> Suggestions {
         let root = try Json.decode(text).asObject()
+        let themes = try root.required("topics").asArray().map { try theme(try $0.asObject()) }
+        var themeByCode: [String: SuggestionTheme] = [:]
+        for theme in themes { themeByCode[theme.code] = theme }
+        if themeByCode.count != themes.count { throw fail("a theme is listed twice") }
         let rows = try root.required("passages").asArray().map { try $0.asObject() }
-        let passages = try rows.map(passage)
+        let passages = try rows.map { try passage($0, themeByCode) }
         var byId: [String: SuggestedPassage] = [:]
         for passage in passages { byId[passage.id] = passage }
         if byId.count != passages.count { throw fail("a passage id is listed twice") }
@@ -71,18 +82,28 @@ public final class Suggestions: Sendable {
             if Set(list.map(\.id)).count != list.count { throw fail("popular \(code): a passage is listed twice") }
             popular[language] = list
         }
-        return Suggestions(passages, popular, links.mapValues { ids in ids.compactMap { byId[$0] } })
+        return Suggestions(themes, passages, popular, links.mapValues { ids in ids.compactMap { byId[$0] } })
     }
 
-    private static func passage(_ row: JsonObject) throws -> SuggestedPassage {
+    private static func theme(_ row: JsonObject) throws -> SuggestionTheme {
+        let code = try row.required("code").asString()
+        func name(_ language: String) throws -> String {
+            let name = try row.required(language).asString()
+            if name.allSatisfy(\.isWhitespace) { throw fail("theme '\(code)' has no name") }
+            return name
+        }
+        return SuggestionTheme(code: code, english: try name("en"), ukrainian: try name("uk"))
+    }
+
+    private static func passage(_ row: JsonObject, _ themes: [String: SuggestionTheme]) throws -> SuggestedPassage {
         let id = try row.required("id").asString()
-        let themeCode = try row.required("theme").asString()
+        let themeCode = try (row["topic"] ?? row.required("theme")).asString()
         let fallback = try row.required("address").asString()
         let overrides = try row["in"]?.asObject() ?? JsonObject()
         if let unknown = overrides.keys.first(where: { !otherNumberings.contains($0) }) {
             throw fail("\(id): no numbering '\(unknown)'")
         }
-        guard let theme = SuggestionTheme.of(themeCode) else { throw fail("\(id): no theme '\(themeCode)'") }
+        guard let theme = themes[themeCode] else { throw fail("\(id): no theme '\(themeCode)'") }
         var addresses: [String: Address] = [:]
         for numbering in [SuggestedPassage.kjvNumbering] + otherNumberings.sorted() {
             let written = try overrides[numbering].map { try $0.asStringOrNil() } ?? fallback

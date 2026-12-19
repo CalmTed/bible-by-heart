@@ -387,7 +387,7 @@ class OnboardingScreen(
             gravity = Gravity.CENTER_VERTICAL
             addView(
                 Label(context, theme, TextStyle.OVERLINE, theme.palette.accent).apply {
-                    text = context.getString(heading.topic.theme.title)
+                    text = heading.topic.theme.name(interfaceLanguage)
                     setPadding(0, room, 0, room)
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),

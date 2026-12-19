@@ -91,6 +91,9 @@ final class SuggestionOrderTest: XCTestCase {
             return "{\"id\": \"p\(i)\", \"theme\": \"\(theme)\", \"address\": \"John 1:\(i + 1)\", \"with\": [\(with)]}"
         }
         let ids = themes.indices.map { "\"p\($0)\"" }.joined(separator: ",")
-        return try Suggestions.read("{\"passages\": [\(rows.joined(separator: ","))], \"popular\": {\"en\": [\(ids)]}}")
+        let topics = Set(themes).map { "{\"code\": \"\($0)\", \"en\": \"\($0)\", \"uk\": \"\($0)\"}" }.joined(separator: ",")
+        return try Suggestions.read(
+            "{\"topics\": [\(topics)], \"passages\": [\(rows.joined(separator: ","))], \"popular\": {\"en\": [\(ids)]}}"
+        )
     }
 }

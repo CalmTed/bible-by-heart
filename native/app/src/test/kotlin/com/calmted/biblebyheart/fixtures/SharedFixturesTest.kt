@@ -47,6 +47,7 @@ class SharedFixturesTest {
         "passage-text" to PassageTextFixtures.cases(),
         "translations" to TranslationFixtures.cases(),
         "esv-allowance" to TranslationFixtures.esvCases(),
+        "suggestion-topics" to SuggestionFixtures.topicCases(),
         "generators" to TrainingFixtures.generatorCases(),
         "spaced-gaps" to TrainingFixtures.spacedGapCases(),
         "daily-mix" to TrainingFixtures.dailyMixCases(),

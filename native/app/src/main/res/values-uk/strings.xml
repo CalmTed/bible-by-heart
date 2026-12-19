@@ -540,21 +540,6 @@
     <string name="settings_log_empty">Лог порожній.</string>
     <string name="settings_log_share_subject">Лог Bible by Heart</string>
 
-    <string name="suggestion_theme_sharing">Основи віри</string>
-    <string name="suggestion_theme_forgiveness">Прощення</string>
-    <string name="suggestion_theme_identity">Хто я у Христі</string>
-    <string name="suggestion_theme_fear">Страх і тривога</string>
-    <string name="suggestion_theme_suffering">Страждання</string>
-    <string name="suggestion_theme_purity">Чистота</string>
-    <string name="suggestion_theme_devotion">Посвята</string>
-    <string name="suggestion_theme_prayer">Молитва</string>
-    <string name="suggestion_theme_praise">Поклоніння</string>
-    <string name="suggestion_theme_word">Слово в серці</string>
-    <string name="suggestion_theme_others">Любов до інших</string>
-    <string name="suggestion_theme_wisdom">Мудрість</string>
-    <string name="suggestion_theme_work">Робота</string>
-    <string name="suggestion_theme_feasts">Різдво і Великдень</string>
-    <string name="suggestion_theme_heaven">Майбутнє з Христом</string>
     <string name="report_open">Повідомити про проблему чи побажання</string>
     <string name="report_title">Зворотний зв\'язок</string>
     <string name="report_intro">Щось пішло не так або чогось бракує? Напиши тут. Разом із текстом ідуть лише назва екрана, звідки відкрито цю форму, та версії застосунку й Android, а ще твій email, якщо додаси його.</string>

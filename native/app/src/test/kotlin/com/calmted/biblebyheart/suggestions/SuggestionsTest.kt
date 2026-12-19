@@ -90,7 +90,7 @@ class SuggestionsTest {
 
     @Test
     fun everyThemeHasPassages() {
-        assertEquals(SuggestionTheme.entries.toSet(), shipped.passages.map { it.theme }.toSet())
+        assertEquals(shipped.themes.toSet(), shipped.passages.map { it.theme }.toSet())
     }
 
     @Test
@@ -98,7 +98,7 @@ class SuggestionsTest {
         // A topic's heading shows its three most learned passages.
         BookNameLanguage.entries.forEach { language ->
             val counts = shipped.popular(language).groupingBy { it.theme }.eachCount()
-            SuggestionTheme.entries.forEach { assertTrue("$it in $language", (counts[it] ?: 0) >= 3) }
+            shipped.themes.forEach { assertTrue("$it in $language", (counts[it] ?: 0) >= 3) }
         }
     }
 
@@ -189,7 +189,7 @@ class SuggestionsTest {
     ): String = """{"id": "$id", "theme": "$theme", "address": "$address", "with": $with${extra?.let { ", $it" }.orEmpty()}}"""
 
     private fun dataset(vararg passages: String, popular: String = """{"en": []}"""): String =
-        """{"passages": [${passages.joinToString()}], "popular": $popular}"""
+        """{"topics": [{"code": "sharing", "en": "Faith", "uk": "Віра"}], "passages": [${passages.joinToString()}], "popular": $popular}"""
 
     private companion object {
         const val NUM = 3

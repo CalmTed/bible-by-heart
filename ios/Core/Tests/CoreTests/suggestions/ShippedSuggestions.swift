@@ -13,7 +13,6 @@ enum ShippedSuggestions {
 
     static let iosFile = repo.appendingPathComponent("ios/App/BibleByHeart/assets/\(Suggestions.fileName)")
     static let androidFile = repo.appendingPathComponent("native/app/src/main/assets/\(Suggestions.fileName)")
-    static let androidStrings = repo.appendingPathComponent("native/app/src/main/res/values/strings.xml")
 
     /// The iPhone app's dataset, read once.
     static func dataset() throws -> Suggestions { try read.get() }

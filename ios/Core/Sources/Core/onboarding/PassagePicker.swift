@@ -96,7 +96,7 @@ public final class PassagePicker {
         offeredById = byId
         shown = Self.distinct(shownIds).compactMap { byId[$0] }
         chosen = Self.distinct(chosenIds).compactMap { byId[$0] }
-        opened = Set(openedCodes.compactMap(SuggestionTheme.of))
+        opened = Set(suggestions.themes.filter { openedCodes.contains($0.code) })
         applyChoices()
         topUp(Self.batch)
     }
@@ -175,7 +175,7 @@ public final class PassagePicker {
             return !chosenAddresses.contains { $0.sharesVerse(with: address) }
         }
         offeredById = Self.byId(offered)
-        topics = Self.topicsOf(offered)
+        topics = Self.topicsOf(offered, suggestions.themes)
         inBibleOrder = Self.inBibleOrderOf(offered, id)
         shown = shown.filter { offeredById[$0.id] != nil }
     }
@@ -215,9 +215,9 @@ public final class PassagePicker {
     }
 
     /// `passages`, in the order of popularity they keep, grouped by topic.
-    private static func topicsOf(_ passages: [SuggestedPassage]) -> [Topic] {
+    private static func topicsOf(_ passages: [SuggestedPassage], _ themes: [SuggestionTheme]) -> [Topic] {
         let byTheme = Dictionary(grouping: passages, by: \.theme)
-        return SuggestionTheme.allCases.compactMap { theme in byTheme[theme].map { Topic(theme, $0) } }
+        return themes.compactMap { theme in byTheme[theme].map { Topic(theme, $0) } }
     }
 
     private static func inBibleOrderOf(_ passages: [SuggestedPassage], _ translationId: String) -> [SuggestedPassage] {

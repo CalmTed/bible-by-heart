@@ -491,21 +491,6 @@
     <string name="settings_log_empty">The log is empty.</string>
     <string name="settings_log_share_subject">Bible by Heart log</string>
 
-    <string name="suggestion_theme_sharing">Foundations of faith</string>
-    <string name="suggestion_theme_forgiveness">Forgiveness</string>
-    <string name="suggestion_theme_identity">Who I am in Christ</string>
-    <string name="suggestion_theme_fear">Fear and worry</string>
-    <string name="suggestion_theme_suffering">Suffering</string>
-    <string name="suggestion_theme_purity">Purity</string>
-    <string name="suggestion_theme_devotion">Devotion</string>
-    <string name="suggestion_theme_prayer">Prayer</string>
-    <string name="suggestion_theme_praise">Worship</string>
-    <string name="suggestion_theme_word">The Word in my heart</string>
-    <string name="suggestion_theme_others">Love for others</string>
-    <string name="suggestion_theme_wisdom">Wisdom</string>
-    <string name="suggestion_theme_work">Work</string>
-    <string name="suggestion_theme_feasts">Christmas and Easter</string>
-    <string name="suggestion_theme_heaven">A future with Christ</string>
     <string name="report_open">Report a problem or a wish</string>
     <string name="report_title">Feedback</string>
     <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it, and your email if you add one.</string>
