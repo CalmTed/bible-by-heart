@@ -1,9 +1,9 @@
 import Foundation
 
 /// What home shows besides its ways on: whether there are passages to train, the days trained in
-/// a row, this `week` (nil when it could not be read), and the train modes Train offers to choose
-/// from, which are listed only when there is more than one turned on; `activeTrainModeId` is the
-/// one chosen last. `milestone` is what was reached today, celebrated in place of the week's
+/// a row, the `days` trained in the form that fits them (nil when they could not be read), and the
+/// train modes Train offers to choose from, which are listed only when there is more than one turned on; `activeTrainModeId` is the
+/// one chosen last. `milestone` is what was reached today, celebrated in place of the days'
 /// summary line; nil for none or when it could not be read. `haptics` when the person lets the
 /// app vibrate.
 public struct HomeSummary: Hashable, Sendable {
@@ -11,7 +11,7 @@ public struct HomeSummary: Hashable, Sendable {
     public var streak: Streak
     public var trainModes: [HomeTrainMode]
     public var activeTrainModeId: String?
-    public var week: HomeWeek?
+    public var days: HomeDays?
     public var milestone: Milestone?
     public var haptics: Bool
 
@@ -20,7 +20,7 @@ public struct HomeSummary: Hashable, Sendable {
         streak: Streak,
         trainModes: [HomeTrainMode] = [],
         activeTrainModeId: String? = nil,
-        week: HomeWeek? = nil,
+        days: HomeDays? = nil,
         milestone: Milestone? = nil,
         haptics: Bool = true
     ) {
@@ -28,7 +28,7 @@ public struct HomeSummary: Hashable, Sendable {
         self.streak = streak
         self.trainModes = trainModes
         self.activeTrainModeId = activeTrainModeId
-        self.week = week
+        self.days = days
         self.milestone = milestone
         self.haptics = haptics
     }
@@ -46,7 +46,7 @@ public struct HomeSummary: Hashable, Sendable {
             listed = HomeTrainMode.listOf(modes, try TrainModePassages.unarchived(parts), developerMode: settings.developerMode)
         }
         let today = LocalDate.of(now, in: zone)
-        let history = try parts.history.days(zone, testsFrom: WeekTotals.monday(today))
+        let history = try parts.history.days(zone, testsFrom: HomeDays.testsFrom(today))
         // Deleted passages count too, as their tests still do; when a stored passage cannot be
         // read, what needs them is left out rather than home.
         let passages: [Passage]?
@@ -61,15 +61,15 @@ public struct HomeSummary: Hashable, Sendable {
         var summary = of(history, hasPassages: hasPassages, copiedAt: copiedAt, movedAt: movedAt, now: now, zone: zone)
         summary.trainModes = listed
         summary.activeTrainModeId = settings.activeTrainModeId
-        summary.week = try week(history, passages, settings.weeklyMetric, today)
+        summary.days = try days(history, passages, settings.weeklyMetric, today)
         summary.milestone = passages.flatMap { Milestone.of(history, $0, summary.streak, now: now, zone: zone) }
         summary.haptics = settings.haptics
         return summary
     }
 
-    /// The week of `today` in `metric`. Verses are counted from `passages`; nil when they are
+    /// The days up to `today` in `metric`. Verses are counted from `passages`; nil when they are
     /// needed and could not be read.
-    private static func week(_ history: HistoryDays, _ passages: [Passage]?, _ metric: WeeklyMetric, _ today: LocalDate) throws -> HomeWeek?
+    private static func days(_ history: HistoryDays, _ passages: [Passage]?, _ metric: WeeklyMetric, _ today: LocalDate) throws -> HomeDays?
     {
         let counted: [Passage]
         if metric == .verses {
@@ -78,7 +78,7 @@ public struct HomeSummary: Hashable, Sendable {
         } else {
             counted = []
         }
-        return HomeWeek(days: try WeekTotals.of(history, counted, metric, today: today), metric: metric, today: today)
+        return try HomeDays.of(history, counted, metric, today: today)
     }
 
     /// Stores the train mode `id` as the one a session starts with. Disk work: run it through `Storage`.

@@ -26,29 +26,29 @@
             )
         }
 
-        func testTheWeekCountsTheVersesOfDeletedPassagesToo() throws {
-            let (db, parts) = try open("home-week")
+        func testTheDaysCountTheVersesOfDeletedPassagesToo() throws {
+            let (db, parts) = try open("home-days")
             defer { db.close() }
             try parts.passages.save(try passage("kept", try addr(42, 3, 16, 3, 18)))
             try parts.passages.save(try passage("gone", try addr(19, 23, 1)))
             try parts.history.append(test("kept", try now() - 60_000))
             try parts.history.append(test("gone", try now() - 50_000))
             XCTAssertTrue(try parts.passages.delete("gone"))
-            let week = try HomeSummary.load(parts, now: try now(), zone: try kyiv()).week
-            XCTAssertEqual(.verses, week?.metric)
-            XCTAssertEqual(try LocalTimes.date("2026-12-07"), week?.today)
-            XCTAssertEqual([4, 0, 0, 0, 0, 0, 0], week?.days.map(\.total))
+            let days = try HomeSummary.load(parts, now: try now(), zone: try kyiv()).days
+            XCTAssertEqual(.verses, days?.metric)
+            XCTAssertEqual(try LocalTimes.date("2026-12-07"), days?.today)
+            XCTAssertEqual([4, 0, 0, 0, 0, 0, 0], days?.days.map(\.total))
         }
 
-        func testAnUnreadablePassageLeavesOutOnlyTheWeek() throws {
-            let (db, parts) = try open("home-week-damaged")
+        func testAnUnreadablePassageLeavesOutOnlyTheDays() throws {
+            let (db, parts) = try open("home-days-damaged")
             defer { db.close() }
             try parts.passages.save(try passage("p1", try addr(42, 3, 16)))
             try parts.history.append(test("p1", try now() - 60_000))
             try db.execute("UPDATE passages SET level = 9")
             XCTAssertTrue(try parts.passages.delete("p1"), "a damaged record can still be deleted")
             let home = try HomeSummary.load(parts, now: try now(), zone: try kyiv())
-            XCTAssertNil(home.week)
+            XCTAssertNil(home.days)
             XCTAssertTrue(home.streak.today)
         }
 

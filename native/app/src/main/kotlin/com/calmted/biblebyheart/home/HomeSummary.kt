@@ -10,7 +10,6 @@ import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
 import com.calmted.biblebyheart.stats.TrainedDays
-import com.calmted.biblebyheart.stats.WeekTotals
 import com.calmted.biblebyheart.training.TrainModePassages
 import java.time.Instant
 import java.time.LocalDate
@@ -18,9 +17,9 @@ import java.time.ZoneId
 
 /**
  * What home shows besides its ways on: whether there are passages to train, the days trained in
- * a row, this [week] (null when it could not be read), and the train modes Train offers to
+ * a row, the [days] trained in the form that fits them (null when they could not be read), and the train modes Train offers to
  * choose from, which are listed only when there is more than one turned on; [activeTrainModeId]
- * is the one chosen last. [milestone] is what was reached today, celebrated in place of the week's
+ * is the one chosen last. [milestone] is what was reached today, celebrated in place of the days'
  * summary line; null for none or when it could not be read. [haptics] when the person lets the app
  * vibrate.
  */
@@ -29,7 +28,7 @@ data class HomeSummary(
     val streak: Streak,
     val trainModes: List<HomeTrainMode> = emptyList(),
     val activeTrainModeId: String? = null,
-    val week: HomeWeek? = null,
+    val days: HomeDays? = null,
     val milestone: Milestone? = null,
     val haptics: Boolean = true,
 ) {
@@ -44,7 +43,7 @@ data class HomeSummary(
             // The passages are read whole only when there are modes to count them for.
             val listed = if (modes.size > 1) HomeTrainMode.listOf(modes, TrainModePassages.unarchived(parts), settings.developerMode) else emptyList()
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            val history = parts.history.days(zone, testsFrom = WeekTotals.monday(today))
+            val history = parts.history.days(zone, testsFrom = HomeDays.testsFrom(today))
             // Deleted passages count too, as their tests still do; when a stored passage cannot be
             // read, what needs them is left out rather than home.
             val passages = try {
@@ -59,19 +58,19 @@ data class HomeSummary(
             return summary.copy(
                 trainModes = listed,
                 activeTrainModeId = settings.activeTrainModeId,
-                week = week(history, passages, settings.weeklyMetric, today),
+                days = days(history, passages, settings.weeklyMetric, today),
                 milestone = passages?.let { Milestone.of(history, it, summary.streak, now, zone) },
                 haptics = settings.haptics,
             )
         }
 
         /**
-         * The week of [today] in [metric]. Verses are counted from [passages]; null when they are
+         * The days up to [today] in [metric]. Verses are counted from [passages]; null when they are
          * needed and could not be read.
          */
-        private fun week(history: HistoryDays, passages: List<Passage>?, metric: WeeklyMetric, today: LocalDate): HomeWeek? {
+        private fun days(history: HistoryDays, passages: List<Passage>?, metric: WeeklyMetric, today: LocalDate): HomeDays? {
             val counted = if (metric == WeeklyMetric.VERSES) passages ?: return null else emptyList()
-            return HomeWeek(WeekTotals.of(history, counted, metric, today), metric, today)
+            return HomeDays.of(history, counted, metric, today)
         }
 
         /** Stores the train mode [id] as the one a session starts with. Disk work: run it through [Storage]. */

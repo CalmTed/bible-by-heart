@@ -25,11 +25,12 @@
     fixtures                   Run backup.BackupFixtures of the device tests and copy the backup
                                it writes to fixtures/backup-android.db, which the iPhone app's
                                tests restore.
-    seed <months> [translation]
+    seed <months> [translation] [percent]
                                Replace the debug app's data on the emulator with sample use:
                                suggested passages and their history over the last <months>
                                months up to now, their text from bbh-api (online), in any shipped
-                               translation but the ESV (ukr-turk unless given).
+                               translation but the ESV (ukr-turk unless given), training on
+                               <percent> of the days (80 unless given).
                                Written by data.SampleSeed of the device tests, so no release
                                build carries it. Then restarts the app.
     bench [runs]               Build and install the release-like `benchmark` build. Swipe up,
@@ -335,11 +336,15 @@ function Invoke-DeviceTests([string[]]$values) {
 }
 
 function Invoke-Seed([string[]]$values) {
-  Assert-Integers @($values | Select-Object -First 1) 1 'seed <months> [translation]'
+  Assert-Integers @($values | Select-Object -First 1) 1 'seed <months> [translation] [percent]'
   $runnerArguments = @('class', 'com.calmted.biblebyheart.data.SampleSeed', 'months', $values[0])
   if ($values.Count -ge 2) {
     if ($values[1] -notmatch '^[a-z-]+$') { Fail 'usage: seed <months> [translation], a translation id' }
     $runnerArguments += @('translation', $values[1])
+  }
+  if ($values.Count -ge 3) {
+    Assert-Integers @($values[2]) 1 'seed <months> [translation] [percent]'
+    $runnerArguments += @('percent', $values[2])
   }
   $report = Invoke-DeviceRunner $runnerArguments
   if (-not (Test-ReportPassed $report)) { Fail 'seeding failed' }

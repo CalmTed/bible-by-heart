@@ -14,22 +14,23 @@ import kotlin.math.ceil
  */
 data class DayTotal(val date: LocalDate, val total: Int, val trained: Boolean)
 
-/** What was trained on each day of a week. Error counts are never part of it. */
+/** What was trained on each day of one or more weeks. Error counts are never part of it. */
 object WeekTotals {
     private const val MS_PER_MINUTE = 60_000.0
 
     /**
-     * Monday to Sunday of the week [today] falls in, each day with its total in [metric]: the
+     * Monday to Sunday of the [weeks] up to the one [today] falls in, each day with its total in [metric]: the
      * verses of every test's passage (a passage tested twice counts twice), the minutes of every
      * try rounded up once for the whole day, or the sessions trained in. A deleted passage keeps
      * its address, so its tests still count their verses. For verses, [history] holds the tests
-     * of the week.
+     * of those weeks.
      */
-    fun of(history: HistoryDays, passages: List<Passage>, metric: WeeklyMetric, today: LocalDate): List<DayTotal> =
-        days(history, passages, metric, (0L until 7L).map { monday(today).plusDays(it) })
+    fun of(history: HistoryDays, passages: List<Passage>, metric: WeeklyMetric, today: LocalDate, weeks: Int = 1): List<DayTotal> =
+        days(history, passages, metric, (0L until weeks * 7L).map { firstDay(today, weeks).plusDays(it) })
 
-    /** The Monday of the week [day] falls in. */
-    fun monday(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    /** The Monday the [weeks] up to the week of [today] begin with. */
+    fun firstDay(today: LocalDate, weeks: Int): LocalDate =
+        today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(weeks - 1L)
 
     /**
      * Each of [dates] with its total in [metric], counted as [of] counts a week's days. For

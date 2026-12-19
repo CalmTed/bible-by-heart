@@ -11,19 +11,36 @@ public enum Heatmap {
     /// A cell's share of its row's height; the rest is the gap to the next.
     public static let cellShare: Float = 0.8
 
+    /// A cell's corners, as a share of half its side.
+    public static let cellRound: Float = 0.5
+
     /// The room at the left for the weekday names.
     public static let labelWidth: Float = 26
 
     /// The room on top for the month names.
     public static let monthsHeight: Float = 18
 
-    /// The tone of a day with `verses`, against the `most` of any day shown: 0 for a day not
+    /// The tone of a day with `verses`, or another total, against the `most` of any day shown: 0 for a day not
     /// trained, then 1 to `tones` by the share of the most, so the person's own biggest days are
     /// the deepest.
     public static func tone(_ verses: Int, most: Int) -> Int {
         if verses <= 0 || most <= 0 { return 0 }
         return (verses * tones + most - 1) / most
     }
+
+    /// The color of a day of `tone` (see `tone`) in palette `p`; every heatmap of days is drawn in these.
+    public static func color(_ p: Palette, _ tone: Int) -> UInt32 {
+        switch tone {
+        case 0: p.emptyMark
+        case 1: blend(p.emptyMark, p.gradientTop, pale)
+        case 2: p.gradientTop
+        case 3: p.gradientBottom
+        default: blend(p.gradientBottom, p.accent, deep)
+        }
+    }
+
+    private static let pale: Float = 0.55
+    private static let deep: Float = 0.45
 
     /// How many weeks fit a heatmap `width` by `height`, at most the weeks loaded.
     public static func weeksShown(width: Float, height: Float) -> Int {
@@ -34,8 +51,8 @@ public enum Heatmap {
 
     /// The Mondays of the `weeks` shown up to the week of `today`, the oldest first.
     public static func mondays(_ today: LocalDate, weeks: Int) -> [LocalDate] {
-        let monday = WeekTotals.monday(today)
-        return (0..<max(0, weeks)).map { monday.plusDays(-Int64(7 * (weeks - 1 - $0))) }
+        let first = WeekTotals.firstDay(today, weeks: weeks)
+        return (0..<max(0, weeks)).map { first.plusDays(Int64(7 * $0)) }
     }
 
     /// The most verses of any of `days` in the `weeks` shown up to the week of `today`.

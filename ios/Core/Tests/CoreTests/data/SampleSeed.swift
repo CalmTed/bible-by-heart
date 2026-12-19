@@ -5,8 +5,8 @@
 
     /// Writes a database of sample use, so the screens that show history can be looked at with
     /// data on the simulator: a few passages added one after another and climbing levels, and
-    /// training on most days of the last months up to now, some tests with slipped words. Runs
-    /// only when `SEED_OUT` names the file to write (`scripts/mac.ps1 seed <months> [en|uk]`, with
+    /// training on most days, or `SEED_PERCENT` of them, of the last months up to now, some tests with slipped words. Runs
+    /// only when `SEED_OUT` names the file to write (`scripts/mac.ps1 seed <months> [en|uk] [percent]`, with
     /// `SEED_MONTHS` and `SEED_LANGUAGE`, the language of the passages); the script puts the file in
     /// the simulator's app.
     final class SampleSeed: XCTestCase {
@@ -70,6 +70,7 @@
         func testSeed() throws {
             guard let out = ProcessInfo.processInfo.environment["SEED_OUT"] else { throw XCTSkip("no SEED_OUT: nothing to write") }
             let months = Int(ProcessInfo.processInfo.environment["SEED_MONTHS"] ?? "") ?? 3
+            let trainChance = (Double(ProcessInfo.processInfo.environment["SEED_PERCENT"] ?? "") ?? 80) / 100
             let file = URL(fileURLWithPath: out)
             try? FileManager.default.removeItem(at: file)
             Database.deleteSidecars(file)
@@ -102,7 +103,7 @@
                                 text: text, levelReachedAt: [.one: clock.now]
                             )))
                 }
-                if passages.isEmpty || random.nextDouble() > Self.trainChance { continue }
+                if passages.isEmpty || random.nextDouble() > trainChance { continue }
                 for session in 0..<random.nextInt(from: 1, until: 3) {
                     var at = dayStart + Int64(9 + session * 9) * Self.hour + Int64(random.nextInt(until: 60)) * Self.minute
                     if at > now { break }
@@ -160,7 +161,6 @@
         }
 
         private static let newPassageEveryDays = 6
-        private static let trainChance = 0.8
         private static let minute: Int64 = 60_000
         private static let hour: Int64 = 3_600_000
     }

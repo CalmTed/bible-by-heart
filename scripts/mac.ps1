@@ -26,9 +26,11 @@
                          which walks through the screens; their screenshots go to
                          ios/build/screenshots/tour/.
     shot <name>          Save the simulator's screen to ios/build/screenshots/<name>.png.
-    seed <months> [lang] Replace the app's data on the simulator with sample use over the last
+    seed <months> [lang] [percent]
+                         Replace the app's data on the simulator with sample use over the last
                          <months> months, written by the Core package's SampleSeed test (English
-                         passages, or with "uk" Ukrainian ones), then relaunch it (the app must be
+                         passages, or with "uk" Ukrainian ones), training on <percent> of the
+                         days (80 unless given), then relaunch it (the app must be
                          installed: run it once first).
     store                The App Store screenshots: the StoreShots UI test in English and in
                          Ukrainian over six months of sample use, on an iPhone of the size App
@@ -116,8 +118,8 @@ function Get-FailuresScript {
   '{ r=$(ls -td build/DerivedData/Logs/Test/*.xcresult | head -1); xcrun xcresulttool get test-results summary --path "$r" | grep -E ''failureText|testName''; exit 1; }'
 }
 
-function Set-SampleData([string]$months, [string]$language) {
-  Invoke-Mac "cd $remoteRoot/ios/Core && SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$months SEED_LANGUAGE=$language swift test --scratch-path ../../build/core --filter SampleSeed"
+function Set-SampleData([string]$months, [string]$language, [string]$percent = '80') {
+  Invoke-Mac "cd $remoteRoot/ios/Core && SEED_PERCENT=$percent SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$months SEED_LANGUAGE=$language swift test --scratch-path ../../build/core --filter SampleSeed"
   # The app keeps its database in Application Support; the old one and its journal go first.
   Invoke-Mac "$(Get-SimulatorScript) && xcrun simctl terminate $simulatorName $bundleId || true; data=`$(xcrun simctl get_app_container $simulatorName $bundleId data) && mkdir -p `"`$data/Library/Application Support`" && rm -f `"`$data/Library/Application Support/bible-by-heart.db`"* && cp $remoteRoot/seed.db `"`$data/Library/Application Support/bible-by-heart.db`""
 }
@@ -191,9 +193,10 @@ switch ($Command) {
   }
   'seed' {
     $seedLanguage = if ($Arguments.Count -gt 1) { $Arguments[1] } else { 'en' }
-    if ($Arguments.Count -notin 1, 2 -or $Arguments[0] -notmatch '^\d+$' -or $seedLanguage -notin 'en', 'uk') { throw 'usage: mac.ps1 seed <months> [en|uk]' }
+    $seedPercent = if ($Arguments.Count -gt 2) { $Arguments[2] } else { '80' }
+    if ($Arguments.Count -notin 1, 2, 3 -or $Arguments[0] -notmatch '^\d+$' -or $seedLanguage -notin 'en', 'uk' -or $seedPercent -notmatch '^\d+$') { throw 'usage: mac.ps1 seed <months> [en|uk] [percent]' }
     Sync-Sources
-    Set-SampleData $Arguments[0] $seedLanguage
+    Set-SampleData $Arguments[0] $seedLanguage $seedPercent
     Invoke-Mac "xcrun simctl launch $simulatorName $bundleId"
   }
   'store' {

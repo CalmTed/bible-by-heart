@@ -21,19 +21,19 @@ final class HomeScreenTest: XCTestCase {
     }
 
     func testBarsWithRoomEnoughLeaveThePictureAsItIs() {
-        XCTAssertEqual(240, HomeScreen.shrunkLogo(logo: 240, bars: 200, least: 120, gone: 96))
+        XCTAssertEqual(240, HomeScreen.shrunkLogo(logo: 240, chart: 200, least: 120, gone: 96))
     }
 
     func testBarsShortOfRoomTakeItFromThePicture() {
         // The bars lack 70 pixels: the picture gives them up.
-        XCTAssertEqual(170, HomeScreen.shrunkLogo(logo: 240, bars: 50, least: 120, gone: 96))
+        XCTAssertEqual(170, HomeScreen.shrunkLogo(logo: 240, chart: 50, least: 120, gone: 96))
     }
 
     func testAPictureThatWouldBeAStampIsLeftOut() {
-        XCTAssertEqual(0, HomeScreen.shrunkLogo(logo: 140, bars: 50, least: 120, gone: 96))
+        XCTAssertEqual(0, HomeScreen.shrunkLogo(logo: 140, chart: 50, least: 120, gone: 96))
     }
 
     func testAPictureLeftOutStaysOut() {
-        XCTAssertEqual(0, HomeScreen.shrunkLogo(logo: 0, bars: 10, least: 120, gone: 96))
+        XCTAssertEqual(0, HomeScreen.shrunkLogo(logo: 0, chart: 10, least: 120, gone: 96))
     }
 }

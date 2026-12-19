@@ -1,7 +1,8 @@
 import XCTest
 
 /// Walks through the stats screens with sample use on the phone (`scripts/mac.ps1 seed <months>`
-/// first) and saves a screenshot of each into the folder named by `SHOT_DIR`: the stats from top
+/// first) and saves a screenshot of each into the folder named by `SHOT_DIR`: home and a day tapped
+/// on its heatmap, the stats from top
 /// to bottom, the calendar and the month before it, and a day trained, then the day before it by a
 /// swipe. It checks that each screen opens and that a swipe turns the day. With `TOUR_LANGUAGE`
 /// "uk" the phone speaks Ukrainian, and so does the app.
@@ -16,6 +17,22 @@ final class StatsTour: XCTestCase {
         app.launch()
         let stats = app.buttons[words.stats]
         expect(stats, "home")
+        sleep(2)
+        shot("home")
+        // A heatmap on home (enough days trained) is one element too: a tap on a trained day opens it.
+        let days = app.otherElements[words.days]
+        if days.exists {
+            let opened = title(app, words.day)
+            for column in (0..<7).reversed() where !opened.exists {
+                days.coordinate(withNormalizedOffset: CGVector(dx: 0.2 + Double(column) * 0.1, dy: 0.75)).tap()
+            }
+            expect(opened, "a day tapped on home")
+            shot("home-day")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+            expect(stats, "home again")
+            sleep(1)
+        }
         stats.tap()
         expect(title(app, words.stats), "stats")
         sleep(3)
@@ -62,6 +79,7 @@ final class StatsTour: XCTestCase {
 
     private struct Words {
         let stats: String
+        let days: String
         let calendar: String
         let monthBefore: String
         let monthAfter: String
@@ -70,10 +88,12 @@ final class StatsTour: XCTestCase {
     }
 
     private static let english = Words(
-        stats: "Stats", calendar: "Calendar", monthBefore: "Month before", monthAfter: "Month after", trainedOn: "trained on",
+        stats: "Stats", days: "Days trained, deeper for more", calendar: "Calendar", monthBefore: "Month before", monthAfter: "Month after",
+        trainedOn: "trained on",
         day: "Day statistics")
     private static let ukrainian = Words(
-        stats: "Статистика", calendar: "Календар", monthBefore: "Попередній місяць", monthAfter: "Наступний місяць",
+        stats: "Статистика", days: "Дні тренувань, темніші — більше", calendar: "Календар", monthBefore: "Попередній місяць",
+        monthAfter: "Наступний місяць",
         trainedOn: "тренування:", day: "Статистика дня")
 
     /// A screen's title, shown in capitals.

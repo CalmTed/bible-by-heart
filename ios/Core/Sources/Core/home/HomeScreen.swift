@@ -26,11 +26,11 @@ public enum HomeScreen {
         return Int(max(logoMin * density, min(Float(height) * logoShare, byWidth)))
     }
 
-    /// The picture's height when the week's bars got `bars` pixels and need `least`: the picture
-    /// `logo` high gives up what the bars lack, and is left out (0) once under `gone`.
-    public static func shrunkLogo(logo: Int, bars: Int, least: Int, gone: Int) -> Int {
-        if bars >= least || logo == 0 { return logo }
-        let shrunk = logo - (least - bars)
+    /// The picture's height when the days trained got `chart` pixels and need `least`: the picture
+    /// `logo` high gives up what they lack, and is left out (0) once under `gone`.
+    public static func shrunkLogo(logo: Int, chart: Int, least: Int, gone: Int) -> Int {
+        if chart >= least || logo == 0 { return logo }
+        let shrunk = logo - (least - chart)
         return shrunk < gone ? 0 : shrunk
     }
 }

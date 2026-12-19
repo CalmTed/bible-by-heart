@@ -12,19 +12,24 @@ public struct DayTotal: Hashable, Sendable {
     }
 }
 
-/// What was trained on each day of a week. Error counts are never part of it.
+/// What was trained on each day of one or more weeks. Error counts are never part of it.
 public enum WeekTotals {
     private static let msPerMinute: Int64 = 60_000
 
-    /// Monday to Sunday of the week `today` falls in, each day with its total in `metric`: the
+    /// Monday to Sunday of the `weeks` up to the one `today` falls in, each day with its total in `metric`: the
     /// verses of every test's passage (a passage tested twice counts twice), the minutes of every
     /// try rounded up once for the whole day, or the sessions trained in. A deleted passage keeps
     /// its address, so its tests still count their verses. For verses, `history` holds the tests
-    /// of the week.
-    public static func of(_ history: HistoryDays, _ passages: [Passage], _ metric: WeeklyMetric, today: LocalDate) throws -> [DayTotal] {
-        let monday = monday(today)
-        return try days(history, passages, metric, (0..<7).map { monday.plusDays(Int64($0)) })
+    /// of those weeks.
+    public static func of(_ history: HistoryDays, _ passages: [Passage], _ metric: WeeklyMetric, today: LocalDate, weeks: Int = 1) throws
+        -> [DayTotal]
+    {
+        let first = firstDay(today, weeks: weeks)
+        return try days(history, passages, metric, (0..<weeks * 7).map { first.plusDays(Int64($0)) })
     }
+
+    /// The Monday the `weeks` up to the week of `today` begin with.
+    public static func firstDay(_ today: LocalDate, weeks: Int) -> LocalDate { monday(today).plusDays(-Int64(7 * (weeks - 1))) }
 
     /// The Monday of the week `day` falls in.
     public static func monday(_ day: LocalDate) -> LocalDate {

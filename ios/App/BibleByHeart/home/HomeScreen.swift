@@ -3,17 +3,17 @@ import UIKit
 
 /// Home: the picture (see `HomePicture`), in color once today is trained and only its outline
 /// before, the app's name and the days trained in a row under it; settings and the bug at the
-/// top; the toolbar at the bottom (see `HomeToolbar`). This week's bars fill the room between the
-/// name and the toolbar (see `WeekBars`), with a summary line under them once a day of the week is
-/// trained. On a day a milestone is reached, a celebration block naming it stands in place of that
-/// line; a tap on it bursts confetti with a happy vibration, as often as it is tapped.
+/// top; the toolbar at the bottom (see `HomeToolbar`). The days trained fill the room between the
+/// name and the toolbar, in the form that fits how much the person trains (see `DaysChart`), with
+/// a summary line under them once any of them is trained. On a day a milestone is reached, a
+/// celebration block naming it stands in place of that line; a tap on it bursts confetti with a happy vibration, as often as it is tapped.
 ///
 /// `loadSummary` hands over what it shows, on the main thread; it is asked each time home comes
 /// into sight, so a session just finished shows at once. Train runs `train`, or `addPassages`
 /// when there are no passages to train. With more than one train mode turned on, Train first
 /// grows into a sheet of them (see `TrainModeSheet`) and runs `train` with the chosen mode's id;
 /// otherwise it runs `train` with nil, for the active mode. Passages runs `passages`, Stats
-/// `stats`, the sliders `settings` and the bug `report`. A long press on a trained day's bar runs
+/// `stats`, the sliders `settings` and the bug `report`. A tap on a trained day runs
 /// `openDay` with that day.
 @MainActor
 final class HomeScreen: Screen {
@@ -39,8 +39,8 @@ final class HomeScreen: Screen {
     private var root: HomeRoot?
     private var picture: UIView?
     private var days: Label?
-    private var weekBars: WeekBars?
-    private var weekLine: Label?
+    private var chart: DaysChart?
+    private var daysLine: Label?
     private var celebration: CelebrationLabel?
     private var confetti: Confetti?
     private var toolbar: HomeToolbar?
@@ -122,23 +122,23 @@ final class HomeScreen: Screen {
             days.alpha = 1
         }
         toolbar?.showTrain(hasPassages: summary.hasPassages)
-        if let week = summary.week { showWeek(week) }
+        if let days = summary.days { showDays(days) }
         showMilestone(summary.milestone)
         root?.setNeedsLayout()
     }
 
-    /// Puts the block celebrating `milestone` in place of the week's summary line; nil brings the line back.
+    /// Puts the block celebrating `milestone` in place of the days' summary line; nil brings the line back.
     private func showMilestone(_ milestone: Milestone?) {
-        guard let celebration, let weekLine else { return }
+        guard let celebration, let daysLine else { return }
         guard let milestone else {
             celebration.isHidden = true
-            weekLine.isHidden = false
-            weekLine.alpha = (weekLine.text ?? "").isEmpty ? 0 : 1
+            daysLine.isHidden = false
+            daysLine.alpha = (daysLine.text ?? "").isEmpty ? 0 : 1
             return
         }
         celebration.text = MilestoneText.celebration(strings, milestone)
         celebration.isHidden = false
-        weekLine.isHidden = true
+        daysLine.isHidden = true
     }
 
     /// Bursts confetti from the celebration block, with a happy vibration when the person lets the app vibrate.
@@ -148,29 +148,29 @@ final class HomeScreen: Screen {
         if summary?.haptics != false { HappyVibration.play() }
     }
 
-    /// Shows `week`'s bars and its summary line, which keeps its room while there is nothing to sum up.
-    private func showWeek(_ week: HomeWeek) {
-        if let weekBars {
-            weekBars.show(week, haptics: summary?.haptics != false)
-            weekBars.alpha = 1
+    /// Shows `days` and their summary line, which keeps its room while there is nothing to sum up.
+    private func showDays(_ days: HomeDays) {
+        if let chart {
+            chart.show(days, haptics: summary?.haptics != false)
+            chart.alpha = 1
         }
-        if let weekLine {
-            let text = weekSummary(week)
-            weekLine.show(text ?? "")
-            weekLine.alpha = text == nil ? 0 : 1
+        if let daysLine {
+            let text = daysSummary(days)
+            daysLine.show(text ?? "")
+            daysLine.alpha = text == nil ? 0 : 1
         }
     }
 
-    /// What `week` adds up to and the days trained; nil before any day of the week is trained.
-    private func weekSummary(_ week: HomeWeek) -> String? {
-        if week.daysTrained == 0 { return nil }
+    /// What `days` add up to and how many were trained; nil before any of them is.
+    private func daysSummary(_ days: HomeDays) -> String? {
+        if days.daysTrained == 0 { return nil }
         let totals =
-            switch week.metric {
+            switch days.metric {
             case .verses: "home_week_verses"
             case .minutes: "home_week_minutes"
             case .sessions: "home_week_sessions"
             }
-        return strings.format("home_week_summary", strings.plural(totals, week.total), strings.plural("home_week_days", week.daysTrained))
+        return strings.format("home_week_summary", strings.plural(totals, days.total), strings.plural("home_week_days", days.daysTrained))
     }
 
     /// Draws today's picture in color when `trainedToday`, else its outline. Its paths are long,
@@ -196,10 +196,10 @@ final class HomeScreen: Screen {
         if settlesIn { settleIn(holder) }
     }
 
-    /// The toolbar rises, the picture settles and the week's bars grow in.
+    /// The toolbar rises, the picture settles and the days trained grow in.
     override func opened() {
         toolbar?.riseIn()
-        weekBars?.growIn()
+        chart?.growIn()
         if let picture, picture.alpha == 1 { settleIn(picture) } else { settlesIn = true }
     }
 
@@ -247,18 +247,19 @@ final class HomeScreen: Screen {
         let block = UIView()
         for part in [picture, name, days] { block.addSubview(part) }
 
-        let bars = WeekBars(theme: theme, clock: clock, strings: strings) { [weak self] day in self?.openDay(day.date) }
-        bars.alpha = 0
-        weekBars = bars
+        let chart = DaysChart(theme: theme, clock: clock, strings: strings) { [weak self] day in self?.openDay(day.date) }
+        chart.alpha = 0
+        chart.onFormChanged = { [weak self] in self?.root?.setNeedsLayout() }
+        self.chart = chart
         let line = Label(theme: theme, style: .caption, color: p.textSecond)
         line.textAlignment = .center
         line.alpha = 0
-        weekLine = line
+        daysLine = line
         let celebration = CelebrationLabel(theme: theme, clock: clock) { [weak self] in self?.celebrate() }
         celebration.isHidden = true
         self.celebration = celebration
-        let week = UIView()
-        for part in [bars, line, celebration] { week.addSubview(part) }
+        let trained = UIView()
+        for part in [chart, line, celebration] { trained.addSubview(part) }
 
         let toolbar = HomeToolbar(
             theme: theme, clock: clock, strings: strings,
@@ -269,26 +270,26 @@ final class HomeScreen: Screen {
         self.toolbar = toolbar
         let confetti = Confetti(theme: theme, clock: clock)
         self.confetti = confetti
-        for part in [top, block, week, toolbar, confetti] { root.addSubview(part) }
+        for part in [top, block, trained, toolbar, confetti] { root.addSubview(part) }
 
         root.place = { [weak self] root in
-            self?.layOut(root, top: top, block: block, name: name, week: week)
+            self?.layOut(root, top: top, block: block, name: name, trained: trained)
         }
         root.onShown = { [weak self] in self?.load() }
         root.addSubview(DayFollower { [weak self] in self?.load() })
 
-        allParts = [top, block, week, toolbar]
+        allParts = [top, block, trained, toolbar]
         if let summary { show(summary) }
         return root
     }
 
-    /// Lays out the screen in `root`'s bounds: the top row, the picture's block, this week and the
+    /// Lays out the screen in `root`'s bounds: the top row, the picture's block, the days trained and the
     /// toolbar. The picture is a share of the screen, so it is a picture on a small phone and not
-    /// a stamp on a wide screen; on a short screen it gives up room first, so the week's bars still
+    /// a stamp on a wide screen; on a short screen it gives up room first, so the days trained still
     /// fit above the toolbar. The room left over goes a quarter above the picture and the rest to
-    /// this week below it.
-    private func layOut(_ root: HomeRoot, top: UIView, block: UIView, name: UILabel, week: UIView) {
-        guard let theme = builtTheme, let picture, let days, let weekBars, let weekLine, let celebration, let toolbar, let confetti else {
+    /// the days trained below it.
+    private func layOut(_ root: HomeRoot, top: UIView, block: UIView, name: UILabel, trained: UIView) {
+        guard let theme = builtTheme, let picture, let days, let chart, let daysLine, let celebration, let toolbar, let confetti else {
             return
         }
         let bounds = root.bounds
@@ -314,10 +315,10 @@ final class HomeScreen: Screen {
         let daysHeight = days.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         // The line keeps its room while it has nothing to say.
         let lineHeight =
-            weekLine.isHidden
+            daysLine.isHidden
             ? 0
             : max(
-                weekLine.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, theme.font(.caption).lineHeight
+                daysLine.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height, theme.font(.caption).lineHeight
             )
         let celebrationHeight =
             celebration.isHidden
@@ -328,27 +329,27 @@ final class HomeScreen: Screen {
             ).height
         let below =
             CGFloat(Metrics.spaceXXL) + CGFloat(Metrics.spaceL)
-            + (weekLine.isHidden ? 0 : CGFloat(Metrics.spaceS) + lineHeight)
+            + (daysLine.isHidden ? 0 : CGFloat(Metrics.spaceS) + lineHeight)
             + (celebration.isHidden ? 0 : CGFloat(Metrics.spaceM) + celebrationHeight)
         let around = CGFloat(Metrics.spaceS) + nameHeight + CGFloat(Metrics.spaceXS) + daysHeight
         let room = last - first - topHeight
 
-        // The room above the picture and the bars' height when the picture is `logo` high.
-        func share(_ logo: CGFloat) -> (above: CGFloat, bars: CGFloat) {
+        // The room above the picture and the chart's height when the picture is `logo` high.
+        func share(_ logo: CGFloat) -> (above: CGFloat, chart: CGFloat) {
             let left = max(room - logo - around - below, 0)
             return (left * Self.above / (Self.above + Self.belowShare), left * Self.belowShare / (Self.above + Self.belowShare))
         }
         var logo = Core.HomeScreen.logoHeight(Int(bounds.width), Int(bounds.height), density: 1)
         for _ in 0..<Core.HomeScreen.shrinkTries {
             let shrunk = Core.HomeScreen.shrunkLogo(
-                logo: logo, bars: Int(share(CGFloat(logo)).bars), least: Int(weekBars.leastHeight.rounded(.up)),
+                logo: logo, chart: Int(share(CGFloat(logo)).chart), least: Int(chart.leastHeight.rounded(.up)),
                 gone: Int(Core.HomeScreen.logoGone)
             )
             if shrunk == logo { break }
             logo = shrunk
         }
         let logoHeight = CGFloat(logo)
-        let (above, barsHeight) = share(logoHeight)
+        let (above, chartHeight) = share(logoHeight)
 
         let blockTop = first + topHeight + above
         let blockHeight = logoHeight + around
@@ -359,14 +360,14 @@ final class HomeScreen: Screen {
         name.frame = CGRect(x: 0, y: logoHeight + CGFloat(Metrics.spaceS), width: width, height: nameHeight)
         days.frame = CGRect(x: 0, y: name.frame.maxY + CGFloat(Metrics.spaceXS), width: width, height: daysHeight)
 
-        let weekTop = blockTop + blockHeight + CGFloat(Metrics.spaceXXL)
-        let weekHeight = last - CGFloat(Metrics.spaceL) - weekTop
-        place(week, CGRect(x: edge, y: weekTop, width: width, height: max(weekHeight, 0)))
-        weekBars.frame = CGRect(x: 0, y: 0, width: width, height: barsHeight)
-        var y = barsHeight
-        if !weekLine.isHidden {
+        let trainedTop = blockTop + blockHeight + CGFloat(Metrics.spaceXXL)
+        let trainedHeight = last - CGFloat(Metrics.spaceL) - trainedTop
+        place(trained, CGRect(x: edge, y: trainedTop, width: width, height: max(trainedHeight, 0)))
+        chart.frame = CGRect(x: 0, y: 0, width: width, height: chartHeight)
+        var y = chartHeight
+        if !daysLine.isHidden {
             y += CGFloat(Metrics.spaceS)
-            weekLine.frame = CGRect(x: 0, y: y, width: width, height: lineHeight)
+            daysLine.frame = CGRect(x: 0, y: y, width: width, height: lineHeight)
             y += lineHeight
         }
         if !celebration.isHidden {
@@ -396,7 +397,7 @@ final class HomeScreen: Screen {
         }
     }
 
-    /// The room left over goes a quarter above the picture and the rest to this week below it.
+    /// The room left over goes a quarter above the picture and the rest to the days trained below it.
     private static let above: CGFloat = 1
     private static let belowShare: CGFloat = 3
 }

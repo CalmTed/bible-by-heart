@@ -11,16 +11,11 @@ import UIKit
 @MainActor
 final class Heatmap: UIView {
     private let theme: Theme
-    private let strings: Strings
     private let clock: FrameClock
-    private let labelFont: UIFont
+    private let labels: HeatmapLabels
     private var days: [DayTotal] = []
     private var byDate: [LocalDate: Int] = [:]
     private var today: LocalDate?
-
-    /// The weekday names at the left, Monday's, Wednesday's and Friday's, and each month's short name.
-    private var weekdayNames: [String] = []
-    private var monthNames: [String] = []
 
     /// Time since `play` began, as a share of `Motion.popInMs`; every cell is shown in full at 1.
     private var played: Float = 1
@@ -29,18 +24,13 @@ final class Heatmap: UIView {
     init(theme: Theme, clock: FrameClock, strings: Strings) {
         self.theme = theme
         self.clock = clock
-        self.strings = strings
-        labelFont = theme.font(TextStyle(font: .sans, size: Self.labelSize))
+        labels = HeatmapLabels(theme: theme, strings: strings)
         super.init(frame: .zero)
         isOpaque = false
         backgroundColor = .clear
         contentMode = .redraw
         isAccessibilityElement = true
         accessibilityLabel = strings("stats_heatmap")
-        let format = DateFormatter()
-        format.locale = strings.locale
-        weekdayNames = [0, 2, 4].map { format.shortStandaloneWeekdaySymbols[($0 + 1) % 7].capitalized(with: strings.locale) }
-        monthNames = format.shortStandaloneMonthSymbols
     }
 
     required init?(coder: NSCoder) { nil }
@@ -104,22 +94,11 @@ final class Heatmap: UIView {
         let cell = step * CGFloat(Core.Heatmap.cellShare)
         let left = bounds.width - CGFloat(weeks) * step + (step - cell)
         let most = Core.Heatmap.most(days, today: today, weeks: weeks)
-        let attributes: [NSAttributedString.Key: Any] = [.font: labelFont, .foregroundColor: theme.color(theme.palette.textSecond)]
-        let rowTop = { (row: Int) in monthsHeight + CGFloat(row) * step + (cell - self.labelFont.lineHeight) / 2 }
-        for (i, name) in weekdayNames.enumerated() {
-            let width = (name as NSString).size(withAttributes: attributes).width
-            (name as NSString).draw(at: CGPoint(x: left - CGFloat(Self.labelGap) - width, y: rowTop(i * 2)), withAttributes: attributes)
-        }
+        labels.draw(
+            today: today, weeks: weeks, left: left - (step - cell) / 2, top: monthsHeight - (step - cell) / 2, step: step,
+            right: bounds.width)
         for (week, monday) in Core.Heatmap.mondays(today, weeks: weeks).enumerated() {
             let x = left + CGFloat(week) * step
-            if Core.Heatmap.startsMonth(monday), monthNames.indices.contains(monday.month - 1) {
-                let name = monthNames[monday.month - 1] as NSString
-                // The last week's month name ends at the edge rather than past it.
-                let width = name.size(withAttributes: attributes).width
-                name.draw(
-                    at: CGPoint(x: min(x, bounds.width - width), y: monthsHeight - CGFloat(Self.monthGap) - labelFont.lineHeight),
-                    withAttributes: attributes)
-            }
             for row in 0..<Int(Core.Heatmap.days) {
                 let date = monday.plusDays(Int64(row))
                 if date > today { break }
@@ -128,32 +107,14 @@ final class Heatmap: UIView {
                 let half = cell * CGFloat(Core.Heatmap.popScale(pop)) / 2
                 let center = CGPoint(x: x + cell / 2, y: monthsHeight + CGFloat(row) * step + cell / 2)
                 let box = CGRect(x: center.x - half, y: center.y - half, width: half * 2, height: half * 2)
-                let color = theme.color(colorOf(Core.Heatmap.tone(byDate[date] ?? 0, most: most)))
+                let color = theme.color(Core.Heatmap.color(theme.palette, Core.Heatmap.tone(byDate[date] ?? 0, most: most)))
                 context.setFillColor(color.withAlphaComponent(CGFloat(Core.Heatmap.popAlpha(pop))).cgColor)
-                context.addPath(UIBezierPath(roundedRect: box, cornerRadius: half * CGFloat(Self.cellRound)).cgPath)
+                context.addPath(UIBezierPath(roundedRect: box, cornerRadius: half * CGFloat(Core.Heatmap.cellRound)).cgPath)
                 context.fillPath()
             }
         }
     }
 
-    private func colorOf(_ tone: Int) -> UInt32 {
-        let p = theme.palette
-        switch tone {
-        case 0: return p.emptyMark
-        case 1: return blend(p.emptyMark, p.gradientTop, Self.pale)
-        case 2: return p.gradientTop
-        case 3: return p.gradientBottom
-        default: return blend(p.gradientBottom, p.accent, Self.deep)
-        }
-    }
-
     /// The heatmap's height, in points: seven rows of days under the months' names.
     static let height: Float = 150
-
-    private static let cellRound: Float = 0.5
-    private static let labelSize: Float = 10
-    private static let labelGap: Float = 6
-    private static let monthGap: Float = 5
-    private static let pale: Float = 0.55
-    private static let deep: Float = 0.45
 }

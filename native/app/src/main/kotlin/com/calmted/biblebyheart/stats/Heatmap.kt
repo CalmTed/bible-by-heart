@@ -8,14 +8,10 @@ import android.view.View
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.theme.Motion
-import com.calmted.biblebyheart.ui.theme.TextStyle
+import com.calmted.biblebyheart.ui.theme.Palette
 import com.calmted.biblebyheart.ui.theme.Theme
 import com.calmted.biblebyheart.ui.theme.blend
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.TextStyle as DateNameStyle
-import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 
 /**
  * The recent days trained as a grid: a column per week, today's week at the right edge, Monday on
@@ -27,13 +23,8 @@ import java.util.Locale
  */
 class Heatmap(context: Context, private val theme: Theme, private val clock: FrameClock) : View(context) {
     private val p = theme.palette
-    private val locale: Locale = resources.configuration.locales[0]
+    private val labels = HeatmapLabels(theme, resources.configuration.locales[0])
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = theme.typeface(TextStyle.Font.SANS)
-        textSize = theme.dp(LABEL_SIZE)
-        color = p.textSecond
-    }
     private val cellRect = RectF()
 
     private var byDate: Map<LocalDate, Int> = emptyMap()
@@ -112,7 +103,7 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
 
     /** The most verses of any day in the [weeks] shown. */
     private fun mostShown(weeks: Int): Int {
-        val first = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(weeks - 1L)
+        val first = WeekTotals.firstDay(today, weeks)
         var most = 0
         for ((date, verses) in byDate) if (!date.isBefore(first) && verses > most) most = verses
         return most
@@ -132,30 +123,19 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
         if (weeks <= 0) return
         if (most < 0) most = mostShown(weeks)
         val left = width - weeks * step + (step - cell)
-        val baseline = cell * LABEL_BASELINE
 
-        labelPaint.textAlign = Paint.Align.RIGHT
-        for (row in listOf(0, 2, 4)) {
-            val name = DayOfWeek.of(row + 1).getDisplayName(DateNameStyle.SHORT_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
-            canvas.drawText(name, left - theme.dp(LABEL_GAP), monthsHeight + row * step + baseline, labelPaint)
-        }
+        labels.draw(canvas, today, weeks, left - (step - cell) / 2, monthsHeight - (step - cell) / 2, step, width.toFloat())
 
-        val thisMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        labelPaint.textAlign = Paint.Align.LEFT
+        val first = WeekTotals.firstDay(today, weeks)
         for (week in 0 until weeks) {
             val x = left + week * step
-            val monday = thisMonday.minusWeeks((weeks - 1 - week).toLong())
-            if (monday.dayOfMonth <= DAYS) {
-                val name = monday.month.getDisplayName(DateNameStyle.SHORT_STANDALONE, locale)
-                // The last week's month name ends at the edge rather than past it.
-                canvas.drawText(name, minOf(x, width - labelPaint.measureText(name)), monthsHeight - theme.dp(MONTH_GAP), labelPaint)
-            }
+            val monday = first.plusWeeks(week.toLong())
             for (row in 0 until DAYS.toInt()) {
                 val date = monday.plusDays(row.toLong())
                 if (date.isAfter(today)) break
                 val pop = popOf(week, row, weeks)
                 if (pop <= 0f) continue
-                fill.color = colorOf(tone(byDate[date] ?: 0, most))
+                fill.color = color(p, tone(byDate[date] ?: 0, most))
                 // A back-out curve: the cell grows a little past its size, then settles.
                 val k = pop - 1f
                 val half = cell * (1f + k * k * ((Motion.POP_OVERSHOOT + 1f) * k + Motion.POP_OVERSHOOT)) / 2
@@ -174,20 +154,12 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
         return ((played - start) / (1f - Motion.POP_IN_SPREAD)).coerceIn(0f, 1f)
     }
 
-    private fun colorOf(tone: Int): Int = when (tone) {
-        0 -> p.emptyMark
-        1 -> blend(p.emptyMark, p.gradientTop, PALE)
-        2 -> p.gradientTop
-        3 -> p.gradientBottom
-        else -> blend(p.gradientBottom, p.accent, DEEP)
-    }
-
     companion object {
         /** How many tones a trained day can take, from the fewest verses to the most. */
         const val TONES = 4
 
         /**
-         * The tone of a day with [verses], against the [most] of any day shown: 0 for a day not
+         * The tone of a day with [verses], or another total, against the [most] of any day shown: 0 for a day not
          * trained, then 1 to [TONES] by the share of the most, so the person's own biggest days
          * are the deepest.
          */
@@ -196,15 +168,26 @@ class Heatmap(context: Context, private val theme: Theme, private val clock: Fra
             return (verses * TONES + most - 1) / most
         }
 
+        /** The color of a day of [tone] (see [tone]) in palette [p]; every heatmap of days is drawn in these. */
+        fun color(p: Palette, tone: Int): Int = when (tone) {
+            0 -> p.emptyMark
+            1 -> blend(p.emptyMark, p.gradientTop, PALE)
+            2 -> p.gradientTop
+            3 -> p.gradientBottom
+            else -> blend(p.gradientBottom, p.accent, DEEP)
+        }
+
+        /** A cell's share of its step; the rest is the gap to the next. */
+        const val CELL_SHARE = 0.8f
+
+        /** A cell's corners, as a share of half its side. */
+        const val CELL_ROUND = 0.5f
+
+        /** The room at the left for the weekday names and on top for the month names, in dp. */
+        const val LABEL_WIDTH = 26f
+        const val MONTHS_HEIGHT = 18f
+
         private const val DAYS = 7f
-        private const val CELL_SHARE = 0.8f
-        private const val CELL_ROUND = 0.5f
-        private const val LABEL_SIZE = 10f
-        private const val LABEL_WIDTH = 26f
-        private const val LABEL_GAP = 6f
-        private const val LABEL_BASELINE = 0.8f
-        private const val MONTHS_HEIGHT = 18f
-        private const val MONTH_GAP = 5f
 
         private const val OPAQUE = 255
         private const val PALE = 0.55f

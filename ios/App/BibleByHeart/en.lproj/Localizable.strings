@@ -49,6 +49,7 @@
 "home_add_passages" = "Add passages";
 "home_train_modes" = "Training modes";
 "home_week_day" = "%1$@: %2$ld";
+"home_days" = "Days trained, deeper for more";
 "home_week_summary" = "%1$@ · %2$@";
 "milestone_reached" = "%1$@!";
 "home_milestone_first_training" = "First training completed!";
