@@ -9,9 +9,8 @@ import Foundation
 /// to `redirectUri` with a code, and `tokenRequest` trades the code for an ID token, which only the
 /// `verifier` made here can do. `state` ties the answer to this sign-in.
 public struct GoogleWebSignIn: Equatable, Sendable {
-    /// The iPhone app's OAuth client at Google, public. Empty until it is made in Google Cloud;
-    /// then the sign-in form offers Google.
-    public static let iphoneClientId = ""
+    /// The iPhone app's OAuth client at Google, public; bbh-api accepts its tokens by this id.
+    public static let iphoneClientId = "757662665848-fnj0hlalo6hmi51j13rp0s27q2j1a8lu.apps.googleusercontent.com"
 
     public let clientId: String
     public let verifier: String

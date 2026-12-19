@@ -5,6 +5,7 @@ import UIKit
 @MainActor
 func googleButton(theme: Theme, clock: FrameClock, strings: Strings, onTap: @escaping () -> Void) -> Button {
     let button = Button(theme: theme, clock: clock, kind: .secondary, title: strings("google_sign_in"), onPress: onTap)
+    button.accessibilityIdentifier = "google_sign_in"
     button.setMark(ArtworkView(GoogleMark.artwork, theme: theme, height: googleMarkSide), side: googleMarkSide)
     return button
 }

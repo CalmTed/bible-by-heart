@@ -1,10 +1,9 @@
 name: Submit staging to TestFlight
 
-# A push to staging builds the iPhone app on the Mac mini's self-hosted runner (label bbh-mac,
-# its own macOS user) and uploads it to App Store Connect, where it reaches the TestFlight
-# internal testers. The App Store Connect key lives only on the Mac, in the runner user's
-# ~/.appstoreconnect/private_keys; the secret APP_STORE_CONNECT_ISSUER_ID names its issuer.
-# Push only, never pull requests: a pull request's code must never run on the Mac.
+# A push to staging builds the iPhone app on GitHub's own Mac and uploads it to App Store
+# Connect, where it reaches the TestFlight internal testers. Secrets: APP_STORE_CONNECT_KEY (the
+# text of the key's .p8 file; the key needs the Admin role to sign) and
+# APP_STORE_CONNECT_ISSUER_ID. Push only, never pull requests.
 
 on:
   push:
@@ -20,9 +19,11 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: [self-hosted, macOS, bbh-mac]
+    runs-on: macos-26
     timeout-minutes: 60
     env:
+      # The Xcode the Mac at home tests the app with.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       ASC_KEY_ID: PF576JZ6Z3
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
     steps:
@@ -34,8 +35,16 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Find the App Store Connect key
-        run: echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+      - name: Put the App Store Connect key in place
+        env:
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          path="$RUNNER_TEMP/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY" | tr -d '\r' > "$path"
+          openssl pkey -in "$path" -noout 2>/dev/null || { echo "The secret APP_STORE_CONNECT_KEY is not the whole .p8 file"; exit 1; }
+          echo "ASC_KEY_PATH=$path" >> "$GITHUB_ENV"
 
       - name: Test, build and upload
         run: bash scripts/iosRelease.sh staging

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the iPhone app for the App Store and uploads it to App Store Connect, on the Mac's
-# GitHub runner. A build uploaded from `staging` reaches the TestFlight internal testers;
+# Builds the iPhone app for the App Store and uploads it to App Store Connect, on GitHub's Mac.
+# A build uploaded from `staging` reaches the TestFlight internal testers;
 # `production` is then submitted for review by scripts/appStoreSubmit.mjs.
 #
 #   scripts/iosRelease.sh <staging|production>
@@ -8,8 +8,12 @@
 # The version is package.json's, as on Android; the build number is the build time in UTC as
 # yyMMddHH plus the tens digit of the minute, as Play's version code, written to
 # $GITHUB_OUTPUT (or printed) as `version` and `build`.
-# Environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the App Store Connect key, which lives
-# only on the Mac); Xcode signs automatically with it.
+# Environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the App Store Connect key, in a file
+# named AuthKey_<id>.p8).
+#
+# The archive is built unsigned: signing it for development would make a new certificate on every
+# run, and Apple allows few. The app's rights are put into it by hand, and the export signs it for
+# the App Store with the certificate Apple keeps, through the key.
 set -euo pipefail
 
 server="${1:-}"
@@ -45,13 +49,14 @@ xcodebuild archive \
   -configuration Release \
   -destination "generic/platform=iOS" \
   -archivePath "$work/BibleByHeart.xcarchive" \
-  -allowProvisioningUpdates \
-  -authenticationKeyPath "$ASC_KEY_PATH" \
-  -authenticationKeyID "$ASC_KEY_ID" \
-  -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+  CODE_SIGNING_ALLOWED=NO \
   BBH_SERVER="$server" \
   MARKETING_VERSION="$version" \
   CURRENT_PROJECT_VERSION="$build"
+
+app="$work/BibleByHeart.xcarchive/Products/Applications/BibleByHeart.app"
+codesign --force --sign - "$app/PlugIns/ShareExtension.appex"
+codesign --force --sign - --entitlements "$repo/ios/App/BibleByHeart.entitlements" "$app"
 
 xcodebuild -exportArchive \
   -archivePath "$work/BibleByHeart.xcarchive" \
@@ -61,6 +66,18 @@ xcodebuild -exportArchive \
   -authenticationKeyPath "$ASC_KEY_PATH" \
   -authenticationKeyID "$ASC_KEY_ID" \
   -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+# Without this right the app would install and run, and only Sign in with Apple would fail.
+ipa="$(find "$work/export" -name '*.ipa' | head -n 1)"
+unzip -q "$ipa" -d "$work/signed"
+rights="$(codesign -d --entitlements - --xml "$work"/signed/Payload/*.app 2>/dev/null)"
+if [[ "$rights" != *com.apple.developer.applesignin* ]]; then
+  echo "The signed app lost its Sign in with Apple right; it was not uploaded" >&2
+  exit 1
+fi
+
+API_PRIVATE_KEYS_DIR="$(dirname "$ASC_KEY_PATH")" \
+  xcrun altool --upload-app -f "$ipa" -t ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
 
 rm -rf "$work"
 if [ -n "${GITHUB_OUTPUT:-}" ]; then

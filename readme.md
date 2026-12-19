@@ -13,10 +13,11 @@ English and Ukrainian.
 |---|---|
 | `native/` | The Android app, Kotlin, no UI framework beyond Android's own views |
 | `ios/` | The iPhone app, Swift: `ios/Core` (logic, a Swift package) and `ios/App` (UIKit) |
-| `src/` | The earlier React Native app, frozen; kept as the behaviour reference until it is removed |
+| `src/` | The earlier React Native app, frozen; kept as the behaviour reference until it is removed (with `__tests__/`, `assets/`, `test-utils/` and the config files at the root) |
 | `fixtures/` | Test data both native apps check themselves against |
 | `scripts/` | Build, release and maintenance scripts (Node, PowerShell, bash) |
-| `docs/` | How the app should behave (`VISION.md`), coding rules, designs, the task queue |
+| `docs/store/` | Store "What's new" texts and screenshots the release workflows upload |
+| `.github/workflows/` | The release workflows (see Releases) |
 
 The server is [bbh-api](https://github.com/CalmTed/bbh-api); the request and response types
 both sides share are in [bbh-shared](https://github.com/CalmTed/bbh-shared).
@@ -38,8 +39,23 @@ cd ios/Core && swift test
 xcodebuild -project ios/App/BibleByHeart.xcodeproj -scheme BibleByHeart -destination "generic/platform=iOS Simulator" build
 ```
 
-Debug builds talk to the staging server. Releases are built by GitHub Actions on a push to
-`staging` (Play internal track, TestFlight) and `production` (the stores).
+Debug builds talk to the staging server.
+
+## Releases
+
+GitHub Actions build a release on a push, never on a pull request:
+
+| Push to | Android | iPhone |
+|---|---|---|
+| `staging` | Play internal track | TestFlight, internal testers |
+| `production` | Play production track | App Store: uploaded and submitted for review, released by hand once Apple approves |
+
+Both build on GitHub's runners. Android builds are signed with the upload key from the repository
+secrets `BBH_UPLOAD_KEYSTORE_BASE64`, `BBH_UPLOAD_STORE_PASSWORD`, `BBH_UPLOAD_KEY_ALIAS` and
+`BBH_UPLOAD_KEY_PASSWORD`; `PLAY_SERVICE_ACCOUNT_JSON` uploads them. iPhone builds are signed
+and uploaded with the App Store Connect key in the secrets `APP_STORE_CONNECT_KEY` and
+`APP_STORE_CONNECT_ISSUER_ID`. Before a push to `production`, write the release's "What's
+new" in `docs/store/whats-new/en-US.txt` and `uk.txt`.
 
 ## Contributing
 

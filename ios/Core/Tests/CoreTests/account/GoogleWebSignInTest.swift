@@ -59,6 +59,12 @@ final class GoogleWebSignInTest: XCTestCase {
         XCTAssertNil(GoogleWebSignIn.idToken(.failed(reason: "offline")))
     }
 
+    func testTheAppSignsInAsItsOwnClientAtGoogle() throws {
+        let signIn = try XCTUnwrap(GoogleWebSignIn.fresh())
+        XCTAssertEqual(
+            "com.googleusercontent.apps.757662665848-fnj0hlalo6hmi51j13rp0s27q2j1a8lu:/oauth2redirect", signIn.redirectUri)
+    }
+
     func testNoClientAtGoogleMeansNoGoogleSignIn() {
         XCTAssertNil(GoogleWebSignIn.fresh(clientId: ""))
         XCTAssertNotEqual(GoogleWebSignIn.fresh(clientId: "1.apps")?.verifier, GoogleWebSignIn.fresh(clientId: "1.apps")?.verifier)

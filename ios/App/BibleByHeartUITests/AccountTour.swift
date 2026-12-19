@@ -2,8 +2,8 @@ import XCTest
 
 /// Opens the sign-in form from the settings' chip, signed out, and saves a screenshot of each step
 /// into the folder named by `SHOT_DIR`. It checks that the email field names a broken email under
-/// it and Send the code waits for a whole email, that Sign in with Apple is offered, and that the report form offers the email field,
-/// not the account's box, while no one is signed in. It runs in either interface language, as the
+/// it and Send the code waits for a whole email, that Sign in with Apple and with Google are offered, and that the report
+/// form offers the email field, not the account's box, while no one is signed in. It runs in either interface language, as the
 /// app was left. Nothing is sent.
 final class AccountTour: XCTestCase {
     @MainActor
@@ -26,6 +26,8 @@ final class AccountTour: XCTestCase {
         shot("account-sign-in")
         XCTAssertTrue(app.buttons["apple_sign_in"].exists, "Sign in with Apple under Send the code")
         XCTAssertTrue(app.buttons["apple_sign_in"].isEnabled)
+        XCTAssertTrue(app.buttons["google_sign_in"].exists, "Sign in with Google beside it")
+        XCTAssertTrue(app.buttons["google_sign_in"].isEnabled)
 
         field.tap()
         field.typeText("reader@example")

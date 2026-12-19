@@ -26,9 +26,14 @@
                          which walks through the screens; their screenshots go to
                          ios/build/screenshots/tour/.
     shot <name>          Save the simulator's screen to ios/build/screenshots/<name>.png.
-    seed <months>        Replace the app's data on the simulator with sample use over the last
-                         <months> months, written by the Core package's SampleSeed test, then
-                         relaunch it (the app must be installed: run it once first).
+    seed <months> [lang] Replace the app's data on the simulator with sample use over the last
+                         <months> months, written by the Core package's SampleSeed test (English
+                         passages, or with "uk" Ukrainian ones), then relaunch it (the app must be
+                         installed: run it once first).
+    store                The App Store screenshots: the StoreShots UI test in English and in
+                         Ukrainian over six months of sample use, on an iPhone of the size App
+                         Store Connect asks for (the `bbh-store` simulator, made on first use);
+                         unedited, into docs/store/ios/<language>/.
 #>
 param(
   [Parameter(Position = 0, Mandatory = $true)][string]$Command,
@@ -111,6 +116,16 @@ function Get-FailuresScript {
   '{ r=$(ls -td build/DerivedData/Logs/Test/*.xcresult | head -1); xcrun xcresulttool get test-results summary --path "$r" | grep -E ''failureText|testName''; exit 1; }'
 }
 
+function Set-SampleData([string]$months, [string]$language) {
+  Invoke-Mac "cd $remoteRoot/ios/Core && SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$months SEED_LANGUAGE=$language swift test --scratch-path ../../build/core --filter SampleSeed"
+  # The app keeps its database in Application Support; the old one and its journal go first.
+  Invoke-Mac "$(Get-SimulatorScript) && xcrun simctl terminate $simulatorName $bundleId || true; data=`$(xcrun simctl get_app_container $simulatorName $bundleId data) && mkdir -p `"`$data/Library/Application Support`" && rm -f `"`$data/Library/Application Support/bible-by-heart.db`"* && cp $remoteRoot/seed.db `"`$data/Library/Application Support/bible-by-heart.db`""
+}
+
+function Get-InstallScript {
+  "xcrun simctl install $simulatorName `"`$(find build/DerivedData/Build/Products -maxdepth 2 -name '$scheme.app' | head -1)`""
+}
+
 function Build-App {
   Sync-Sources
   Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) build"
@@ -143,7 +158,7 @@ switch ($Command) {
   }
   'run' {
     Build-App
-    Invoke-Mac "cd $remoteRoot && xcrun simctl install $simulatorName `"`$(find build/DerivedData/Build/Products -maxdepth 2 -name '$scheme.app' | head -1)`" && xcrun simctl launch --terminate-running-process $simulatorName $bundleId"
+    Invoke-Mac "cd $remoteRoot && $(Get-InstallScript) && xcrun simctl launch --terminate-running-process $simulatorName $bundleId"
   }
   'uitest' {
     if ($Arguments.Count -ne 1) { throw 'usage: mac.ps1 uitest <class>' }
@@ -175,11 +190,29 @@ switch ($Command) {
     Write-Host "Saved ios/build/screenshots/$name.png"
   }
   'seed' {
-    if ($Arguments.Count -ne 1 -or $Arguments[0] -notmatch '^\d+$') { throw 'usage: mac.ps1 seed <months>' }
+    $seedLanguage = if ($Arguments.Count -gt 1) { $Arguments[1] } else { 'en' }
+    if ($Arguments.Count -notin 1, 2 -or $Arguments[0] -notmatch '^\d+$' -or $seedLanguage -notin 'en', 'uk') { throw 'usage: mac.ps1 seed <months> [en|uk]' }
     Sync-Sources
-    Invoke-Mac "cd $remoteRoot/ios/Core && SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$($Arguments[0]) swift test --scratch-path ../../build/core --filter SampleSeed"
-    # The app keeps its database in Application Support; the old one and its journal go first.
-    Invoke-Mac "$(Get-SimulatorScript) && xcrun simctl terminate $simulatorName $bundleId || true; data=`$(xcrun simctl get_app_container $simulatorName $bundleId data) && mkdir -p `"`$data/Library/Application Support`" && rm -f `"`$data/Library/Application Support/bible-by-heart.db`"* && cp $remoteRoot/seed.db `"`$data/Library/Application Support/bible-by-heart.db`" && xcrun simctl launch $simulatorName $bundleId"
+    Set-SampleData $Arguments[0] $seedLanguage
+    Invoke-Mac "xcrun simctl launch $simulatorName $bundleId"
+  }
+  'store' {
+    $simulatorName = 'bbh-store'
+    $simulatorType = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max'
+    Sync-Sources
+    Invoke-Mac "$(Get-SimulatorScript) && cd $remoteRoot && xcodebuild $(Get-XcodeArgs) build-for-testing && $(Get-InstallScript) && xcrun simctl ui $simulatorName appearance dark && xcrun simctl status_bar $simulatorName override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100"
+    foreach ($storeLanguage in 'en', 'uk') {
+      $storeDir = Join-Path $appRepo "docs\store\ios\$storeLanguage"
+      New-Item -ItemType Directory -Force $storeDir | Out-Null
+      Set-SampleData 6 $storeLanguage
+      try {
+        Invoke-Mac "rm -rf $remoteRoot/tour && mkdir -p $remoteRoot/tour && cd $remoteRoot && TEST_RUNNER_SHOT_DIR=`$HOME/bbh/tour TEST_RUNNER_TOUR_LANGUAGE=$storeLanguage xcodebuild $(Get-XcodeArgs) -only-testing:$uiTestTarget/StoreShots test-without-building || $(Get-FailuresScript)"
+      } finally {
+        & scp @sshOptions -q "${sshHost}:bbh/tour/*.png" $storeDir
+      }
+      Write-Host "Saved docs/store/ios/$storeLanguage"
+    }
+    Invoke-Mac "xcrun simctl shutdown $simulatorName"
   }
   default { throw "unknown command '$Command'; the header of scripts/mac.ps1 lists them" }
 }

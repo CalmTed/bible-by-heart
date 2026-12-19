@@ -6,8 +6,8 @@
 //
 // It waits until Apple has processed the build, makes or reuses the App Store version, sets its
 // "What's new" from docs/store/whats-new/<locale>.txt, attaches the build and submits it.
-// Environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the App Store Connect key's .p8 file,
-// which lives only on the Mac). Nothing secret is printed: errors carry the HTTP status and
+// Environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the App Store Connect key's .p8
+// file). Nothing secret is printed: errors carry the HTTP status and
 // Apple's message only.
 
 import { createPrivateKey, createSign } from "node:crypto";

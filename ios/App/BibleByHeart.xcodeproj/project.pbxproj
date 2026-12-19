@@ -337,6 +337,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BBH_SERVER = staging;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = BibleByHeart.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -349,7 +350,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.30;
+				MARKETING_VERSION = 0.3.40;
 				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -359,6 +360,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BBH_SERVER = staging;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = BibleByHeart.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -371,7 +373,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.30;
+				MARKETING_VERSION = 0.3.40;
 				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -415,7 +417,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.30;
+				MARKETING_VERSION = 0.3.40;
 				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -436,7 +438,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.30;
+				MARKETING_VERSION = 0.3.40;
 				PRODUCT_BUNDLE_IDENTIFIER = com.CalmTed.bibleByHeart.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

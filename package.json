@@ -1,6 +1,6 @@
 {
   "name": "bible-by-heart",
-  "version": "0.3.30",
+  "version": "0.3.40",
   "scripts": {
     "dev": "expo start",
     "android": "expo run:android",

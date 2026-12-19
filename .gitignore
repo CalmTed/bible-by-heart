@@ -25,11 +25,15 @@ ios/**/.build/
 ios/**/DerivedData/
 ios/**/xcuserdata/
 
-# Local working files: the AI sessions' queue state and settings, the old diary entries
-# (scripts/commit-task.ps1 moves them there), editor workspaces
-.claude/state/
-.claude/settings.local.json
-docs/diary-archive/
+# Local working files, never in git: the AI sessions' instructions, hooks, queue state and
+# commit script, and the project documents (docs/store/ stays: the release workflows upload its
+# "What's new" texts and screenshots), editor workspaces
+CLAUDE.md
+.claude/
+docs/*
+!docs/store/
+docs/store/APP_STORE.md
+scripts/commit-task.ps1
 *.code-workspace
 *.orig.*
 
