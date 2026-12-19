@@ -387,9 +387,8 @@ final class OnboardingScreen: Screen {
         columns[Self.all].removeAll()
         addRecommendations(picker.shown, rise: rise)
 
-        let names = Strings(language: SuggestionTheme.nameLanguage(picker.translation.language))
         for topic in picker.topics {
-            let heading = TopicHeading(topic, name: names(topic.theme.titleKey))
+            let heading = TopicHeading(topic, name: strings(topic.theme.titleKey))
             headings.append(heading)
             steps.append { [weak self] in
                 guard let self else { return }

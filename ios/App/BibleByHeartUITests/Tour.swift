@@ -36,6 +36,12 @@ final class Tour: XCTestCase {
         expect(title(app, "Choose passages"), "suggested passages")
         sleep(2)
         shot("suggested")
+        // Topics are named in the interface's language, whatever the translation.
+        app.buttons["Topics"].tap()
+        app.buttons["Турконяк"].tap()
+        expect(title(app, "Foundations of faith"), "topic names in English over a Ukrainian translation")
+        sleep(2)
+        shot("topics")
         swipeBack(app)
         expect(search, "passage list after the edge swipe")
 
