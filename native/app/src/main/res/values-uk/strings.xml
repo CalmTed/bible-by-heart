@@ -411,6 +411,12 @@
     <string name="finish_not_yet">Ще ні</string>
     <string name="finish_at_level_now">%1$s — тепер на рівні %2$d</string>
     <string name="finish_at_levels_now">Тепер на нових рівнях</string>
+    <string name="level_target_title">До якого рівня підвищувати автоматично?</string>
+    <string name="level_target_line">На цьому рівні уривок залишається і повторюється. Це можна змінити в налаштуваннях.</string>
+    <string name="level_target_address">Лише адреса</string>
+    <string name="level_target_words">Слово за словом</string>
+    <string name="level_target_whole">Увесь текст</string>
+    <string name="level_target_choice">%1$s · до рівня %2$d</string>
     <string name="finish_row_level">рівень %1$d</string>
     <string name="settings_title">Налаштування</string>
     <string name="settings_not_loaded">Не вдалося прочитати налаштування. Спробуй пізніше.</string>
@@ -441,6 +447,8 @@
     <string name="settings_train_mode_delete_title">Видалити цей режим?</string>
     <string name="settings_train_mode_delete_text">Це неможливо буде скасувати.</string>
     <string name="settings_auto_level_up">Автоматичне підвищення рівня</string>
+    <string name="settings_level_target">До якого рівня</string>
+    <string name="settings_level_target_value">рівень %1$d</string>
     <string name="settings_reminders">Нагадування</string>
     <string name="settings_remind_me">Увімкнути сповіщення</string>
     <string name="settings_remind_me_line">Окрім дня, коли тренування вже було</string>

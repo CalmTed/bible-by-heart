@@ -19,6 +19,7 @@ import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.backup.BackupShare
 import com.calmted.biblebyheart.data.ScriptureSize
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.AppVersion
@@ -27,6 +28,8 @@ import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.ReminderTimeDialog
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.Action
+import com.calmted.biblebyheart.training.LevelRise
+import com.calmted.biblebyheart.training.LevelTargetText
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkView
@@ -183,6 +186,11 @@ class SettingsScreen(
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
             opens(context, RowIcons.of(RowIcons.TAG, theme().palette.accent), R.string.settings_tags) { openTags() },
             toggle(context, RowIcons.LEVEL, R.string.settings_auto_level_up, { it.autoLevelUp }) { s, on -> s.copy(autoLevelUp = on) },
+            opens(
+                context, RowIcons.of(RowIcons.LEVEL, theme().palette.accent), R.string.settings_level_target,
+                enabled = { it.settings.autoLevelUp },
+                value = { context.getString(R.string.settings_level_target_value, LevelRise.of(it.settings).target.number) },
+            ) { chooseLevelTarget() },
             toggle(context, RowIcons.VIBRATION, R.string.settings_vibration, { it.haptics }) { s, on -> s.copy(haptics = on) },
             chips(
                 context, RowIcons.TEXT_SIZE, R.string.settings_scripture_size,
@@ -618,6 +626,18 @@ class SettingsScreen(
                 }
             }
         }
+    }
+
+    /** How far levels rise by themselves, the same choice the finish screen asks for after the first rise. */
+    fun chooseLevelTarget() {
+        val shown = page ?: return
+        val host = root ?: return
+        val context = host.context
+        val options = LevelTarget.entries.map { LevelTargetText.choice(context.resources, it) }
+        val chosen = shown.settings.levelTarget ?: LevelTarget.UNCHOSEN
+        ChoiceDialog(context, theme(), clock, R.string.level_target_title, options, chosen.ordinal) { i ->
+            change(Change({ it.copy(levelTarget = LevelTarget.entries[i]) }, relooks = false))
+        }.showIn(host)
     }
 
     /** The phone's language, and each of the two the app speaks, in its own name. */

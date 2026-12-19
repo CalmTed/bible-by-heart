@@ -238,6 +238,7 @@
                 haptics: false,
                 scriptureSize: .large,
                 autoLevelUp: false,
+                levelTarget: .words,
                 swipeTagId: "t1",
                 defaultTranslationId: "esv",
                 reminders: false,
@@ -501,6 +502,7 @@
             case .haptics: only.haptics = settings.haptics
             case .scriptureSize: only.scriptureSize = settings.scriptureSize
             case .autoLevelUp: only.autoLevelUp = settings.autoLevelUp
+            case .levelTarget: only.levelTarget = settings.levelTarget
             case .swipeTagId: only.swipeTagId = settings.swipeTagId
             case .defaultTranslationId: only.defaultTranslationId = settings.defaultTranslationId
             case .reminders: only.reminders = settings.reminders

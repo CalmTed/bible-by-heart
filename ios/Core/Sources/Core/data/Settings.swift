@@ -8,8 +8,10 @@ public struct Settings: Hashable, Sendable {
     public var haptics: Bool
     /// The text size of the whole interface, scripture included.
     public var scriptureSize: ScriptureSize
-    /// A passage moves up a level as soon as it is earned, without asking.
+    /// A passage moves up a level as soon as it is earned, without asking, up to `levelTarget`.
     public var autoLevelUp: Bool
+    /// How far levels rise by themselves; nil until the person chooses, `LevelTarget.unchosen` meanwhile.
+    public var levelTarget: LevelTarget?
     /// The tag a swipe on a passage in the list puts on it; nil for none.
     public var swipeTagId: String?
     /// The translation a new passage starts in; nil follows the phone's language.
@@ -34,6 +36,7 @@ public struct Settings: Hashable, Sendable {
         haptics: Bool = true,
         scriptureSize: ScriptureSize = .medium,
         autoLevelUp: Bool = true,
+        levelTarget: LevelTarget? = nil,
         swipeTagId: String? = nil,
         defaultTranslationId: String? = nil,
         reminders: Bool = true,
@@ -50,6 +53,7 @@ public struct Settings: Hashable, Sendable {
         self.haptics = haptics
         self.scriptureSize = scriptureSize
         self.autoLevelUp = autoLevelUp
+        self.levelTarget = levelTarget
         self.swipeTagId = swipeTagId
         self.defaultTranslationId = defaultTranslationId
         self.reminders = reminders
@@ -69,6 +73,7 @@ public struct Settings: Hashable, Sendable {
         case haptics = "haptics"
         case scriptureSize = "scripture-size"
         case autoLevelUp = "auto-level-up"
+        case levelTarget = "level-target"
         case swipeTagId = "swipe-tag-id"
         case defaultTranslationId = "default-translation-id"
         case reminders = "reminders"

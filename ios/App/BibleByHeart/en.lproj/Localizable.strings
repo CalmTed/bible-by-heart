@@ -253,6 +253,12 @@
 "finish_not_yet" = "Not yet";
 "finish_at_level_now" = "%1$@ is at level %2$ld now";
 "finish_at_levels_now" = "At their new levels now";
+"level_target_title" = "How far should levels rise by themselves?";
+"level_target_line" = "A passage stays at that level and is repeated there. This can be changed in the settings.";
+"level_target_address" = "Only the address";
+"level_target_words" = "Word by word";
+"level_target_whole" = "The whole text";
+"level_target_choice" = "%1$@ · up to level %2$ld";
 "finish_row_level" = "level %1$ld";
 "settings_title" = "Settings";
 "settings_not_loaded" = "The settings could not be read. Try again later.";
@@ -283,6 +289,8 @@
 "settings_train_mode_delete_title" = "Delete this mode?";
 "settings_train_mode_delete_text" = "This cannot be undone.";
 "settings_auto_level_up" = "Automatic level up";
+"settings_level_target" = "Up to which level";
+"settings_level_target_value" = "level %1$ld";
 "settings_reminders" = "Reminders";
 "settings_remind_me" = "Turn on notifications";
 "settings_remind_me_line" = "Except on a day already trained";

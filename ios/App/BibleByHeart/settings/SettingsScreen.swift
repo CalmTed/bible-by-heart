@@ -215,6 +215,11 @@ final class SettingsScreen: Screen {
                 next.autoLevelUp = on
                 return next
             },
+            opens(
+                RowIcons.level, "settings_level_target",
+                enabled: { $0.settings.autoLevelUp },
+                value: { [strings] page in strings.format("settings_level_target_value", LevelRise.of(page.settings).target.number) }
+            ) { [weak self] in self?.chooseLevelTarget() },
             toggle(RowIcons.vibration, "settings_vibration", isOn: { $0.haptics }) { s, on in
                 var next = s
                 next.haptics = on
@@ -647,6 +652,23 @@ final class SettingsScreen: Screen {
                 if case .success(let next) = loaded { self?.showPage(next) }
             }
         }
+    }
+
+    /// How far levels rise by themselves, the same choice the finish screen asks for after the first rise.
+    func chooseLevelTarget() {
+        guard let shown = page, let root else { return }
+        let options = LevelTarget.allCases.map { LevelTargetText.choice(strings, $0) }
+        let chosen = LevelTarget.allCases.firstIndex(of: shown.settings.levelTarget ?? .unchosen) ?? 0
+        ChoiceDialog(theme: theme(), clock: clock, title: strings("level_target_title"), options: options, chosen: chosen) {
+            [weak self] i in
+            self?.change(
+                Pending(
+                    change: { s in
+                        var next = s
+                        next.levelTarget = LevelTarget.allCases[i]
+                        return next
+                    }, relooks: false))
+        }.show(in: root)
     }
 
     /// The phone's language, and each of the two the app speaks, in its own name.

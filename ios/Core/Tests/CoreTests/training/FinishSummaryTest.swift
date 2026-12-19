@@ -47,6 +47,22 @@ final class FinishSummaryTest: XCTestCase {
         try XCTUnwrap(summary.passages.first { $0.id == id })
     }
 
+    private func asks(_ settings: Settings, _ maxLevel: PassageLevel, askedIn: String? = nil) throws -> Bool {
+        var passage = try john()
+        passage.maxLevel = maxLevel
+        let trained = try summaryOf(passage, [test("john", at: 1_000_000)]).passages
+        return FinishSummary.asksLevelTarget(settings, trained, sessionId: "now", askedIn: askedIn)
+    }
+
+    func testHowFarLevelsRiseIsAskedOnceAfterTheFirstRise() throws {
+        XCTAssertFalse(try asks(Settings(), .one), "no level rose yet")
+        XCTAssertTrue(try asks(Settings(), .two))
+        XCTAssertTrue(try asks(Settings(), .two, askedIn: "now"), "the same screen shown again")
+        XCTAssertFalse(try asks(Settings(), .two, askedIn: "before"), "left unanswered before")
+        XCTAssertFalse(try asks(Settings(levelTarget: .address), .two), "already chosen")
+        XCTAssertFalse(try asks(Settings(autoLevelUp: false), .two), "levels do not rise by themselves")
+    }
+
     func testOnlyTheSessionsTestsCountInTheOrderItsPassagesWereFirstTrained() throws {
         let summary = try summary(
             test("john", at: 5_000_000, ms: 120_000),

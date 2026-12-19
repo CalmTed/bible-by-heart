@@ -41,12 +41,12 @@ public enum TrainingResults: Hashable, Sendable {
                 try parts.passages.save(SessionLevels.stepBack(saved, passage.level))
             }
         case .ended(let passageIds):
-            let autoLevelUp = try parts.settings.read().autoLevelUp
+            let rise = LevelRise.of(try parts.settings.read())
             try parts.inTransaction {
                 for id in passageIds {
                     guard let saved = try parts.passages.get(id) else { continue }
                     let history = try TrainingPlan.historyOf(parts.history, [saved])
-                    let after = SessionLevels.afterSession(saved, history, autoLevelUp: autoLevelUp, now: now)
+                    let after = SessionLevels.afterSession(saved, history, rise, now: now)
                     if after != saved { try parts.passages.save(after) }
                 }
             }

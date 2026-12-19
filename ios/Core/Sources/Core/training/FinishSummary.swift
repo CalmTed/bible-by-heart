@@ -17,6 +17,8 @@ public struct FinishSummary: Hashable, Sendable {
     public var haptics: Bool
     /// Whether the screen asks to allow notifications: reminders are on and the person was not asked yet.
     public var askNotifications: Bool
+    /// Whether the screen asks how far levels rise by themselves: a level rose and the person was not asked yet.
+    public var askLevelTarget: Bool
 
     public init(
         timeMs: Int64,
@@ -24,7 +26,8 @@ public struct FinishSummary: Hashable, Sendable {
         passages: [FinishedPassage],
         milestone: Milestone? = nil,
         haptics: Bool = true,
-        askNotifications: Bool = false
+        askNotifications: Bool = false,
+        askLevelTarget: Bool = false
     ) {
         self.timeMs = timeMs
         self.streak = streak
@@ -32,6 +35,7 @@ public struct FinishSummary: Hashable, Sendable {
         self.milestone = milestone
         self.haptics = haptics
         self.askNotifications = askNotifications
+        self.askLevelTarget = askLevelTarget
     }
 
     /// The passages that earned a level in the session and have it offered, not yet taken.
@@ -67,7 +71,8 @@ public struct FinishSummary: Hashable, Sendable {
         let outcomes = try parts.history.outcomes(session.map(\.passageId))
         let start = session.map(\.createdAt).min() ?? 0
         let end = session.map(\.createdAt).max() ?? 0
-        let passages = try parts.passages.all()
+        let settings = try parts.settings.read()
+        let passages = try parts.passages.all().map(LevelRise.of(settings).shown)
         let trainedIds = Set(session.map(\.passageId))
         var summary = try of(
             session, passages, streakAt(days, now), parts.history.testedInOtherSession,
@@ -83,13 +88,23 @@ public struct FinishSummary: Hashable, Sendable {
         } catch is StoredDataError {
             withDeleted = nil
         }
-        let settings = try parts.settings.read()
         if let withDeleted {
             summary.milestone = try milestoneOf(days, session, later, parts.history.session, withDeleted, streakAt, now: now, zone: zone)
         }
         summary.haptics = settings.haptics
         summary.askNotifications = try settings.reminders && parts.device.notificationsAskedAt() == nil
+        summary.askLevelTarget = asksLevelTarget(
+            settings, summary.passages, sessionId: sessionId, askedIn: try parts.device.levelTargetAskedIn())
+        if summary.askLevelTarget { try parts.device.setLevelTargetAskedIn(sessionId) }
         return summary
+    }
+
+    /// Whether the finish screen of the session `sessionId`, which trained `trained`, asks how far
+    /// levels rise by themselves: they do, the person has not chosen, a passage trained is past the
+    /// first level, and no other session, `askedIn`, asked before.
+    static func asksLevelTarget(_ settings: Settings, _ trained: [FinishedPassage], sessionId: String, askedIn: String?) -> Bool {
+        settings.autoLevelUp && settings.levelTarget == nil && (askedIn == nil || askedIn == sessionId)
+            && trained.contains { $0.maxLevel > PassageLevel.one.number }
     }
 
     /// The milestone the tests `session` reached, as of `now` in `zone`: the first of today's, in

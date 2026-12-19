@@ -7,6 +7,7 @@ import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.passages.PassageList
+import com.calmted.biblebyheart.training.LevelRise
 
 /**
  * What the settings page shows: the stored [settings], and the [swipeTags] a swipe on a passage
@@ -28,12 +29,15 @@ data class SettingsPage(val settings: Settings, val swipeTags: List<Tag>, val ac
 
         /**
          * Stores [change] made to the stored settings, read again in the same transaction, so a
-         * setting changed meanwhile elsewhere is kept; returns the settings stored. Disk work: run
-         * it through [Storage].
+         * setting changed meanwhile elsewhere is kept; returns the settings stored. Levels that may
+         * rise by themselves now, and waited until then, rise with it. Disk work: run it through [Storage].
          */
         fun change(parts: Storage.Parts, change: (Settings) -> Settings): Settings = parts.inTransaction {
-            val next = change(parts.settings.read())
+            val before = parts.settings.read()
+            val next = change(before)
             parts.settings.save(next)
+            val rise = LevelRise.of(next)
+            if (rise != LevelRise.of(before)) LevelRise.raiseWaiting(parts, rise)
             next
         }
     }

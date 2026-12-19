@@ -7,8 +7,10 @@ import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
@@ -99,7 +101,10 @@ class AppScreensTest {
         loadDay = { day, _ -> dayLoads += day },
         today = { LocalDate.of(2026, 12, 7) },
         loadSettings = {},
-        changeSettings = { _, _ -> },
+        changeSettings = { change, onStored ->
+            settings = change(settings)
+            onStored(Result.success(settings))
+        },
         relook = {},
         loadLog = { onLoaded -> onLoaded(Result.success(emptyList())) },
         clearLog = {},
@@ -553,6 +558,9 @@ class AppScreensTest {
         assertEquals(AddressPick(), (screens.addressPicker(ShippedTranslations.KJV, beyond) as AddressPickerScreen).pick)
     }
 
+    /** The settings as [AppScreens] last stored them. */
+    private var settings = Settings()
+
     @Test
     fun aSessionFromHomeEndsInItsSummaryAndContinuesHome() {
         val navigator = start(screens.home())
@@ -570,6 +578,10 @@ class AppScreensTest {
         assertEquals(listOf("p1", "p2"), takenLevels)
         assertTrue(stored)
         assertFalse(finish.declined)
+        var chosen = false
+        finish.chooseTarget(LevelTarget.WORDS) { chosen = true }
+        assertEquals(LevelTarget.WORDS, settings.levelTarget)
+        assertTrue(chosen)
         finish.continueOn()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
     }

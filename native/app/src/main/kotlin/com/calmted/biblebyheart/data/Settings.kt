@@ -17,8 +17,10 @@ data class Settings(
     val haptics: Boolean = true,
     /** The text size of the whole interface, scripture included. */
     val scriptureSize: ScriptureSize = ScriptureSize.MEDIUM,
-    /** A passage moves up a level as soon as it is earned, without asking. */
+    /** A passage moves up a level as soon as it is earned, without asking, up to [levelTarget]. */
     val autoLevelUp: Boolean = true,
+    /** How far levels rise by themselves; null until the person chooses, [LevelTarget.UNCHOSEN] meanwhile. */
+    val levelTarget: LevelTarget? = null,
     /** The tag a swipe on a passage in the list puts on it; null for none. */
     val swipeTagId: String? = null,
     /** The translation a new passage starts in; null follows the phone's language. */
@@ -44,6 +46,7 @@ data class Settings(
         HAPTICS("haptics"),
         SCRIPTURE_SIZE("scripture-size"),
         AUTO_LEVEL_UP("auto-level-up"),
+        LEVEL_TARGET("level-target"),
         SWIPE_TAG_ID("swipe-tag-id"),
         DEFAULT_TRANSLATION_ID("default-translation-id"),
         REMINDERS("reminders"),

@@ -59,6 +59,21 @@ final class PassageJoinTest: XCTestCase {
         XCTAssertEqual(["after"], PassageJoin.choices("john", esv).map(\.id))
     }
 
+    func testALevelThatWaitedStillWaitsOnTheJoinedPassage() throws {
+        func at(_ verse: Int, _ level: PassageLevel, waits: Bool) throws -> Passage {
+            var made = try passage("v\(verse)", try addr(42, 3, verse), level, .three, [], [:], nil)
+            made.levelUpAvailable = waits
+            return made
+        }
+        func waits(_ first: Passage, _ other: Passage) throws -> Bool {
+            try PassageJoin.joined(first, other, archiveTagIds: [], id: "new", now: 1).levelUpAvailable
+        }
+        XCTAssertTrue(try waits(try at(16, .two, waits: true), try at(17, .two, waits: true)))
+        XCTAssertTrue(try waits(try at(16, .two, waits: true), try at(17, .three, waits: false)))
+        XCTAssertFalse(try waits(try at(16, .two, waits: false), try at(17, .two, waits: true)), "stepped below by hand")
+        XCTAssertFalse(try waits(try at(16, .three, waits: false), try at(17, .three, waits: false)))
+    }
+
     private func passage(
         _ id: String, _ address: Address, _ level: PassageLevel, _ maxLevel: PassageLevel, _ tagIds: [String],
         _ reached: [PassageLevel: Int64], _ every: Int?, translationId: String = "eng-kjv", text: String? = nil

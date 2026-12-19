@@ -253,6 +253,12 @@
 "finish_not_yet" = "Ще ні";
 "finish_at_level_now" = "%1$@ — тепер на рівні %2$ld";
 "finish_at_levels_now" = "Тепер на нових рівнях";
+"level_target_title" = "До якого рівня підвищувати автоматично?";
+"level_target_line" = "На цьому рівні уривок залишається і повторюється. Це можна змінити в налаштуваннях.";
+"level_target_address" = "Лише адреса";
+"level_target_words" = "Слово за словом";
+"level_target_whole" = "Увесь текст";
+"level_target_choice" = "%1$@ · до рівня %2$ld";
 "finish_row_level" = "рівень %1$ld";
 "settings_title" = "Налаштування";
 "settings_not_loaded" = "Не вдалося прочитати налаштування. Спробуй пізніше.";
@@ -283,6 +289,8 @@
 "settings_train_mode_delete_title" = "Видалити цей режим?";
 "settings_train_mode_delete_text" = "Це неможливо буде скасувати.";
 "settings_auto_level_up" = "Автоматичне підвищення рівня";
+"settings_level_target" = "До якого рівня";
+"settings_level_target_value" = "рівень %1$ld";
 "settings_reminders" = "Нагадування";
 "settings_remind_me" = "Увімкнути сповіщення";
 "settings_remind_me_line" = "Окрім дня, коли тренування вже було";

@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -87,7 +88,7 @@ object OldStateConverter {
                 throw OldStateException("trainModesList: train mode id $it appears twice")
             }
             val trainModes = modes.map { it.second }
-            val settings = settings(modes.associate { (oldId, mode) -> oldId to mode.id })
+            val settings = settings(modes.associate { (oldId, mode) -> oldId to mode.id }, passages)
             val history = state.list("testsHistory", "state").mapIndexed { i, t ->
                 historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]")
             }
@@ -182,7 +183,7 @@ object OldStateConverter {
             else -> throw OldStateException("$at: unknown order $code")
         }
 
-        private fun settings(trainModeIds: Map<Long, String>): Settings {
+        private fun settings(trainModeIds: Map<Long, String>, passages: List<Passage>): Settings {
             val s = settingsJson
             val at = "settings"
             val defaults = Settings()
@@ -199,6 +200,7 @@ object OldStateConverter {
                 },
                 haptics = s.booleanOrNull("hapticsEnabled", at) ?: defaults.haptics,
                 autoLevelUp = s.booleanOrNull("autoIncreaseLevel", at) ?: defaults.autoLevelUp,
+                levelTarget = passages.maxOfOrNull { it.maxLevel }?.let(LevelTarget::reaching),
                 swipeTagId = s.stringOrNull("leftSwipeTag", at)?.takeIf { it.isNotEmpty() }?.let(::tagId),
                 reminders = s.booleanOrNull("remindersEnabled", at) ?: defaults.reminders,
                 smartReminderTime = s.booleanOrNull("remindersSmartTime", at) ?: defaults.smartReminderTime,

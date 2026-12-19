@@ -257,6 +257,17 @@ public enum AppSchema {
         fillHistoryLatest
     )
 
+    /// How far levels rise by themselves, for a person whose passages earned levels past the second
+    /// before there was a choice: the lowest target that reaches the highest of them, as
+    /// `LevelTarget.reaching` says. Stamped with no time, so any choice made is newer.
+    private static let levelTargetReached = Migration(
+        """
+        INSERT INTO settings (key, value, updated_at)
+        SELECT 'level-target', CASE WHEN earned > 4 THEN '"whole"' ELSE '"words"' END, 0
+        FROM (SELECT max(max_level) AS earned FROM passages WHERE deleted = 0) WHERE earned > 2
+        """
+    )
+
     public static let schema = Schema([
         parts,
         namedTranslationsAndDevice,
@@ -270,6 +281,7 @@ public enum AppSchema {
         historyDayTotals,
         historyBySession,
         historyLatest,
+        levelTargetReached,
     ])
 
     /// Empties the history of `db`, a copy of the state about to replace it, with the day totals

@@ -157,6 +157,7 @@ final class OldStateConverterTest: XCTestCase {
                 appearance: .dark,
                 haptics: false,
                 autoLevelUp: false,
+                levelTarget: .words,
                 swipeTagId: tagId(data, "Archived"),
                 reminders: true,
                 smartReminderTime: false,
@@ -166,6 +167,15 @@ final class OldStateConverterTest: XCTestCase {
             ),
             data.settings
         )
+    }
+
+    func testLevelsEarnedInTheOldAppKeepRisingAsFarAsTheyHad() throws {
+        func targetAt(_ highest: Int) throws -> LevelTarget? {
+            try convert(Self.sampleState.with(#""maxLevel": 3"#, "\"maxLevel\": \(highest)")).settings.levelTarget
+        }
+        XCTAssertNil(try targetAt(2))
+        XCTAssertEqual(.words, try targetAt(3))
+        XCTAssertEqual(.whole, try targetAt(5))
     }
 
     func testEnglishAndTheSystemThemeCarryOver() throws {

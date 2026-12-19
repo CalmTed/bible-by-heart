@@ -34,6 +34,7 @@ public enum PassageJoin {
         -> Passage
     {
         let (before, after) = first.address <= other.address ? (first, other) : (other, first)
+        let level = min(first.level, other.level)
         let maxLevel = min(first.maxLevel, other.maxLevel)
         var reached: [PassageLevel: Int64] = [:]
         for level in PassageLevel.allCases where level <= maxLevel {
@@ -51,8 +52,10 @@ public enum PassageJoin {
             // An ESV passage keeps no text of its own: the new address's is fetched.
             text: first.translationId == TranslationText.esv ? "" : "\(trimmed(before.text)) \(trimmed(after.text))",
             tagIds: tagIds,
-            level: min(first.level, other.level),
+            level: level,
             maxLevel: maxLevel,
+            // A level earned and waiting still waits; one the person stepped below by hand does not.
+            levelUpAvailable: level < maxLevel && [first, other].filter { $0.level == level }.allSatisfy(\.levelUpAvailable),
             levelReachedAt: reached,
             repeatEveryDays: repeats.min(),
             repeatReminderOn: first.repeatReminderOn || other.repeatReminderOn,

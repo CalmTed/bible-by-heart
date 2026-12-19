@@ -14,7 +14,9 @@ import UIKit
 /// all such passages: its choice runs `takeLevels` with their ids, which calls back once they are
 /// stored, and the card settles into a quiet one saying they are at their new levels; Not yet puts
 /// the card away for this screen, `declined`, and leaves each level offered on its passage. A level
-/// taken by itself is only said, in the quiet card.
+/// taken by itself is only said, in the quiet card. After the first one, a card under it asks how far
+/// levels rise by themselves; a choice runs `chooseTarget`, which calls back once it is stored, and the
+/// card goes.
 ///
 /// `load` hands over the summary, on the main thread, each time the screen comes into sight, so a
 /// level changed in a passage opened from here shows on the way back.
@@ -29,6 +31,7 @@ final class FinishScreen: Screen {
     let repeatPassages: (_ passageIds: [String]) -> Void
     let open: (_ passageId: String) -> Void
     let takeLevels: (_ passageIds: [String], _ onStored: @escaping () -> Void) -> Void
+    let chooseTarget: (_ target: LevelTarget, _ onStored: @escaping () -> Void) -> Void
     /// Allow or Later was chosen for the request to allow notifications; the answer is stored by the caller.
     let notifications: (_ allow: Bool) -> Void
     let report: () -> Void
@@ -79,6 +82,7 @@ final class FinishScreen: Screen {
         repeatPassages: @escaping (_ passageIds: [String]) -> Void,
         open: @escaping (_ passageId: String) -> Void,
         takeLevels: @escaping (_ passageIds: [String], _ onStored: @escaping () -> Void) -> Void,
+        chooseTarget: @escaping (_ target: LevelTarget, _ onStored: @escaping () -> Void) -> Void,
         notifications: @escaping (_ allow: Bool) -> Void,
         report: @escaping () -> Void,
         restoredScrollY: CGFloat? = nil
@@ -93,6 +97,7 @@ final class FinishScreen: Screen {
         self.repeatPassages = repeatPassages
         self.open = open
         self.takeLevels = takeLevels
+        self.chooseTarget = chooseTarget
         self.notifications = notifications
         self.report = report
         self.restoredScrollY = restoredScrollY
@@ -325,6 +330,7 @@ final class FinishScreen: Screen {
         let offered = declined ? [] : summary.offered
         if !offered.isEmpty { cards.append(offerCard(theme, offered)) }
         if !summary.risen.isEmpty { cards.append(risenCard(theme, summary.risen)) }
+        if summary.askLevelTarget { cards.append(targetCard(theme)) }
         cards.forEach(levels.addArrangedSubview)
         levels.isHidden = cards.isEmpty
     }
@@ -408,6 +414,28 @@ final class FinishScreen: Screen {
             add(Self.leading(FinishSteps(theme: theme, strings: strings, passage: one, big: true)), to: card, after: Metrics.spaceM)
         } else {
             for passage in risen { add(levelRow(theme, passage), to: card, after: Metrics.spaceM) }
+        }
+        return card
+    }
+
+    /// The question how far levels rise by themselves, in a card with a gradient outline: one button a target.
+    private func targetCard(_ theme: Theme) -> UIView {
+        let card = OutlinedCard(theme: theme)
+        card.addArrangedSubview(Label(theme: theme, style: .heading, text: strings("level_target_title")))
+        add(
+            Label(theme: theme, style: .body, text: strings("level_target_line"), color: theme.palette.textSecond), to: card,
+            after: Metrics.spaceXS)
+        for (index, target) in LevelTarget.allCases.enumerated() {
+            let button = Button(theme: theme, clock: clock, kind: .secondary, title: LevelTargetText.choice(strings, target)) {
+                [weak self, weak card] in
+                // One choice is stored: the others are off until the card goes.
+                card?.isUserInteractionEnabled = false
+                self?.chooseTarget(target) { [weak self] in
+                    self?.settleNext = true
+                    self?.reload()
+                }
+            }
+            add(button, to: card, after: index == 0 ? Metrics.spaceL : Metrics.spaceS)
         }
         return card
     }

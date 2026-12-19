@@ -67,6 +67,60 @@ final class TrainingTour: XCTestCase {
         XCTAssertGreaterThan(waited, 0, "a test of a part waits for Continue")
     }
 
+    /// The first finished training asks how far levels rise by themselves; the choice puts the
+    /// question away and shows in the settings. Needs data seeded anew: it is asked once.
+    @MainActor
+    func testTheFinishScreenAsksHowFarLevelsRise() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let passages = app.buttons["Passages"]
+        expect(passages, "home")
+        passages.tap()
+        let search = app.textFields["Search"]
+        expect(search, "passage list")
+        search.tap()
+        search.typeText("Psalm 23")
+        let card = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", address)).firstMatch
+        expect(card, "the passage")
+        card.tap()
+        let train = app.buttons["Train this passage"]
+        expect(train, "the passage's editor")
+        train.tap()
+        let chip = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "change the level")).firstMatch
+        let done = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Well done")).firstMatch
+        for _ in 0..<6 where !done.exists {
+            expect(chip, "a test")
+            ask(at: 1, app, chip)
+            answerRight(app)
+            sleep(2)
+            let goOn = app.buttons["Continue"]
+            if goOn.exists && !done.exists { goOn.tap() }
+            sleep(1)
+        }
+        let question = app.staticTexts["How far should levels rise by themselves?"]
+        expect(question, "the question")
+        shot("level-target-asked")
+        app.swipeUp()
+        shot("level-target-choices")
+        app.buttons["Word by word · up to level 4"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 8), "the question goes once answered")
+        shot("level-target-chosen")
+        app.buttons["Continue"].tap()
+        for _ in 0..<3 where !app.buttons["Settings"].exists {
+            app.buttons["Back"].firstMatch.tap()
+            sleep(1)
+        }
+        app.buttons["Settings"].tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Up to which level")).firstMatch
+        expect(row, "the setting")
+        shot("level-target-setting")
+        row.tap()
+        expect(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Word by word")).firstMatch, "the choice")
+        shot("level-target-dialog")
+    }
+
     /// Has the open test asked at `level`, through the level chip's sheet.
     @MainActor
     private func ask(at level: Int, _ app: XCUIApplication, _ chip: XCUIElement) {

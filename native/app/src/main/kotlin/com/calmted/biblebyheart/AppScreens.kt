@@ -547,6 +547,7 @@ class AppScreens(
             repeat = { ids -> if (navigator.top === finish) navigator.replace(navigator.screens.dropLast(1) + training(ids)) },
             open = { id -> navigator.push(passageEditor(passageId = id)) },
             takeLevels = takeLevels,
+            chooseTarget = { target, onStored -> changeSettings({ it.copy(levelTarget = target) }) { onStored() } },
             notifications = notifications,
             report = reportFrom(FINISH),
             restoredScrollY = restoredScrollY,

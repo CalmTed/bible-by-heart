@@ -98,7 +98,7 @@ public enum OldStateConverter {
             if let twice = modes.first(where: { !seen.insert($0.oldId).inserted }) {
                 throw OldStateException("trainModesList: train mode id \(twice.oldId) appears twice")
             }
-            let converted = try settings(Dictionary(uniqueKeysWithValues: modes.map { ($0.oldId, $0.mode.id) }))
+            let converted = try settings(Dictionary(uniqueKeysWithValues: modes.map { ($0.oldId, $0.mode.id) }), passages)
             var history: [HistoryEntry] = []
             for (i, t) in try state.list("testsHistory", at: "state").enumerated() {
                 history.append(try historyEntry(try t.object(at: "testsHistory[\(i)]"), at: "testsHistory[\(i)]"))
@@ -238,7 +238,7 @@ public enum OldStateConverter {
             }
         }
 
-        private func settings(_ trainModeIds: [Int64: String]) throws -> Settings {
+        private func settings(_ trainModeIds: [Int64: String], _ passages: [Passage]) throws -> Settings {
             let s = settingsJson
             let at = "settings"
             let defaults = Settings()
@@ -262,6 +262,7 @@ public enum OldStateConverter {
                 appearance: appearance,
                 haptics: try s.booleanOrNil("hapticsEnabled", at: at) ?? defaults.haptics,
                 autoLevelUp: try s.booleanOrNil("autoIncreaseLevel", at: at) ?? defaults.autoLevelUp,
+                levelTarget: passages.map(\.maxLevel).max().flatMap(LevelTarget.reaching),
                 swipeTagId: swipeTag.map { tagId($0) },
                 reminders: try s.booleanOrNil("remindersEnabled", at: at) ?? defaults.reminders,
                 smartReminderTime: try s.booleanOrNil("remindersSmartTime", at: at) ?? defaults.smartReminderTime,

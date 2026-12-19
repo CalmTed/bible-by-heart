@@ -44,11 +44,11 @@ sealed interface TrainingResults {
                     parts.passages.save(SessionLevels.stepBack(saved, result.passage.level))
                 }
                 is Ended -> {
-                    val autoLevelUp = parts.settings.read().autoLevelUp
+                    val rise = LevelRise.of(parts.settings.read())
                     parts.inTransaction {
                         for (id in result.passageIds) {
                             val saved = parts.passages.get(id) ?: continue
-                            val after = SessionLevels.afterSession(saved, TrainingPlan.historyOf(parts.history, listOf(saved)), autoLevelUp, now)
+                            val after = SessionLevels.afterSession(saved, TrainingPlan.historyOf(parts.history, listOf(saved)), rise, now)
                             if (after != saved) parts.passages.save(after)
                         }
                     }

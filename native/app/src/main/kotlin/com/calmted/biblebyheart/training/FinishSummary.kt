@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.TestOutcome
@@ -38,6 +39,8 @@ data class FinishSummary(
     val haptics: Boolean = true,
     /** Whether the screen asks to allow notifications: reminders are on and the person was not asked yet. */
     val askNotifications: Boolean = false,
+    /** Whether the screen asks how far levels rise by themselves: a level rose and the person was not asked yet. */
+    val askLevelTarget: Boolean = false,
 ) {
     /** The passages that earned a level in the session and have it offered, not yet taken. */
     val offered: List<FinishedPassage>
@@ -76,8 +79,9 @@ data class FinishSummary(
             val outcomes = parts.history.outcomes(session.map { it.passageId })
             val start = session.minOfOrNull { it.createdAt } ?: 0L
             val end = session.maxOfOrNull { it.createdAt } ?: 0L
+            val settings = parts.settings.read()
             val summary = of(
-                session, parts.passages.all(), streakAt(days, now), parts.history::testedInOtherSession,
+                session, parts.passages.all().map(LevelRise.of(settings)::shown), streakAt(days, now), parts.history::testedInOtherSession,
                 textOf = textsToLearn(parts),
                 nameOf = nameOf(interfaceLanguage),
                 restGrewTo = { passage -> restGrewTo(passage, outcomes[passage.id].orEmpty(), start, end, zone) },
@@ -89,13 +93,25 @@ data class FinishSummary(
             } catch (_: StoredDataException) {
                 null
             }
-            val settings = parts.settings.read()
+            val askLevelTarget = asksLevelTarget(settings, summary.passages, sessionId, parts.device.levelTargetAskedIn())
+            if (askLevelTarget) parts.device.setLevelTargetAskedIn(sessionId)
             return summary.copy(
                 milestone = passages?.let { milestoneOf(days, session, later, parts.history::session, it, streakAt, now, zone) },
                 haptics = settings.haptics,
                 askNotifications = settings.reminders && parts.device.notificationsAskedAt() == null,
+                askLevelTarget = askLevelTarget,
             )
         }
+
+        /**
+         * Whether the finish screen of the session [sessionId], which trained [trained], asks how far
+         * levels rise by themselves: they do, the person has not chosen, a passage trained is past
+         * the first level, and no other session, [askedIn], asked before.
+         */
+        internal fun asksLevelTarget(settings: Settings, trained: List<FinishedPassage>, sessionId: String, askedIn: String?): Boolean =
+            settings.autoLevelUp && settings.levelTarget == null &&
+                (askedIn == null || askedIn == sessionId) &&
+                trained.any { it.maxLevel > PassageLevel.ONE.number }
 
         /**
          * The milestone the tests [session] reached, as of [now] in [zone]: the first of today's,

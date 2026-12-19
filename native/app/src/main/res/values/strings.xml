@@ -359,6 +359,12 @@
     <string name="finish_not_yet">Not yet</string>
     <string name="finish_at_level_now">%1$s is at level %2$d now</string>
     <string name="finish_at_levels_now">At their new levels now</string>
+    <string name="level_target_title">How far should levels rise by themselves?</string>
+    <string name="level_target_line">A passage stays at that level and is repeated there. This can be changed in the settings.</string>
+    <string name="level_target_address">Only the address</string>
+    <string name="level_target_words">Word by word</string>
+    <string name="level_target_whole">The whole text</string>
+    <string name="level_target_choice">%1$s · up to level %2$d</string>
     <string name="finish_row_level">level %1$d</string>
     <string name="settings_title">Settings</string>
     <string name="settings_not_loaded">The settings could not be read. Try again later.</string>
@@ -389,6 +395,8 @@
     <string name="settings_train_mode_delete_title">Delete this mode?</string>
     <string name="settings_train_mode_delete_text">This cannot be undone.</string>
     <string name="settings_auto_level_up">Automatic level up</string>
+    <string name="settings_level_target">Up to which level</string>
+    <string name="settings_level_target_value">level %1$d</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_remind_me">Turn on notifications</string>
     <string name="settings_remind_me_line">Except on a day already trained</string>

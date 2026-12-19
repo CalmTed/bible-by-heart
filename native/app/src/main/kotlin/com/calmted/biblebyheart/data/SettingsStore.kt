@@ -72,6 +72,7 @@ class SettingsStore internal constructor(
         Settings.Key.HAPTICS -> JsonBoolean(settings.haptics)
         Settings.Key.SCRIPTURE_SIZE -> JsonString(settings.scriptureSize.code)
         Settings.Key.AUTO_LEVEL_UP -> JsonBoolean(settings.autoLevelUp)
+        Settings.Key.LEVEL_TARGET -> settings.levelTarget?.code.toJson()
         Settings.Key.SWIPE_TAG_ID -> settings.swipeTagId.toJson()
         Settings.Key.DEFAULT_TRANSLATION_ID -> settings.defaultTranslationId.toJson()
         Settings.Key.REMINDERS -> JsonBoolean(settings.reminders)
@@ -96,6 +97,9 @@ class SettingsStore internal constructor(
             scriptureSize = stored(ScriptureSize.of(value.asString()), "scripture size $value"),
         )
         Settings.Key.AUTO_LEVEL_UP -> settings.copy(autoLevelUp = value.asBoolean())
+        Settings.Key.LEVEL_TARGET -> settings.copy(
+            levelTarget = value.asStringOrNull()?.let { stored(LevelTarget.of(it), "level target $it") },
+        )
         Settings.Key.SWIPE_TAG_ID -> settings.copy(swipeTagId = value.asStringOrNull())
         Settings.Key.DEFAULT_TRANSLATION_ID -> settings.copy(defaultTranslationId = value.asStringOrNull())
         Settings.Key.REMINDERS -> settings.copy(reminders = value.asBoolean())

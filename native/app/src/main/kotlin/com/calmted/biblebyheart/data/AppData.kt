@@ -56,6 +56,7 @@ import com.calmted.biblebyheart.suggestions.SuggestionTexts
 import com.calmted.biblebyheart.suggestions.SuggestionList
 import com.calmted.biblebyheart.suggestions.Suggestions
 import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.LevelRise
 import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
@@ -184,7 +185,7 @@ class AppData(context: Context) {
 
     /** Reads the saved passage [id], null when it is not there, then calls [onLoaded] on the main thread. */
     fun loadPassage(id: String, onLoaded: (Result<Passage?>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { it.passages.get(id) }, onLoaded)
+        storage.runFor(Storage.PASSAGES_TAG, { parts -> parts.passages.get(id)?.let(LevelRise.of(parts.settings.read())::shown) }, onLoaded)
     }
 
     /** Reads what the saved passage [id]'s history tells, then calls [onLoaded] on the main thread; null when it is gone. */

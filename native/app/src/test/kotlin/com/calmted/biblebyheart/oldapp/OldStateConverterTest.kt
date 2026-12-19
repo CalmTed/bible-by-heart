@@ -1,6 +1,7 @@
 package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Settings
@@ -180,6 +181,7 @@ class OldStateConverterTest {
                 appearance = Theme.Appearance.DARK,
                 haptics = false,
                 autoLevelUp = false,
+                levelTarget = LevelTarget.WORDS,
                 swipeTagId = tagId(data, "Archived"),
                 reminders = true,
                 smartReminderTime = false,
@@ -189,6 +191,15 @@ class OldStateConverterTest {
             ),
             data.settings,
         )
+    }
+
+    @Test
+    fun levelsEarnedInTheOldAppKeepRisingAsFarAsTheyHad() {
+        val state = sampleState()
+        fun targetAt(highest: Int) = convert(state.replace(Regex("\"maxLevel\": ?\\d"), "\"maxLevel\": $highest")).settings.levelTarget
+        assertNull(targetAt(2))
+        assertEquals(LevelTarget.WORDS, targetAt(3))
+        assertEquals(LevelTarget.WHOLE, targetAt(5))
     }
 
     @Test

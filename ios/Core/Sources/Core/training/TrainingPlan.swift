@@ -232,11 +232,11 @@ public enum TrainingPlan {
         saved: SavedTraining? = nil,
         random: SeededRandom = SeededRandom()
     ) throws -> Session {
-        let passages = try parts.passages.all()
+        let settings = try parts.settings.read()
+        let passages = try parts.passages.all().map(LevelRise.of(settings).shown)
         let textOf = try textsToLearn(parts, passages)
         let languageOf = { (passage: Passage) in TranslationNames.language(passage.translationId, interfaceLanguage) }
         let history = { (asked: [Passage]) throws -> [HistoryEntry] in try historyOf(parts.history, asked) }
-        let settings = try parts.settings.read()
         if let saved {
             // A session whose passages changed under it is planned anew; the screen sees the new id.
             do {

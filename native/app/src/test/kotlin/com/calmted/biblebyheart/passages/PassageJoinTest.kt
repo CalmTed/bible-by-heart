@@ -64,6 +64,18 @@ class PassageJoinTest {
     )
 
     @Test
+    fun aLevelThatWaitedStillWaitsOnTheJoinedPassage() {
+        fun at(verse: Int, level: PassageLevel, waits: Boolean) =
+            passage("v$verse", Address(42, 3, verse), level, PassageLevel.THREE, emptyList(), emptyMap(), null).copy(levelUpAvailable = waits)
+        fun waits(first: Passage, other: Passage) = PassageJoin.joined(first, other, emptySet(), "new", 1L).levelUpAvailable
+
+        assertEquals(true, waits(at(16, PassageLevel.TWO, waits = true), at(17, PassageLevel.TWO, waits = true)))
+        assertEquals(true, waits(at(16, PassageLevel.TWO, waits = true), at(17, PassageLevel.THREE, waits = false)))
+        assertEquals("stepped below by hand", false, waits(at(16, PassageLevel.TWO, waits = false), at(17, PassageLevel.TWO, waits = true)))
+        assertEquals(false, waits(at(16, PassageLevel.THREE, waits = false), at(17, PassageLevel.THREE, waits = false)))
+    }
+
+    @Test
     fun theJoinedPassageHasBothTextsInBibleOrderTheTagsOfBothAndTheLowerLevel() {
         val later = passage(
             "And this", Address(42, 3, 19), PassageLevel.TWO, PassageLevel.FOUR, listOf("hope", "faith"),

@@ -648,6 +648,14 @@ final class AppScreens {
                 let stored = OnMain(onStored)
                 data.takeLevels(ids) { MainActor.assumeIsolated { stored.value() } }
             },
+            chooseTarget: { target, onStored in
+                let stored = OnMain(onStored)
+                data.changeSettings({ settings in
+                    var next = settings
+                    next.levelTarget = target
+                    return next
+                }) { _ in MainActor.assumeIsolated { stored.value() } }
+            },
             notifications: { allow in
                 data.notificationsAsked()
                 guard allow else { return }

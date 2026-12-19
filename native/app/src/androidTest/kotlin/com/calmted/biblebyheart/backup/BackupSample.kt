@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.backup
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -84,6 +85,7 @@ object BackupSample {
         language = AppLanguage.UKRAINIAN,
         haptics = false,
         autoLevelUp = false,
+        levelTarget = LevelTarget.WORDS,
         swipeTagId = "t1",
         activeTrainModeId = "m1",
     )

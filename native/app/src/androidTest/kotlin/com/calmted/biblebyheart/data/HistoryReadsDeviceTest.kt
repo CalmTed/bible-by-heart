@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.training.DailyMix
 import com.calmted.biblebyheart.training.ErrorWords
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.PerfectRun
+import com.calmted.biblebyheart.training.LevelRise
 import com.calmted.biblebyheart.training.SessionLevels
 import com.calmted.biblebyheart.training.TestedElsewhere
 import com.calmted.biblebyheart.training.TrainingPlan
@@ -108,12 +109,13 @@ class HistoryReadsDeviceTest {
     fun whatTrainingLearnsFromIsTheSameAsFromEveryEntry() {
         val parts = lived("reads-training").parts
         val all = parts.history.all()
+        val rise = LevelRise(automatic = false, target = PassageLevel.FIVE)
         for (passage in parts.passages.all()) {
             val read = TrainingPlan.historyOf(parts.history, listOf(passage))
             assertEquals(passage.id, PerfectRun.of(all, passage), PerfectRun.of(read, passage))
             assertEquals(passage.id, ErrorWords.of(all, passage.id), ErrorWords.of(read, passage.id))
             assertEquals(passage.id, all.filter { it.passageId == passage.id }.flatMap { it.wrongAddresses }, read.flatMap { it.wrongAddresses })
-            assertEquals(passage.id, SessionLevels.afterSession(passage, all, autoLevelUp = false, now = 1L), SessionLevels.afterSession(passage, read, autoLevelUp = false, now = 1L))
+            assertEquals(passage.id, SessionLevels.afterSession(passage, all, rise, now = 1L), SessionLevels.afterSession(passage, read, rise, now = 1L))
         }
     }
 
@@ -144,14 +146,20 @@ class HistoryReadsDeviceTest {
         val everyDay = HistoryDays.of(all, zone)
         val recent = all.filter { it.createdAt > lived.now - 4 * 86_400_000L }.map { it.sessionId }.distinct()
         assertTrue(recent.size > 3)
+        val outcomes = outcomesOf(all)
         for (sessionId in recent) {
             val session = all.filter { it.sessionId == sessionId }
             val expected = FinishSummary.of(
                 session, passages, streakAt(everyDay, lived.now), elsewhere(all),
                 textsToLearn(parts), FinishSummary.nameOf(BookNameLanguage.ENGLISH),
+                restGrewTo = { passage ->
+                    val tests = outcomes[passage.id].orEmpty()
+                    FinishSummary.restGrewTo(passage, tests, session.minOf { it.createdAt }, session.maxOf { it.createdAt }, zone)
+                },
             ).copy(milestone = FinishSummary.milestoneOf(everyDay, session, all, sessionOf(all), withDeleted, streakAt, lived.now, zone))
             val loaded = FinishSummary.load(parts, sessionId, BookNameLanguage.ENGLISH, lived.now, zone)
-            assertEquals(sessionId, expected, loaded.copy(haptics = expected.haptics, askNotifications = expected.askNotifications))
+            val asked = loaded.copy(haptics = expected.haptics, askNotifications = expected.askNotifications, askLevelTarget = expected.askLevelTarget)
+            assertEquals(sessionId, expected, asked)
         }
     }
 

@@ -74,7 +74,8 @@
         }
 
         private static func settings() -> Settings {
-            Settings(language: .ukrainian, haptics: false, autoLevelUp: false, swipeTagId: "t1", activeTrainModeId: "m1")
+            Settings(
+                language: .ukrainian, haptics: false, autoLevelUp: false, levelTarget: .words, swipeTagId: "t1", activeTrainModeId: "m1")
         }
 
         private static func history() throws -> [HistoryEntry] {

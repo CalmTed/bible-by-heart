@@ -26,6 +26,11 @@ public final class DeviceStore {
 
     public func setNotificationsAskedAt(_ at: Int64) throws { try setTime(Self.notificationsAskedAt, at) }
 
+    /// The session whose finish screen asked how far levels rise by themselves; nil until one did.
+    public func levelTargetAskedIn() throws -> String? { try text(Self.levelTargetAskedIn) }
+
+    public func setLevelTargetAskedIn(_ sessionId: String) throws { try setText(Self.levelTargetAskedIn, sessionId) }
+
     /// When the built-in «Selected» tag was made on this device; nil until the first start made it.
     public func selectedTagMadeAt() throws -> Int64? { try time(Self.selectedTagMadeAt) }
 
@@ -68,6 +73,7 @@ public final class DeviceStore {
     private static let oldAppCopiedAt = "old-app-copied-at"
     private static let copyNoteSeenAt = "copy-note-seen-at"
     private static let notificationsAskedAt = "notifications-asked-at"
+    private static let levelTargetAskedIn = "level-target-asked-in"
     private static let accountSession = "account-session"
     private static let selectedTagMadeAt = "selected-tag-made-at"
     private static let historyDaysZone = "history-days-zone"

@@ -31,6 +31,11 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setNotificationsAskedAt(at: Long) = setTime(NOTIFICATIONS_ASKED_AT, at)
 
+    /** The session whose finish screen asked how far levels rise by themselves; null until one did. */
+    fun levelTargetAskedIn(): String? = text(LEVEL_TARGET_ASKED_IN)
+
+    fun setLevelTargetAskedIn(sessionId: String) = setText(LEVEL_TARGET_ASKED_IN, sessionId)
+
     /** When the built-in «Selected» tag was made on this device; null until the first start made it. */
     fun selectedTagMadeAt(): Long? = time(SELECTED_TAG_MADE_AT)
 
@@ -79,6 +84,7 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val OLD_APP_COPIED_AT = "old-app-copied-at"
         const val COPY_NOTE_SEEN_AT = "copy-note-seen-at"
         const val NOTIFICATIONS_ASKED_AT = "notifications-asked-at"
+        const val LEVEL_TARGET_ASKED_IN = "level-target-asked-in"
         const val ACCOUNT_SESSION = "account-session"
         const val SELECTED_TAG_MADE_AT = "selected-tag-made-at"
         const val HISTORY_DAYS_ZONE = "history-days-zone"

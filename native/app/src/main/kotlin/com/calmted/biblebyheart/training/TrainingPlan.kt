@@ -206,9 +206,9 @@ object TrainingPlan {
     ): Session {
         val textOf = textsToLearn(parts)
         val languageOf = { passage: Passage -> TranslationNames.language(passage.translationId, interfaceLanguage) }
-        val passages = parts.passages.all()
-        val history = { asked: List<Passage> -> historyOf(parts.history, asked) }
         val settings = parts.settings.read()
+        val passages = parts.passages.all().map(LevelRise.of(settings)::shown)
+        val history = { asked: List<Passage> -> historyOf(parts.history, asked) }
         if (saved != null) {
             // A session whose passages changed under it is planned anew; the screen sees the new id.
             try {

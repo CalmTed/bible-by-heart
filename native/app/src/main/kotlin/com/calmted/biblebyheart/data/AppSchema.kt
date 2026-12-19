@@ -262,6 +262,19 @@ object AppSchema {
             "SELECT h.passage_id, h.session_id, h.created_at FROM (SELECT DISTINCT passage_id FROM history) p " +
             "JOIN history h ON h.rowid = (SELECT rowid FROM history WHERE passage_id = p.passage_id ORDER BY created_at DESC, rowid DESC LIMIT 1)"
 
+    /**
+     * How far levels rise by themselves, for a person whose passages earned levels past the second
+     * before there was a choice: the lowest target that reaches the highest of them, as
+     * [LevelTarget.reaching] says. Stamped with no time, so any choice made is newer.
+     */
+    private val levelTargetReached = Migration(
+        """
+        INSERT INTO settings (key, value, updated_at)
+        SELECT 'level-target', CASE WHEN earned > 4 THEN '"whole"' ELSE '"words"' END, 0
+        FROM (SELECT max(max_level) AS earned FROM passages WHERE deleted = 0) WHERE earned > 2
+        """,
+    )
+
     val schema = Schema(
         listOf(
             parts,
@@ -276,6 +289,7 @@ object AppSchema {
             historyDayTotals,
             historyBySession,
             historyLatest,
+            levelTargetReached,
         ),
     )
 

@@ -69,6 +69,7 @@ public final class SettingsStore {
         case .haptics: .boolean(settings.haptics)
         case .scriptureSize: .string(settings.scriptureSize.code)
         case .autoLevelUp: .boolean(settings.autoLevelUp)
+        case .levelTarget: .of(settings.levelTarget?.code)
         case .swipeTagId: .of(settings.swipeTagId)
         case .defaultTranslationId: .of(settings.defaultTranslationId)
         case .reminders: .boolean(settings.reminders)
@@ -94,6 +95,10 @@ public final class SettingsStore {
             settings.scriptureSize = try stored(ScriptureSize.of(try value.asString()), "scripture size \(value)")
         case .autoLevelUp:
             settings.autoLevelUp = try value.asBoolean()
+        case .levelTarget:
+            settings.levelTarget = try value.asStringOrNil().map { code throws in
+                try stored(LevelTarget.of(code), "level target \(code)")
+            }
         case .swipeTagId:
             settings.swipeTagId = try value.asStringOrNil()
         case .defaultTranslationId:

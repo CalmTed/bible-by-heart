@@ -118,6 +118,26 @@ class AppSchemaTest {
     }
 
     @Test
+    fun levelsEarnedBeforeTheThirteenthVersionKeepRisingAsFarAsTheyHad() {
+        fun targetAt(highest: Int, deleted: Int = 0) =
+            MigrationHarness.migrateOneStep(newFile("app-v12-to-v13-$highest-$deleted"), AppSchema.schema, from = 12) { db ->
+                insertEveryPart(db)
+                db.execSQL(
+                    "INSERT INTO passages (id, updated_at, deleted, created_at, book, start_chapter, " +
+                        "start_verse, text, level, max_level, level_up_available, repeat_reminder_on, collapsed) " +
+                        "VALUES ('p2', 1, $deleted, 1, 19, 23, 1, 'The Lord is my shepherd', 1, $highest, 0, 0, 0)",
+                )
+            }.use { db ->
+                assertEquals(13, db.version)
+                assertEquals(listOf(listOf("p1", "1", "1"), listOf("p2", "1", "$highest")), rows(db, "SELECT id, level, max_level FROM passages ORDER BY id"))
+                SettingsStore(db) { 1L }.read().levelTarget
+            }
+        // The same as the rule gives a person moved from the old app.
+        for (highest in PassageLevel.entries) assertEquals(LevelTarget.reaching(highest), targetAt(highest.number))
+        assertEquals(null, targetAt(5, deleted = 1))
+    }
+
+    @Test
     fun aRowOfEveryPartIsStoredAndReadBack() {
         fresh("app-rows").use { db ->
             insertEveryPart(db)

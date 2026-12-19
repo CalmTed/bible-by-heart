@@ -25,13 +25,16 @@ public struct SettingsPage: Hashable, Sendable {
     }
 
     /// Stores `change` made to the stored settings, read again in the same transaction, so a
-    /// setting changed meanwhile elsewhere is kept; returns the settings stored. Disk work: run it
-    /// through `Storage`.
+    /// setting changed meanwhile elsewhere is kept; returns the settings stored. Levels that may rise
+    /// by themselves now, and waited until then, rise with it. Disk work: run it through `Storage`.
     @discardableResult
     public static func change(_ parts: Storage.Parts, _ change: (Settings) -> Settings) throws -> Settings {
         try parts.inTransaction {
-            let next = change(try parts.settings.read())
+            let before = try parts.settings.read()
+            let next = change(before)
             try parts.settings.save(next)
+            let rise = LevelRise.of(next)
+            if rise != LevelRise.of(before) { try LevelRise.raiseWaiting(parts, rise) }
             return next
         }
     }

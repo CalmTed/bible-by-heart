@@ -2,8 +2,10 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.WrongWord
 import com.calmted.biblebyheart.stats.Streak
@@ -46,6 +48,21 @@ class FinishSummaryTest {
         assertEquals(240_000L, summary.timeMs)
         assertEquals(180_000L, summary.passages[1].timeMs)
         assertEquals(streak, summary.streak)
+    }
+
+    private fun asks(settings: Settings, maxLevel: PassageLevel, askedIn: String? = null): Boolean {
+        val trained = summaryOf(john.copy(maxLevel = maxLevel), test("john", at = 1_000_000)).passages
+        return FinishSummary.asksLevelTarget(settings, trained, "now", askedIn)
+    }
+
+    @Test
+    fun howFarLevelsRiseIsAskedOnceAfterTheFirstRise() {
+        assertFalse("no level rose yet", asks(Settings(), PassageLevel.ONE))
+        assertTrue(asks(Settings(), PassageLevel.TWO))
+        assertTrue("the same screen shown again", asks(Settings(), PassageLevel.TWO, askedIn = "now"))
+        assertFalse("left unanswered before", asks(Settings(), PassageLevel.TWO, askedIn = "before"))
+        assertFalse("already chosen", asks(Settings(levelTarget = LevelTarget.ADDRESS), PassageLevel.TWO))
+        assertFalse("levels do not rise by themselves", asks(Settings(autoLevelUp = false), PassageLevel.TWO))
     }
 
     @Test

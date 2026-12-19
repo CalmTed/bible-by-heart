@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Space
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.DaysInARow
@@ -50,7 +51,9 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * all such passages: its choice runs [takeLevels] with their ids, which calls back once they are
  * stored, and the card settles into a quiet one saying they are at their new levels; Not yet puts
  * the card away for this screen, [declined], and leaves each level offered on its passage. A level
- * taken by itself is only said, in the quiet card.
+ * taken by itself is only said, in the quiet card. After the first one, a card under it asks how far
+ * levels rise by themselves; a choice runs [chooseTarget], which calls back once it is stored, and the
+ * card goes.
  *
  * [load] hands over the summary, on the main thread, each time the screen comes into sight, so a
  * level changed in a passage opened from here shows on the way back.
@@ -66,6 +69,7 @@ class FinishScreen(
     val repeat: (passageIds: List<String>) -> Unit,
     val open: (passageId: String) -> Unit,
     val takeLevels: (passageIds: List<String>, onStored: () -> Unit) -> Unit,
+    val chooseTarget: (target: LevelTarget, onStored: () -> Unit) -> Unit,
     /** Allow or Later was chosen for the request to allow notifications; the answer is stored by the caller. */
     val notifications: (allow: Boolean) -> Unit,
     val report: () -> Unit,
@@ -297,6 +301,7 @@ class FinishScreen(
         val offered = if (declined) emptyList() else summary.offered
         if (offered.isNotEmpty()) levels.addView(offerCard(levels.context, theme, offered), spaced(theme, Metrics.SPACE_XXL))
         if (summary.risen.isNotEmpty()) levels.addView(risenCard(levels.context, theme, summary.risen), spaced(theme, Metrics.SPACE_XXL))
+        if (summary.askLevelTarget) levels.addView(targetCard(levels.context, theme), spaced(theme, Metrics.SPACE_XXL))
         levels.visibility = if (levels.childCount == 0) View.GONE else View.VISIBLE
     }
 
@@ -412,6 +417,30 @@ class FinishScreen(
             card.addView(steps(context, theme, one, big = true), spaced(theme, Metrics.SPACE_M))
         } else {
             risen.forEach { card.addView(levelRow(context, theme, it), spaced(theme, Metrics.SPACE_M)) }
+        }
+        return card
+    }
+
+    /** The question how far levels rise by themselves, in a card with a gradient outline: one button a target. */
+    private fun targetCard(context: Context, theme: Theme): View {
+        val p = theme.palette
+        val card = Card(context, theme).apply { background = theme.gradientOutline(Metrics.CORNER) }
+        card.addView(Label(context, theme, TextStyle.HEADING).apply { setText(R.string.level_target_title) })
+        card.addView(Label(context, theme, TextStyle.BODY, p.textSecond).apply {
+            setText(R.string.level_target_line)
+        }, spaced(theme, Metrics.SPACE_XS))
+        val buttons = LevelTarget.entries.map { target ->
+            Button(context, theme, clock, Button.Kind.SECONDARY).apply { text = LevelTargetText.choice(resources, target) }
+        }
+        buttons.forEachIndexed { index, button ->
+            button.setOnClickListener {
+                buttons.forEach { it.isEnabled = false }
+                chooseTarget(LevelTarget.entries[index]) {
+                    settleNext = true
+                    reload()
+                }
+            }
+            card.addView(button, spaced(theme, if (index == 0) Metrics.SPACE_L else Metrics.SPACE_S))
         }
         return card
     }

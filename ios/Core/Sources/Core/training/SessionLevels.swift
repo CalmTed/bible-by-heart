@@ -24,15 +24,15 @@ public enum SessionLevels {
 
     /// `passage` after a session, with `history` holding its tests: the next level earned at
     /// `now` once its perfect run reaches `TestRules.perfectRunToLevelUp`, and taken at once when
-    /// `autoLevelUp` is on, else offered. The same passage when nothing is earned.
-    public static func afterSession(_ passage: Passage, _ history: [HistoryEntry], autoLevelUp: Bool, now: Int64) -> Passage {
+    /// `rise` takes it, else left for the person to take. The same passage when nothing is earned.
+    public static func afterSession(_ passage: Passage, _ history: [HistoryEntry], _ rise: LevelRise, now: Int64) -> Passage {
         guard let earned = PassageLevel(rawValue: passage.maxLevel.rawValue + 1),
             PerfectRun.of(history, passage) >= TestRules.perfectRunToLevelUp
         else { return passage }
         var raised = passage
         raised.maxLevel = earned
-        raised.level = autoLevelUp ? earned : passage.level
-        raised.levelUpAvailable = !autoLevelUp
+        raised.level = rise.takes(earned) ? earned : passage.level
+        raised.levelUpAvailable = !rise.takes(earned)
         raised.levelReachedAt[earned] = now
         return raised
     }

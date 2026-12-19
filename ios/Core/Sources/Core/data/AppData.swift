@@ -239,7 +239,7 @@ public final class AppData: Sendable {
 
     /// Reads the saved passage `id`, nil when it is not there, then calls `onLoaded` on the main thread.
     public func loadPassage(_ id: String, onLoaded: @escaping @Sendable (Result<Passage?, any Error>) -> Void) {
-        storage.runFor(Storage.passagesTag, { try $0.passages.get(id) }, onResult: onLoaded)
+        storage.runFor(Storage.passagesTag, { try $0.passages.get(id).map(LevelRise.of(try $0.settings.read()).shown) }, onResult: onLoaded)
     }
 
     /// Saves a passage made in the passage editor, with the tags `tags` (see
