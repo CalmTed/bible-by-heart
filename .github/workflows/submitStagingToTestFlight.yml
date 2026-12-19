@@ -46,5 +46,8 @@ jobs:
           openssl pkey -in "$path" -noout 2>/dev/null || { echo "The secret APP_STORE_CONNECT_KEY is not the whole .p8 file"; exit 1; }
           echo "ASC_KEY_PATH=$path" >> "$GITHUB_ENV"
 
+      - name: Check that the key works and may sign
+        run: node scripts/appStoreKeyCheck.mjs
+
       - name: Test, build and upload
         run: bash scripts/iosRelease.sh staging
