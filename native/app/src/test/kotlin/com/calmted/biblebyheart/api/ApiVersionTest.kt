@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.api
 
+import com.calmted.biblebyheart.sync.SyncLog
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,5 +46,14 @@ class ApiVersionTest {
         val sharedPaths = Regex(""":\s*"([^"]+)"""").findAll(block).map { it.groupValues[1] }.toList()
         assertTrue(sharedPaths.isNotEmpty())
         assertEquals(sharedPaths, ApiEndpoint.entries.map { it.path })
+    }
+
+    @Test
+    fun theSyncLogsHoldThePartsOfTheContractPackage() {
+        val block = sharedFile("sync.ts").substringAfter("SYNC_LOG_PARTS").substringAfter("= {").substringBefore("};")
+        val shared = Regex("""(\w+):\s*\[([^\]]*)]""").findAll(block).associate { match ->
+            match.groupValues[1] to Regex(""""([^"]+)"""").findAll(match.groupValues[2]).map { it.groupValues[1] }.toList()
+        }
+        assertEquals(shared, SyncLog.entries.associate { log -> log.code to log.parts.map { it.code } })
     }
 }

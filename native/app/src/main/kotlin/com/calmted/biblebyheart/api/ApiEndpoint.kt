@@ -22,4 +22,5 @@ enum class ApiEndpoint(val path: String) {
     SUGGESTION_TEXTS("api/suggestions/getTexts"),
     FEEDBACK_REPORT("api/feedback/report"),
     HOME_MESSAGES("api/messages/getCurrent"),
+    SYNC_EXCHANGE("api/sync/exchange"),
 }

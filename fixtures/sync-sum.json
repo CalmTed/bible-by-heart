@@ -1,0 +1,13 @@
+[
+{"log":"records","lines":[],"sum":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+{"log":"history","lines":[],"sum":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+{"log":"records","lines":[["tags","5c1e7f0a-0b3c-4d5e-8f90-123456789abc","m-1"]],"sum":"6b0f82f69fa2c79f468529a5b5743b649563d74aa45adc54eb147be78b54fdb0"},
+{"log":"records","lines":[["tags","5c1e7f0a-0b3c-4d5e-8f90-123456789abc","m-1"],["passages","a","Z"],["passages","B","z"],["trainModes","built-in","x.y:z_1"],["settings","appLanguage","0"],["settings","app-language","0"]],"sum":"1b6bfed1deb176f1c4d8cad82262e2e8d9b3c6a6b45f601bc09c1d2ef754a7d9"},
+{"log":"records","lines":[["settings","app-language","0"],["settings","appLanguage","0"],["trainModes","built-in","x.y:z_1"],["passages","B","z"],["passages","a","Z"],["tags","5c1e7f0a-0b3c-4d5e-8f90-123456789abc","m-1"]],"sum":"1b6bfed1deb176f1c4d8cad82262e2e8d9b3c6a6b45f601bc09c1d2ef754a7d9"},
+{"log":"history","lines":[["history","t-2","ignored"],["history","t-10","ignored"],["history","T-1","ignored"],["history","t_1","ignored"]],"sum":"c148504d274998ff0d3ddb5d26ee5e61ae27e40fbc6d7e3ff4cd95612eb96a89"},
+{"log":"history","lines":[["history","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",""]],"sum":"d5e285683cd4efc02d021a5c62014694958901005d6f71e89e0989fac77e4072"},
+{"log":"history","lines":[["history","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",""]],"sum":"04c26261370ee7541549d16dee320c723e3fd14671e66a099afe0a377c16888e"},
+{"log":"history","lines":[["history","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",""]],"sum":"75220b47218278e656f2013bb8f0c455a25eaf01e86c64924e9d48d89776d6f2"},
+{"log":"history","lines":[["history","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",""]],"sum":"7ce100971f64e7001e8fe5a51973ecdfe1ced42befe7ee8d5fd6219506b5393c"},
+{"log":"history","lines":[["history","0000000000000000000000000000000000000000000000000000000000000000",""],["history","1111111111111111111111111111111111111111111111111111111111111111",""],["history","2222222222222222222222222222222222222222222222222222222222222222",""]],"sum":"57075ad4f875ea8f06dc632833e6d5fd5e401ef22df1b6e275bab3e3a0d5baa8"}
+]
