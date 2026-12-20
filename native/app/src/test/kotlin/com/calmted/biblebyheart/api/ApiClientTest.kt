@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.api
 
+import com.calmted.biblebyheart.BuildConfig
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
@@ -128,6 +129,7 @@ class ApiClientTest {
         assertEquals("POST", sent.requestMethod)
         assertEquals("application/json; charset=utf-8", sent.getRequestProperty("Content-Type"))
         assertEquals("application/json", sent.getRequestProperty("Accept"))
+        assertEquals("BibleByHeart/${BuildConfig.VERSION_NAME} (Android)", sent.getRequestProperty("User-Agent"))
         assertEquals(false, sent.instanceFollowRedirects)
         assertEquals(body, Json.decode(sent.sent.toString(Charsets.UTF_8.name())))
     }

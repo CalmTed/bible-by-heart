@@ -21,6 +21,10 @@ public final class ApiClient: @unchecked Sendable {
     /// The server's refusals are one short sentence; a proxy's error page is cut to this.
     static let maxMessageChars = 500
 
+    /// How the app names itself, so the server counts requests by app and version; nothing about the person.
+    static let userAgent =
+        "BibleByHeart/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown") (iOS)"
+
     /// Far above the largest answer (a long passage's text); stops a runaway body.
     static let maxBodyBytes = 4 * 1024 * 1024
 
@@ -105,7 +109,7 @@ public final class ApiClient: @unchecked Sendable {
 
     private func exchange(_ method: Method, _ path: String, _ body: JsonValue?, _ accessToken: String?) -> ApiResult {
         guard let url = URL(string: host + path) else { return .noAnswer(reason: "not a URL: \(path)") }
-        var headers = ["Accept": "application/json"]
+        var headers = ["Accept": "application/json", "User-Agent": Self.userAgent]
         if let accessToken { headers["Authorization"] = "Bearer \(accessToken)" }
         var bytes: Data?
         if let body {

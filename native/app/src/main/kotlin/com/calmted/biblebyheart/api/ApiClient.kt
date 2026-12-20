@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.api
 
+import com.calmted.biblebyheart.BuildConfig
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonException
 import com.calmted.biblebyheart.json.JsonObject
@@ -98,6 +99,7 @@ class ApiClient(
             // A redirect could lead away from the API's host; the API never sends one.
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", USER_AGENT)
             if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer $accessToken")
             if (body != null) {
                 val bytes = Json.encode(body).toByteArray(Charsets.UTF_8)
@@ -137,6 +139,9 @@ class ApiClient(
 
     companion object {
         const val VERSION_CHECK_INTERVAL_MS = 60_000L
+
+        /** How the app names itself, so the server counts requests by app and version; nothing about the person. */
+        val USER_AGENT = "BibleByHeart/${BuildConfig.VERSION_NAME} (Android)"
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val BUFFER_BYTES = 8 * 1024

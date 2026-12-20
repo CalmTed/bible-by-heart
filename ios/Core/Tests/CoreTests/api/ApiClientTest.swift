@@ -106,6 +106,8 @@ final class ApiClientTest: XCTestCase {
         XCTAssertEqual("POST", sent.method)
         XCTAssertEqual("application/json; charset=utf-8", sent.headers["Content-Type"])
         XCTAssertEqual("application/json", sent.headers["Accept"])
+        XCTAssertEqual(true, sent.headers["User-Agent"]?.hasPrefix("BibleByHeart/"))
+        XCTAssertEqual(true, sent.headers["User-Agent"]?.hasSuffix(" (iOS)"))
         XCTAssertEqual("Bearer token", sent.headers["Authorization"])
         XCTAssertEqual(body, try Json.decode(String(decoding: try XCTUnwrap(sent.body), as: UTF8.self)))
     }
