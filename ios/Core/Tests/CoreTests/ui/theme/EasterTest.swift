@@ -15,7 +15,8 @@ final class EasterTest: XCTestCase {
                 let name = try testCase.string("day")
                 let day = LocalDate(epochDay: try testCase.int64("epochDay"))
                 XCTAssertEqual(name, day.description)
-                XCTAssertEqual(try testCase.bool("holyWeek"), Easter.isHolyWeek(day), name)
+                XCTAssertEqual(try testCase.bool("beforeTomb"), Easter.isBeforeTomb(day), name)
+                XCTAssertEqual(try testCase.bool("inTomb"), Easter.isInTomb(day), name)
                 XCTAssertEqual(try testCase.bool("red"), Easter.isRed(day), name)
                 XCTAssertEqual(try testCase.bool("easterWeek"), Easter.isEasterWeek(day), name)
             }

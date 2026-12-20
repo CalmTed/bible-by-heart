@@ -16,11 +16,14 @@ object Easter {
         return LocalDate.of(year, march / 31, march % 31 + 1)
     }
 
-    /** Whether [day] is in Holy Week: Palm Sunday to the Saturday before Easter. */
-    fun isHolyWeek(day: LocalDate): Boolean = fromSunday(day) in -7..-1
+    /** Whether [day] leads to the cross: Palm Sunday to Good Friday. */
+    fun isBeforeTomb(day: LocalDate): Boolean = fromSunday(day) in -7..-2
 
-    /** Whether red takes the amber's place on [day]: Good Friday to Easter Sunday. */
-    fun isRed(day: LocalDate): Boolean = fromSunday(day) in -2..0
+    /** Whether Jesus lies in the tomb on [day]: the Saturday before Easter. */
+    fun isInTomb(day: LocalDate): Boolean = fromSunday(day) == -1L
+
+    /** Whether red takes the amber's place on [day]: Good Friday and the Saturday after it. */
+    fun isRed(day: LocalDate): Boolean = fromSunday(day) in -2..-1
 
     /** Whether [day] is in Easter week: Easter Sunday to the Saturday after it. */
     fun isEasterWeek(day: LocalDate): Boolean = fromSunday(day) in 0..6

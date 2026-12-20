@@ -32,8 +32,9 @@ class EasterTest {
     fun eachWindowHoldsItsDaysOfTheYearAndNoOther() {
         val year = generateSequence(LocalDate.of(2027, 1, 1)) { it.plusDays(1) }.takeWhile { it.year == 2027 }.toList()
         fun days(from: String, to: String) = year.filter { it >= LocalDate.parse(from) && it <= LocalDate.parse(to) }
-        assertEquals(days("2027-03-21", "2027-03-27"), year.filter(Easter::isHolyWeek))
-        assertEquals(days("2027-03-26", "2027-03-28"), year.filter(Easter::isRed))
+        assertEquals(days("2027-03-21", "2027-03-26"), year.filter(Easter::isBeforeTomb))
+        assertEquals(days("2027-03-27", "2027-03-27"), year.filter(Easter::isInTomb))
+        assertEquals(days("2027-03-26", "2027-03-27"), year.filter(Easter::isRed))
         assertEquals(days("2027-03-28", "2027-04-03"), year.filter(Easter::isEasterWeek))
     }
 }

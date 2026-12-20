@@ -6,7 +6,8 @@ final class EasterArtTest: XCTestCase {
 
     private let pictures: [(String, (Bool, UInt32) -> Artwork)] = [
         ("crown", { CrownOfThorns.of(trainedToday: $0, lineColor: $1) }),
-        ("tomb", { EmptyTomb.of(trainedToday: $0, lineColor: $1) }),
+        ("closed tomb", { Tomb.of(open: false, trainedToday: $0, lineColor: $1) }),
+        ("open tomb", { Tomb.of(open: true, trainedToday: $0, lineColor: $1) }),
     ]
 
     /// Keeps the smallest box holding every point the paths pass through.

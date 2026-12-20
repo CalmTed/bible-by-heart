@@ -13,11 +13,14 @@ public enum Easter {
         return (try? LocalDate(year: year, month: march / 31, day: march % 31 + 1)) ?? .min
     }
 
-    /// Whether `day` is in Holy Week: Palm Sunday to the Saturday before Easter.
-    public static func isHolyWeek(_ day: LocalDate) -> Bool { (-7 ... -1).contains(fromSunday(day)) }
+    /// Whether `day` leads to the cross: Palm Sunday to Good Friday.
+    public static func isBeforeTomb(_ day: LocalDate) -> Bool { (-7 ... -2).contains(fromSunday(day)) }
 
-    /// Whether red takes the amber's place on `day`: Good Friday to Easter Sunday.
-    public static func isRed(_ day: LocalDate) -> Bool { (-2...0).contains(fromSunday(day)) }
+    /// Whether Jesus lies in the tomb on `day`: the Saturday before Easter.
+    public static func isInTomb(_ day: LocalDate) -> Bool { fromSunday(day) == -1 }
+
+    /// Whether red takes the amber's place on `day`: Good Friday and the Saturday after it.
+    public static func isRed(_ day: LocalDate) -> Bool { (-2 ... -1).contains(fromSunday(day)) }
 
     /// Whether `day` is in Easter week: Easter Sunday to the Saturday after it.
     public static func isEasterWeek(_ day: LocalDate) -> Bool { (0...6).contains(fromSunday(day)) }

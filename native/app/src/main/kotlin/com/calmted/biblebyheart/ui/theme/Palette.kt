@@ -95,7 +95,7 @@ data class Palette(
             trophy = 0xFFF0B400.toInt(),
         )
 
-        /** The colors from Good Friday to Easter Sunday: a deep red, as of blood. */
+        /** The colors on Good Friday and the Saturday after it: a deep red, as of blood. */
         val DARK_RED = DARK.red(
             accent = 0xFFDE4249.toInt(), gradientTop = 0xFF8E1019.toInt(), gradientBottom = 0xFFB51820.toInt(),
         )

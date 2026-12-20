@@ -4,15 +4,16 @@ import XCTest
 final class HomePictureTest: XCTestCase {
     private let line: UInt32 = 0xFF12_3456
 
-    func testTheCrownOfThornsStandsFromPalmSundayToTheSaturdayBeforeEaster() throws {
+    func testTheCrownOfThornsStandsFromPalmSundayToGoodFriday() throws {
         XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-03-20")))
         XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-21")))
-        XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-27")))
+        XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-26")))
     }
 
-    func testTheEmptyTombStandsFromEasterSundayToTheNextSaturday() throws {
-        XCTAssertEqual(.tomb, HomePicture.kind(try LocalTimes.date("2027-03-28")))
-        XCTAssertEqual(.tomb, HomePicture.kind(try LocalTimes.date("2027-04-03")))
+    func testTheTombIsClosedOnTheSaturdayAndOpenFromEasterSundayToTheNextSaturday() throws {
+        XCTAssertEqual(.closedTomb, HomePicture.kind(try LocalTimes.date("2027-03-27")))
+        XCTAssertEqual(.openTomb, HomePicture.kind(try LocalTimes.date("2027-03-28")))
+        XCTAssertEqual(.openTomb, HomePicture.kind(try LocalTimes.date("2027-04-03")))
         XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-04-04")))
     }
 
@@ -27,7 +28,8 @@ final class HomePictureTest: XCTestCase {
     func testEachKindDrawsItsOwnPicture() {
         XCTAssertEqual(Manger.width, HomePicture.of(.manger, trainedToday: true, lineColor: line).width)
         XCTAssertEqual(CrownOfThorns.width, HomePicture.of(.crown, trainedToday: true, lineColor: line).width)
-        XCTAssertEqual(EmptyTomb.of(trainedToday: true, lineColor: line), HomePicture.of(.tomb, trainedToday: true, lineColor: line))
+        XCTAssertEqual(
+            Tomb.of(open: true, trainedToday: true, lineColor: line), HomePicture.of(.openTomb, trainedToday: true, lineColor: line))
         XCTAssertEqual(Sword.width, HomePicture.of(.sword, trainedToday: true, lineColor: line).width)
     }
 

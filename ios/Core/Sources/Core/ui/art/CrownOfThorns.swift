@@ -1,4 +1,4 @@
-/// The crown of thorns for home in Holy Week: woven branches round a ring seen from a little above,
+/// The crown of thorns for home before Good Friday ends: woven branches round a ring seen from a little above,
 /// thorns outward. On a day already trained it is drawn in color with its shadow; on a day not
 /// trained yet only its outline is drawn, in the line color given.
 public enum CrownOfThorns {

@@ -62,7 +62,7 @@ public struct Palette: Equatable, Sendable {
         trophy: 0xFFF0_B400
     )
 
-    /// The colors from Good Friday to Easter Sunday: a deep red, as of blood.
+    /// The colors on Good Friday and the Saturday after it: a deep red, as of blood.
     public static let darkRed = dark.red(accent: 0xFFDE_4249, gradientTop: 0xFF8E_1019, gradientBottom: 0xFFB5_1820)
     public static let lightRed = light.red(accent: 0xFF75_0A12, gradientTop: 0xFFB5_121C, gradientBottom: 0xFF8E_0D17)
 

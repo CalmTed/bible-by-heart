@@ -10,7 +10,8 @@ class EasterArtTest {
 
     private val pictures = listOf(
         Art("crown", CrownOfThorns.WIDTH, CrownOfThorns.HEIGHT, CrownOfThorns::of),
-        Art("tomb", EmptyTomb.WIDTH, EmptyTomb.HEIGHT, EmptyTomb::of),
+        Art("closed tomb", Tomb.WIDTH, Tomb.HEIGHT) { trained, line -> Tomb.of(open = false, trained, line) },
+        Art("open tomb", Tomb.WIDTH, Tomb.HEIGHT) { trained, line -> Tomb.of(open = true, trained, line) },
     )
 
     /** The smallest box holding every point the artwork's paths pass through. */

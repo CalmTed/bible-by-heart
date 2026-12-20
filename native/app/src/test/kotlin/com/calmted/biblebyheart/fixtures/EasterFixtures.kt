@@ -14,7 +14,8 @@ internal object EasterFixtures {
             obj(
                 "day" to str(day.toString()),
                 "epochDay" to JsonInteger(day.toEpochDay()),
-                "holyWeek" to JsonBoolean(Easter.isHolyWeek(day)),
+                "beforeTomb" to JsonBoolean(Easter.isBeforeTomb(day)),
+                "inTomb" to JsonBoolean(Easter.isInTomb(day)),
                 "red" to JsonBoolean(Easter.isRed(day)),
                 "easterWeek" to JsonBoolean(Easter.isEasterWeek(day)),
             )

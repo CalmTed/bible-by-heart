@@ -145,13 +145,13 @@ class PaletteTest {
     }
 
     @Test
-    fun redTakesTheAmbersPlaceFromGoodFridayToEasterSundayOnly() {
+    fun redTakesTheAmbersPlaceOnGoodFridayAndTheSaturdayOnly() {
         val friday = LocalDate.of(2027, 3, 26)
-        for (day in listOf(friday, friday.plusDays(1), friday.plusDays(2))) {
+        for (day in listOf(friday, friday.plusDays(1))) {
             assertEquals(Palette.LIGHT_RED, Palette.of(isDark = false, day))
             assertEquals(Palette.DARK_RED, Palette.of(isDark = true, day))
         }
-        for (day in listOf(friday.minusDays(1), friday.plusDays(3))) {
+        for (day in listOf(friday.minusDays(1), friday.plusDays(2))) {
             assertEquals(Palette.LIGHT, Palette.of(isDark = false, day))
             assertEquals(Palette.DARK, Palette.of(isDark = true, day))
         }

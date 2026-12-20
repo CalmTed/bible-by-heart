@@ -126,12 +126,12 @@ final class PaletteTest: XCTestCase {
         }
     }
 
-    func testRedTakesTheAmbersPlaceFromGoodFridayToEasterSundayOnly() throws {
-        for day in ["2027-03-26", "2027-03-27", "2027-03-28"] {
+    func testRedTakesTheAmbersPlaceOnGoodFridayAndTheSaturdayOnly() throws {
+        for day in ["2027-03-26", "2027-03-27"] {
             XCTAssertEqual(.lightRed, Palette.of(isDark: false, try LocalTimes.date(day)), day)
             XCTAssertEqual(.darkRed, Palette.of(isDark: true, try LocalTimes.date(day)), day)
         }
-        for day in ["2027-03-25", "2027-03-29"] {
+        for day in ["2027-03-25", "2027-03-28"] {
             XCTAssertEqual(.light, Palette.of(isDark: false, try LocalTimes.date(day)), day)
             XCTAssertEqual(.dark, Palette.of(isDark: true, try LocalTimes.date(day)), day)
         }

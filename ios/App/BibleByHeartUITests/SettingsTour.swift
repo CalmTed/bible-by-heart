@@ -71,7 +71,17 @@ final class SettingsTour: XCTestCase {
         expect(title(app, "Settings"), "settings after Good Friday's home")
         for _ in 0..<4 { app.swipeUp() }
         sleep(3)
-        // Easter Monday: the empty tomb, in the usual colors again.
+        // The Saturday: the closed tomb, still in red.
+        setSeason(app, "2027-03-27")
+        back(app)
+        expect(app.buttons["Train"].firstMatch, "home on Holy Saturday")
+        sleep(2)
+        shot("home-closed-tomb")
+        open.tap()
+        expect(title(app, "Settings"), "settings after Holy Saturday's home")
+        for _ in 0..<4 { app.swipeUp() }
+        sleep(3)
+        // Easter Monday: the open tomb, in the usual colors again.
         setSeason(app, "2027-03-29")
         back(app)
         expect(app.buttons["Train"].firstMatch, "home on Easter Monday")
