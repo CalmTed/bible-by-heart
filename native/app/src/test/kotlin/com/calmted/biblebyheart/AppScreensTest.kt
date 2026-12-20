@@ -85,6 +85,8 @@ class AppScreensTest {
         chooseFilter = { _, _ -> },
         changePassage = { _, _, _ -> },
         loadHome = {},
+        loadHomeMessages = {},
+        closeHomeMessage = {},
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
         loadTrainModes = {},
         addTrainMode = { _, _ -> },

@@ -63,6 +63,16 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         }
     }
 
+    /** The last answer of bbh-api with the messages for home, as it came; null until one came. */
+    fun homeMessages(): String? = text(HOME_MESSAGES)
+
+    fun setHomeMessages(json: String) = setText(HOME_MESSAGES, json)
+
+    /** The ids of the messages for home the person closed, as a JSON list; null until one was closed. */
+    fun closedMessages(): String? = text(CLOSED_MESSAGES)
+
+    fun setClosedMessages(json: String) = setText(CLOSED_MESSAGES, json)
+
     private fun time(key: String): Long? {
         val text = text(key) ?: return null
         return text.toLongOrNull() ?: throw StoredDataException("unreadable $key: $text")
@@ -93,5 +103,7 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val ACCOUNT_SESSION = "account-session"
         const val SELECTED_TAG_MADE_AT = "selected-tag-made-at"
         const val HISTORY_DAYS_ZONE = "history-days-zone"
+        const val HOME_MESSAGES = "home-messages"
+        const val CLOSED_MESSAGES = "closed-messages"
     }
 }

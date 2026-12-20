@@ -13,6 +13,7 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.DaysInARow
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.MilestoneText
+import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.SettingsIcon
 import com.calmted.biblebyheart.ui.art.TapArtworkView
 import com.calmted.biblebyheart.ui.kit.BottomInset
@@ -50,13 +51,17 @@ import java.time.LocalDate
  * grows into a sheet of them (see [TrainModeSheet]) and runs [train] with the chosen mode's id;
  * otherwise it runs [train] with null, for the active mode. Passages runs [passages], Stats
  * [stats], the sliders [settings] and the bug [report]. A tap on a trained day runs [openDay]
- * with that day.
+ * with that day. Fedir's messages show under the top row, in [language] (see [HomeMessagesView]),
+ * from [loadMessages]; a closed one is kept by [closeMessage].
  */
 class HomeScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
     private val loadSummary: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
+    private val language: AppLanguage,
+    private val loadMessages: (onLoaded: (KeptMessages) -> Unit) -> Unit,
+    private val closeMessage: (id: String) -> Unit,
     val train: (trainModeId: String?) -> Unit,
     val addPassages: () -> Unit,
     val passages: () -> Unit,
@@ -290,6 +295,12 @@ class HomeScreen(
             marginStart = edge
             marginEnd = edge
         })
+        val messages = HomeMessagesView(context, theme, clock, language, loadMessages, closeMessage)
+        column.addView(messages, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = edge
+            marginEnd = edge
+            topMargin = theme.dp(Metrics.SPACE_S)
+        })
         column.addView(Space(context), LinearLayout.LayoutParams(0, 0, ABOVE))
 
         val name = Label(context, theme, TextStyle.DISPLAY).apply {
@@ -371,7 +382,7 @@ class HomeScreen(
             override fun onViewDetachedFromWindow(view: View) {}
         })
 
-        parts = listOf(top, block, trained, toolbar)
+        parts = listOf(top, messages, block, trained, toolbar)
         summary?.let(::show)
         return root
     }

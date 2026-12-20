@@ -135,6 +135,8 @@ class MainActivity : Activity() {
             data::chooseFilter,
             data::changePassage,
             data::loadHome,
+            data::loadHomeMessages,
+            data::closeHomeMessage,
             data::chooseTrainMode,
             data::loadTrainModes,
             data::addTrainMode,

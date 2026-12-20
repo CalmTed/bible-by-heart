@@ -45,6 +45,10 @@
 "home_train" = "Train";
 "home_passages" = "Passages";
 "home_settings" = "Settings";
+"home_message_news" = "News";
+"home_message_problem" = "Problem";
+"home_message_maintenance" = "Maintenance";
+"home_message_close" = "Close the message";
 "home_stats" = "Stats";
 "home_add_passages" = "Add passages";
 "home_train_modes" = "Training modes";

@@ -26,7 +26,9 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportQueue
 import com.calmted.biblebyheart.feedback.ReportSender
+import com.calmted.biblebyheart.home.HomeMessages
 import com.calmted.biblebyheart.home.HomeSummary
+import com.calmted.biblebyheart.home.KeptMessages
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
@@ -243,6 +245,27 @@ class AppData(context: Context) {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         storage.run({ HomeSummary.load(it, now, zone) }, onLoaded)
+    }
+
+    /**
+     * Hands [onLoaded] the messages for home the phone keeps, on the main thread, then asks bbh-api
+     * for the current ones and hands those over too once kept. Offline, or with a server that has
+     * none to give, the kept ones stay.
+     */
+    fun loadHomeMessages(onLoaded: (KeptMessages) -> Unit) {
+        storage.run({ HomeMessages.kept(it.device) }) { kept ->
+            kept.onSuccess(onLoaded)
+            executor.run({ HomeMessages.fetch(api) }) { fetched ->
+                fetched.onSuccess { served ->
+                    storage.run({ HomeMessages.keepServed(it.device, served) }) { result -> result.onSuccess(onLoaded) }
+                }.onFailure { Log.w(LOG_TAG, "Home messages not fetched", it) }
+            }
+        }
+    }
+
+    /** Closes the message for home [id] on this phone for good. */
+    fun closeHomeMessage(id: String) {
+        storage.run({ HomeMessages.close(it.device, id) }) {}
     }
 
     /** Reads what the stats screen shows, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */

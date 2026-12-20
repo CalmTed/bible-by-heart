@@ -58,6 +58,16 @@ public final class DeviceStore {
         }
     }
 
+    /// The last answer of bbh-api with the messages for home, as it came; nil until one came.
+    public func homeMessages() throws -> String? { try text(Self.homeMessages) }
+
+    public func setHomeMessages(_ json: String) throws { try setText(Self.homeMessages, json) }
+
+    /// The ids of the messages for home the person closed, as a JSON list; nil until one was closed.
+    public func closedMessages() throws -> String? { try text(Self.closedMessages) }
+
+    public func setClosedMessages(_ json: String) throws { try setText(Self.closedMessages, json) }
+
     private func time(_ key: String) throws -> Int64? {
         guard let text = try text(key) else { return nil }
         return try stored(Int64(text), "\(key): \(text)")
@@ -82,4 +92,6 @@ public final class DeviceStore {
     private static let accountSession = "account-session"
     private static let selectedTagMadeAt = "selected-tag-made-at"
     private static let historyDaysZone = "history-days-zone"
+    private static let homeMessages = "home-messages"
+    private static let closedMessages = "closed-messages"
 }

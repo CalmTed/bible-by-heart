@@ -28,6 +28,7 @@ import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
 import com.calmted.biblebyheart.home.HomeSummary
+import com.calmted.biblebyheart.home.KeptMessages
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.AddedPassage
@@ -37,6 +38,7 @@ import com.calmted.biblebyheart.onboarding.PassagePicker
 import com.calmted.biblebyheart.onboarding.WelcomePoint
 import com.calmted.biblebyheart.onboarding.WelcomeSection
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.art.CloseIcon
 import com.calmted.biblebyheart.passages.EditedText
@@ -125,7 +127,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * to a passage. All four call back on the main thread once stored. A filter chosen reaches the passage list below at once.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
- * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight; a
+ * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight, and
+ * Fedir's messages [loadHomeMessages] hands over, a closed one kept by [closeHomeMessage]; a
  * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
  * once stored, and training opens after it. Training asks the tests [planTraining] hands over, on
  * the main thread, of one passage when it is given one, the saved session again when it is given
@@ -173,6 +176,8 @@ class AppScreens(
     private val chooseFilter: (filter: PassageFilter, onStored: () -> Unit) -> Unit,
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
+    private val loadHomeMessages: (onLoaded: (KeptMessages) -> Unit) -> Unit,
+    private val closeHomeMessage: (id: String) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
     private val loadTrainModes: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
     private val addTrainMode: (name: String, onStored: () -> Unit) -> Unit,
@@ -343,6 +348,9 @@ class AppScreens(
     fun home(milestone: Milestone? = null): Screen = HomeScreen(
         HOME, theme, clock,
         if (milestone == null) loadHome else { onLoaded -> loadHome { onLoaded(it.map { s -> s.copy(milestone = milestone) }) } },
+        AppLanguage.of(interfaceLanguage.code) ?: AppLanguage.ENGLISH,
+        loadHomeMessages,
+        closeHomeMessage,
         train = { modeId ->
             if (modeId == null) {
                 navigator.push(training())

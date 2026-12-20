@@ -46,6 +46,10 @@
     <string name="home_train">Тренувати</string>
     <string name="home_passages">Уривки</string>
     <string name="home_settings">Налаштування</string>
+    <string name="home_message_news">Новини</string>
+    <string name="home_message_problem">Проблема</string>
+    <string name="home_message_maintenance">Технічні роботи</string>
+    <string name="home_message_close">Закрити повідомлення</string>
     <string name="home_stats">Статистика</string>
     <string name="home_add_passages">Додати уривки</string>
     <string name="home_train_modes">Режими тренування</string>

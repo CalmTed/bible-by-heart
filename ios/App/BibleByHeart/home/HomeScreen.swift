@@ -14,13 +14,16 @@ import UIKit
 /// grows into a sheet of them (see `TrainModeSheet`) and runs `train` with the chosen mode's id;
 /// otherwise it runs `train` with nil, for the active mode. Passages runs `passages`, Stats
 /// `stats`, the sliders `settings` and the bug `report`. A tap on a trained day runs
-/// `openDay` with that day.
+/// `openDay` with that day. Fedir's messages show under the top row (see `HomeMessagesView`),
+/// from `loadMessages`; a closed one is kept by `closeMessage`.
 @MainActor
 final class HomeScreen: Screen {
     private let theme: () -> Theme
     private let clock: FrameClock
     private let strings: Strings
     private let loadSummary: (_ onLoaded: @escaping (Result<HomeSummary, any Error>) -> Void) -> Void
+    private let loadMessages: (_ onLoaded: @escaping (KeptMessages) -> Void) -> Void
+    private let closeMessage: (_ id: String) -> Void
     let train: (_ trainModeId: String?) -> Void
     let addPassages: () -> Void
     let passages: () -> Void
@@ -37,6 +40,7 @@ final class HomeScreen: Screen {
 
     private var builtTheme: Theme?
     private var root: HomeRoot?
+    private var messages: HomeMessagesView?
     private var picture: UIView?
     private var days: Label?
     private var chart: DaysChart?
@@ -61,6 +65,8 @@ final class HomeScreen: Screen {
         clock: FrameClock,
         strings: Strings,
         loadSummary: @escaping (_ onLoaded: @escaping (Result<HomeSummary, any Error>) -> Void) -> Void,
+        loadMessages: @escaping (_ onLoaded: @escaping (KeptMessages) -> Void) -> Void,
+        closeMessage: @escaping (_ id: String) -> Void,
         train: @escaping (_ trainModeId: String?) -> Void,
         addPassages: @escaping () -> Void,
         passages: @escaping () -> Void,
@@ -73,6 +79,8 @@ final class HomeScreen: Screen {
         self.clock = clock
         self.strings = strings
         self.loadSummary = loadSummary
+        self.loadMessages = loadMessages
+        self.closeMessage = closeMessage
         self.train = train
         self.addPassages = addPassages
         self.passages = passages
@@ -234,6 +242,14 @@ final class HomeScreen: Screen {
                 self?.report()
             }, actions: [sliders])
 
+        let messages = HomeMessagesView(
+            theme: theme, clock: clock, strings: strings,
+            load: { [weak self] onLoaded in self?.loadMessages(onLoaded) },
+            close: { [weak self] id in self?.closeMessage(id) }
+        )
+        messages.onChange = { [weak root] in root?.setNeedsLayout() }
+        self.messages = messages
+
         let picture = UIView()
         picture.alpha = 0
         self.picture = picture
@@ -270,7 +286,7 @@ final class HomeScreen: Screen {
         self.toolbar = toolbar
         let confetti = Confetti(theme: theme, clock: clock)
         self.confetti = confetti
-        for part in [top, block, trained, toolbar, confetti] { root.addSubview(part) }
+        for part in [top, messages, block, trained, toolbar, confetti] { root.addSubview(part) }
 
         root.place = { [weak self] root in
             self?.layOut(root, top: top, block: block, name: name, trained: trained)
@@ -278,7 +294,7 @@ final class HomeScreen: Screen {
         root.onShown = { [weak self] in self?.load() }
         root.addSubview(DayFollower { [weak self] in self?.load() })
 
-        allParts = [top, block, trained, toolbar]
+        allParts = [top, messages, block, trained, toolbar]
         if let summary { show(summary) }
         return root
     }
@@ -310,6 +326,11 @@ final class HomeScreen: Screen {
         let topHeight = CGFloat(IconButton.size)
         let reach = ReportButton.reach
         place(top, CGRect(x: edge, y: first, width: width + reach, height: topHeight))
+        let messagesHeight = messages?.height(forWidth: width) ?? 0
+        let messagesRoom = messagesHeight == 0 ? 0 : CGFloat(Metrics.spaceS) + messagesHeight
+        if let messages {
+            place(messages, CGRect(x: edge, y: first + topHeight + CGFloat(Metrics.spaceS), width: width, height: messagesHeight))
+        }
 
         let nameHeight = name.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         let daysHeight = days.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
@@ -332,7 +353,7 @@ final class HomeScreen: Screen {
             + (daysLine.isHidden ? 0 : CGFloat(Metrics.spaceS) + lineHeight)
             + (celebration.isHidden ? 0 : CGFloat(Metrics.spaceM) + celebrationHeight)
         let around = CGFloat(Metrics.spaceS) + nameHeight + CGFloat(Metrics.spaceXS) + daysHeight
-        let room = last - first - topHeight
+        let room = last - first - topHeight - messagesRoom
 
         // The room above the picture and the chart's height when the picture is `logo` high.
         func share(_ logo: CGFloat) -> (above: CGFloat, chart: CGFloat) {
@@ -351,7 +372,7 @@ final class HomeScreen: Screen {
         let logoHeight = CGFloat(logo)
         let (above, chartHeight) = share(logoHeight)
 
-        let blockTop = first + topHeight + above
+        let blockTop = first + topHeight + messagesRoom + above
         let blockHeight = logoHeight + around
         place(block, CGRect(x: edge, y: blockTop, width: width, height: blockHeight))
         let logoWidth = logoHeight * CGFloat(HomePicture.ratio)

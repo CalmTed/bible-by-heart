@@ -17,6 +17,7 @@ public enum ApiEndpoint: String, CaseIterable, Sendable {
     case suggestionList = "api/suggestions/getList"
     case suggestionTexts = "api/suggestions/getTexts"
     case feedbackReport = "api/feedback/report"
+    case homeMessages = "api/messages/getCurrent"
 
     public var path: String { rawValue }
 }

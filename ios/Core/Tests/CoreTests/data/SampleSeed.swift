@@ -8,7 +8,8 @@
     /// training on most days, or `SEED_PERCENT` of them, of the last months up to now, some tests with slipped words. Runs
     /// only when `SEED_OUT` names the file to write (`scripts/mac.ps1 seed <months> [en|uk] [percent]`, with
     /// `SEED_MONTHS` and `SEED_LANGUAGE`, the language of the passages); the script puts the file in
-    /// the simulator's app.
+    /// the simulator's app. With `SEED_MESSAGES=1` home also has three messages from Fedir: news and a
+    /// problem written only in Ukrainian from now for a day, and maintenance from two minutes on for two.
     final class SampleSeed: XCTestCase {
         // Books are counted from 1 here, as people count them; a fourth number is the last verse.
         private static let english: [([Int], String)] = [
@@ -84,6 +85,7 @@
             let parts = Storage.Parts(db, clock: { clock.now })
             // No old app's data is moved over the sample.
             try parts.device.setOldAppMovedAt(now)
+            if ProcessInfo.processInfo.environment["SEED_MESSAGES"] == "1" { try parts.device.setHomeMessages(Self.sampleMessages(now)) }
             let random = SeededRandom(seed: Int64(now))
             let days = Int(today.epochDay - first.epochDay)
             var passages: [Passage] = []
@@ -144,6 +146,21 @@
         }
 
         /// The test a passage at `level` takes most.
+        /// bbh-api's answer with three messages for home around `now`.
+        private static func sampleMessages(_ now: Int64) -> String {
+            let day: Int64 = 24 * 60 * 60 * 1000
+            let minute: Int64 = 60 * 1000
+            return """
+                {"messages":[\
+                {"id":"news","kind":"news","start":\(now - minute),"end":\(now + day),\
+                "en":"Sync is coming soon: your passages on every phone.","uk":"Скоро синхронізація: твої уривки на кожному телефоні."},\
+                {"id":"problem","kind":"problem","start":\(now - minute),"end":\(now + day),"en":"",\
+                "uk":"Сервер повільний, зачекай, будь ласка."},\
+                {"id":"maintenance","kind":"maintenance","start":\(now + 2 * minute),"end":\(now + 4 * minute),\
+                "en":"Short maintenance now.","uk":"Зараз короткі технічні роботи."}]}
+                """
+        }
+
         private static func testLevel(_ level: PassageLevel) -> TestLevel {
             switch level {
             case .one: .l10

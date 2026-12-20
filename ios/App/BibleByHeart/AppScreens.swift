@@ -287,6 +287,11 @@ final class AppScreens {
                     MainActor.assumeIsolated { loaded.value(shown) }
                 }
             },
+            loadMessages: { onLoaded in
+                let loaded = OnMain(onLoaded)
+                data.loadHomeMessages { kept in MainActor.assumeIsolated { loaded.value(kept) } }
+            },
+            closeMessage: { id in data.closeHomeMessage(id) },
             train: { [weak self] modeId in
                 guard let self, let navigator = self.navigator else { return }
                 guard let modeId else { return navigator.push(self.training()) }

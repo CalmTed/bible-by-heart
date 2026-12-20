@@ -47,6 +47,10 @@
     <string name="home_train">Train</string>
     <string name="home_passages">Passages</string>
     <string name="home_settings">Settings</string>
+    <string name="home_message_news">News</string>
+    <string name="home_message_problem">Problem</string>
+    <string name="home_message_maintenance">Maintenance</string>
+    <string name="home_message_close">Close the message</string>
     <string name="home_stats">Stats</string>
     <string name="home_add_passages">Add passages</string>
     <string name="home_train_modes">Training modes</string>

@@ -45,6 +45,10 @@
 "home_train" = "Тренувати";
 "home_passages" = "Уривки";
 "home_settings" = "Налаштування";
+"home_message_news" = "Новини";
+"home_message_problem" = "Проблема";
+"home_message_maintenance" = "Технічні роботи";
+"home_message_close" = "Закрити повідомлення";
 "home_stats" = "Статистика";
 "home_add_passages" = "Додати уривки";
 "home_train_modes" = "Режими тренування";

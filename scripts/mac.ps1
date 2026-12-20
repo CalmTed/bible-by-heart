@@ -31,7 +31,8 @@
                          <months> months, written by the Core package's SampleSeed test (English
                          passages, or with "uk" Ukrainian ones), training on <percent> of the
                          days (80 unless given), then relaunch it (the app must be
-                         installed: run it once first).
+                         installed: run it once first). With $env:SEED_MESSAGES = '1', home
+                         has three sample messages from Fedir too.
     store                The App Store screenshots: the StoreShots UI test in English and in
                          Ukrainian over six months of sample use, on an iPhone of the size App
                          Store Connect asks for (the `bbh-store` simulator, made on first use);
@@ -119,7 +120,7 @@ function Get-FailuresScript {
 }
 
 function Set-SampleData([string]$months, [string]$language, [string]$percent = '80') {
-  Invoke-Mac "cd $remoteRoot/ios/Core && SEED_PERCENT=$percent SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$months SEED_LANGUAGE=$language swift test --scratch-path ../../build/core --filter SampleSeed"
+  Invoke-Mac "cd $remoteRoot/ios/Core && SEED_MESSAGES=$env:SEED_MESSAGES SEED_PERCENT=$percent SEED_OUT=`$HOME/bbh/seed.db SEED_MONTHS=$months SEED_LANGUAGE=$language swift test --scratch-path ../../build/core --filter SampleSeed"
   # The app keeps its database in Application Support; the old one and its journal go first.
   Invoke-Mac "$(Get-SimulatorScript) && xcrun simctl terminate $simulatorName $bundleId || true; data=`$(xcrun simctl get_app_container $simulatorName $bundleId data) && mkdir -p `"`$data/Library/Application Support`" && rm -f `"`$data/Library/Application Support/bible-by-heart.db`"* && cp $remoteRoot/seed.db `"`$data/Library/Application Support/bible-by-heart.db`""
 }

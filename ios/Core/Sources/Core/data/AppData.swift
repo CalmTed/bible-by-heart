@@ -411,6 +411,29 @@ public final class AppData: Sendable {
         storage.run({ try HomeSummary.load($0, now: now, zone: zone) }, onResult: onLoaded)
     }
 
+    /// Hands `onLoaded` the messages for home the phone keeps, on the main thread, then asks bbh-api
+    /// for the current ones and hands those over too once kept. Offline, or with a server that has
+    /// none to give, the kept ones stay.
+    public func loadHomeMessages(_ onLoaded: @escaping @Sendable (KeptMessages) -> Void) {
+        let api = api
+        let executor = executor
+        let storage = storage
+        storage.run({ try HomeMessages.kept($0.device) }) { kept in
+            if case .success(let messages) = kept { onLoaded(messages) }
+            executor.run({ try HomeMessages.fetch(api) }) { fetched in
+                guard case .success(let served) = fetched else { return }
+                storage.run({ try HomeMessages.keepServed($0.device, served) }) { result in
+                    if case .success(let messages) = result { onLoaded(messages) }
+                }
+            }
+        }
+    }
+
+    /// Closes the message for home `id` on this phone for good.
+    public func closeHomeMessage(_ id: String) {
+        storage.run({ try HomeMessages.close($0.device, id) }) { _ in }
+    }
+
     /// Stores the train mode `id` as the one a session starts with, then calls `onStored` on the
     /// main thread; a failed write is only kept in the log.
     public func chooseTrainMode(_ id: String, onStored: @escaping @Sendable () -> Void) {
