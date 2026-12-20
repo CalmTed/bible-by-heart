@@ -244,7 +244,7 @@ private final class AddButton: PressControl {
         self.theme = theme
         disc = theme.gradient(radius: Self.button / 2)
         plus = ArtworkView(PlusIcon.of(theme.palette.accent), theme: theme, height: Self.icon)
-        check = ArtworkView(CheckIcon.of(theme.palette.text), theme: theme, height: Self.icon)
+        check = ArtworkView(CheckIcon.of(theme.palette.onAccent), theme: theme, height: Self.icon)
         super.init(clock: clock, onPress: onPress)
         theme.rounded(inside, color: theme.palette.surface, radius: Self.button / 2 - Metrics.outline)
         disc.addSublayer(inside)

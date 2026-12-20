@@ -187,7 +187,7 @@ final class PassageListScreen: Screen {
         table.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: CGFloat(Metrics.spaceL)))
 
         let add = RoundButton(
-            theme: theme, clock: clock, icon: ArtworkView(PlusIcon.of(theme.palette.text), theme: theme, height: RoundButton.icon),
+            theme: theme, clock: clock, icon: ArtworkView(PlusIcon.of(theme.palette.onAccent), theme: theme, height: RoundButton.icon),
             description: strings("passage_list_add")
         ) { [weak self] in self?.openAdd() }
         self.add = add

@@ -270,7 +270,7 @@ final class DaysChart: UIView {
             for box in marks.map(\.box) {
                 draw(
                     DaysLayout.number(box.day.total), centeredAt: CGFloat(box.midX), top: CGFloat(box.top + DaysLayout.numberPad),
-                    bold: box.day.date == days.today, color: box.day.total == 0 ? p.textSecond : p.text, alpha: seen)
+                    bold: box.day.date == days.today, color: box.day.total == 0 ? p.textSecond : p.onAccent, alpha: seen)
             }
         }
         for (i, day) in days.days.suffix(names.count).enumerated() {

@@ -2,12 +2,12 @@ import Core
 import XCTest
 
 final class ButtonColorsTest: XCTestCase {
-    private let palettes: [Palette] = [.dark, .light]
+    private let palettes: [Palette] = [.dark, .light, .darkRed, .lightRed]
 
     func testPrimaryIsFilledWithTheAccentGradient() {
         for p in palettes {
             XCTAssertEqual(
-                ButtonColors(top: p.gradientTop, bottom: p.gradientBottom, outlined: false, text: p.text),
+                ButtonColors(top: p.gradientTop, bottom: p.gradientBottom, outlined: false, text: p.onAccent),
                 .of(.primary, enabled: true, palette: p))
         }
     }

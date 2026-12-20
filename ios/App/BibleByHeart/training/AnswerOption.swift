@@ -15,6 +15,8 @@ final class AnswerOption: PressControl {
     private let alignment: NSTextAlignment
     private let label = UILabel()
     private let check: ArtworkView
+    /// The check on the filled answer.
+    private let filledCheck: ArtworkView
     private let ring: CAGradientLayer
     private let inside: CALayer
 
@@ -32,6 +34,7 @@ final class AnswerOption: PressControl {
         self.style = style
         self.alignment = alignment
         check = ArtworkView(CheckIcon.of(theme.palette.text), theme: theme, height: Self.checkHeight)
+        filledCheck = ArtworkView(CheckIcon.of(theme.palette.onAccent), theme: theme, height: Self.checkHeight)
         let outline = theme.gradientOutline(radius: Metrics.corner)
         ring = outline.ring
         inside = outline.inside
@@ -43,8 +46,10 @@ final class AnswerOption: PressControl {
         label.isAccessibilityElement = false
         label.isUserInteractionEnabled = false
         check.isUserInteractionEnabled = false
+        filledCheck.isUserInteractionEnabled = false
         addSubview(label)
         addSubview(check)
+        addSubview(filledCheck)
         show(text)
         show(.plain)
     }
@@ -69,7 +74,8 @@ final class AnswerOption: PressControl {
         ring.isHidden = !(filled || outlined)
         inside.isHidden = !outlined
         layer.backgroundColor = theme.color(palette.surface).cgColor
-        check.isHidden = !(mark == .pickedRight || mark == .shownRight)
+        check.isHidden = mark != .shownRight
+        filledCheck.isHidden = !filled
         paintText()
         accessibilityTraits = isEnabled ? .button : [.button, .notEnabled]
         if mark == .pickedRight || mark == .shownRight { accessibilityTraits.insert(.selected) }
@@ -81,8 +87,10 @@ final class AnswerOption: PressControl {
 
     private func paintText() {
         let quiet = mark == .pickedWrong || mark == .quiet
+        let filled = mark == .pickedRight
+        let plain = filled ? theme.palette.onAccent : theme.palette.text
         let text = NSMutableAttributedString(
-            attributedString: theme.text(shownText, style, color: quiet ? theme.palette.textSecond : theme.palette.text))
+            attributedString: theme.text(shownText, style, color: quiet ? theme.palette.textSecond : plain))
         let whole = NSRange(location: 0, length: text.length)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = CGFloat(style.lineSpacing)
@@ -91,7 +99,7 @@ final class AnswerOption: PressControl {
         if mark == .pickedWrong { text.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: whole) }
         if marked > 0 {
             let part = NSRange(location: 0, length: min(marked, text.length))
-            text.addAttribute(.foregroundColor, value: theme.color(theme.palette.accent), range: part)
+            text.addAttribute(.foregroundColor, value: theme.color(filled ? theme.palette.onAccent : theme.palette.accent), range: part)
             text.addAttribute(.font, value: UIFont.boldSystemFont(ofSize: theme.font(style).pointSize), range: part)
         }
         label.adjustsFontForContentSizeCategory = true
@@ -138,6 +146,7 @@ final class AnswerOption: PressControl {
             x: bounds.width - CGFloat(Metrics.spaceL) - side.width, y: (bounds.height - side.height) / 2, width: side.width,
             height: side.height
         )
+        filledCheck.frame = check.frame
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         ring.frame = bounds

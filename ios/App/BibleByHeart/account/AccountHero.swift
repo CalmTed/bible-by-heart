@@ -26,8 +26,8 @@ final class AccountHero: PressControl {
         let initial = account.initial
         let inside: UIView =
             initial.isEmpty
-            ? ArtworkView(FieldIcons.person(theme.palette.text), theme: theme, height: Self.icon)
-            : Label(theme: theme, style: .display, text: initial)
+            ? ArtworkView(FieldIcons.person(theme.palette.onAccent), theme: theme, height: Self.icon)
+            : Label(theme: theme, style: .display, text: initial, color: theme.palette.onAccent)
         inside.translatesAutoresizingMaskIntoConstraints = false
         picture.addSubview(inside)
         let column = UIStackView(arrangedSubviews: [picture, Self.centered(theme, .heading, name)])

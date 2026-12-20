@@ -25,7 +25,7 @@ final class HomeToolbar: UIView {
     ) {
         self.strings = strings
         let p = theme.palette
-        trainLabel = Label(theme: theme, style: .button, text: strings("home_train"))
+        trainLabel = Label(theme: theme, style: .button, text: strings("home_train"), color: p.onAccent)
         passagesButton = HomeToolbar.side(theme, clock, PassagesIcon.of(p.text), strings("home_passages"), passages)
         statsButton = HomeToolbar.side(theme, clock, StatsIcon.of(p.text), strings("home_stats"), stats)
         trainButton = Pressable(clock: clock, description: strings("home_train"), onPress: train)
@@ -34,7 +34,7 @@ final class HomeToolbar: UIView {
         theme.rounded(layer, color: p.surface, radius: 0)
 
         trainButton.layer.insertSublayer(trainFill, at: 0)
-        let play = ArtworkView(PlayIcon.of(p.text), theme: theme, height: Self.play)
+        let play = ArtworkView(PlayIcon.of(p.onAccent), theme: theme, height: Self.play)
         let content = UIStackView(arrangedSubviews: [play, trainLabel])
         content.axis = .horizontal
         content.alignment = .center

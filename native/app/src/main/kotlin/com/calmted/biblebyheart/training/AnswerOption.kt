@@ -38,6 +38,9 @@ class AnswerOption(
     }
     private val check = ArtworkView(context, CheckIcon.of(theme.palette.text), theme.dp(CHECK))
 
+    /** The check on the filled answer. */
+    private val filledCheck = ArtworkView(context, CheckIcon.of(theme.palette.onAccent), theme.dp(CHECK))
+
     var text: CharSequence
         get() = label.text
         set(value) {
@@ -54,9 +57,11 @@ class AnswerOption(
         val start = if ((textGravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) == Gravity.START) theme.dp(Metrics.SPACE_L) else side
         label.setPadding(start, theme.dp(Metrics.SPACE_M), side, theme.dp(Metrics.SPACE_M))
         addView(label, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        addView(check, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL or Gravity.END).apply {
-            marginEnd = theme.dp(Metrics.SPACE_L)
-        })
+        for (view in listOf(check, filledCheck)) {
+            addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL or Gravity.END).apply {
+                marginEnd = theme.dp(Metrics.SPACE_L)
+            })
+        }
         isClickable = true
         isFocusable = true
         show(Mark.PLAIN)
@@ -71,10 +76,17 @@ class AnswerOption(
             Mark.PICKED_WRONG, Mark.QUIET -> theme.rounded(palette.surface, Metrics.CORNER)
         }
         val quiet = mark == Mark.PICKED_WRONG || mark == Mark.QUIET
-        label.setTextColor(if (quiet) palette.textSecond else palette.text)
+        label.setTextColor(
+            when {
+                quiet -> palette.textSecond
+                mark == Mark.PICKED_RIGHT -> palette.onAccent
+                else -> palette.text
+            },
+        )
         label.paintFlags = if (mark == Mark.PICKED_WRONG) label.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
         else label.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-        check.visibility = if (mark == Mark.PICKED_RIGHT || mark == Mark.SHOWN_RIGHT) View.VISIBLE else View.GONE
+        check.visibility = if (mark == Mark.SHOWN_RIGHT) View.VISIBLE else View.GONE
+        filledCheck.visibility = if (mark == Mark.PICKED_RIGHT) View.VISIBLE else View.GONE
         isSelected = mark == Mark.PICKED_RIGHT || mark == Mark.SHOWN_RIGHT
     }
 

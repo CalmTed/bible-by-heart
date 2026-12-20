@@ -4,7 +4,14 @@ import XCTest
 final class HomePictureTest: XCTestCase {
     private let line: UInt32 = 0xFF12_3456
 
-    func testDecemberShowsTheMangerAndEveryOtherMonthTheSword() throws {
+    func testTheCrownOfThornsStandsFromPalmSundayToTheSaturdayBeforeEaster() throws {
+        XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-03-20")))
+        XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-21")))
+        XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-27")))
+        XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-03-28")))
+    }
+
+    func testDecemberShowsTheMangerAndTheDaysOutsideASeasonTheSword() throws {
         XCTAssertEqual(.manger, HomePicture.kind(try LocalTimes.date("2026-12-01")))
         XCTAssertEqual(.manger, HomePicture.kind(try LocalTimes.date("2026-12-31")))
         XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2026-11-30")))
@@ -14,6 +21,7 @@ final class HomePictureTest: XCTestCase {
 
     func testEachKindDrawsItsOwnPicture() {
         XCTAssertEqual(Manger.width, HomePicture.of(.manger, trainedToday: true, lineColor: line).width)
+        XCTAssertEqual(CrownOfThorns.width, HomePicture.of(.crown, trainedToday: true, lineColor: line).width)
         XCTAssertEqual(Sword.width, HomePicture.of(.sword, trainedToday: true, lineColor: line).width)
     }
 

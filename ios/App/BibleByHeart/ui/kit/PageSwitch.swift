@@ -52,7 +52,7 @@ final class PageSwitch: UIView {
         let p = theme.palette
         for (i, label) in labels.enumerated() {
             let near = min(max(1 - abs(position - Float(i)), 0), 1)
-            theme.style(label, names[i], .bodyStrong, color: blend(p.textSecond, p.text, near))
+            theme.style(label, names[i], .bodyStrong, color: blend(p.textSecond, p.onAccent, near))
             label.accessibilityTraits = pages.current == i ? [.button, .selected] : .button
         }
     }

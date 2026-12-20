@@ -111,7 +111,7 @@ class Theme(
                 Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             val dark = appearance.isDark(systemIsDark)
             return Theme(
-                palette = if (dark) Palette.DARK else Palette.LIGHT,
+                palette = Palette.of(dark, SeasonDay.get()),
                 isDark = dark,
                 density = context.resources.displayMetrics.density,
                 scriptureSize = scriptureSize,

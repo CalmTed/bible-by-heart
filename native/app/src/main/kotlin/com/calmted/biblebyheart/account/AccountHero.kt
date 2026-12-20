@@ -43,9 +43,9 @@ class AccountHero(
         }
         val initial = account.initial
         val inside: View = if (initial.isEmpty()) {
-            ArtworkView(context, FieldIcons.person(theme.palette.text), theme.dp(ICON))
+            ArtworkView(context, FieldIcons.person(theme.palette.onAccent), theme.dp(ICON))
         } else {
-            Label(context, theme, TextStyle.DISPLAY).apply {
+            Label(context, theme, TextStyle.DISPLAY, theme.palette.onAccent).apply {
                 text = initial
                 includeFontPadding = false
             }

@@ -26,7 +26,7 @@ public struct ButtonColors: Equatable, Sendable {
             return ButtonColors(top: palette.emptyMark, bottom: palette.emptyMark, outlined: false, text: palette.textSecond)
         }
         return switch kind {
-        case .primary: ButtonColors(top: palette.gradientTop, bottom: palette.gradientBottom, outlined: false, text: palette.text)
+        case .primary: ButtonColors(top: palette.gradientTop, bottom: palette.gradientBottom, outlined: false, text: palette.onAccent)
         case .secondary: ButtonColors(top: palette.gradientTop, bottom: palette.gradientBottom, outlined: true, text: palette.text)
         case .danger: ButtonColors(top: palette.dangerTop, bottom: palette.dangerBottom, outlined: false, text: palette.text)
         }

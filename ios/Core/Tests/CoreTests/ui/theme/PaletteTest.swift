@@ -3,7 +3,9 @@ import Foundation
 import XCTest
 
 final class PaletteTest: XCTestCase {
-    private let palettes: [(String, Palette)] = [("dark", .dark), ("light", .light)]
+    private let palettes: [(String, Palette)] = [
+        ("dark", .dark), ("light", .light), ("dark red", .darkRed), ("light red", .lightRed),
+    ]
 
     /// The WCAG contrast ratio of two opaque colors, from 1 (same) to 21 (black on white).
     private func contrast(_ a: UInt32, _ b: UInt32) -> Double {
@@ -58,9 +60,30 @@ final class PaletteTest: XCTestCase {
     func testTextReadsOnBothEndsOfTheFilledGradient() {
         for (appearance, palette) in palettes {
             for stop in [palette.gradientTop, palette.gradientBottom] {
-                XCTAssertGreaterThanOrEqual(contrast(palette.text, stop), 3, "text on gradient in \(appearance)")
+                XCTAssertGreaterThanOrEqual(contrast(palette.onAccent, stop), 3, "text on gradient in \(appearance)")
             }
         }
+    }
+
+    /// A calendar's day is the gradient at a share of its strength over the background.
+    func testACalendarsDayReadsAtEveryShade() {
+        for (appearance, palette) in palettes {
+            for stop in [palette.gradientTop, palette.gradientBottom] {
+                for percent in 0...100 {
+                    let share = Float(percent) / 100
+                    let ratio = contrast(palette.onAccent(share), blend(palette.background, stop, share))
+                    XCTAssertGreaterThanOrEqual(ratio, 3, "\(appearance) at \(share)")
+                }
+            }
+        }
+    }
+
+    /// A day of more verses is always further from the empty mark: darker on white, brighter on dark.
+    func testTheRedsHeatmapGrowsWithEveryTone() {
+        let light = (0...Heatmap.tones).map { luminance(Heatmap.color(.lightRed, $0)) }
+        XCTAssertEqual(light.sorted(by: >), light)
+        let dark = (1...Heatmap.tones).map { luminance(Heatmap.color(.darkRed, $0)) }
+        XCTAssertEqual(dark.sorted(), dark)
     }
 
     func testTextReadsOnBothEndsOfTheDangerGradient() {
@@ -89,14 +112,28 @@ final class PaletteTest: XCTestCase {
         }
     }
 
-    func testAttentionAndDangerAreRedsApartFromTheAmber() {
+    func testAttentionAndDangerAreToldApartFromTheAccentByRedAndAmber() {
         for (appearance, palette) in palettes {
-            for red in [palette.attention, palette.dangerTop, palette.dangerBottom] {
+            let warning = [palette.attention, palette.dangerTop, palette.dangerBottom]
+            let accent = [palette.accent, palette.gradientTop, palette.gradientBottom]
+            let (reds, ambers) = appearance.hasSuffix("red") ? (accent, warning) : (warning, accent)
+            for red in reds {
                 XCTAssertTrue((-15.0...16.0).contains(hue(red)), "red in \(appearance): \(hue(red))")
             }
-            for amber in [palette.accent, palette.gradientTop, palette.gradientBottom] {
+            for amber in ambers {
                 XCTAssertTrue((22.0...50.0).contains(hue(amber)), "amber in \(appearance): \(hue(amber))")
             }
+        }
+    }
+
+    func testRedTakesTheAmbersPlaceFromGoodFridayToEasterSundayOnly() throws {
+        for day in ["2027-03-26", "2027-03-27", "2027-03-28"] {
+            XCTAssertEqual(.lightRed, Palette.of(isDark: false, try LocalTimes.date(day)), day)
+            XCTAssertEqual(.darkRed, Palette.of(isDark: true, try LocalTimes.date(day)), day)
+        }
+        for day in ["2027-03-25", "2027-03-29"] {
+            XCTAssertEqual(.light, Palette.of(isDark: false, try LocalTimes.date(day)), day)
+            XCTAssertEqual(.dark, Palette.of(isDark: true, try LocalTimes.date(day)), day)
         }
     }
 

@@ -1,11 +1,17 @@
 package com.calmted.biblebyheart.ui.theme
 
+import com.calmted.biblebyheart.stats.Heatmap
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import kotlin.math.pow
 
 class PaletteTest {
-    private val palettes = mapOf("dark" to Palette.DARK, "light" to Palette.LIGHT)
+    private val palettes = mapOf(
+        "dark" to Palette.DARK, "light" to Palette.LIGHT,
+        "dark red" to Palette.DARK_RED, "light red" to Palette.LIGHT_RED,
+    )
 
     /** The WCAG contrast ratio of two opaque colors, from 1 (same) to 21 (black on white). */
     private fun contrast(a: Int, b: Int): Double {
@@ -47,10 +53,37 @@ class PaletteTest {
     fun textReadsOnBothEndsOfTheFilledGradient() {
         for ((appearance, palette) in palettes) {
             for (stop in listOf(palette.gradientTop, palette.gradientBottom)) {
-                val ratio = contrast(palette.text, stop)
+                val ratio = contrast(palette.onAccent, stop)
                 assertTrue("text on gradient in $appearance: $ratio", ratio >= 3.0)
             }
         }
+    }
+
+    /** A calendar's day is the gradient at a share of its strength over the background. */
+    @Test
+    fun aCalendarsDayReadsAtEveryShade() {
+        for ((appearance, palette) in palettes) for (stop in listOf(palette.gradientTop, palette.gradientBottom)) {
+            for (percent in 0..100) {
+                val share = percent / 100f
+                val ratio = contrast(palette.onAccent(share), blend(palette.background, stop, share))
+                assertTrue("$appearance at $share: $ratio", ratio >= 3.0)
+            }
+        }
+    }
+
+    /** A day of more verses is always further from the empty mark: darker on white, brighter on dark. */
+    @Test
+    fun theRedsHeatmapGrowsWithEveryTone() {
+        val light = (0..Heatmap.TONES).map { luminance(Heatmap.color(Palette.LIGHT_RED, it)) }
+        assertEquals(light.sortedDescending(), light)
+        val dark = (1..Heatmap.TONES).map { luminance(Heatmap.color(Palette.DARK_RED, it)) }
+        assertEquals(dark.sorted(), dark)
+    }
+
+    /** In the usual colors the text on the accent is the usual text. */
+    @Test
+    fun onlyTheDeepRedHasATextOfItsOwn() {
+        for (palette in listOf(Palette.DARK, Palette.LIGHT)) assertEquals(palette.text, palette.onAccent)
     }
 
     @Test
@@ -101,14 +134,40 @@ class PaletteTest {
     }
 
     @Test
-    fun attentionAndDangerAreRedsApartFromTheAmber() {
+    fun attentionAndDangerAreToldApartFromTheAccentByRedAndAmber() {
         for ((appearance, palette) in palettes) {
-            for (red in listOf(palette.attention, palette.dangerTop, palette.dangerBottom)) {
-                assertTrue("red in $appearance: ${hue(red)}", hue(red) in -15.0..16.0)
-            }
-            for (amber in listOf(palette.accent, palette.gradientTop, palette.gradientBottom)) {
-                assertTrue("amber in $appearance: ${hue(amber)}", hue(amber) in 22.0..50.0)
-            }
+            val warning = listOf(palette.attention, palette.dangerTop, palette.dangerBottom)
+            val accent = listOf(palette.accent, palette.gradientTop, palette.gradientBottom)
+            val (reds, ambers) = if (appearance.endsWith("red")) accent to warning else warning to accent
+            for (red in reds) assertTrue("red in $appearance: ${hue(red)}", hue(red) in -15.0..16.0)
+            for (amber in ambers) assertTrue("amber in $appearance: ${hue(amber)}", hue(amber) in 22.0..50.0)
+        }
+    }
+
+    @Test
+    fun redTakesTheAmbersPlaceFromGoodFridayToEasterSundayOnly() {
+        val friday = LocalDate.of(2027, 3, 26)
+        for (day in listOf(friday, friday.plusDays(1), friday.plusDays(2))) {
+            assertEquals(Palette.LIGHT_RED, Palette.of(isDark = false, day))
+            assertEquals(Palette.DARK_RED, Palette.of(isDark = true, day))
+        }
+        for (day in listOf(friday.minusDays(1), friday.plusDays(3))) {
+            assertEquals(Palette.LIGHT, Palette.of(isDark = false, day))
+            assertEquals(Palette.DARK, Palette.of(isDark = true, day))
+        }
+    }
+
+    @Test
+    fun onlyTheAccentAndTheWarningsChangeInTheRedDays() {
+        for ((usual, red) in listOf(Palette.DARK to Palette.DARK_RED, Palette.LIGHT to Palette.LIGHT_RED)) {
+            assertEquals(
+                usual,
+                red.copy(
+                    accent = usual.accent, attention = usual.attention,
+                    gradientTop = usual.gradientTop, gradientBottom = usual.gradientBottom, onAccent = usual.onAccent,
+                    dangerTop = usual.dangerTop, dangerBottom = usual.dangerBottom,
+                ),
+            )
         }
     }
 

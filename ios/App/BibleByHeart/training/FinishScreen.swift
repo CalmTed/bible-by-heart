@@ -701,7 +701,8 @@ private final class FinishSteps: UIView {
             steps.append(shape)
             if big {
                 let number = Label(
-                    theme: theme, style: .captionStrong, text: String(step), color: filled ? theme.palette.text : theme.palette.textSecond)
+                    theme: theme, style: .captionStrong, text: String(step),
+                    color: filled ? theme.palette.onAccent : theme.palette.textSecond)
                 number.textAlignment = .center
                 addSubview(number)
                 numbers.append(number)

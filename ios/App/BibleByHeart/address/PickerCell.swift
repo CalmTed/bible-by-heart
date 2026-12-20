@@ -74,7 +74,7 @@ final class PickerCell: PressControl {
             string: label,
             attributes: [
                 .font: UIFont.systemFont(ofSize: max(size, 1), weight: weight),
-                .foregroundColor: theme.color(theme.palette.text),
+                .foregroundColor: theme.color(mark == .end ? theme.palette.onAccent : theme.palette.text),
             ])
         text.frame = bounds
     }

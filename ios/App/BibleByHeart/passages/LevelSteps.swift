@@ -96,7 +96,8 @@ private final class Step: PressControl {
         ring.isHidden = !chosen && !ready
         inside.isHidden = chosen
         layer.backgroundColor = theme.color(plate).cgColor
-        number.textColor = theme.color(earned ? theme.palette.text : theme.palette.textSecond)
+        number.textColor = theme.color(
+            chosen ? theme.palette.onAccent : earned ? theme.palette.text : theme.palette.textSecond)
         alpha = earned ? 1 : CGFloat(Metrics.disabledAlpha)
     }
 

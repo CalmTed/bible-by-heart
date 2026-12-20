@@ -36,7 +36,7 @@ class HomeToolbar(
     train: () -> Unit,
     stats: () -> Unit,
 ) : LinearLayout(context) {
-    private val trainLabel = Label(context, theme, TextStyle.BUTTON).apply { setText(R.string.home_train) }
+    private val trainLabel = Label(context, theme, TextStyle.BUTTON, theme.palette.onAccent).apply { setText(R.string.home_train) }
 
     /** The wide gradient Train button in the middle. */
     val trainButton: LinearLayout
@@ -56,7 +56,7 @@ class HomeToolbar(
             gravity = Gravity.CENTER
             background = theme.gradient(Metrics.CORNER_PILL)
             val icon = theme.dp(PLAY)
-            addView(ArtworkView(context, PlayIcon.of(theme.palette.text), icon), LayoutParams(icon, icon))
+            addView(ArtworkView(context, PlayIcon.of(theme.palette.onAccent), icon), LayoutParams(icon, icon))
             addView(trainLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
                 marginStart = theme.dp(Metrics.SPACE_S)
             })

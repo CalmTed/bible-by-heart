@@ -53,6 +53,7 @@ import com.calmted.biblebyheart.ui.kit.openWebLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.SeasonDay
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import kotlin.random.Random
@@ -344,6 +345,15 @@ class SettingsScreen(
         }
     }
 
+    /** Asks a day and builds the app again in the look of its season. */
+    private fun trySeason() {
+        val host = root ?: return
+        SeasonDayDialog(host.context, theme(), clock) { day ->
+            SeasonDay.tried = day
+            relook()
+        }.showIn(host)
+    }
+
     /** The developer rows, shown only while developer mode is on. */
     private fun developerGroup(column: LinearLayout, on: Boolean) {
         val context = column.context
@@ -370,7 +380,12 @@ class SettingsScreen(
         )
         RowGroup.addTo(
             box, theme(), context.getString(R.string.settings_try),
-            tries.map { tryRow(context, it.label, it.run) } + tryRow(context, R.string.settings_try_reminder) { tryReminder(context) },
+            tries.map { tryRow(context, it.label, it.run) } +
+                opens(
+                    context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_try_season,
+                    value = { SeasonDay.tried?.toString() },
+                ) { trySeason() } +
+                tryRow(context, R.string.settings_try_reminder) { tryReminder(context) },
         )
         column.addView(box)
         shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }

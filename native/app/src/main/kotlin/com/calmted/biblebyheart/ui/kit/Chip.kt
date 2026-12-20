@@ -52,6 +52,7 @@ class Chip(
 
     private fun paint() {
         background = if (isSelected) theme.gradient(Metrics.CORNER) else theme.rounded(restColor, Metrics.CORNER)
+        setTextColor(if (isSelected) theme.palette.onAccent else theme.palette.text)
     }
 
     private companion object {

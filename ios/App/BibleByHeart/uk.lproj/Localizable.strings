@@ -360,6 +360,10 @@
 "settings_try_welcome" = "Привітання";
 "settings_try_move_missed" = "Старі дані не перенесено";
 "settings_try_copy_moved" = "Старі дані з денної копії";
+"settings_try_season" = "Вигляд на дату";
+"settings_try_season_hint" = "2027-03-26; порожньо — сьогодні";
+"settings_try_season_show" = "Показати";
+"settings_try_season_wrong" = "Немає такої дати";
 "settings_try_reminder" = "Сповіщення-нагадування";
 "settings_try_reminder_off" = "Сповіщення для застосунку вимкнені";
 "settings_developer_password_title" = "Введи відповідь на число";

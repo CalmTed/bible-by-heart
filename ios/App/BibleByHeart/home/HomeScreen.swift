@@ -177,7 +177,7 @@ final class HomeScreen: Screen {
     /// so the picture is built again only when it or its look changes.
     private func showPicture(trainedToday: Bool) {
         guard let theme = builtTheme, let holder = picture else { return }
-        let kind = HomePicture.kind(LocalDate.of(Storage.systemClock(), in: .current))
+        let kind = HomePicture.kind(SeasonDay.get())
         if holder.subviews.isEmpty || pictureKind != kind || pictureTrained != trainedToday {
             holder.subviews.forEach { $0.removeFromSuperview() }
             let effect = HomePicture.tapEffect(kind, trainedToday: trainedToday, lineColor: theme.palette.text)

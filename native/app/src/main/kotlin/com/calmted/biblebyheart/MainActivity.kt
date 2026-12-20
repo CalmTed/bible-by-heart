@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowInsetsController
 import android.window.BackEvent
@@ -27,11 +28,14 @@ import com.calmted.biblebyheart.share.KnownTranslation
 import com.calmted.biblebyheart.share.parseSharedPassage
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.AppLanguage
+import com.calmted.biblebyheart.ui.kit.DayFollower
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Palette
+import com.calmted.biblebyheart.ui.theme.SeasonDay
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.lang.ref.WeakReference
 import java.time.LocalDate
@@ -82,6 +86,8 @@ class MainActivity : Activity() {
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
         setContentView(root)
+        // Easter's red comes and goes with the day, also while the app stays open.
+        addContentView(DayFollower(this, ::followSeason), ViewGroup.LayoutParams(0, 0))
         val stack = savedInstanceState?.getBundle(STACK)
         look?.let { return open(root, clock, it, stack) }
         savedStack = stack
@@ -105,6 +111,7 @@ class MainActivity : Activity() {
     /** Builds the screens in [look] and puts [stack] on [root], or the start's own route when there is none. */
     private fun open(root: NavigatorView, clock: FrameClock, look: Look, stack: Bundle?) {
         val theme = Theme.of(this, look.appearance, look.scriptureSize)
+        shownTheme = theme
         val data = data
         val screens = AppScreens(
             { theme }, clock, ::findRoute, data::copyNoteSeen,
@@ -174,6 +181,15 @@ class MainActivity : Activity() {
             route(root, screens, look)
         }
         barsFor(theme)
+    }
+
+    /** The theme the screens were built in; null until they are. */
+    private var shownTheme: Theme? = null
+
+    /** On a new day, builds the app again when its colors are no longer the day's. */
+    private fun followSeason() {
+        val shown = shownTheme ?: return
+        if (shown.palette != Palette.of(shown.isDark, SeasonDay.get())) recreate()
     }
 
     /**

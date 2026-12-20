@@ -54,6 +54,7 @@ class SharedFixturesTest {
         "daily-mix" to TrainingFixtures.dailyMixCases(),
         "level-rise" to LevelRiseFixtures.cases(),
         "days-forms" to DaysFormFixtures.cases(),
+        "easter" to EasterFixtures.cases(),
     )
 
     /** Kotlin's seeded random, call by call, so the Swift twin draws the same numbers from a seed. */

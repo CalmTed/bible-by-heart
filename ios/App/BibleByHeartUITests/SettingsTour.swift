@@ -59,14 +59,26 @@ final class SettingsTour: XCTestCase {
         app.swipeUp()
         shot("settings-developer")
 
+        // Good Friday set by hand builds the app again in red, with the crown of thorns on home.
+        setSeason(app, "2027-03-26")
+        expect(row(app, "Look on a date"), "the settings in Good Friday's look")
+        shot("settings-red")
+        back(app)
+        expect(app.buttons["Train"].firstMatch, "home on Good Friday")
+        sleep(2)
+        shot("home-red")
+        open.tap()
+        expect(title(app, "Settings"), "settings after Good Friday's home")
+        for _ in 0..<4 { app.swipeUp() }
+        sleep(3)
+        setSeason(app, "")
+
         // A try row opens home celebrating a sample milestone, on top of the settings.
         row(app, "Celebration on home").tap()
         expect(app.buttons["Train"].firstMatch, "home celebrating")
         sleep(2)
         shot("settings-try-home")
-        // Home has no arrow back: the swipe from the screen's edge goes back.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        back(app)
         expect(resetAll, "the settings again")
 
         app.swipeDown()
@@ -95,6 +107,30 @@ final class SettingsTour: XCTestCase {
         row(app, "Мова").tap()
         app.buttons["Як у телефоні"].tap()
         expect(title(app, "Settings"), "settings in the phone's language")
+    }
+
+    /// Sets the day whose season the app shows in the developer group; empty for today.
+    @MainActor
+    private func setSeason(_ app: XCUIApplication, _ day: String) {
+        let season = row(app, "Look on a date")
+        expect(season, "the season's row")
+        season.tap()
+        let field = app.textFields.firstMatch
+        expect(field, "the season's field")
+        let typed = field.value as? String ?? ""
+        field.tap()
+        if typed.count == 10 { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10)) }
+        field.typeText(day)
+        app.buttons["Show"].tap()
+        XCTAssertTrue(app.buttons["Show"].waitForNonExistence(timeout: 8), "the season's dialog closes")
+        sleep(2)
+    }
+
+    /// No screen here has an arrow back: the swipe from the screen's edge goes back.
+    @MainActor
+    private func back(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
     }
 
     /// A settings row, named by its title and maybe a line after it.

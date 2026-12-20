@@ -565,7 +565,7 @@ class FinishScreen(
         val radius = side / 2f
         (1..PassageLevel.entries.size).forEach { step ->
             val filled = step <= passage.level
-            addView(Label(context, theme, TextStyle.CAPTION_STRONG, if (filled) theme.palette.text else theme.palette.textSecond).apply {
+            addView(Label(context, theme, TextStyle.CAPTION_STRONG, if (filled) theme.palette.onAccent else theme.palette.textSecond).apply {
                 gravity = Gravity.CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 if (big) text = step.toString()

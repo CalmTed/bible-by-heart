@@ -87,7 +87,7 @@ final class MonthDays: UIView {
             }
             let number = "\(day.day)" as NSString
             let attributes: [NSAttributedString.Key: Any] = [
-                .font: numberFont, .foregroundColor: theme.color(trained ? p.text : p.textSecond),
+                .font: numberFont, .foregroundColor: theme.color(trained ? p.onAccent(time.shade(day)) : p.textSecond),
             ]
             let size = number.size(withAttributes: attributes)
             number.draw(at: CGPoint(x: box.midX - size.width / 2, y: box.midY - size.height / 2), withAttributes: attributes)

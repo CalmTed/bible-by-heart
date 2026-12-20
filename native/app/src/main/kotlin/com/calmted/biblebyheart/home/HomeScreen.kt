@@ -29,6 +29,7 @@ import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Motion
+import com.calmted.biblebyheart.ui.theme.SeasonDay
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.time.LocalDate
@@ -196,7 +197,7 @@ class HomeScreen(
     private fun showPicture(trainedToday: Boolean) {
         val theme = builtTheme ?: return
         val holder = picture ?: return
-        val kind = HomePicture.kind(LocalDate.now())
+        val kind = HomePicture.kind(SeasonDay.get())
         if (holder.childCount == 0 || pictureKind != kind || pictureTrained != trainedToday) {
             holder.removeAllViews()
             val effect = HomePicture.tapEffect(kind, trainedToday, theme.palette.text)

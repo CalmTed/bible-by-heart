@@ -20,7 +20,7 @@ struct Theme {
         locale: Locale
     ) -> Theme {
         let dark = appearance.isDark(systemIsDark: traits.userInterfaceStyle == .dark)
-        return Theme(palette: dark ? .dark : .light, isDark: dark, scriptureSize: scriptureSize, locale: locale)
+        return Theme(palette: .of(isDark: dark, SeasonDay.get()), isDark: dark, scriptureSize: scriptureSize, locale: locale)
     }
 
     /// The UIKit color of an ARGB number from the palette.

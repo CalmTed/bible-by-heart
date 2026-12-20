@@ -467,6 +467,10 @@
     <string name="settings_try_welcome">Welcome</string>
     <string name="settings_try_move_missed">Old data not moved</string>
     <string name="settings_try_copy_moved">Old data from the daily copy</string>
+    <string name="settings_try_season">Look on a date</string>
+    <string name="settings_try_season_hint">2027-03-26; empty for today</string>
+    <string name="settings_try_season_show">Show</string>
+    <string name="settings_try_season_wrong">No such date</string>
     <string name="settings_try_reminder">Reminder notification</string>
     <string name="settings_try_reminder_off">Notifications are off for the app</string>
     <string name="settings_developer_password_title">Enter answer to number</string>

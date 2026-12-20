@@ -245,7 +245,7 @@ class DaysChart(
         if (days.form == DaysForm.WEEK) {
             for (box in marks.map { it.box }) {
                 val paint = if (box.day.date == days.today) todayNumberPaint else numberPaint
-                paint.color = if (box.day.total == 0) p.textSecond else p.text
+                paint.color = if (box.day.total == 0) p.textSecond else p.onAccent
                 paint.alpha = alpha
                 val baseline = box.top + theme.dp(DaysLayout.NUMBER_PAD) - paint.fontMetrics.ascent
                 canvas.drawText(DaysLayout.number(box.day.total), (box.left + box.right) / 2, baseline, paint)

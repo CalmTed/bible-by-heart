@@ -360,6 +360,10 @@
 "settings_try_welcome" = "Welcome";
 "settings_try_move_missed" = "Old data not moved";
 "settings_try_copy_moved" = "Old data from the daily copy";
+"settings_try_season" = "Look on a date";
+"settings_try_season_hint" = "2027-03-26; empty for today";
+"settings_try_season_show" = "Show";
+"settings_try_season_wrong" = "No such date";
 "settings_try_reminder" = "Reminder notification";
 "settings_try_reminder_off" = "Notifications are off for the app";
 "settings_developer_password_title" = "Enter answer to number";

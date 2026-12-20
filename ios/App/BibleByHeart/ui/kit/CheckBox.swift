@@ -19,7 +19,9 @@ final class CheckBox: PressControl {
         let outline = theme.gradientOutline(radius: Metrics.cornerInput / 2)
         box = outline.ring
         inside = outline.inside
-        mark = ArtworkView(CheckIcon.of(theme.palette.background), theme: theme, height: Self.size)
+        let p = theme.palette
+        // The check is cut out of the fill; on Easter's deep red a dark background would not show.
+        mark = ArtworkView(CheckIcon.of(p.onAccent == p.text ? p.background : p.onAccent), theme: theme, height: Self.size)
         label = Label(theme: theme, style: .body, text: title)
         isOn = on
         self.onChange = onChange

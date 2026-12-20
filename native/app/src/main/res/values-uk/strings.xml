@@ -516,6 +516,10 @@
     <string name="settings_try_welcome">Привітання</string>
     <string name="settings_try_move_missed">Старі дані не перенесено</string>
     <string name="settings_try_copy_moved">Старі дані з денної копії</string>
+    <string name="settings_try_season">Вигляд на дату</string>
+    <string name="settings_try_season_hint">2027-03-26; порожньо — сьогодні</string>
+    <string name="settings_try_season_show">Показати</string>
+    <string name="settings_try_season_wrong">Немає такої дати</string>
     <string name="settings_try_reminder">Сповіщення-нагадування</string>
     <string name="settings_try_reminder_off">Сповіщення для застосунку вимкнені</string>
     <string name="settings_developer_password_title">Введи відповідь на число</string>

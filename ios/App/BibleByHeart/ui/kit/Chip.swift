@@ -57,7 +57,8 @@ final class Chip: PressControl {
 
     private func paintTitle() {
         let text = NSMutableAttributedString(
-            attributedString: theme.text(title, style, color: crossed ? theme.palette.textSecond : nil, alignment: .center))
+            attributedString: theme.text(
+                title, style, color: crossed ? theme.palette.textSecond : isSelected ? theme.palette.onAccent : nil, alignment: .center))
         if crossed {
             text.addAttribute(
                 .strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: 0, length: text.length))
@@ -67,7 +68,11 @@ final class Chip: PressControl {
     }
 
     override var isSelected: Bool {
-        didSet { if isSelected != oldValue { paint() } }
+        didSet {
+            guard isSelected != oldValue else { return }
+            paint()
+            paintTitle()
+        }
     }
 
     override var intrinsicContentSize: CGSize {

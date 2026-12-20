@@ -60,6 +60,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     @MainActor
     private func open(_ look: Look, saved: String?) {
         let root = RootViewController(look: look)
+        root.onNewColors = { [weak self] in self?.relook() }
         root.savedStack = saved
         savedWhileReading = nil
         pending = root
@@ -124,7 +125,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     /// Builds the app again in the look as stored now, the stack as it is: after a change of
-    /// language or theme, a restored backup or a removal, every screen shows the state as it is.
+    /// language or theme, a restored backup, a removal or the day's colors, every screen shows the state as it is.
     @MainActor
     private func relook() {
         guard let root = window?.rootViewController as? RootViewController else { return }
@@ -201,6 +202,12 @@ final class RootViewController: UIViewController {
     private(set) var navigator: Navigator<NavigatorView>?
     private var backSwipe: BackSwipeGesture?
 
+    /// Runs on a new day when the screens' colors are no longer the day's.
+    var onNewColors: () -> Void = {}
+
+    /// Whether the screens were built in Easter's red.
+    private let isRed = Easter.isRed(SeasonDay.get())
+
     /// The stack the system kept from the last run, until the screens are started.
     var savedStack: String?
 
@@ -224,6 +231,12 @@ final class RootViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "root"
+        // Easter's red comes and goes with the day, also while the app stays open.
+        view.addSubview(
+            DayFollower { [weak self] in
+                guard let self, self.isRed != Easter.isRed(SeasonDay.get()) else { return }
+                self.onNewColors()
+            })
         applyTheme()
     }
 

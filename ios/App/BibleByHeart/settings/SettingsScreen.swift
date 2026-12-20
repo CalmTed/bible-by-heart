@@ -360,10 +360,13 @@ final class SettingsScreen: Screen {
                     onPress: action.run)
             }
                 + [
+                    opens(RowIcons.code, "settings_try_season", value: { _ in SeasonDay.tried?.description }) { [weak self] in
+                        self?.trySeason()
+                    },
                     RowGroup.row(
                         theme: theme, clock: clock, icon: RowIcons.of(RowIcons.bell, theme.palette.accent),
                         title: strings("settings_try_reminder")
-                    ) { [weak self] in self?.tryReminder() }
+                    ) { [weak self] in self?.tryReminder() },
                 ]
         )
         if let before = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before) }
@@ -590,6 +593,22 @@ final class SettingsScreen: Screen {
                         return next
                     }, relooks: false))
         }.show(in: root)
+    }
+
+    /// Asks a day and builds the app again in the look of its season.
+    private func trySeason() {
+        guard let root else { return }
+        SeasonDayDialog(
+            theme: theme(), clock: clock, strings: strings,
+            onWrong: { [weak self] in
+                guard let self else { return }
+                self.toast(self.strings("settings_try_season_wrong"))
+            },
+            onDay: { [weak self] day in
+                SeasonDay.tried = day
+                self?.relook()
+            }
+        ).show(in: root)
     }
 
     /// Shows a reminder notification now, or says that notifications are off for the app.

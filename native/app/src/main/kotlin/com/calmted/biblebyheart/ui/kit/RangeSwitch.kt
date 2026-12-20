@@ -134,7 +134,7 @@ class RangeSwitch(
         val p = theme.palette
         labels.forEachIndexed { i, label ->
             val covered = ((minOf(right, (i + 1) * cell) - maxOf(left, i * cell)) / cell).coerceIn(0f, 1f)
-            label.setTextColor(blend(p.textSecond, p.text, covered))
+            label.setTextColor(blend(p.textSecond, p.onAccent, covered))
         }
         invalidate()
     }

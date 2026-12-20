@@ -117,7 +117,7 @@ final class RangeSwitch: UIView {
         let p = theme.palette
         for (i, label) in labels.enumerated() {
             let covered = RangeRun.covered(i, left: left, right: right, width: Float(bounds.width), count: names.count)
-            theme.style(label, names[i], .bodyStrong, color: blend(p.textSecond, p.text, covered))
+            theme.style(label, names[i], .bodyStrong, color: blend(p.textSecond, p.onAccent, covered))
         }
     }
 

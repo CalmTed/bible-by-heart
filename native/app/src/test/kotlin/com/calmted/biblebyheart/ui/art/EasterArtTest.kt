@@ -10,7 +10,7 @@ class EasterArtTest {
 
     private val pictures = listOf(
         Art("crown", CrownOfThorns.WIDTH, CrownOfThorns.HEIGHT, CrownOfThorns::of),
-        Art("dove", Dove.WIDTH, Dove.HEIGHT, Dove::of),
+        Art("tomb", EmptyTomb.WIDTH, EmptyTomb.HEIGHT, EmptyTomb::of),
     )
 
     /** The smallest box holding every point the artwork's paths pass through. */

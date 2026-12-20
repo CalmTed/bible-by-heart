@@ -169,7 +169,7 @@ class PassageListScreen(
         this.adapter = adapter
         // The list scrolls under the add button, so its last card stays clear of the button.
         val bottom = theme.dp(Metrics.SPACE_XXXL + RoundButton.SIZE + BottomInset.GAP)
-        val add = RoundButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add) { openAdd(root) }
+        val add = RoundButton(context, theme, clock, PlusIcon.of(p.onAccent), R.string.passage_list_add) { openAdd(root) }
         root.addView(add, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM or Gravity.END
             marginEnd = edge

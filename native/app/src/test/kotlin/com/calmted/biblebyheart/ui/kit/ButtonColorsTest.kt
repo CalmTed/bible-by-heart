@@ -9,12 +9,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ButtonColorsTest {
-    private val palettes = listOf(Palette.DARK, Palette.LIGHT)
+    private val palettes = listOf(Palette.DARK, Palette.LIGHT, Palette.DARK_RED, Palette.LIGHT_RED)
 
     @Test
     fun primaryIsFilledWithTheAccentGradient() {
         for (p in palettes) {
-            assertEquals(Colors(p.gradientTop, p.gradientBottom, false, p.text), Colors.of(Kind.PRIMARY, true, p))
+            assertEquals(Colors(p.gradientTop, p.gradientBottom, false, p.onAccent), Colors.of(Kind.PRIMARY, true, p))
         }
     }
 
@@ -26,7 +26,7 @@ class ButtonColorsTest {
     }
 
     @Test
-    fun dangerIsFilledRed() {
+    fun dangerIsFilledWithItsOwnGradient() {
         for (p in palettes) {
             assertEquals(Colors(p.dangerTop, p.dangerBottom, false, p.text), Colors.of(Kind.DANGER, true, p))
         }

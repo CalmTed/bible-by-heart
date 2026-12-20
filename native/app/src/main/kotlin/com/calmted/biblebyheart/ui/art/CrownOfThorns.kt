@@ -4,7 +4,7 @@ import com.calmted.biblebyheart.ui.art.Artwork.Fill
 import com.calmted.biblebyheart.ui.art.Artwork.Shape
 
 /**
- * The crown of thorns for home before Easter: woven branches round a ring seen from a little above,
+ * The crown of thorns for home in Holy Week: woven branches round a ring seen from a little above,
  * thorns outward. On a day already trained it is drawn in color with its shadow; on a day not
  * trained yet only its outline is drawn, in the line color given.
  */
@@ -14,6 +14,10 @@ object CrownOfThorns {
 
     fun of(trainedToday: Boolean, lineColor: Int): Artwork =
         if (trainedToday) colored else outline(lineColor)
+
+    /** The crown stays still when it is tapped. */
+    fun tapEffect(trainedToday: Boolean, lineColor: Int): TapEffect =
+        TapEffect(WIDTH, HEIGHT, durationMs = 1, base = of(trainedToday, lineColor), layers = emptyList())
 
     private val colored = Artwork(
         WIDTH, HEIGHT,
