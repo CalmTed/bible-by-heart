@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.home
 
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.CrownOfThorns
+import com.calmted.biblebyheart.ui.art.EmptyTomb
 import com.calmted.biblebyheart.ui.art.Manger
 import com.calmted.biblebyheart.ui.art.PathData
 import com.calmted.biblebyheart.ui.art.Sword
@@ -18,7 +19,13 @@ class HomePictureTest {
         assertEquals(HomePicture.Kind.SWORD, HomePicture.kind(LocalDate.of(2027, 3, 20)))
         assertEquals(HomePicture.Kind.CROWN, HomePicture.kind(LocalDate.of(2027, 3, 21)))
         assertEquals(HomePicture.Kind.CROWN, HomePicture.kind(LocalDate.of(2027, 3, 27)))
-        assertEquals(HomePicture.Kind.SWORD, HomePicture.kind(LocalDate.of(2027, 3, 28)))
+    }
+
+    @Test
+    fun theEmptyTombStandsFromEasterSundayToTheNextSaturday() {
+        assertEquals(HomePicture.Kind.TOMB, HomePicture.kind(LocalDate.of(2027, 3, 28)))
+        assertEquals(HomePicture.Kind.TOMB, HomePicture.kind(LocalDate.of(2027, 4, 3)))
+        assertEquals(HomePicture.Kind.SWORD, HomePicture.kind(LocalDate.of(2027, 4, 4)))
     }
 
     @Test
@@ -35,6 +42,8 @@ class HomePictureTest {
         assertEquals(Manger.WIDTH, HomePicture.of(HomePicture.Kind.MANGER, true, line).width)
         assertEquals(CrownOfThorns.of(true, line), HomePicture.of(HomePicture.Kind.CROWN, true, line))
         assertEquals(CrownOfThorns.of(false, line), HomePicture.of(HomePicture.Kind.CROWN, false, line))
+        assertEquals(EmptyTomb.of(true, line), HomePicture.of(HomePicture.Kind.TOMB, true, line))
+        assertEquals(EmptyTomb.of(false, line), HomePicture.of(HomePicture.Kind.TOMB, false, line))
         assertEquals(Sword.WIDTH, HomePicture.of(HomePicture.Kind.SWORD, true, line).width)
     }
 

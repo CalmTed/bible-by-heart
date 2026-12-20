@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.home
 
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.CrownOfThorns
+import com.calmted.biblebyheart.ui.art.EmptyTomb
 import com.calmted.biblebyheart.ui.art.Manger
 import com.calmted.biblebyheart.ui.art.Sword
 import com.calmted.biblebyheart.ui.art.TapEffect
@@ -9,17 +10,18 @@ import com.calmted.biblebyheart.ui.theme.Easter
 import java.time.LocalDate
 import java.time.Month
 
-/** The picture at the top of home: the manger in December, the crown of thorns in Holy Week, the sword on other days. */
+/** The picture at the top of home: the manger in December, the crown of thorns in Holy Week, the empty tomb in Easter week, the sword on other days. */
 object HomePicture {
     /** The room the picture is drawn in is this many times as wide as it is high; each picture fits inside it. */
     const val RATIO = Manger.WIDTH / Manger.HEIGHT
 
     /** Which picture [today] shows; also tells whether the one on screen has to be redrawn. */
-    enum class Kind { MANGER, CROWN, SWORD }
+    enum class Kind { MANGER, CROWN, TOMB, SWORD }
 
     fun kind(today: LocalDate): Kind = when {
         today.month == Month.DECEMBER -> Kind.MANGER
         Easter.isHolyWeek(today) -> Kind.CROWN
+        Easter.isEasterWeek(today) -> Kind.TOMB
         else -> Kind.SWORD
     }
 
@@ -27,6 +29,7 @@ object HomePicture {
     fun of(kind: Kind, trainedToday: Boolean, lineColor: Int): Artwork = when (kind) {
         Kind.MANGER -> Manger.of(trainedToday, lineColor)
         Kind.CROWN -> CrownOfThorns.of(trainedToday, lineColor)
+        Kind.TOMB -> EmptyTomb.of(trainedToday, lineColor)
         Kind.SWORD -> Sword.of(trainedToday, lineColor)
     }
 
@@ -34,6 +37,7 @@ object HomePicture {
     fun tapEffect(kind: Kind, trainedToday: Boolean, lineColor: Int): TapEffect = when (kind) {
         Kind.MANGER -> Manger.tapEffect(trainedToday, lineColor)
         Kind.CROWN -> CrownOfThorns.tapEffect(trainedToday, lineColor)
+        Kind.TOMB -> EmptyTomb.tapEffect(trainedToday, lineColor)
         Kind.SWORD -> Sword.tapEffect(trainedToday, lineColor)
     }
 }

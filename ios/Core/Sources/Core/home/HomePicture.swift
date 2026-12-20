@@ -1,17 +1,18 @@
 /// The picture at the top of home: the manger in December, the crown of thorns in Holy Week,
-/// the sword on other days.
+/// the empty tomb in Easter week, the sword on other days.
 public enum HomePicture {
     /// The room the picture is drawn in is this many times as wide as it is high; each picture fits inside it.
     public static let ratio: Float = Manger.width / Manger.height
 
     /// Which picture a day shows; also tells whether the one on screen has to be redrawn.
     public enum Kind: CaseIterable, Sendable {
-        case manger, crown, sword
+        case manger, crown, tomb, sword
     }
 
     public static func kind(_ today: LocalDate) -> Kind {
         if today.month == 12 { return .manger }
-        return Easter.isHolyWeek(today) ? .crown : .sword
+        if Easter.isHolyWeek(today) { return .crown }
+        return Easter.isEasterWeek(today) ? .tomb : .sword
     }
 
     /// `kind` in color when `trainedToday`, else only its outline in `lineColor`.
@@ -19,6 +20,7 @@ public enum HomePicture {
         switch kind {
         case .manger: Manger.of(trainedToday: trainedToday, lineColor: lineColor)
         case .crown: CrownOfThorns.of(trainedToday: trainedToday, lineColor: lineColor)
+        case .tomb: EmptyTomb.of(trainedToday: trainedToday, lineColor: lineColor)
         case .sword: Sword.of(trainedToday: trainedToday, lineColor: lineColor)
         }
     }
@@ -28,6 +30,7 @@ public enum HomePicture {
         switch kind {
         case .manger: Manger.tapEffect(trainedToday: trainedToday, lineColor: lineColor)
         case .crown: CrownOfThorns.tapEffect(trainedToday: trainedToday, lineColor: lineColor)
+        case .tomb: EmptyTomb.tapEffect(trainedToday: trainedToday, lineColor: lineColor)
         case .sword: Sword.tapEffect(trainedToday: trainedToday, lineColor: lineColor)
         }
     }

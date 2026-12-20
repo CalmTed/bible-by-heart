@@ -4,6 +4,11 @@ import XCTest
 final class EasterArtTest: XCTestCase {
     private let line: UInt32 = 0xFF12_3456
 
+    private let pictures: [(String, (Bool, UInt32) -> Artwork)] = [
+        ("crown", { CrownOfThorns.of(trainedToday: $0, lineColor: $1) }),
+        ("tomb", { EmptyTomb.of(trainedToday: $0, lineColor: $1) }),
+    ]
+
     /// Keeps the smallest box holding every point the paths pass through.
     private struct Bounds: PathData.Sink {
         var low: (Float, Float) = (.greatestFiniteMagnitude, .greatestFiniteMagnitude)
@@ -19,24 +24,28 @@ final class EasterArtTest: XCTestCase {
     }
 
     func testEveryPathOfBothLooksIsReadAndStaysOnTheCanvas() throws {
-        for trained in [true, false] {
-            var box = Bounds()
-            for shape in CrownOfThorns.of(trainedToday: trained, lineColor: line).shapes {
-                try PathData.draw(shape.d, into: &box)
+        for (name, of) in pictures {
+            for trained in [true, false] {
+                let art = of(trained, line)
+                var box = Bounds()
+                for shape in art.shapes { try PathData.draw(shape.d, into: &box) }
+                XCTAssertTrue(box.low.0 >= 0 && box.low.1 >= 0, "\(name) trained=\(trained) \(box)")
+                XCTAssertTrue(box.high.0 <= art.width && box.high.1 <= art.height, "\(name) trained=\(trained) \(box)")
             }
-            XCTAssertTrue(box.low.0 >= 0 && box.low.1 >= 0, "trained=\(trained) \(box)")
-            XCTAssertTrue(box.high.0 <= CrownOfThorns.width && box.high.1 <= CrownOfThorns.height, "trained=\(trained) \(box)")
         }
     }
 
     func testATrainedDayIsInColorWithoutTheLineColor() {
-        let shapes = CrownOfThorns.of(trainedToday: true, lineColor: line).shapes
-        XCTAssertTrue(shapes.allSatisfy { $0.stroke != line && $0.fill != .solid(line) })
-        XCTAssertTrue(shapes.contains { $0.fill != nil })
+        for (name, of) in pictures {
+            let shapes = of(true, line).shapes
+            XCTAssertTrue(shapes.allSatisfy { $0.stroke != line && $0.fill != .solid(line) }, name)
+            XCTAssertTrue(shapes.contains { $0.fill != nil }, name)
+        }
     }
 
     func testADayNotTrainedYetIsOnlyTheLineColor() {
-        let shapes = CrownOfThorns.of(trainedToday: false, lineColor: line).shapes
-        XCTAssertTrue(shapes.allSatisfy { $0.stroke == line || $0.fill == .solid(line) })
+        for (name, of) in pictures {
+            XCTAssertTrue(of(false, line).shapes.allSatisfy { $0.stroke == line || $0.fill == .solid(line) }, name)
+        }
     }
 }

@@ -71,6 +71,16 @@ final class SettingsTour: XCTestCase {
         expect(title(app, "Settings"), "settings after Good Friday's home")
         for _ in 0..<4 { app.swipeUp() }
         sleep(3)
+        // Easter Monday: the empty tomb, in the usual colors again.
+        setSeason(app, "2027-03-29")
+        back(app)
+        expect(app.buttons["Train"].firstMatch, "home on Easter Monday")
+        sleep(2)
+        shot("home-tomb")
+        open.tap()
+        expect(title(app, "Settings"), "settings after Easter Monday's home")
+        for _ in 0..<4 { app.swipeUp() }
+        sleep(3)
         setSeason(app, "")
 
         // A try row opens home celebrating a sample milestone, on top of the settings.

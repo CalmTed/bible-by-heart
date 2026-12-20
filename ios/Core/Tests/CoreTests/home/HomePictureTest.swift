@@ -8,7 +8,12 @@ final class HomePictureTest: XCTestCase {
         XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-03-20")))
         XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-21")))
         XCTAssertEqual(.crown, HomePicture.kind(try LocalTimes.date("2027-03-27")))
-        XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-03-28")))
+    }
+
+    func testTheEmptyTombStandsFromEasterSundayToTheNextSaturday() throws {
+        XCTAssertEqual(.tomb, HomePicture.kind(try LocalTimes.date("2027-03-28")))
+        XCTAssertEqual(.tomb, HomePicture.kind(try LocalTimes.date("2027-04-03")))
+        XCTAssertEqual(.sword, HomePicture.kind(try LocalTimes.date("2027-04-04")))
     }
 
     func testDecemberShowsTheMangerAndTheDaysOutsideASeasonTheSword() throws {
@@ -22,6 +27,7 @@ final class HomePictureTest: XCTestCase {
     func testEachKindDrawsItsOwnPicture() {
         XCTAssertEqual(Manger.width, HomePicture.of(.manger, trainedToday: true, lineColor: line).width)
         XCTAssertEqual(CrownOfThorns.width, HomePicture.of(.crown, trainedToday: true, lineColor: line).width)
+        XCTAssertEqual(EmptyTomb.of(trainedToday: true, lineColor: line), HomePicture.of(.tomb, trainedToday: true, lineColor: line))
         XCTAssertEqual(Sword.width, HomePicture.of(.sword, trainedToday: true, lineColor: line).width)
     }
 
