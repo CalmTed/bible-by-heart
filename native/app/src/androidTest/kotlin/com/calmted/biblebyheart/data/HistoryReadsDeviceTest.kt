@@ -34,7 +34,10 @@ class HistoryReadsDeviceTest {
     private val days = 75
     private val words = "In the beginning was the Word and the Word was with God and the Word was God".split(' ')
 
-    /** [days] days of sample use, several sessions a day, a fifth of the tests with a slip; the time is the last day's evening. */
+    /**
+     * [days] days of sample use, several sessions a day, a fifth of the tests with a slip; the time is
+     * the last day's evening. Some passages a sync joined into their twins, one of them in a chain.
+     */
     private class Lived(val parts: Storage.Parts, val now: Long)
 
     private fun lived(name: String): Lived {
@@ -47,6 +50,10 @@ class HistoryReadsDeviceTest {
         )
         for (day in 0 until days) life.live(start.plusDays(day.toLong()), day)
         clock = start.plusDays(days - 1L).atTime(23, 0).atZone(zone).toInstant().toEpochMilli()
+        val passages = parts.passages.all()
+        listOf(0 to 1, 6 to 7, 12 to 13, 13 to 14).forEach { (from, into) ->
+            parts.passages.putSynced(passages[from].copy(deleted = true, joinedInto = passages[into].id))
+        }
         return Lived(parts, clock)
     }
 
@@ -85,6 +92,24 @@ class HistoryReadsDeviceTest {
         val wrong = all.filter { it.passageId in ids.take(5) && (it.wrongWords.isNotEmpty() || it.wrongAddresses.isNotEmpty()) }
         assertTrue("the sample has tests with wrong words", wrong.isNotEmpty())
         assertEquals(wrong, parts.history.withWrongAnswers(ids.take(5)))
+    }
+
+    @Test
+    fun aPassageJoinedIntoItsTwinBringsItsTestsThereAndTheyStayAsStored() {
+        val parts = lived("reads-joined").parts
+        val passages = parts.passages.allWithDeleted()
+        val stored = parts.history.except(emptySet())
+        val chain = listOf(12, 13, 14).map { passages[it].id }
+        val theirs = stored.filter { it.passageId in chain }
+        assertTrue("the twins have tests", theirs.map { it.passageId }.toSet().size == 3)
+
+        assertEquals(theirs.map { it.id }.toSet(), parts.history.ofPassage(chain.last()).map { it.id }.toSet())
+        assertEquals(setOf(chain.last()), parts.history.ofPassage(chain.last()).map { it.passageId }.toSet())
+        val trained = parts.history.lastTrained(zone)
+        assertTrue(chain.dropLast(1).none { it in trained })
+        assertEquals(theirs.maxOf { it.createdAt }, trained[chain.last()]?.at)
+        assertEquals(theirs.size, parts.history.outcomes(listOf(chain.last()), zone)[chain.last()]?.size)
+        assertEquals(chain.toSet(), parts.history.except(emptySet()).filter { it.passageId in chain }.map { it.passageId }.toSet())
     }
 
     @Test

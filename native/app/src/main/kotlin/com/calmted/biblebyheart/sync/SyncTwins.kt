@@ -45,13 +45,19 @@ object SyncTwins {
     }
 
     /** The id of the record that [key]'s became, following each join; its own id when it stayed. */
-    fun home(key: SyncKey, records: Map<SyncKey, SyncRecord>): String {
-        var id = key.id
-        val seen = mutableSetOf(id)
+    fun home(key: SyncKey, records: Map<SyncKey, SyncRecord>): String = home(key.id) { records[SyncKey(key.part, it)]?.into }
+
+    /**
+     * The id of the record that [id]'s became, following each join [into] names; its own id when it
+     * stayed. A loop of joins ends where it would come back.
+     */
+    fun home(id: String, into: (String) -> String?): String {
+        var at = id
+        val seen = mutableSetOf(at)
         while (true) {
-            val into = records[SyncKey(key.part, id)]?.into ?: return id
-            if (!seen.add(into)) return id
-            id = into
+            val next = into(at) ?: return at
+            if (!seen.add(next)) return at
+            at = next
         }
     }
 

@@ -107,7 +107,9 @@ public final class HistoryStore {
 
     /// The entries of `passageId`, in the order of `all`.
     public func ofPassage(_ passageId: String) throws -> [HistoryEntry] {
-        try entries("SELECT * FROM history WHERE passage_id = ? ORDER BY created_at, rowid", [.text(passageId)])
+        let ids = try homes().members([passageId])
+        return try entries(
+            "SELECT * FROM history WHERE passage_id IN (\(Self.marks(ids.count))) ORDER BY created_at, rowid", ids.map(SqlValue.text))
     }
 
     /// The id of every entry.
@@ -118,7 +120,8 @@ public final class HistoryStore {
         var found: [HistoryEntry] = []
         for ids in Self.chunks(try ids().filter { !known.contains($0) }) {
             found += try entries(
-                "SELECT * FROM history WHERE id IN (\(Self.marks(ids.count))) ORDER BY created_at, rowid", ids.map(SqlValue.text))
+                "SELECT * FROM history WHERE id IN (\(Self.marks(ids.count))) ORDER BY created_at, rowid", ids.map(SqlValue.text),
+                homes: nil)
         }
         return Self.oldestFirst(found)
     }
@@ -130,21 +133,25 @@ public final class HistoryStore {
 
     /// Whether `passageId` has an entry of a session other than `sessionId` made from `from` to `until`, both included.
     public func testedInOtherSession(_ passageId: String, _ sessionId: String, from: Int64, until: Int64) throws -> Bool {
+        let ids = try homes().members([passageId])
         let rows = try db.query(
-            "SELECT EXISTS (SELECT 1 FROM history WHERE passage_id = ? AND created_at BETWEEN ? AND ? AND session_id <> ?) AS found",
-            [.text(passageId), .integer(from), .integer(until), .text(sessionId)]
+            "SELECT EXISTS (SELECT 1 FROM history WHERE passage_id IN (\(Self.marks(ids.count))) AND created_at BETWEEN ? AND ? "
+                + "AND session_id <> ?) AS found",
+            ids.map(SqlValue.text) + [.integer(from), .integer(until), .text(sessionId)]
         )
         return try rows.first?.int("found") == 1
     }
 
     /// The entries of `passageIds` in which a wrong word or a wrong address was given, in the order of `all`.
     public func withWrongAnswers(_ passageIds: [String]) throws -> [HistoryEntry] {
+        let homes = try homes()
         var found: [HistoryEntry] = []
-        for ids in Self.chunks(passageIds) {
+        for ids in Self.chunks(homes.members(passageIds)) {
             found += try entries(
                 "SELECT * FROM history WHERE passage_id IN (\(Self.marks(ids.count))) AND (wrong_words <> ? OR wrong_addresses <> ?) "
                     + "ORDER BY created_at, rowid",
-                ids.map(SqlValue.text) + [.text(HistoryJson.wrongWords([])), .text(HistoryJson.addresses([]))]
+                ids.map(SqlValue.text) + [.text(HistoryJson.wrongWords([])), .text(HistoryJson.addresses([]))],
+                homes: homes
             )
         }
         return Self.oldestFirst(found)
@@ -153,11 +160,15 @@ public final class HistoryStore {
     /// When each passage with any history was last trained, by its latest entry, the day in `zone`; by passage id.
     public func lastTrained(_ zone: TimeZone) throws -> [String: LastTrained] {
         let dayOf = dayBySession(zone)
-        var trained: [String: LastTrained] = [:]
+        let homes = try homes()
+        var latest: [String: (at: Int64, session: String)] = [:]
         for row in try db.query("SELECT passage_id, created_at, session_id FROM history_latest") {
+            let home = homes.of(try row.string("passage_id"))
             let at = try row.int64("created_at")
-            trained[try row.string("passage_id")] = LastTrained(at: at, day: try dayOf(at, try row.string("session_id")))
+            if (latest[home]?.at ?? Int64.min) < at { latest[home] = (at, try row.string("session_id")) }
         }
+        var trained: [String: LastTrained] = [:]
+        for (home, last) in latest { trained[home] = LastTrained(at: last.at, day: try dayOf(last.at, last.session)) }
         return trained
     }
 
@@ -189,6 +200,17 @@ public final class HistoryStore {
             let count = try row.int("slips")
             if count > 0 { slips[try row.string("passage_id")] = count }
         }
+        // A passage joined with its twins: the latest entries of them all together.
+        for (home, ids) in try homes().groups() {
+            for id in ids { slips[id] = nil }
+            let count =
+                try db.query(
+                    "SELECT COUNT(*) AS slips FROM (SELECT error_count FROM history WHERE passage_id IN (\(Self.marks(ids.count))) "
+                        + "ORDER BY created_at DESC, rowid DESC LIMIT \(recent)) WHERE error_count > 0",
+                    ids.map(SqlValue.text)
+                ).first?.int("slips") ?? 0
+            if count > 0 { slips[home] = count }
+        }
         return slips
     }
 
@@ -197,8 +219,9 @@ public final class HistoryStore {
     /// test's tries only soon after midnight, where its session's start matters.
     public func outcomes(_ passageIds: [String], zone: TimeZone) throws -> [String: [TestOutcome]] {
         let dayOf = dayBySession(zone)
+        let homes = try homes()
         var byPassage: [String: [TestOutcome]] = [:]
-        for ids in Self.chunks(passageIds) {
+        for ids in Self.chunks(homes.members(passageIds)) {
             let rows = try db.query(
                 "SELECT passage_id, created_at, session_id, error_count > 0 AS slipped FROM history "
                     + "WHERE passage_id IN (\(Self.marks(ids.count))) ORDER BY created_at, rowid",
@@ -206,25 +229,31 @@ public final class HistoryStore {
             )
             for row in rows {
                 let at = try row.int64("created_at")
-                byPassage[try row.string("passage_id"), default: []].append(
+                byPassage[homes.of(try row.string("passage_id")), default: []].append(
                     TestOutcome(at: at, day: try dayOf(at, try row.string("session_id")), slipped: try row.boolean("slipped"))
                 )
             }
         }
-        return byPassage
+        // Twins in two chunks come in two runs: each list is put in time order again, keeping the order of equal times.
+        return byPassage.mapValues { outcomes in
+            outcomes.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
+        }
     }
 
     /// The newest entries of `passageId`, newest first, down to and with the first for which
     /// `last` is true; every one of them when none is.
     public func newestUntil(_ passageId: String, last: (HistoryEntry) -> Bool) throws -> [HistoryEntry] {
+        let homes = try homes()
+        let ids = homes.members([passageId])
         var newestFirst: [HistoryEntry] = []
         // A page at a time, so a long history is not read whole for its newest entries.
         var page = 0
         while true {
             let entries = try entries(
-                "SELECT * FROM history WHERE passage_id = ? ORDER BY created_at DESC, rowid DESC "
+                "SELECT * FROM history WHERE passage_id IN (\(Self.marks(ids.count))) ORDER BY created_at DESC, rowid DESC "
                     + "LIMIT \(Self.newestPage) OFFSET \(page * Self.newestPage)",
-                [.text(passageId)]
+                ids.map(SqlValue.text),
+                homes: homes
             )
             for entry in entries {
                 newestFirst.append(entry)
@@ -239,16 +268,36 @@ public final class HistoryStore {
     /// passage id; a passage with no history is left out. The session is that of the passage's
     /// newest entry.
     public func latestSessions(_ passageIds: [String]) throws -> [String: [HistoryEntry]] {
+        let homes = try homes()
+        let groups = homes.groups()
         var found: [HistoryEntry] = []
-        for ids in Self.chunks(passageIds) {
+        for ids in Self.chunks(passageIds.filter { groups[$0] == nil }) {
             // The unary plus keeps sqlite on the session index: a passage's index reads its every entry.
             found += try entries(
                 "SELECT h.* FROM history_latest l JOIN history h ON h.session_id = l.session_id AND +h.passage_id = l.passage_id "
                     + "WHERE l.passage_id IN (\(Self.marks(ids.count))) ORDER BY h.created_at, h.rowid",
-                ids.map(SqlValue.text)
+                ids.map(SqlValue.text),
+                homes: homes
             )
         }
-        return Dictionary(grouping: found, by: \.passageId)
+        var sessions = Dictionary(grouping: found, by: \.passageId)
+        // A passage joined with its twins: the session of the newest entry of them all.
+        for home in Set(passageIds) {
+            guard let ids = groups[home] else { continue }
+            let marks = Self.marks(ids.count)
+            guard
+                let session = try db.query(
+                    "SELECT session_id FROM history_latest WHERE passage_id IN (\(marks)) ORDER BY created_at DESC LIMIT 1",
+                    ids.map(SqlValue.text)
+                ).first?.string("session_id")
+            else { continue }
+            sessions[home] = try entries(
+                "SELECT * FROM history WHERE session_id = ? AND passage_id IN (\(marks)) ORDER BY created_at, rowid",
+                [.text(session)] + ids.map(SqlValue.text),
+                homes: homes
+            )
+        }
+        return sessions
     }
 
     /// The days trained in `zone`, with each passage's tests on the days from `testsFrom` on (on
@@ -276,8 +325,10 @@ public final class HistoryStore {
         var tests: [LocalDate: [String: Int]] = [:]
         if let testsFrom {
             let rows = try db.query("SELECT day, passage_id, tests FROM history_days WHERE day >= ?", [.integer(testsFrom.epochDay)])
+            let homes = try homes()
             for row in rows {
-                tests[LocalDate(epochDay: try row.int64("day")), default: [:]][try row.string("passage_id")] = try row.int("tests")
+                tests[LocalDate(epochDay: try row.int64("day")), default: [:]][homes.of(try row.string("passage_id")), default: 0] +=
+                    try row.int("tests")
             }
         }
         return HistoryDays(
@@ -337,24 +388,34 @@ public final class HistoryStore {
         }
     }
 
+    /// Where each passage's tests count, read anew, as a sync may join passages between two reads.
+    private func homes() throws -> PassageHomes { try PassageHomes.read(db) }
+
+    /// The entries `sql` selects, each counted in its passage's home of `homes` (read anew when not
+    /// given); as stored when `homes` is nil.
     private func entries(_ sql: String, _ arguments: [SqlValue] = []) throws -> [HistoryEntry] {
-        try db.query(sql, arguments).map(read)
+        try entries(sql, arguments, homes: try homes())
     }
 
-    private func read(_ row: SqlRow) throws -> HistoryEntry {
+    private func entries(_ sql: String, _ arguments: [SqlValue], homes: PassageHomes?) throws -> [HistoryEntry] {
+        try db.query(sql, arguments).map { try read($0, homes) }
+    }
+
+    private func read(_ row: SqlRow, _ homes: PassageHomes?) throws -> HistoryEntry {
         let id = try row.string("id")
+        let home = { (passageId: String) in homes?.of(passageId) ?? passageId }
         return HistoryEntry(
             id: id,
             createdAt: try row.int64("created_at"),
             sessionId: try row.string("session_id"),
-            passageId: try row.string("passage_id"),
+            passageId: home(try row.string("passage_id")),
             level: try stored(TestLevel.of(try row.int("level")), "test level of history entry \(id)"),
             tries: try HistoryJson.tries(try row.string("tries")),
             question: try HistoryJson.question(try row.string("question")),
             errorCount: try row.int("error_count"),
             errorKinds: try HistoryJson.errorKinds(try row.string("error_kinds")),
             wrongAddresses: try HistoryJson.addresses(try row.string("wrong_addresses")),
-            wrongPassageIds: try HistoryJson.ids(try row.string("wrong_passage_ids")),
+            wrongPassageIds: try HistoryJson.ids(try row.string("wrong_passage_ids")).map(home),
             wrongWords: try HistoryJson.wrongWords(try row.string("wrong_words"))
         )
     }

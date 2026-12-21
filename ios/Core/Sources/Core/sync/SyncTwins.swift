@@ -33,13 +33,19 @@ public enum SyncTwins {
 
     /// The id of the record that `key`'s became, following each join; its own id when it stayed.
     public static func home(_ key: SyncKey, _ records: [SyncKey: SyncRecord]) -> String {
-        var id = key.id
-        var seen: Set<String> = [id]
-        while let into = records[SyncKey(part: key.part, id: id)]?.into {
-            if !seen.insert(into).inserted { return id }
-            id = into
+        home(key.id) { records[SyncKey(part: key.part, id: $0)]?.into }
+    }
+
+    /// The id of the record that `id`'s became, following each join `into` names; its own id when it
+    /// stayed. A loop of joins ends where it would come back.
+    public static func home(_ id: String, into: (String) -> String?) -> String {
+        var at = id
+        var seen: Set<String> = [at]
+        while let next = into(at) {
+            if !seen.insert(next).inserted { return at }
+            at = next
         }
-        return id
+        return at
     }
 
     /// The account's first, then the smaller id.

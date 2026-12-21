@@ -22,6 +22,10 @@ import java.util.TreeMap
  * entry's session and time, so a screen asking when a passage was last trained or what its last
  * session was reads a row a passage. Disk work: run it on the
  * [TaskExecutor], through [Storage].
+ *
+ * What it reads counts every test in the passage it counts in ([PassageHomes]): a passage a sync
+ * joined into its twin brings its tests there. The tests themselves are never changed; only
+ * [except], which hands them to a sync, gives them as stored.
  */
 class HistoryStore internal constructor(private val db: SQLiteDatabase, private val device: DeviceStore) {
     /**
@@ -107,8 +111,10 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
     )
 
     /** The entries of [passageId], in the order of [all]. */
-    fun ofPassage(passageId: String): List<HistoryEntry> =
-        entries("SELECT * FROM history WHERE passage_id = ? ORDER BY created_at, rowid", passageId)
+    fun ofPassage(passageId: String): List<HistoryEntry> {
+        val ids = homes().members(listOf(passageId))
+        return entries("SELECT * FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) ORDER BY created_at, rowid", *ids.toTypedArray())
+    }
 
     /** The id of every entry. */
     fun ids(): List<String> = db.rawQuery("SELECT id FROM history", null).use { cursor ->
@@ -119,7 +125,7 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
     fun except(known: Set<String>): List<HistoryEntry> {
         val wanted = ids().filter { it !in known }
         return wanted.chunked(IDS_AT_ONCE).flatMap { ids ->
-            entries("SELECT * FROM history WHERE id IN (${ids.joinToString { "?" }}) ORDER BY created_at, rowid", *ids.toTypedArray())
+            entries("SELECT * FROM history WHERE id IN (${ids.joinToString { "?" }}) ORDER BY created_at, rowid", *ids.toTypedArray(), homes = null)
         }.sortedWith(compareBy { it.createdAt })
     }
 
@@ -128,33 +134,41 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
         entries("SELECT * FROM history WHERE session_id = ? ORDER BY created_at, rowid", sessionId)
 
     /** Whether [passageId] has an entry of a session other than [sessionId] made from [from] to [until], both included. */
-    fun testedInOtherSession(passageId: String, sessionId: String, from: Long, until: Long): Boolean = db.rawQuery(
-        "SELECT EXISTS (SELECT 1 FROM history WHERE passage_id = ? AND created_at BETWEEN ? AND ? AND session_id <> ?)",
-        arrayOf(passageId, from.toString(), until.toString(), sessionId),
-    ).use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 1 }
+    fun testedInOtherSession(passageId: String, sessionId: String, from: Long, until: Long): Boolean {
+        val ids = homes().members(listOf(passageId))
+        return db.rawQuery(
+            "SELECT EXISTS (SELECT 1 FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) AND created_at BETWEEN ? AND ? AND session_id <> ?)",
+            (ids + listOf(from.toString(), until.toString(), sessionId)).toTypedArray(),
+        ).use { cursor -> cursor.moveToFirst() && cursor.getInt(0) == 1 }
+    }
 
     /** The entries of [passageIds] in which a wrong word or a wrong address was given, in the order of [all]. */
-    fun withWrongAnswers(passageIds: Collection<String>): List<HistoryEntry> =
-        passageIds.distinct().chunked(IDS_AT_ONCE).flatMap { ids ->
+    fun withWrongAnswers(passageIds: Collection<String>): List<HistoryEntry> {
+        val homes = homes()
+        return homes.members(passageIds).chunked(IDS_AT_ONCE).flatMap { ids ->
             entries(
                 "SELECT * FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) AND (wrong_words <> ? OR wrong_addresses <> ?) " +
                     "ORDER BY created_at, rowid",
                 *ids.toTypedArray(),
                 HistoryJson.wrongWords(emptyList()),
                 HistoryJson.addresses(emptyList()),
+                homes = homes,
             )
         }.sortedBy { it.createdAt }
+    }
 
     /** When each passage with any history was last trained, by its latest entry, the day in [zone]; by passage id. */
     fun lastTrained(zone: ZoneId): Map<String, LastTrained> {
         val dayOf = dayBySession(zone)
+        val homes = homes()
         return db.rawQuery("SELECT passage_id, created_at, session_id FROM history_latest", null).use { cursor ->
-            buildMap {
-                while (cursor.moveToNext()) {
-                    val at = cursor.getLong(1)
-                    put(cursor.getString(0), LastTrained(at, dayOf(at, cursor.getString(2))))
-                }
+            val latest = HashMap<String, Pair<Long, String>>()
+            while (cursor.moveToNext()) {
+                val home = homes.of(cursor.getString(0))
+                val at = cursor.getLong(1)
+                if ((latest[home]?.first ?: Long.MIN_VALUE) < at) latest[home] = at to cursor.getString(2)
             }
+            latest.mapValues { (_, last) -> LastTrained(last.first, dayOf(last.first, last.second)) }
         }
     }
 
@@ -168,16 +182,27 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
      * How many of each passage's [recent] latest entries have any error, by passage id; a passage
      * none of whose latest entries has one is left out.
      */
-    fun recentSlips(recent: Int): Map<String, Int> =
+    fun recentSlips(recent: Int): Map<String, Int> {
         // A passage at a time: its latest entries are read by rowid off its index, never its whole history.
-        db.rawQuery(
+        val slips = db.rawQuery(
             "SELECT l.passage_id, (SELECT COUNT(*) FROM history h WHERE h.error_count > 0 AND h.rowid IN " +
                 "(SELECT rowid FROM history WHERE passage_id = l.passage_id ORDER BY created_at DESC, rowid DESC LIMIT $recent)) " +
                 "FROM history_latest l",
             null,
         ).use { cursor ->
             buildMap { while (cursor.moveToNext()) cursor.getInt(1).takeIf { it > 0 }?.let { put(cursor.getString(0), it) } }
+        }.toMutableMap()
+        // A passage joined with its twins: the latest entries of them all together.
+        for ((home, ids) in homes().groups()) {
+            ids.forEach(slips::remove)
+            db.rawQuery(
+                "SELECT COUNT(*) FROM (SELECT error_count FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) " +
+                    "ORDER BY created_at DESC, rowid DESC LIMIT $recent) WHERE error_count > 0",
+                ids.toTypedArray(),
+            ).use { cursor -> if (cursor.moveToFirst() && cursor.getInt(0) > 0) slips[home] = cursor.getInt(0) }
         }
+        return slips
+    }
 
     /**
      * When each test of [passageIds] was made, its day in [zone] and whether it slipped, oldest
@@ -186,8 +211,9 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
      */
     fun outcomes(passageIds: Collection<String>, zone: ZoneId): Map<String, List<TestOutcome>> {
         val dayOf = dayBySession(zone)
+        val homes = homes()
         val byPassage = HashMap<String, MutableList<TestOutcome>>()
-        for (ids in passageIds.distinct().chunked(IDS_AT_ONCE)) {
+        for (ids in homes.members(passageIds).chunked(IDS_AT_ONCE)) {
             db.rawQuery(
                 "SELECT passage_id, created_at, error_count > 0, session_id FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) " +
                     "ORDER BY created_at, rowid",
@@ -195,11 +221,13 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
             ).use { cursor ->
                 while (cursor.moveToNext()) {
                     val at = cursor.getLong(1)
-                    byPassage.getOrPut(cursor.getString(0)) { ArrayList() } +=
+                    byPassage.getOrPut(homes.of(cursor.getString(0))) { ArrayList() } +=
                         TestOutcome(at, dayOf(at, cursor.getString(3)), cursor.getInt(2) == 1)
                 }
             }
         }
+        // Twins in two chunks come in two runs: each list is put in time order again (a stable sort).
+        byPassage.values.forEach { outcomes -> outcomes.sortBy { it.at } }
         return byPassage
     }
 
@@ -208,18 +236,21 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
      * [last] is true; every one of them when none is.
      */
     fun newestUntil(passageId: String, last: (HistoryEntry) -> Boolean): List<HistoryEntry> {
+        val homes = homes()
+        val ids = homes.members(listOf(passageId))
         val newestFirst = ArrayList<HistoryEntry>()
         // Read a page at a time: a cursor copies every row its query gives before the first is read.
         var page = 0
         var more = true
         while (more) {
             more = db.rawQuery(
-                "SELECT * FROM history WHERE passage_id = ? ORDER BY created_at DESC, rowid DESC LIMIT $NEWEST_PAGE OFFSET ${page * NEWEST_PAGE}",
-                arrayOf(passageId),
+                "SELECT * FROM history WHERE passage_id IN (${ids.joinToString { "?" }}) " +
+                    "ORDER BY created_at DESC, rowid DESC LIMIT $NEWEST_PAGE OFFSET ${page * NEWEST_PAGE}",
+                ids.toTypedArray(),
             ).use { cursor ->
                 var rows = 0
                 while (cursor.moveToNext()) {
-                    val entry = read(cursor)
+                    val entry = read(cursor, homes)
                     newestFirst += entry
                     rows++
                     if (last(entry)) return@use false
@@ -236,15 +267,36 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
      * passage id; a passage with no history is left out. The session is that of the passage's
      * newest entry.
      */
-    fun latestSessions(passageIds: Collection<String>): Map<String, List<HistoryEntry>> =
-        passageIds.distinct().chunked(IDS_AT_ONCE).flatMap { ids ->
+    fun latestSessions(passageIds: Collection<String>): Map<String, List<HistoryEntry>> {
+        val homes = homes()
+        val groups = homes.groups()
+        val (joined, alone) = passageIds.distinct().partition { it in groups }
+        val sessions = alone.chunked(IDS_AT_ONCE).flatMap { ids ->
             // The unary plus keeps sqlite on the session index: a passage's index reads its every entry.
             entries(
                 "SELECT h.* FROM history_latest l JOIN history h ON h.session_id = l.session_id AND +h.passage_id = l.passage_id " +
                     "WHERE l.passage_id IN (${ids.joinToString { "?" }}) ORDER BY h.created_at, h.rowid",
                 *ids.toTypedArray(),
+                homes = homes,
             )
-        }.groupBy { it.passageId }
+        }.groupBy { it.passageId }.toMutableMap()
+        // A passage joined with its twins: the session of the newest entry of them all.
+        for (home in joined) {
+            val ids = groups.getValue(home)
+            val marks = ids.joinToString { "?" }
+            val session = db.rawQuery(
+                "SELECT session_id FROM history_latest WHERE passage_id IN ($marks) ORDER BY created_at DESC LIMIT 1",
+                ids.toTypedArray(),
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: continue
+            sessions[home] = entries(
+                "SELECT * FROM history WHERE session_id = ? AND passage_id IN ($marks) ORDER BY created_at, rowid",
+                session,
+                *ids.toTypedArray(),
+                homes = homes,
+            )
+        }
+        return sessions
+    }
 
     /**
      * The days trained in [zone], with each passage's tests on the days from [testsFrom] on (on
@@ -279,8 +331,9 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
                 "SELECT day, passage_id, tests FROM history_days WHERE day >= ?",
                 arrayOf(testsFrom.toEpochDay().toString()),
             ).use { cursor ->
+                val homes = homes()
                 while (cursor.moveToNext()) {
-                    tests.getOrPut(LocalDate.ofEpochDay(cursor.getLong(0))) { HashMap() }[cursor.getString(1)] = cursor.getInt(2)
+                    tests.getOrPut(LocalDate.ofEpochDay(cursor.getLong(0))) { HashMap() }.merge(homes.of(cursor.getString(1)), cursor.getInt(2), Int::plus)
                 }
             }
         }
@@ -334,10 +387,20 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
         device.setHistoryDaysZone(zone.id)
     }
 
-    private fun entries(sql: String, vararg args: String): List<HistoryEntry> =
-        db.rawQuery(sql, args).use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor)) } }
+    /** Where each passage's tests count, read anew, as a sync may join passages between two reads. */
+    private fun homes(): PassageHomes = PassageHomes.read(db)
 
-    private fun read(row: Cursor): HistoryEntry {
+    /** The entries [sql] selects, each counted in its passage's home of [homes]; as stored when null. */
+    private fun entries(sql: String, vararg args: String, homes: PassageHomes? = homes()): List<HistoryEntry> =
+        db.rawQuery(sql, args).use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor, homes)) } }
+
+    private fun read(row: Cursor, homes: PassageHomes?): HistoryEntry {
+        val entry = asStored(row)
+        if (homes == null) return entry
+        return entry.copy(passageId = homes.of(entry.passageId), wrongPassageIds = entry.wrongPassageIds.map(homes::of))
+    }
+
+    private fun asStored(row: Cursor): HistoryEntry {
         val id = row.string("id")
         return HistoryEntry(
             id = id,

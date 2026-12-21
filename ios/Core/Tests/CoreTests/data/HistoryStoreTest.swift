@@ -74,6 +74,33 @@
             }
         }
 
+        func testAPassageJoinedIntoItsTwinBringsItsTestsThereAndTheyStayAsStored() throws {
+            let parts = try open("history-joined")
+            let entries = try history(SeededRandom(seed: Int32(5)), days: 30)
+            try append(entries, to: parts)
+            for (id, into) in [("p2", "p3"), ("p3", "p4")] {
+                try parts.passages.putSynced(
+                    try Passage(
+                        id: id, updatedAt: 1, deleted: true, joinedInto: into, createdAt: 1, translationId: "kjv",
+                        address: try Address(book: 43, startChapter: 3, startVerse: 16), text: "For God so loved the world"))
+            }
+            let chain: Set<String> = ["p2", "p3", "p4"]
+            let theirs = entries.filter { chain.contains($0.passageId) }
+            let kyiv = try zone("Europe/Kyiv")
+
+            XCTAssertEqual(Set(theirs.map(\.id)), Set(try parts.history.ofPassage("p4").map(\.id)))
+            XCTAssertEqual(["p4"], Set(try parts.history.ofPassage("p4").map(\.passageId)))
+            let trained = try parts.history.lastTrained(kyiv)
+            XCTAssertNil(trained["p2"])
+            XCTAssertNil(trained["p3"])
+            XCTAssertEqual(theirs.map(\.createdAt).max(), trained["p4"]?.at)
+            XCTAssertEqual(theirs.count, try parts.history.outcomes(["p4"], zone: kyiv)["p4"]?.count)
+            XCTAssertEqual(chain, Set(try parts.history.except([]).map(\.passageId)).intersection(chain))
+            XCTAssertEqual(
+                theirs.suffix(DailyMix.recentTests).filter { $0.errorCount > 0 }.count,
+                try parts.history.recentSlips(DailyMix.recentTests)["p4"] ?? 0)
+        }
+
         func testTheStoredTotalsAreThoseCountedFromEveryEntry() throws {
             let parts = try open("days-counted")
             try append(try history(SeededRandom(seed: Int32(1)), days: 60), to: parts)
