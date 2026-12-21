@@ -15,6 +15,7 @@ class ApiHostTest {
     fun eachGradleValueNamesItsServer() {
         assertEquals("https://staging.biblebyheart.app/", ApiHost.server("staging").url)
         assertEquals("https://biblebyheart.app/", ApiHost.server("production").url)
+        assertEquals("http://localhost:3901/", ApiHost.server("local").url)
     }
 
     @Test(expected = IllegalStateException::class)

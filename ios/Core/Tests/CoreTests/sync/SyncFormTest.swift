@@ -35,6 +35,22 @@ final class SyncFormTest: XCTestCase {
         XCTAssertEqual(typed, try SyncForm.passage(sent, mine: typed))
     }
 
+    func testAnAddressGoesInTheNamesOfTheContractWithNullEndsForOneVerse() throws {
+        let range = try Passage(
+            id: "p", updatedAt: 1, createdAt: 1, translationId: "kjv",
+            address: try Address(book: 42, startChapter: 3, startVerse: 16, endChapter: 3, endVerse: 17), text: "For God"
+        )
+        guard case .object(let words) = SyncForm.passage(range, copy: nil).json["words"] else { return XCTFail("no words") }
+        XCTAssertEqual(
+            #"{"bookIndex":42,"startChapterNum":3,"startVerseNum":16,"endChapterNum":3,"endVerseNum":17}"#,
+            try Json.encode(try XCTUnwrap(words["address"])))
+        XCTAssertEqual(range, try SyncForm.passage(SyncForm.passage(range, copy: nil), mine: nil))
+        let one = SyncForm.address(try Address(book: 18, startChapter: 23, startVerse: 1))
+        XCTAssertEqual(
+            #"{"bookIndex":18,"startChapterNum":23,"startVerseNum":1,"endChapterNum":null,"endVerseNum":null}"#,
+            try Json.encode(one))
+    }
+
     func testSettingsOfThePhoneStayOnIt() {
         XCTAssertNil(SyncForm.setting("haptics", value: .boolean(false), updatedAt: 1, copy: nil))
         XCTAssertNil(SyncForm.setting("developer-mode", value: .boolean(true), updatedAt: 1, copy: nil))

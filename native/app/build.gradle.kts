@@ -36,11 +36,16 @@ if (uploadKey.isNotEmpty() && uploadKey.size < uploadKeyVariables.size) {
 }
 
 // The bbh-api server release and benchmark builds talk to: `-Pbbh.server=production` only in the
-// production workflow, staging everywhere else. Debug builds always use staging, so checks on
-// the emulator and the developer's phone never create accounts or reports on production.
+// production workflow, staging everywhere else. Debug builds never use production, so checks on
+// the emulator and the developer's phone never create accounts or reports there: staging, or
+// with `-Pbbh.debugServer=local` the bbh-api running on this PC, which two emulators sync
+// against (scripts/emulator.ps1 pair).
 val apiServers = listOf("staging", "production")
 val releaseApiServer: String = providers.gradleProperty("bbh.server").orNull ?: "staging"
 require(releaseApiServer in apiServers) { "bbh.server is one of ${apiServers.joinToString()}, not $releaseApiServer" }
+val debugApiServers = listOf("staging", "local")
+val debugApiServer: String = providers.gradleProperty("bbh.debugServer").orNull ?: "staging"
+require(debugApiServer in debugApiServers) { "bbh.debugServer is one of ${debugApiServers.joinToString()}, not $debugApiServer" }
 
 // The hosts whose web links open the app, by server, as the manifest's link filter names them.
 // Android checks each host's assetlinks.json; the production site answers on both of its names.
@@ -84,7 +89,7 @@ android {
         // touches the store build's data. Its name says "debug" (src/debug/res).
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField("String", "API_SERVER", "\"staging\"")
+            buildConfigField("String", "API_SERVER", "\"$debugApiServer\"")
             manifestPlaceholders += linkHosts.getValue("staging")
         }
         release {

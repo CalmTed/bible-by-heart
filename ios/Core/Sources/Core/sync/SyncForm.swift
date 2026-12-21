@@ -20,7 +20,7 @@ public enum SyncForm {
     }
 
     public static func passage(_ passage: Passage, copy: SyncRecord?) -> SyncRecord {
-        var words = JsonObject([("translationId", JsonValue.of(passage.translationId)), ("address", HistoryJson.address(passage.address))])
+        var words = JsonObject([("translationId", JsonValue.of(passage.translationId)), ("address", address(passage.address))])
         let kept = !passage.deleted || passage.joinedInto != nil
         if kept && passage.translationId != TranslationText.esv { words["text"] = .string(passage.text) }
         let reachedAt = passage.levelReachedAt.sorted { $0.key.rawValue < $1.key.rawValue }.map {
@@ -52,7 +52,7 @@ public enum SyncForm {
         let json = record.json
         let words = try json.required("words").asObject()
         let translationId = try words.required("translationId").asStringOrNil()
-        let address = try HistoryJson.address(try words.required("address"))
+        let address = try Self.address(try words.required("address"))
         let levels = try json.required("levels").asObject()
         let repeating = try json.required("repeat").asObject()
         let ownText = mine.map { $0.ownText && translationId == TranslationText.esv && $0.address == address } ?? false
@@ -241,6 +241,37 @@ public enum SyncForm {
         var gone = JsonObject([("at", .integer(updatedAt))])
         if let into { gone["into"] = .string(into) }
         return .object(gone)
+    }
+
+    /// A passage's address as the contract writes it, the old app's names, with both ends null for
+    /// a single verse; the phone stores it in shorter names.
+    public static func address(_ address: Address) -> JsonValue {
+        .object(
+            JsonObject([
+                ("bookIndex", .integer(Int64(address.book))),
+                ("startChapterNum", .integer(Int64(address.startChapter))),
+                ("startVerseNum", .integer(Int64(address.startVerse))),
+                ("endChapterNum", address.endChapter.map { .integer(Int64($0)) } ?? .null),
+                ("endVerseNum", address.endVerse.map { .integer(Int64($0)) } ?? .null),
+            ]))
+    }
+
+    private static func address(_ value: JsonValue) throws(StoredDataError) -> Address {
+        let members = try value.asObject()
+        func end(_ name: String) throws(StoredDataError) -> Int? {
+            guard let end = members[name], end != .null else { return nil }
+            return try end.asInt()
+        }
+        let book = try members.required("bookIndex").asInt()
+        let startChapter = try members.required("startChapterNum").asInt()
+        let startVerse = try members.required("startVerseNum").asInt()
+        let endChapter = try end("endChapterNum")
+        let endVerse = try end("endVerseNum")
+        do {
+            return try Address(book: book, startChapter: startChapter, startVerse: startVerse, endChapter: endChapter, endVerse: endVerse)
+        } catch {
+            throw StoredDataError("not an address: \(value) (\(error))")
+        }
     }
 
     private static func level(_ value: JsonValue) throws(StoredDataError) -> PassageLevel {

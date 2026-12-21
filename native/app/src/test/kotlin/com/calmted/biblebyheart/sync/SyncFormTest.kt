@@ -14,6 +14,7 @@ import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.data.WrongWord
+import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonBoolean
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
@@ -31,6 +32,16 @@ class SyncFormTest {
         assertNull(sent.json["collapsed"])
         assertEquals(john, SyncForm.passage(sent, null))
         assertEquals(john.copy(collapsed = true), SyncForm.passage(sent, john.copy(collapsed = true)))
+    }
+
+    @Test
+    fun anAddressGoesInTheNamesOfTheContractWithNullEndsForOneVerse() {
+        val range = john.copy(address = Address(42, 3, 16, 3, 17))
+        val words = SyncForm.passage(range, null).json["words"] as JsonObject
+        assertEquals("""{"bookIndex":42,"startChapterNum":3,"startVerseNum":16,"endChapterNum":3,"endVerseNum":17}""", Json.encode(words.members.getValue("address")))
+        assertEquals(range, SyncForm.passage(SyncForm.passage(range, null), null))
+        val one = SyncForm.passage(john.copy(address = Address(18, 23, 1)), null).json["words"] as JsonObject
+        assertEquals("""{"bookIndex":18,"startChapterNum":23,"startVerseNum":1,"endChapterNum":null,"endVerseNum":null}""", Json.encode(one.members.getValue("address")))
     }
 
     @Test

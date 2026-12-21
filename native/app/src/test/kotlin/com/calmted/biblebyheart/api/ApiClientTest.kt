@@ -166,4 +166,12 @@ class ApiClientTest {
     fun aPlainHttpHostIsRefused() {
         ApiClient("http://api.test/")
     }
+
+    @Test
+    fun onlyTheLocalServerIsCalledByPlainHttp() {
+        ApiClient(ApiHost.Server.LOCAL.url)
+        for (lookalike in listOf("http://localhost:3901.api.test/", "http://localhost:39010/", "http://localhost/")) {
+            assertTrue(lookalike, runCatching { ApiClient(lookalike) }.isFailure)
+        }
+    }
 }

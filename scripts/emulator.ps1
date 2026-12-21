@@ -43,6 +43,20 @@
                                must be running. The benchmark build has the store's package id,
                                so it is installed beside the debug build.
 
+    pair                       Two phones syncing against bbh-api on this PC: build bbh-api and
+                               start it on port 3901 with databases and keys of its own, kept in
+                               native/build/local-api across restarts (no env file read, sign-in
+                               codes written to its log; delete the folder to begin empty), boot a
+                               second emulator beside the first (AVD `bbh2`,
+                               made once like `bbh`; emulator-5556), install a debug build that talks to it
+                               on both, and open the app on both.
+    code                       Print the last sign-in code the local server wrote to its log.
+    unpair                     Stop the local server and the second emulator. The first keeps the
+                               local build until the next install.
+
+  Every command acts on the first emulator (emulator-5554); with $env:BBH_PHONE = '2' it acts on
+  the second one that `pair` starts.
+
   Text with double quotes loses them when it passes through `powershell -File` from another
   PowerShell; call the script in-process instead: & .\scripts\emulator.ps1 type 'say "amen"'
 #>
@@ -109,13 +123,20 @@ function Get-ApplicationId([string]$buildType = 'debug') {
   $match.Groups[1].Value + $suffix.Groups[1].Value
 }
 
-# Also points every later adb call at the emulator: a phone on wireless debugging may be
-# connected too, and nothing here is meant for it.
+# The emulator a command acts on: the first, or the second that `pair` starts.
+function Get-EmulatorPort {
+  if ($env:BBH_PHONE -eq '2') { return 5556 }
+  if ($env:BBH_PHONE -and $env:BBH_PHONE -ne '1') { Fail "BBH_PHONE is 1 or 2, not $($env:BBH_PHONE)" }
+  5554
+}
+
+# Also points every later adb call at that emulator: a phone on wireless debugging, or the
+# other emulator, may be connected too, and nothing here is meant for them.
 function Test-Running {
+  $serial = "emulator-$(Get-EmulatorPort)"
+  $env:ANDROID_SERIAL = $serial
   $devices = & $adb devices
-  $running = @($devices | Where-Object { $_ -match '^emulator-\d+\s+device$' })
-  if ($running.Count -gt 0) { $env:ANDROID_SERIAL = ($running[0] -split '\s+')[0] }
-  $running.Count -gt 0
+  @($devices | Where-Object { $_ -match "^$serial\s+device$" }).Count -gt 0
 }
 
 function Assert-Running {
@@ -127,13 +148,37 @@ function Assert-Integers([string[]]$values, [int]$count, [string]$usage) {
   foreach ($value in $values) { if ($value -notmatch '^\d+$') { Fail "not a whole number: $value; usage: $usage" } }
 }
 
+# The second phone's AVD, made once like the first: the same system image and device.
+function Get-SecondAvd {
+  $name = "${avdName}2"
+  if (@(& $emulator -list-avds) -contains $name) { return $name }
+  $config = Join-Path $env:USERPROFILE ".android\avd\$avdName.avd\config.ini"
+  if (-not (Test-Path $config)) { Fail "no AVD $avdName to copy at $config" }
+  $settings = @{}
+  foreach ($line in Get-Content $config) {
+    $pair = $line -split '=', 2
+    if ($pair.Count -eq 2) { $settings[$pair[0].Trim()] = $pair[1].Trim() }
+  }
+  $image = ($settings['image.sysdir.1'].TrimEnd('\', '/') -replace '[\\/]', ';')
+  $avdManager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\avdmanager.bat'
+  'no' | & $avdManager -s create avd -n $name -k $image -d $settings['hw.device.name'] | Out-Host
+  if ($LASTEXITCODE -ne 0) { Fail "could not make the AVD $name" }
+  Write-Host "Made the AVD $name."
+  $name
+}
+
 function Start-Emulator {
   if (Test-Running) { Write-Host 'Emulator already running.'; return }
   New-Item -ItemType Directory -Force $buildDir | Out-Null
-  $log = Join-Path $buildDir 'emulator.log'
+  $port = Get-EmulatorPort
+  $log = Join-Path $buildDir "emulator-$port.log"
+  $avd = $avdName
+  # One AVD runs twice only with both read-only, so the second phone is an AVD of its own.
+  if ($port -ne 5554) { $avd = Get-SecondAvd }
+  $emulatorArguments = @('-avd', $avd, '-port', $port, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', $gpuMode)
   Start-Process -FilePath $emulator -WindowStyle Hidden -RedirectStandardOutput $log `
-    -RedirectStandardError (Join-Path $buildDir 'emulator-error.log') `
-    -ArgumentList @('-avd', $avdName, '-no-window', '-no-audio', '-no-boot-anim', '-gpu', $gpuMode) | Out-Null
+    -RedirectStandardError (Join-Path $buildDir "emulator-$port-error.log") `
+    -ArgumentList $emulatorArguments | Out-Null
   Write-Host 'Booting the emulator...'
   $watch = [System.Diagnostics.Stopwatch]::StartNew()
   while ($watch.Elapsed.TotalSeconds -lt $bootTimeoutSeconds) {
@@ -156,12 +201,12 @@ function Stop-Emulator {
 }
 
 # Builds one build type (debug or benchmark) and installs it over the earlier build of that type.
-function Install-App([string]$buildType = 'debug') {
+function Install-App([string]$buildType = 'debug', [string[]]$gradleArguments = @()) {
   Assert-Running
   $task = 'assemble' + $buildType.Substring(0, 1).ToUpperInvariant() + $buildType.Substring(1)
   Push-Location $nativeDir
   try {
-    & .\gradlew.bat -q $task | Out-Host
+    & .\gradlew.bat -q $task @gradleArguments | Out-Host
     if ($LASTEXITCODE -ne 0) { Fail "$task failed" }
   } finally { Pop-Location }
   Invoke-Adb install -r (Join-Path $nativeDir "app\build\outputs\apk\$buildType\app-$buildType.apk") | Out-Null
@@ -365,6 +410,112 @@ function Update-Fixtures {
   Write-Host "Saved $target"
 }
 
+$localApiPort = 3901
+$localApiDir = Join-Path $buildDir 'local-api'
+$localApiLog = Join-Path $localApiDir 'server.log'
+$localApiPidFile = Join-Path $localApiDir 'server.pid'
+$apiRepo = Join-Path (Split-Path -Parent $appRepo) 'bbh-api'
+
+function Test-LocalApi {
+  try {
+    (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://localhost:$localApiPort/api/healthcheck").StatusCode -eq 200
+  } catch { $false }
+}
+
+# A fresh hex key of 32 random bytes, for this local server alone; never printed.
+function New-LocalKey {
+  $bytes = New-Object byte[] 32
+  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  -join ($bytes | ForEach-Object { $_.ToString('x2') })
+}
+
+# The local server's signing keys, made once and kept beside its databases (in the build folder,
+# which git ignores), so a restarted server keeps both phones signed in.
+function Get-LocalKeys {
+  $file = Join-Path $localApiDir 'keys.json'
+  if (Test-Path $file) { return Get-Content -Raw $file | ConvertFrom-Json }
+  $keys = [pscustomobject]@{ jwt = (New-LocalKey); refresh = (New-LocalKey); emailConfirmation = (New-LocalKey) }
+  $keys | ConvertTo-Json | Set-Content -Path $file
+  $keys
+}
+
+# bbh-api built from its working tree and started in its own folder, so it reads no env file of
+# the repo (dotenv looks in the working directory) and keeps its databases apart. It has no mail
+# account: sign-in codes go to its log. Left running when it already answers.
+function Start-LocalApi {
+  if (Test-LocalApi) { Write-Host "Local bbh-api already answers on port $localApiPort."; return }
+  Push-Location $apiRepo
+  try {
+    & npm run --silent build | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fail 'bbh-api did not build' }
+  } finally { Pop-Location }
+  New-Item -ItemType Directory -Force $localApiDir | Out-Null
+  $keys = Get-LocalKeys
+  $settings = @{
+    PORT = "$localApiPort"
+    DB_FILENAME = (Join-Path $localApiDir 'bbh.db')
+    SYNC_DB_FILENAME = (Join-Path $localApiDir 'sync.db')
+    JWT_SECRET_KEY = $keys.jwt
+    JWT_REFRESH_KEY = $keys.refresh
+    EMAIL_CONFIRMATION_KEY = $keys.emailConfirmation
+    SIGN_IN_CODES_IN_LOG = 'true'
+  }
+  # The child takes this shell's environment; the keys leave it again once the server runs.
+  foreach ($name in $settings.Keys) { Set-Item "env:$name" $settings[$name] }
+  try {
+    $server = Start-Process -FilePath 'node' -ArgumentList @((Join-Path $apiRepo 'dist\app.js')) `
+      -WorkingDirectory $localApiDir -WindowStyle Hidden -PassThru `
+      -RedirectStandardOutput $localApiLog -RedirectStandardError (Join-Path $localApiDir 'server-error.log')
+  } finally {
+    foreach ($name in $settings.Keys) { Remove-Item "env:$name" -ErrorAction SilentlyContinue }
+  }
+  Set-Content -Path $localApiPidFile -Value $server.Id
+  $watch = [System.Diagnostics.Stopwatch]::StartNew()
+  while (-not (Test-LocalApi)) {
+    if ($server.HasExited -or $watch.Elapsed.TotalSeconds -gt 30) { Fail "local bbh-api did not start; see $localApiLog" }
+    Start-Sleep -Milliseconds 500
+  }
+  Write-Host "Local bbh-api answers on port $localApiPort; its log: $localApiLog"
+}
+
+function Stop-LocalApi {
+  if (-not (Test-Path $localApiPidFile)) { Write-Host 'No local bbh-api started here.'; return }
+  $id = [int](Get-Content $localApiPidFile)
+  $process = Get-Process -Id $id -ErrorAction SilentlyContinue
+  if ($process -and $process.ProcessName -eq 'node') { Stop-Process -Id $id; Write-Host 'Local bbh-api stopped.' }
+  Remove-Item $localApiPidFile
+}
+
+# Both emulators running the local build, each with the PC's port as its own localhost.
+function Start-Pair {
+  Start-LocalApi
+  foreach ($phone in '1', '2') {
+    $env:BBH_PHONE = $phone
+    Start-Emulator
+    Install-App 'debug' @('-Pbbh.debugServer=local')
+    Invoke-Adb reverse "tcp:$localApiPort" "tcp:$localApiPort" | Out-Null
+    $id = Get-ApplicationId
+    Invoke-DeviceShell "am force-stop $id" | Out-Null
+    Invoke-DeviceShell "am start -n $(Get-LaunchComponent $id)" | Out-Null
+  }
+  $env:BBH_PHONE = $null
+  Write-Host "Two phones: emulator-5554 and emulator-5556 (`$env:BBH_PHONE = '2'). Sign-in codes: code"
+}
+
+function Stop-Pair {
+  Stop-LocalApi
+  $env:BBH_PHONE = '2'
+  Stop-Emulator
+  $env:BBH_PHONE = $null
+}
+
+function Show-LocalCode {
+  if (-not (Test-Path $localApiLog)) { Fail 'no local bbh-api log; run pair first' }
+  $lines = @(Get-Content $localApiLog | Where-Object { $_ -match 'Sign-in code, not emailed: (\d{6})' })
+  if ($lines.Count -eq 0) { Fail 'no sign-in code asked for yet' }
+  [regex]::Match($lines[-1], 'not emailed: (\d{6})').Groups[1].Value
+}
+
 function Save-Screenshot([string]$name) {
   Assert-Running
   if ($name -notmatch '^[\w.-]+$') { Fail 'usage: shot <name>, letters, digits, dot, dash, underscore' }
@@ -417,6 +568,9 @@ switch ($Command) {
   'devicetest' { Invoke-DeviceTests $Arguments }
   'seed' { Invoke-Seed $Arguments }
   'fixtures' { Update-Fixtures }
+  'pair' { Start-Pair }
+  'code' { Show-LocalCode }
+  'unpair' { Stop-Pair }
   'bench' {
     $runs = 10
     if ($Arguments.Count -ge 1) {

@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.sync
 
+import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.HistoryJson
 import com.calmted.biblebyheart.data.Passage
@@ -57,7 +58,7 @@ object SyncForm {
     fun passage(passage: Passage, copy: SyncRecord?): SyncRecord {
         val words = linkedMapOf(
             "translationId" to passage.translationId.toJson(),
-            "address" to HistoryJson.address(passage.address),
+            "address" to address(passage.address),
         )
         val kept = !passage.deleted || passage.joinedInto != null
         if (kept && passage.translationId != TranslationText.ESV) words["text"] = JsonString(passage.text)
@@ -92,7 +93,7 @@ object SyncForm {
     fun passage(record: SyncRecord, mine: Passage?): Passage = read(record) { json ->
         val words = json.required("words").asObject()
         val translationId = words.required("translationId").asStringOrNull()
-        val address = HistoryJson.address(words.required("address"))
+        val address = address(words.required("address"))
         val levels = json.required("levels").asObject()
         val repeat = json.required("repeat").asObject()
         val ownText = mine != null && mine.ownText && translationId == TranslationText.ESV && mine.address == address
@@ -262,6 +263,32 @@ object SyncForm {
         val gone = linkedMapOf<String, JsonValue>("at" to JsonInteger(updatedAt))
         into?.let { gone["into"] = JsonString(it) }
         return JsonObject(gone)
+    }
+
+    /**
+     * A passage's address as the contract writes it, the old app's names, with both ends null for
+     * a single verse; the phone stores it in shorter names.
+     */
+    fun address(address: Address): JsonObject = JsonObject(
+        linkedMapOf(
+            "bookIndex" to JsonInteger(address.book.toLong()),
+            "startChapterNum" to JsonInteger(address.startChapter.toLong()),
+            "startVerseNum" to JsonInteger(address.startVerse.toLong()),
+            "endChapterNum" to (address.endChapter?.let { JsonInteger(it.toLong()) } ?: JsonNull),
+            "endVerseNum" to (address.endVerse?.let { JsonInteger(it.toLong()) } ?: JsonNull),
+        ),
+    )
+
+    private fun address(value: JsonValue): Address {
+        val members = value.asObject()
+        fun end(name: String): Int? = members[name]?.takeIf { it != JsonNull }?.asInt()
+        return Address(
+            book = members.required("bookIndex").asInt(),
+            startChapter = members.required("startChapterNum").asInt(),
+            startVerse = members.required("startVerseNum").asInt(),
+            endChapter = end("endChapterNum"),
+            endVerse = end("endVerseNum"),
+        )
     }
 
     private fun level(value: JsonValue): PassageLevel = stored(PassageLevel.of(value.asInt()), "level $value")
