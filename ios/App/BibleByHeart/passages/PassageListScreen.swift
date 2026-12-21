@@ -711,11 +711,12 @@ private final class HiddenCell: UITableViewCell {
 }
 
 /// The screen's own view: tells `onInsets` when the safe area changes and `onShown` each time it
-/// comes into a window.
+/// comes into a window, and while there each time its data changes (`ShownData`).
 @MainActor
 private final class ListRoot: UIView {
     var onInsets: () -> Void = {}
     var onShown: () -> Void = {}
+    private let shown = ShownData()
 
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
@@ -724,6 +725,6 @@ private final class ListRoot: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { onShown() }
+        shown.moved(self) { [weak self] in self?.onShown() }
     }
 }

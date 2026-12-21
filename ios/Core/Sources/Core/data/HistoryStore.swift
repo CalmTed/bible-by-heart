@@ -110,6 +110,19 @@ public final class HistoryStore {
         try entries("SELECT * FROM history WHERE passage_id = ? ORDER BY created_at, rowid", [.text(passageId)])
     }
 
+    /// The id of every entry.
+    public func ids() throws -> [String] { try db.query("SELECT id FROM history").map { try $0.string("id") } }
+
+    /// The entries whose id is not in `known`, in the order of `all`.
+    public func except(_ known: Set<String>) throws -> [HistoryEntry] {
+        var found: [HistoryEntry] = []
+        for ids in Self.chunks(try ids().filter { !known.contains($0) }) {
+            found += try entries(
+                "SELECT * FROM history WHERE id IN (\(Self.marks(ids.count))) ORDER BY created_at, rowid", ids.map(SqlValue.text))
+        }
+        return Self.oldestFirst(found)
+    }
+
     /// The entries of the session `sessionId`, in the order of `all`.
     public func session(_ sessionId: String) throws -> [HistoryEntry] {
         try entries("SELECT * FROM history WHERE session_id = ? ORDER BY created_at, rowid", [.text(sessionId)])

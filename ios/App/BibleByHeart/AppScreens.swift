@@ -803,6 +803,16 @@ final class AppScreens {
                 let stored = OnMain(onStored)
                 data.addSwipeTag(name) { MainActor.assumeIsolated { stored.value() } }
             },
+            syncNow: { [strings] onEnded in
+                let ended = OnMain(onEnded)
+                data.syncNow { outcome in
+                    MainActor.assumeIsolated {
+                        // What a sync wrote may move the next reminder.
+                        if case .done(true) = outcome { Reminders.arm(data, strings: strings) }
+                        ended.value(outcome)
+                    }
+                }
+            },
             reset: { [weak self] what, onDone in
                 let done = OnMain { [weak self] (removed: Bool) in
                     if removed { if what == .all { self?.startAgain() } else { self?.relook() } }

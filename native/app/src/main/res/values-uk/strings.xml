@@ -525,6 +525,10 @@
     <string name="settings_try_season_show">Показати</string>
     <string name="settings_try_season_wrong">Немає такої дати</string>
     <string name="settings_try_reminder">Сповіщення-нагадування</string>
+    <string name="settings_try_sync">Синхронізувати зараз</string>
+    <string name="settings_try_sync_done">Синхронізовано, нового нічого</string>
+    <string name="settings_try_sync_wrote">Синхронізовано, прийшли зміни</string>
+    <string name="settings_try_sync_stopped">Синхронізацію зупинено: %1$s</string>
     <string name="settings_try_reminder_off">Сповіщення для застосунку вимкнені</string>
     <string name="settings_developer_password_title">Введи відповідь на число</string>
     <string name="settings_developer_number">Число %1$d</string>

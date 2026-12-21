@@ -424,11 +424,12 @@ final class HomeScreen: Screen {
 }
 
 /// Home's own view: lays out its parts through `place` and tells `onShown` each time it comes
-/// into a window. `toolbarBottom` is the room under the toolbar, which the train mode sheet keeps too.
+/// into a window, and while there each time its data changes (`ShownData`). `toolbarBottom` is the room under the toolbar, which the train mode sheet keeps too.
 @MainActor
 private final class HomeRoot: UIView {
     var place: (HomeRoot) -> Void = { _ in }
     var onShown: () -> Void = {}
+    private let shown = ShownData()
     var toolbarBottom: CGFloat = 0
 
     override func layoutSubviews() {
@@ -443,6 +444,6 @@ private final class HomeRoot: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { onShown() }
+        shown.moved(self) { [weak self] in self?.onShown() }
     }
 }

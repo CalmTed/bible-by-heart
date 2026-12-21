@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.sync
 
+import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
@@ -100,7 +101,7 @@ class SyncStoriesTest {
     private class Clock(var now: Long = 1_800_000_000_000L)
 
     /** One phone: its own records, kept as the app keeps them, and what it knows of the account. */
-    private class Phone(val number: Int, private val clockOff: Long, private val clock: Clock, private val random: Random) {
+    private class Phone(val number: Int, private val clockOff: Long, private val clock: Clock, private val random: Random) : SyncPhone {
         val tags = LinkedHashMap<String, Tag>()
         val passages = LinkedHashMap<String, Passage>()
         val modes = LinkedHashMap<String, TrainMode>()
@@ -214,47 +215,27 @@ class SyncStoriesTest {
             }
         }
 
+        /** One run over [server]; an answer lost on the way stops it, as the network does. */
         fun sync(server: FakeSyncServer, loseAnAnswer: Boolean) {
-            for (log in SyncLog.entries) if (!syncLog(server, log, loseAnAnswer)) return
+            val exchange = { ask: SyncAsk ->
+                val answer = server.exchange(ask)
+                if (loseAnAnswer && random.nextInt(3) == 0) AccountResult.Unavailable("lost") else AccountResult.Done(answer)
+            }
+            val outcome = SyncRun(this, exchange, ::now, { "m${random.nextLong()}" }, changesPerAsk = 4).run()
+            if (!loseAnAnswer) assertTrue("phone $number: $outcome", outcome is AccountResult.Done)
         }
 
-        /** One log until nothing is left to send; false when an answer was lost on the way. */
-        private fun syncLog(server: FakeSyncServer, log: SyncLog, loseAnAnswer: Boolean): Boolean {
-            var known = copies.getValue(log)
-            repeat(50) {
-                val changes = known.toSend(local(log)).take(4).map { SyncChange("m${random.nextLong()}", it) }
-                val answer = server.exchange(known.ask(changes))
-                if (loseAnAnswer && random.nextInt(3) == 0) return false
-                when (answer) {
-                    is SyncAnswer.Taken -> {
-                        known = known.taken(changes, answer.upTo)
-                        if (known.toSend(local(log)).isEmpty()) {
-                            copies = copies + (log to known)
-                            return true
-                        }
-                    }
-                    SyncAnswer.StartOver -> known = known.startOver()
-                    is SyncAnswer.Newer -> {
-                        val pages = mutableListOf(answer)
-                        while (pages.last().left > 0) {
-                            when (val next = server.exchange(known.askPage(pages.last().upTo))) {
-                                is SyncAnswer.Newer -> pages += next
-                                else -> break
-                            }
-                        }
-                        val joined = known.joined(pages, local(log), now())
-                        if (joined == null) {
-                            known = known.startOver()
-                        } else {
-                            write(joined.written)
-                            known = joined.copies
-                        }
-                    }
-                }
-                copies = copies + (log to known)
-            }
-            throw AssertionError("phone $number: the $log log never settled")
+        override fun read(log: SyncLog) = SyncSide(copies.getValue(log), local(log))
+
+        override fun keep(before: SyncCopies, after: SyncCopies) {
+            copies = copies + (after.log to after)
         }
+
+        override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? =
+            before.joined(pages, local(before.log), now)?.also { joined ->
+                write(joined.written)
+                copies = copies + (before.log to joined.copies)
+            }
     }
 
     private companion object {

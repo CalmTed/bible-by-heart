@@ -16,8 +16,10 @@ import android.widget.Toast
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.account.AccountHero
 import com.calmted.biblebyheart.account.AccountNews
+import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.backup.BackupShare
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.ScriptureSize
 import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Settings
@@ -92,6 +94,7 @@ class SettingsScreen(
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
+    private val syncNow: (onEnded: (AccountResult<Boolean>) -> Unit) -> Unit,
     private val reset: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
@@ -158,10 +161,21 @@ class SettingsScreen(
         accountNews.follow(root) {
             loadAccount { loaded -> loaded.fold(::accountChanged) { Log.e(LOG_TAG, "Account not loaded", it) } }
         }
+        // Settings a sync brought, or changed on a screen opened from here, show once the page is shown.
+        DataNews.follow(root) {
+            if (page != null) loadSettings { loaded -> loaded.fold(::pageChanged) { Log.e(LOG_TAG, "Settings not loaded", it) } }
+        }
         return root
     }
 
     override fun parts(): List<View> = parts
+
+    /** Shows [next], the page read again. */
+    private fun pageChanged(next: SettingsPage) {
+        if (page == null || page == next) return
+        page = next
+        shows.forEach { it(next) }
+    }
 
     /** Shows the page with [account], the one signed in now; a page not loaded yet reads it itself. */
     private fun accountChanged(account: AccountSummary?) {
@@ -345,6 +359,18 @@ class SettingsScreen(
         }
     }
 
+    /** Syncs with the account now and says how it ended: the one way to start a sync until people are asked first. */
+    private fun trySync(context: Context) {
+        syncNow { outcome ->
+            val text = when (outcome) {
+                is AccountResult.Done -> context.getString(if (outcome.value) R.string.settings_try_sync_wrote else R.string.settings_try_sync_done)
+                is AccountResult.Refused -> context.getString(R.string.settings_try_sync_stopped, "${outcome.status} ${outcome.message}")
+                is AccountResult.Unavailable -> context.getString(R.string.settings_try_sync_stopped, outcome.reason)
+            }
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** Asks a day and builds the app again in the look of its season. */
     private fun trySeason() {
         val host = root ?: return
@@ -385,7 +411,8 @@ class SettingsScreen(
                     context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_try_season,
                     value = { SeasonDay.tried?.toString() },
                 ) { trySeason() } +
-                tryRow(context, R.string.settings_try_reminder) { tryReminder(context) },
+                tryRow(context, R.string.settings_try_reminder) { tryReminder(context) } +
+                tryRow(context, R.string.settings_try_sync) { trySync(context) },
         )
         column.addView(box)
         shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }

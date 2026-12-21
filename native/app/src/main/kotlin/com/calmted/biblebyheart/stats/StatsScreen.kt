@@ -11,12 +11,13 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.RowIcons
 import com.calmted.biblebyheart.ui.kit.BottomInset
-import com.calmted.biblebyheart.ui.kit.DayFollower
 import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.DayFollower
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
@@ -364,11 +365,7 @@ class StatsScreen(
         }
         BottomInset.scrollClear(scroll)
         root.addView(DayFollower(context, ::reload), FrameLayout.LayoutParams(0, 0))
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::reload)
 
         val built = Built(
             theme, score, scoreChange, topLine, notLoaded, inARow, inARowCaption, longest, longestCaption, trained, heatmap, levelBars, records, levelUps,

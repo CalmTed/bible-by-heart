@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.kit.BottomInset
@@ -79,7 +80,7 @@ class TrainModesScreen(
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
         BottomInset.scrollClear(scroll)
 
-        reload()
+        DataNews.follow(root, ::reload)
         return root
     }
 

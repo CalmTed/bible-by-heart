@@ -339,6 +339,39 @@ class AppData(context: Context) {
         }
     }
 
+    /**
+     * Syncs the phone with the signed-in account, one run at a time: asked while one runs, it runs
+     * once more after it, and every caller hears the end of the run that included its ask. A run
+     * that wrote anything tells the open screens and sets the reminder again.
+     */
+    fun syncNow(onEnded: (AccountResult<Boolean>) -> Unit) {
+        syncWaiting += onEnded
+        startSync()
+    }
+
+    private fun startSync() {
+        if (syncing || syncWaiting.isEmpty()) return
+        syncing = true
+        val ending = syncWaiting.toList()
+        syncWaiting.clear()
+        accounts.sync { outcome ->
+            syncing = false
+            when (outcome) {
+                is AccountResult.Done -> {
+                    storage.logEvent(Storage.SYNC_TAG, if (outcome.value) "synced, records written" else "synced")
+                    if (outcome.value) {
+                        DataNews.tell()
+                        armReminders()
+                    }
+                }
+                is AccountResult.Refused -> storage.logEvent(Storage.SYNC_TAG, "refused: ${outcome.status}")
+                is AccountResult.Unavailable -> storage.logEvent(Storage.SYNC_TAG, "stopped: ${outcome.reason}")
+            }
+            ending.forEach { it(outcome) }
+            startSync()
+        }
+    }
+
     /** Sets the next reminder alarm; a failed write is only logged. */
     fun armReminders() {
         storage.run({ Reminders.arm(appContext, it, Instant.now()) }) { armed ->
@@ -664,6 +697,10 @@ class AppData(context: Context) {
         /** One per process, so an activity started again shares the workers and the read suggestions. */
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private val sharedNews = AccountNews()
+
+        /** Whether a sync runs, and who waits for the next; one at a time for the whole process. */
+        private var syncing = false
+        private val syncWaiting = mutableListOf<(AccountResult<Boolean>) -> Unit>()
         private val api: ApiClient by lazy { ApiClient(ApiHost.URL) }
         private val reports: ReportQueue by lazy { ReportQueue(ReportSender(api)::send) }
         private var suggestions: SuggestionList? = null

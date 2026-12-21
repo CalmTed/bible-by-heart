@@ -215,6 +215,7 @@ class AppScreens(
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     private val joinPassages: (firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) -> Unit,
+    private val syncNow: (onEnded: (AccountResult<Boolean>) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -629,6 +630,7 @@ class AppScreens(
             pickBackup = pickBackup,
             restoreBackup = restoreBackup,
             addSwipeTag = addSwipeTag,
+            syncNow = syncNow,
             // Every screen shows the state as it is now: the app is built again, and after Reset all
             // it opens on the welcome as a new install does.
             reset = { what, onDone ->

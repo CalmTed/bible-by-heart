@@ -607,13 +607,14 @@ final class StatsScreen: Screen {
     }
 }
 
-/// The stats screen's own view: tells `onShown` each time it comes into a window.
+/// The stats screen's own view: tells `onShown` each time it comes into a window, and while there each time its data changes (`ShownData`).
 @MainActor
 private final class StatsRoot: UIView {
     var onShown: () -> Void = {}
+    private let shown = ShownData()
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { onShown() }
+        shown.moved(self) { [weak self] in self?.onShown() }
     }
 }

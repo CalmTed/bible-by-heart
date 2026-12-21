@@ -124,6 +124,7 @@ class AppScreensTest {
         deleteAccount = { _, _ -> },
         resetPhone = { _, _ -> },
         joinPassages = { _, _, _ -> },
+        syncNow = { },
     )
 
     /** The days the day screen asked for, in order. */

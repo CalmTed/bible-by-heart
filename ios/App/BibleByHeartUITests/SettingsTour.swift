@@ -93,6 +93,11 @@ final class SettingsTour: XCTestCase {
         sleep(3)
         setSeason(app, "")
 
+        // Sync now says how it ended: on the simulator no one is signed in.
+        row(app, "Sync now").tap()
+        expect(app.staticTexts["Sync stopped: not signed in"], "the end of the sync")
+        shot("settings-sync-now")
+
         // A try row opens home celebrating a sample milestone, on top of the settings.
         row(app, "Celebration on home").tap()
         expect(app.buttons["Train"].firstMatch, "home celebrating")

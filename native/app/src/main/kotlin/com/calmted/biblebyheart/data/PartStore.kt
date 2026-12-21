@@ -46,6 +46,15 @@ class PartStore<T : Any> internal constructor(
         saved
     }
 
+    /**
+     * Stores [record] as it came from the account, with its own `updatedAt`, deletion and the record
+     * it was joined into, new or replacing the one with its id.
+     */
+    fun putSynced(record: T) = db.inTransaction {
+        val values = rows.write(record)
+        if (db.update(table, values, "id = ?", arrayOf(rows.id(record))) == 0) db.insertOrThrow(table, null, values)
+    }
+
     /** Marks the record with [id] deleted. False when there is no live record with that id. */
     fun delete(id: String): Boolean = db.inTransaction {
         // Only the flag is read, so a record whose other columns are unreadable can still be deleted.

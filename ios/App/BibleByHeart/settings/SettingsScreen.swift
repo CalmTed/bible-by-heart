@@ -39,6 +39,7 @@ final class SettingsScreen: Screen {
     private let saveBackup: (@escaping (Result<URL, any Error>) -> Void) -> Void
     private let restoreBackup: (URL, @escaping (Result<Void, any Error>) -> Void) -> Void
     private let addSwipeTag: (String, @escaping () -> Void) -> Void
+    private let syncNow: (@escaping (AccountResult<Bool>) -> Void) -> Void
     private let reset: (PhoneReset, @escaping (Bool) -> Void) -> Void
     let report: () -> Void
 
@@ -95,6 +96,7 @@ final class SettingsScreen: Screen {
         saveBackup: @escaping (@escaping (Result<URL, any Error>) -> Void) -> Void,
         restoreBackup: @escaping (URL, @escaping (Result<Void, any Error>) -> Void) -> Void,
         addSwipeTag: @escaping (String, @escaping () -> Void) -> Void,
+        syncNow: @escaping (@escaping (AccountResult<Bool>) -> Void) -> Void,
         reset: @escaping (PhoneReset, @escaping (Bool) -> Void) -> Void,
         report: @escaping () -> Void,
         restoredScrollY: CGFloat? = nil
@@ -119,6 +121,7 @@ final class SettingsScreen: Screen {
         self.saveBackup = saveBackup
         self.restoreBackup = restoreBackup
         self.addSwipeTag = addSwipeTag
+        self.syncNow = syncNow
         self.reset = reset
         self.report = report
         self.restoredScrollY = restoredScrollY
@@ -150,6 +153,8 @@ final class SettingsScreen: Screen {
         allParts = column.arrangedSubviews
 
         following = accountNews.follow { [weak self] in MainActor.assumeIsolated { self?.readAccount() } }
+        // Settings a sync brought show once the page is shown.
+        dataFollowing = DataNews.shared.follow { [weak self] in MainActor.assumeIsolated { self?.readPage() } }
         loadSettings { [weak self, weak column] loaded in
             guard let self, let column else { return }
             switch loaded {
@@ -172,8 +177,17 @@ final class SettingsScreen: Screen {
 
     /// Hears of each change of the account while the screen is on the stack.
     private var following: AccountNews.Following?
+    private var dataFollowing: News.Following?
 
     /// Shows the page with the account signed in now; a page not loaded yet reads it itself.
+    private func readPage() {
+        loadSettings { [weak self] loaded in
+            // A failure is in the device log already.
+            guard let self, self.page != nil, case .success(let next) = loaded else { return }
+            showPage(next)
+        }
+    }
+
     private func readAccount() {
         loadAccount { [weak self] loaded in
             // A failure is in the device log already.
@@ -367,6 +381,10 @@ final class SettingsScreen: Screen {
                         theme: theme, clock: clock, icon: RowIcons.of(RowIcons.bell, theme.palette.accent),
                         title: strings("settings_try_reminder")
                     ) { [weak self] in self?.tryReminder() },
+                    RowGroup.row(
+                        theme: theme, clock: clock, icon: RowIcons.of(RowIcons.code, theme.palette.accent),
+                        title: strings("settings_try_sync")
+                    ) { [weak self] in self?.trySync() },
                 ]
         )
         if let before = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before) }
@@ -616,6 +634,18 @@ final class SettingsScreen: Screen {
         Reminders.tryNow(strings: strings) { [weak self] in
             guard let self else { return }
             self.toast(self.strings("settings_try_reminder_off"))
+        }
+    }
+
+    /// Syncs with the account now and says how it ended: the one way to start a sync until people are asked first.
+    private func trySync() {
+        syncNow { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .done(let wrote): self.toast(self.strings(wrote ? "settings_try_sync_wrote" : "settings_try_sync_done"))
+            case .refused(let status, let message): self.toast(self.strings.format("settings_try_sync_stopped", "\(status) \(message)"))
+            case .unavailable(let reason): self.toast(self.strings.format("settings_try_sync_stopped", reason))
+            }
         }
     }
 

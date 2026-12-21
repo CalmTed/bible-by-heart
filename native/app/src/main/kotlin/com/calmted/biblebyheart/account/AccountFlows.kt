@@ -3,6 +3,8 @@ package com.calmted.biblebyheart.account
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.sync.SyncRun
+import com.calmted.biblebyheart.sync.SyncStoredPhone
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.ui.AppLanguage
 
@@ -122,6 +124,35 @@ class AccountFlows(
                 fresh != null -> change({ it.replace(session, fresh) })
                 outcome is AccountResult.Refused && outcome.status == AccountClient.UNAUTHORIZED -> change({ it.replace(session, null) })
             }
+        }
+    }
+
+    /**
+     * One sync of the phone with the signed-in account (see [SyncRun]): Done with whether any record
+     * was written on the phone. Tokens renewed on the way are kept, whatever the outcome.
+     */
+    fun sync(onResult: (AccountResult<Boolean>) -> Unit) = loaded { session ->
+        if (session == null) {
+            onResult(AccountResult.Unavailable("not signed in"))
+            return@loaded
+        }
+        var renewed: Session? = null
+        executor.run({
+            val client = AccountClient(api) { renewed = it }
+            when (val account = client.renewing(session, client::accountId)) {
+                is AccountResult.Done -> {
+                    val token = (renewed ?: session).accessToken
+                    SyncRun(SyncStoredPhone(storage, account.value), { ask -> client.sync(token, ask) }).run()
+                }
+                is AccountResult.Refused -> account
+                is AccountResult.Unavailable -> account
+            }
+        }) { result ->
+            result.exceptionOrNull()?.let { storage.logError(Storage.SYNC_TAG, it) }
+            // The class alone: a failure's message can hold a passage's text.
+            val outcome = result.getOrElse { AccountResult.Unavailable(it.javaClass.simpleName) }
+            val fresh = renewed
+            if (fresh == null) onResult(outcome) else change({ it.replace(session, fresh) }) { onResult(outcome) }
         }
     }
 

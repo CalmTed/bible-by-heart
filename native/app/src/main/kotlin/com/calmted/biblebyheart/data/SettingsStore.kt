@@ -59,7 +59,20 @@ class SettingsStore internal constructor(
         }
     }
 
-    private class Row(val value: String, val updatedAt: Long)
+    /** Each stored setting by its code: its value as JSON text and its `updatedAt`, a newer app's too. */
+    fun rows(): Map<String, Row> = storedRows()
+
+    /** Stores the setting [code] as it came from the account, with its own `updatedAt`. */
+    fun putSynced(code: String, value: String, updatedAt: Long) {
+        val values = ContentValues().apply {
+            put("key", code)
+            put("value", value)
+            put("updated_at", updatedAt)
+        }
+        db.insertWithOnConflict("settings", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    class Row(val value: String, val updatedAt: Long)
 
     private fun storedRows(): Map<String, Row> =
         db.rawQuery("SELECT key, value, updated_at FROM settings", null).use { cursor ->

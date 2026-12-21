@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Space
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.stats.DaysInARow
@@ -376,11 +377,7 @@ class HomeScreen(
             column.setPadding(0, top + theme.dp(TopInset.GAP), 0, toolbarParams.bottomMargin + theme.dp(HomeToolbar.HEIGHT))
         }
         root.addView(DayFollower(context, ::load), FrameLayout.LayoutParams(0, 0))
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = load()
-
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::load)
 
         parts = listOf(top, messages, block, trained, toolbar)
         summary?.let(::show)

@@ -193,6 +193,41 @@ public final class AccountFlows: Sendable {
         }
     }
 
+    /// One sync of the phone with the signed-in account (see `SyncRun`): done with whether any record
+    /// was written on the phone. Tokens renewed on the way are kept, whatever the outcome.
+    public func sync(onResult: @escaping @Sendable (AccountResult<Bool>) -> Void) {
+        let api = api
+        storage.run({ [self] in try store($0).load() }) { [self] loaded in
+            guard case .success(let found) = loaded, let session = found else { return onResult(.unavailable(reason: "not signed in")) }
+            let renewed = Answered()
+            executor.run({ [storage] () throws -> AccountResult<Bool> in
+                let client = AccountClient(api: api) { renewed.session = $0 }
+                switch client.renewing(session, client.accountId) {
+                case .done(let account):
+                    let token = (renewed.session ?? session).accessToken
+                    return try SyncRun(phone: SyncStoredPhone(storage: storage, account: account), exchange: { client.sync(token, $0) })
+                        .run()
+                case .refused(let status, let message): return .refused(status: status, message: message)
+                case .unavailable(let reason): return .unavailable(reason: reason)
+                }
+            }) { [self] result in
+                let outcome: AccountResult<Bool>
+                switch result {
+                case .success(let ended): outcome = ended
+                case .failure(let error):
+                    storage.logError(Storage.syncTag, error)
+                    // The type alone: a failure's text can hold a passage's text.
+                    outcome = .unavailable(reason: String(describing: type(of: error)))
+                }
+                if let fresh = renewed.session {
+                    change({ try $0.replace(session, with: fresh) }) { _ in onResult(outcome) }
+                } else {
+                    onResult(outcome)
+                }
+            }
+        }
+    }
+
     private func finishDelete(
         _ wipePhone: Bool, _ afterWipe: @escaping @Sendable (Storage.Parts) throws -> Void, _ onResult: @escaping Done
     ) {

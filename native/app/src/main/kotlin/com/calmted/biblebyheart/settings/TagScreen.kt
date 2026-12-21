@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.translations.TranslationNames
 import com.calmted.biblebyheart.ui.art.MinusIcon
 import com.calmted.biblebyheart.ui.art.PlusIcon
@@ -76,10 +77,7 @@ class TagScreen(
 
         // Read each time the screen comes back into view, the first time too, so a train mode
         // changed in its editor shows whether it still uses the tag.
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::reload)
         return root
     }
 

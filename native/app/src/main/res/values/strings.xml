@@ -476,6 +476,10 @@
     <string name="settings_try_season_show">Show</string>
     <string name="settings_try_season_wrong">No such date</string>
     <string name="settings_try_reminder">Reminder notification</string>
+    <string name="settings_try_sync">Sync now</string>
+    <string name="settings_try_sync_done">Synced, nothing new came</string>
+    <string name="settings_try_sync_wrote">Synced, changes came</string>
+    <string name="settings_try_sync_stopped">Sync stopped: %1$s</string>
     <string name="settings_try_reminder_off">Notifications are off for the app</string>
     <string name="settings_developer_password_title">Enter answer to number</string>
     <string name="settings_developer_number">Number %1$d</string>

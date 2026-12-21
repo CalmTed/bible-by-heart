@@ -56,13 +56,14 @@ final class SettingsFrame {
     private static let scrollKey = "scrollY"
 }
 
-/// A view that calls `onShown` each time it comes into a window.
+/// A view that calls `onShown` each time it comes into a window, and while there each time its data changes (`ShownData`).
 @MainActor
 final class ShownView: UIView {
     var onShown: () -> Void = {}
+    private let shown = ShownData()
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { onShown() }
+        shown.moved(self) { [weak self] in self?.onShown() }
     }
 }

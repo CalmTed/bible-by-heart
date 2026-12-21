@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
@@ -310,11 +311,7 @@ class DayScreen(
         root.turn = turn
         this.turn = turn
         BottomInset.scrollClear(scroll)
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::reload)
         parts = listOf(top, strip, date, inARow, overview, sessions, repeatButton)
         showDate()
         summary?.let(::show)

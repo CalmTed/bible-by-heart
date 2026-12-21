@@ -109,9 +109,14 @@ android {
     }
 
     // The device tests read the iPhone app's backup from the shared fixtures at the repo root.
+    // Both kinds of tests share the stand-ins in sharedTest, such as the sync server.
     sourceSets {
         getByName("androidTest") {
             assets.srcDir("../../fixtures")
+            kotlin.srcDir("src/sharedTest/kotlin")
+        }
+        getByName("test") {
+            kotlin.srcDir("src/sharedTest/kotlin")
         }
     }
 

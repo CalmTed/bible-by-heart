@@ -49,9 +49,20 @@ public final class SettingsStore {
         }
     }
 
-    private struct Row {
-        let value: String
-        let updatedAt: Int64
+    /// Each stored setting by its code: its value as JSON text and its `updatedAt`, a newer app's too.
+    public func rows() throws -> [String: Row] { try storedRows() }
+
+    /// Stores the setting `code` as it came from the account, with its own `updatedAt`.
+    public func putSynced(_ code: String, value: String, updatedAt: Int64) throws {
+        try db.execute(
+            "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)",
+            [.text(code), .text(value), .integer(updatedAt)]
+        )
+    }
+
+    public struct Row: Sendable {
+        public let value: String
+        public let updatedAt: Int64
     }
 
     private func storedRows() throws -> [String: Row] {

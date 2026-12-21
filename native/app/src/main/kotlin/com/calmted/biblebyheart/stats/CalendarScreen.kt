@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.art.ChevronIcon
 import com.calmted.biblebyheart.ui.kit.BottomInset
@@ -237,11 +238,7 @@ class CalendarScreen(
         root.turn = turn
         this.turn = turn
         BottomInset.scrollClear(scroll)
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::reload)
         // Until the times are loaded both arrows are quiet: there is nowhere known to go.
         quiet(back, true)
         quiet(forward, true)

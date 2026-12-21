@@ -56,6 +56,24 @@ public final class PartStore<T: Sendable> {
         }
     }
 
+    /// Stores `record` as it came from the account, with its own `updatedAt`, deletion and the record
+    /// it was joined into, new or replacing the one with its id.
+    public func putSynced(_ record: T) throws {
+        try db.inTransaction {
+            let id = rows.id(record)
+            let columns = try rows.write(record)
+            let values = columns.map(\.1)
+            if try storedUpdatedAt(id) == nil {
+                let names = columns.map(\.0).joined(separator: ", ")
+                let marks = Array(repeating: "?", count: columns.count).joined(separator: ", ")
+                try db.execute("INSERT INTO \(table) (\(names)) VALUES (\(marks))", values)
+            } else {
+                let assignments = columns.map { "\($0.0) = ?" }.joined(separator: ", ")
+                try db.execute("UPDATE \(table) SET \(assignments) WHERE id = ?", values + [.text(id)])
+            }
+        }
+    }
+
     /// Marks the record with `id` deleted. False when there is no live record with that id.
     @discardableResult
     public func delete(_ id: String) throws -> Bool {

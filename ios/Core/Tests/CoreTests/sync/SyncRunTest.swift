@@ -1,0 +1,83 @@
+import Core
+import Foundation
+import XCTest
+
+/// One run of a phone over the sync call: its asks, what it keeps and where it stops.
+final class SyncRunTest: XCTestCase {
+    /// A phone of tags alone, its records and copies in memory.
+    private final class TagPhone: SyncPhone {
+        var tags: [SyncKey: SyncRecord]
+        var copies: [SyncLog: SyncCopies] = [.records: SyncCopies(log: .records), .history: SyncCopies(log: .history)]
+
+        init(_ tags: [SyncRecord]) { self.tags = Dictionary(tags.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a }) }
+
+        func read(_ log: SyncLog) throws -> SyncSide {
+            SyncSide(copies: copies[log] ?? SyncCopies(log: log), records: log == .records ? tags.values.sorted { $0.id < $1.id } : [])
+        }
+
+        func keep(before: SyncCopies, after: SyncCopies) throws { copies[after.log] = after }
+
+        func join(before: SyncCopies, pages: [SyncNewer], now: Int64) throws -> SyncCopies.Joined? {
+            guard let joined = before.joined(pages, records: try read(before.log).records, now: now) else { return nil }
+            for record in joined.written { tags[record.key] = record }
+            copies[before.log] = joined.copies
+            return joined
+        }
+    }
+
+    private func tags(_ count: Int, nameLength: Int) -> [SyncRecord] {
+        (0..<count).map {
+            SyncForm.tag(Tag(id: "t\($0)", updatedAt: 100, name: "\($0)-" + String(repeating: "x", count: nameLength)), copy: nil)
+        }
+    }
+
+    func testALargeLogIsSentInAsksWithinTheServersLimits() throws {
+        let server = FakeSyncServer()
+        var asks: [SyncAsk] = []
+        let phone = TagPhone(tags(450, nameLength: 1500))
+        let outcome = try SyncRun(
+            phone: phone,
+            exchange: {
+                asks.append($0)
+                return .done(server.exchange($0))
+            }
+        ).run()
+
+        XCTAssertEqual(outcome, .done(false))
+        XCTAssertEqual(server.records(.records).count, 450)
+        let sending = asks.filter { !$0.changes.isEmpty }
+        XCTAssertGreaterThanOrEqual(sending.count, 3)
+        for ask in sending {
+            XCTAssertLessThanOrEqual(ask.changes.count, 200)
+            XCTAssertLessThanOrEqual(try Json.encode(.object(SyncWire.ask(ask))).utf8.count, 256 * 1024)
+        }
+    }
+
+    func testARefusalStopsTheRunAndNothingOfItIsKept() throws {
+        let phone = TagPhone(tags(3, nameLength: 5))
+        let outcome = try SyncRun(phone: phone, exchange: { _ in .refused(status: 503, message: "sync is off") }).run()
+
+        XCTAssertEqual(outcome, .refused(status: 503, message: "sync is off"))
+        XCTAssertEqual(phone.copies[.records]?.after, 0)
+        XCTAssertEqual(phone.copies[.records]?.copies.count, 0)
+    }
+
+    func testASecondPhoneGetsWhatTheFirstSentAndSaysItWroteIt() throws {
+        let server = FakeSyncServer(pageSize: 2)
+        let first = TagPhone(tags(5, nameLength: 5))
+        _ = try SyncRun(phone: first, exchange: { .done(server.exchange($0)) }).run()
+        let second = TagPhone([])
+
+        XCTAssertEqual(try SyncRun(phone: second, exchange: { .done(server.exchange($0)) }).run(), .done(true))
+        XCTAssertEqual(Set(second.tags.keys), Set(first.tags.keys))
+        XCTAssertTrue(first.tags.allSatisfy { key, record in second.tags[key].map(record.sameContent) ?? false })
+        XCTAssertEqual(try SyncRun(phone: second, exchange: { .done(server.exchange($0)) }).run(), .done(false))
+    }
+
+    func testAServerThatKeepsAskingToStartOverEndsTheRun() throws {
+        let phone = TagPhone(tags(1, nameLength: 5))
+        let outcome = try SyncRun(phone: phone, exchange: { _ in .done(.startOver) }).run()
+
+        guard case .unavailable = outcome else { return XCTFail("\(outcome)") }
+    }
+}

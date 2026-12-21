@@ -110,6 +110,19 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
     fun ofPassage(passageId: String): List<HistoryEntry> =
         entries("SELECT * FROM history WHERE passage_id = ? ORDER BY created_at, rowid", passageId)
 
+    /** The id of every entry. */
+    fun ids(): List<String> = db.rawQuery("SELECT id FROM history", null).use { cursor ->
+        buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+    }
+
+    /** The entries whose id is not in [known], in the order of [all]. */
+    fun except(known: Set<String>): List<HistoryEntry> {
+        val wanted = ids().filter { it !in known }
+        return wanted.chunked(IDS_AT_ONCE).flatMap { ids ->
+            entries("SELECT * FROM history WHERE id IN (${ids.joinToString { "?" }}) ORDER BY created_at, rowid", *ids.toTypedArray())
+        }.sortedWith(compareBy { it.createdAt })
+    }
+
     /** The entries of the session [sessionId], in the order of [all]. */
     fun session(sessionId: String): List<HistoryEntry> =
         entries("SELECT * FROM history WHERE session_id = ? ORDER BY created_at, rowid", sessionId)

@@ -3,11 +3,12 @@ import UIKit
 
 /// A screen's own view where a sideways drag anywhere turns between items through `turn`, while
 /// its children still scroll up and down and take taps until the drag starts. The back swipe from
-/// the screen's edge goes first. It tells `onShown` each time it comes into a window.
+/// the screen's edge goes first. It tells `onShown` each time it comes into a window, and while there each time its data changes (`ShownData`).
 @MainActor
 final class TurnFrame: UIView, UIGestureRecognizerDelegate {
     var turn: SideTurn?
     var onShown: () -> Void = {}
+    private let shown = ShownData()
     private let pan = UIPanGestureRecognizer()
 
     init() {
@@ -21,7 +22,7 @@ final class TurnFrame: UIView, UIGestureRecognizerDelegate {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { onShown() }
+        shown.moved(self) { [weak self] in self?.onShown() }
     }
 
     @objc private func drag(_ recognizer: UIPanGestureRecognizer) {

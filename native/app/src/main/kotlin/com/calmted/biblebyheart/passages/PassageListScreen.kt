@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
@@ -209,10 +210,7 @@ class PassageListScreen(
 
         // Read each time the list comes back into view, the first time too, so a passage trained or
         // changed on another screen shows its new level and last training.
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::reload)
         return root
     }
 

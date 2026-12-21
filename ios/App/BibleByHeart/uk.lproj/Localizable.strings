@@ -369,6 +369,10 @@
 "settings_try_season_show" = "Показати";
 "settings_try_season_wrong" = "Немає такої дати";
 "settings_try_reminder" = "Сповіщення-нагадування";
+"settings_try_sync" = "Синхронізувати зараз";
+"settings_try_sync_done" = "Синхронізовано, нового нічого";
+"settings_try_sync_wrote" = "Синхронізовано, прийшли зміни";
+"settings_try_sync_stopped" = "Синхронізацію зупинено: %1$@";
 "settings_try_reminder_off" = "Сповіщення для застосунку вимкнені";
 "settings_developer_password_title" = "Введи відповідь на число";
 "settings_developer_number" = "Число %1$ld";

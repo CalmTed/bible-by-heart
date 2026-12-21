@@ -21,6 +21,8 @@ public final class Storage: @unchecked Sendable {
     public static let passagesTag = "passages"
     /// The log tag of the training history: each test and step back kept in it.
     public static let historyTag = "history"
+    /// The log tag of sync with the account: each run's end.
+    public static let syncTag = "sync"
     /// The log tag of training sessions: their ends, levels taken and the summaries read.
     public static let trainingTag = "training"
     /// The log tag of fetched passage texts.
@@ -86,6 +88,13 @@ public final class Storage: @unchecked Sendable {
             if case .failure(let error) = result { self.logError(tag, error) }
             onResult(result)
         }
+    }
+
+    /// Runs `work` with the stores on this thread, which is a worker already, and returns its result:
+    /// for work that waits on the network between pieces of disk work, as a sync does, so the lock is
+    /// never held while it waits.
+    public func runHere<T>(_ work: (Parts) throws -> T) throws -> T {
+        try locked { try work(try openParts()) }
     }
 
     /// Replaces the whole state with the database file `source`, which may be an older version of

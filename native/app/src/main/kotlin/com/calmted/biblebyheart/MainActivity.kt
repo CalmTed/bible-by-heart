@@ -175,6 +175,7 @@ class MainActivity : Activity() {
             data::deleteAccount,
             data::resetPhone,
             data::joinPassages,
+            data::syncNow,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {

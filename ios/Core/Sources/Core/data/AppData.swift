@@ -40,6 +40,9 @@ public final class AppData: Sendable {
     public let accountNews = AppData.sharedNews
     private static let sharedNews = AccountNews()
 
+    /// Whether a sync runs, and who waits for the next; one at a time for the whole process.
+    private static let syncTurns = SyncTurns()
+
     public init(
         interfaceLanguage: BookNameLanguage,
         selectedTagName: String,
@@ -562,6 +565,51 @@ public final class AppData: Sendable {
             let start = startRoute
             accounts.resetAll(afterWipe: { _ = try start($0) }) { onDone($0.isDone) }
         }
+    }
+
+    /// Syncs the phone with the signed-in account, one run at a time: asked while one runs, it runs
+    /// once more after it, and every caller hears the end of the run that included its ask. A run
+    /// that wrote anything tells the open screens through `DataNews`; the caller sets the reminders again.
+    public func syncNow(onEnded: @escaping @Sendable (AccountResult<Bool>) -> Void) {
+        Self.syncTurns.wait(onEnded)
+        startSync()
+    }
+
+    private func startSync() {
+        guard let ending = Self.syncTurns.start() else { return }
+        accounts.sync { [self] outcome in
+            switch outcome {
+            case .done(let wrote):
+                storage.logEvent(Storage.syncTag, wrote ? "synced, records written" : "synced")
+                if wrote { DataNews.shared.tell() }
+            case .refused(let status, _): storage.logEvent(Storage.syncTag, "refused: \(status)")
+            case .unavailable(let reason): storage.logEvent(Storage.syncTag, "stopped: \(reason)")
+            }
+            Self.syncTurns.end()
+            ending.forEach { $0(outcome) }
+            startSync()
+        }
+    }
+
+    /// The runs of sync: whether one runs, and the callers waiting for the next.
+    private final class SyncTurns: @unchecked Sendable {
+        private let lock = NSLock()
+        private var running = false
+        private var waiting: [@Sendable (AccountResult<Bool>) -> Void] = []
+
+        func wait(_ onEnded: @escaping @Sendable (AccountResult<Bool>) -> Void) { lock.withLock { waiting.append(onEnded) } }
+
+        /// The callers of the run that starts now; nil when one runs or nobody waits.
+        func start() -> [@Sendable (AccountResult<Bool>) -> Void]? {
+            lock.withLock {
+                if running || waiting.isEmpty { return nil }
+                running = true
+                defer { waiting = [] }
+                return waiting
+            }
+        }
+
+        func end() { lock.withLock { running = false } }
     }
 
     /// Reads when the coming reminders are due (`ReminderPlan.load`), in epoch milliseconds, then

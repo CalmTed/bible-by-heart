@@ -1,0 +1,77 @@
+package com.calmted.biblebyheart.sync
+
+import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** One run of a phone over the sync call: its asks, what it keeps and where it stops. */
+class SyncRunTest {
+    /** A phone of tags alone, its records and copies in memory. */
+    private class TagPhone(val tags: MutableMap<SyncKey, SyncRecord>) : SyncPhone {
+        var copies = SyncLog.entries.associateWith { SyncCopies(it) }
+
+        override fun read(log: SyncLog) = SyncSide(copies.getValue(log), if (log == SyncLog.RECORDS) tags.values.toList() else emptyList())
+
+        override fun keep(before: SyncCopies, after: SyncCopies) {
+            copies = copies + (after.log to after)
+        }
+
+        override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? =
+            before.joined(pages, read(before.log).records, now)?.also { joined ->
+                joined.written.forEach { tags[it.key] = it }
+                copies = copies + (before.log to joined.copies)
+            }
+    }
+
+    private fun tags(count: Int, nameLength: Int) = (0 until count)
+        .map { SyncCases.tag("t$it", "$it-" + "x".repeat(nameLength)) }
+        .associateByTo(LinkedHashMap()) { it.key }
+
+    @Test
+    fun aLargeLogIsSentInAsksWithinTheServersLimits() {
+        val server = FakeSyncServer()
+        val asks = mutableListOf<SyncAsk>()
+        val phone = TagPhone(tags(count = 450, nameLength = 1500))
+        val outcome = SyncRun(phone, { ask -> asks += ask; AccountResult.Done(server.exchange(ask)) }).run()
+
+        assertEquals(AccountResult.Done(false), outcome)
+        assertEquals(450, server.records(SyncLog.RECORDS).size)
+        val sending = asks.filter { it.changes.isNotEmpty() }
+        assertTrue("${sending.size} asks", sending.size >= 3)
+        sending.forEach { ask ->
+            assertTrue(ask.changes.size <= 200)
+            assertTrue(Json.encode(SyncWire.ask(ask)).toByteArray().size <= 256 * 1024)
+        }
+    }
+
+    @Test
+    fun aRefusalStopsTheRunAndNothingOfItIsKept() {
+        val phone = TagPhone(tags(count = 3, nameLength = 5))
+        val outcome = SyncRun(phone, { AccountResult.Refused(503, "sync is off") }).run()
+
+        assertEquals(AccountResult.Refused(503, "sync is off"), outcome)
+        assertEquals(SyncLog.entries.associateWith { SyncCopies(it) }, phone.copies)
+    }
+
+    @Test
+    fun aSecondPhoneGetsWhatTheFirstSentAndSaysItWroteIt() {
+        val server = FakeSyncServer(pageSize = 2)
+        val first = TagPhone(tags(count = 5, nameLength = 5))
+        SyncRun(first, { AccountResult.Done(server.exchange(it)) }).run()
+        val second = TagPhone(LinkedHashMap())
+
+        assertEquals(AccountResult.Done(true), SyncRun(second, { AccountResult.Done(server.exchange(it)) }).run())
+        assertEquals(first.tags, second.tags)
+        assertEquals(AccountResult.Done(false), SyncRun(second, { AccountResult.Done(server.exchange(it)) }).run())
+    }
+
+    @Test
+    fun aServerThatKeepsAskingToStartOverEndsTheRun() {
+        val phone = TagPhone(tags(count = 1, nameLength = 5))
+        val outcome = SyncRun(phone, { AccountResult.Done(SyncAnswer.StartOver) }).run()
+
+        assertTrue("$outcome", outcome is AccountResult.Unavailable)
+    }
+}

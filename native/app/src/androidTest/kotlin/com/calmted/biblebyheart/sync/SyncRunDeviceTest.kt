@@ -1,0 +1,164 @@
+package com.calmted.biblebyheart.sync
+
+import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.address.Address
+import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.MigrationHarness.newFile
+import com.calmted.biblebyheart.data.Passage
+import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
+import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.data.TestLevel
+import com.calmted.biblebyheart.data.TestQuestion
+import com.calmted.biblebyheart.data.TestTry
+import com.calmted.biblebyheart.data.TrainMode
+import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.settings.SelectedTag
+import com.calmted.biblebyheart.settings.SettingsPage
+import com.calmted.biblebyheart.translations.TranslationText
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.concurrent.Executor
+
+/** Two phones of one account syncing through the run, each on its own sqlite, over a fake server. */
+class SyncRunDeviceTest {
+    private val inline = TaskExecutor(Executor { it.run() }) { it.run() }
+    private val server = FakeSyncServer(pageSize = 2)
+    private var now = 1_800_000_000_000L
+
+    private fun phone(name: String) = Storage(newFile(name), inline) { now }
+
+    private fun <T> on(storage: Storage, work: (Storage.Parts) -> T): T = storage.runHere(work)
+
+    private fun sync(storage: Storage, exchange: (SyncAsk) -> SyncAnswer = server::exchange): AccountResult<Boolean> {
+        now += 60_000
+        return SyncRun(SyncStoredPhone(storage, "account-1"), { AccountResult.Done(exchange(it)) }, { now }).run()
+    }
+
+    private fun passage(id: String, translation: String = "kjv", text: String = "For God so loved the world", tagIds: List<String> = emptyList(), ownText: Boolean = false) =
+        Passage(id, now, createdAt = now, translationId = translation, address = Address(43, 3, 16), text = text, tagIds = tagIds, ownText = ownText)
+
+    private fun test(id: String, passageId: String) = HistoryEntry(
+        id = id, createdAt = now, sessionId = "s-$id", passageId = passageId, level = TestLevel.L10,
+        tries = listOf(TestTry(now - 1000, now)), question = TestQuestion(), errorCount = 0,
+    )
+
+    @Test
+    fun aNewPhonesOwnSelectedTagBuiltInModeAndSettingsGiveWayToTheAccounts() {
+        val first = phone("sync-run-first")
+        on(first) { parts ->
+            SelectedTag.ensure(parts, "Selected", now) { "a-selected" }
+            parts.trainModes.save(TrainMode("a-mode", 0, name = "Default", builtIn = true, includeTagIds = listOf("a-selected")))
+            SettingsPage.change(parts) { it.copy(activeTrainModeId = "a-mode") }
+            parts.passages.save(passage("p1", tagIds = listOf("a-selected")))
+            parts.history.append(test("t1", "p1"))
+        }
+        assertEquals(AccountResult.Done(false), sync(first))
+
+        now += 3_600_000
+        val second = phone("sync-run-second")
+        on(second) { parts ->
+            SelectedTag.ensure(parts, "Selected", now) { "b-selected" }
+            parts.trainModes.save(TrainMode("b-mode", 0, name = "Default", builtIn = true, enabled = false))
+            SettingsPage.change(parts) { it.copy(activeTrainModeId = "b-mode") }
+        }
+        assertEquals(AccountResult.Done(true), sync(second))
+
+        on(second) { parts ->
+            assertEquals(listOf("a-selected"), parts.tags.all().map { it.id })
+            assertEquals("a-selected", parts.tags.allWithDeleted().first { it.id == "b-selected" }.joinedInto)
+            val modes = parts.trainModes.all()
+            assertEquals(listOf("a-mode"), modes.map { it.id })
+            assertEquals(listOf("a-selected"), modes.single().includeTagIds)
+            assertTrue(modes.single().enabled)
+            val settings = parts.settings.read()
+            assertEquals("a-selected", settings.swipeTagId)
+            assertEquals("a-mode", settings.activeTrainModeId)
+            assertEquals(listOf("p1"), parts.passages.all().map { it.id })
+            assertEquals(listOf("t1"), parts.history.all().map { it.id })
+        }
+        sync(first)
+        on(first) { parts ->
+            assertEquals(listOf("a-selected"), parts.tags.all().map { it.id })
+            assertEquals(listOf("a-mode"), parts.trainModes.all().map { it.id })
+            assertEquals("a-mode", parts.settings.read().activeTrainModeId)
+        }
+    }
+
+    @Test
+    fun anEsvTextTypedByHandStaysWhileItsAddressStays() {
+        val first = phone("sync-run-esv-first")
+        on(first) { it.passages.save(passage("p1", translation = TranslationText.ESV, text = "typed by hand", ownText = true)) }
+        sync(first)
+        assertTrue(server.records(SyncLog.RECORDS).values.none { Json.encode(it.json).contains("typed by hand") })
+
+        val second = phone("sync-run-esv-second")
+        sync(second)
+        on(second) { parts ->
+            val passage = parts.passages.get("p1")
+            assertEquals("", passage?.text)
+            passage?.let { parts.passages.save(it.copy(level = PassageLevel.TWO, maxLevel = PassageLevel.TWO)) }
+        }
+        sync(second)
+        sync(first)
+
+        on(first) { parts ->
+            val passage = parts.passages.get("p1")
+            assertEquals("typed by hand", passage?.text)
+            assertEquals(PassageLevel.TWO, passage?.level)
+        }
+    }
+
+    @Test
+    fun aChangeMadeOnThePhoneWhileTheAnswerCameIsJoinedNeverOverwritten() {
+        val first = phone("sync-run-meanwhile-first")
+        on(first) { it.passages.save(passage("p1")) }
+        sync(first)
+        val second = phone("sync-run-meanwhile-second")
+        on(second) { it.tags.save(Tag("church", 0, name = "Church")) }
+        sync(second)
+
+        on(first) { parts -> parts.passages.get("p1")?.let { parts.passages.save(it.copy(text = "For God so loved")) } }
+        sync(first)
+        var changed = false
+        sync(second) { ask ->
+            val answer = server.exchange(ask)
+            // While the answer is on its way, nothing of the phone's storage is held: a screen stores a change.
+            if (answer is SyncAnswer.Newer && !changed) {
+                changed = true
+                on(second) { parts -> parts.passages.get("p1")?.let { parts.passages.save(it.copy(tagIds = listOf("church"))) } }
+            }
+            answer
+        }
+
+        assertTrue(changed)
+        on(second) { parts ->
+            val passage = parts.passages.get("p1")
+            assertEquals("For God so loved", passage?.text)
+            assertEquals(listOf("church"), passage?.tagIds)
+        }
+        val kept = server.records(SyncLog.RECORDS).getValue(SyncKey(SyncPart.PASSAGES, "p1"))
+        assertEquals(listOf("church"), kept.ids("tagIds"))
+    }
+
+    @Test
+    fun aBackupRestoredWhileASyncWaitsKeepsItsWin() {
+        val phone = phone("sync-run-restored")
+        on(phone) { it.passages.save(passage("p1")) }
+        sync(phone)
+        on(phone) { parts -> parts.passages.get("p1")?.let { parts.passages.save(it.copy(level = PassageLevel.TWO, maxLevel = PassageLevel.TWO)) } }
+        val stopped = runCatching {
+            sync(phone) { ask ->
+                val answer = server.exchange(ask)
+                // A restore lands while the answer is on its way.
+                if (answer is SyncAnswer.Taken) on(phone) { parts -> parts.sync.restoredOver(parts.sync.accounts()) }
+                answer
+            }
+        }
+
+        assertTrue(stopped.exceptionOrNull() is IllegalStateException)
+        assertEquals(SyncStart.RESTORED_BACKUP, on(phone) { it.sync.read(SyncLog.RECORDS, "account-1").start })
+    }
+}

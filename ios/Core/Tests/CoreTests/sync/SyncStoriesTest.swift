@@ -248,43 +248,34 @@ private final class StoryPhone {
         }
     }
 
+    /// One run over `server`; an answer lost on the way stops it, as the network does.
     func sync(_ server: FakeSyncServer, loseAnAnswer: Bool) throws {
-        for log in [SyncLog.records, .history] {
-            if try !syncLog(server, log, loseAnAnswer) { return }
-        }
+        let random = random
+        let outcome = try SyncRun(
+            phone: self,
+            exchange: { ask in
+                let answer = server.exchange(ask)
+                return loseAnAnswer && random.nextInt(until: 3) == 0 ? .unavailable(reason: "lost") : .done(answer)
+            },
+            clock: { [unowned self] in now() },
+            newMark: { "m\(random.nextInt())" },
+            changesPerAsk: 4
+        ).run()
+        guard !loseAnAnswer else { return }
+        if case .done = outcome { return }
+        XCTFail("phone \(number): \(outcome)")
     }
+}
 
-    /// One log until nothing is left to send; false when an answer was lost on the way.
-    private func syncLog(_ server: FakeSyncServer, _ log: SyncLog, _ loseAnAnswer: Bool) throws -> Bool {
-        var known = copies[log] ?? SyncCopies(log: log)
-        for _ in 0..<50 {
-            let changes = known.toSend(local(log)).prefix(4).map { SyncChange(mark: "m\(random.nextInt())", record: $0) }
-            let answer = server.exchange(known.ask(Array(changes)))
-            if loseAnAnswer && random.nextInt(until: 3) == 0 { return false }
-            switch answer {
-            case .taken(let upTo):
-                known = known.taken(Array(changes), upTo: upTo)
-                if known.toSend(local(log)).isEmpty {
-                    copies[log] = known
-                    return true
-                }
-            case .startOver:
-                known = known.startOver()
-            case .newer(let first):
-                var pages = [first]
-                while let last = pages.last, last.left > 0, case .newer(let next) = server.exchange(known.askPage(after: last.upTo)) {
-                    pages.append(next)
-                }
-                if let joined = known.joined(pages, records: local(log), now: now()) {
-                    try write(joined.written)
-                    known = joined.copies
-                } else {
-                    known = known.startOver()
-                }
-            }
-            copies[log] = known
-        }
-        XCTFail("phone \(number): the \(log) log never settled")
-        return false
+extension StoryPhone: SyncPhone {
+    func read(_ log: SyncLog) throws -> SyncSide { SyncSide(copies: copies[log] ?? SyncCopies(log: log), records: local(log)) }
+
+    func keep(before: SyncCopies, after: SyncCopies) throws { copies[after.log] = after }
+
+    func join(before: SyncCopies, pages: [SyncNewer], now: Int64) throws -> SyncCopies.Joined? {
+        guard let joined = before.joined(pages, records: local(before.log), now: now) else { return nil }
+        try write(joined.written)
+        copies[before.log] = joined.copies
+        return joined
     }
 }

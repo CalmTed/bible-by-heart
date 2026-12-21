@@ -42,6 +42,13 @@ class Storage(
         }
 
     /**
+     * Runs [work] with the stores on this thread, which is a worker already, and returns its result:
+     * for work that waits on the network between pieces of disk work, as a sync does, so the lock is
+     * never held while it waits.
+     */
+    fun <T> runHere(work: (Parts) -> T): T = synchronized(lock) { work(openParts()) }
+
+    /**
      * Replaces the whole state with the database file [source], which may be an older version of
      * this schema. The file is copied, checked and migrated first, so the state is replaced only
      * when that copy opens, passes sqlite's quick check and migrates. The state as it was is kept
@@ -251,6 +258,9 @@ class Storage(
 
         /** The log tag of the passages feature, for [runFor] and [logEvent]. */
         const val PASSAGES_TAG = "passages"
+
+        /** The log tag of sync with the account: each run's end. */
+        const val SYNC_TAG = "sync"
 
         /** The log tag of the training history: each test and step back kept in it. */
         const val HISTORY_TAG = "history"

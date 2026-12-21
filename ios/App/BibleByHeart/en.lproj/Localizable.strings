@@ -369,6 +369,10 @@
 "settings_try_season_show" = "Show";
 "settings_try_season_wrong" = "No such date";
 "settings_try_reminder" = "Reminder notification";
+"settings_try_sync" = "Sync now";
+"settings_try_sync_done" = "Synced, nothing new came";
+"settings_try_sync_wrote" = "Synced, changes came";
+"settings_try_sync_stopped" = "Sync stopped: %1$@";
 "settings_try_reminder_off" = "Notifications are off for the app";
 "settings_developer_password_title" = "Enter answer to number";
 "settings_developer_number" = "Number %1$ld";
