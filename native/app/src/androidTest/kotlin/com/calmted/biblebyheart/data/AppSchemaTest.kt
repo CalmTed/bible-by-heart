@@ -20,7 +20,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "history_latest", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "history_latest", "named_translations", "passage_texts", "passages", "reports", "settings", "sync_copies", "sync_logs", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -158,6 +158,41 @@ class AppSchemaTest {
             assertEquals(mapOf(LocalDate.EPOCH to 1), days.sessionsByDay)
             assertEquals("UTC", device.historyDaysZone())
         }
+    }
+
+    @Test
+    fun atTheFifteenthVersionMovedTestsTakeTheIdsTheirContentsMakeAndSyncComesInEmpty() {
+        MigrationHarness.migrateOneStep(newFile("app-v14-to-v15"), AppSchema.schema, from = 14) { db ->
+            insertEveryPart(db)
+            fun test(id: String, at: Long, level: Int) = db.execSQL(
+                "INSERT INTO history VALUES ('$id', $at, 's1', 'p1', $level, '[]', '{}', 0, '[]', '[]', '[]', '[]')",
+            )
+            test("r1", 5, 10)
+            test("r2", 5, 10)
+            test("r3", 5, 20)
+            test("r4", 5, 10)
+            test("r5", 50, 10)
+            db.execSQL("INSERT INTO device VALUES ('old-app-moved-at', '42')")
+        }.use { db ->
+            assertEquals(15, db.version)
+            // Finished before the move: moved from the old app, given the ids OldTestIds gives (its unit test holds the
+            // same list). r5 was trained after the move and keeps its own.
+            assertEquals(
+                listOf(listOf("old-1-10"), listOf("old-5-10"), listOf("old-5-10-1"), listOf("old-5-20"), listOf("old-5-10-2"), listOf("r5")),
+                rows(db, "SELECT id FROM history ORDER BY rowid"),
+            )
+            assertRefused(AppSchema.APPEND_ONLY) { db.execSQL("UPDATE history SET error_count = 0") }
+            assertEquals(listOf(listOf("p1", null)), rows(db, "SELECT id, joined_into FROM passages"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM sync_logs"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM sync_copies"))
+        }
+    }
+
+    @Test
+    fun withNoMoveRecordedNoTestChangesItsIdAtTheFifteenthVersion() {
+        MigrationHarness.migrateOneStep(newFile("app-v14-to-v15-none"), AppSchema.schema, from = 14) { db ->
+            insertEveryPart(db)
+        }.use { db -> assertEquals(listOf(listOf("h1")), rows(db, "SELECT id FROM history")) }
     }
 
     @Test

@@ -95,7 +95,32 @@ public final class Storage: @unchecked Sendable {
     /// `onResult`.
     @discardableResult
     public func restore(_ source: URL, onResult: @escaping @Sendable (Result<Void, any Error>) -> Void) -> TaskExecutor.Task {
-        replaceState(Self.backupTag, { staging in try self.copyBackup(source, to: staging) }, onResult: onResult)
+        restoreState(Self.backupTag, { staging in try self.copyBackup(source, to: staging) }, onResult: onResult)
+    }
+
+    /// As `replaceState`, for a restored backup: it never brings a sign-in nor what was synced. The
+    /// phone keeps its own sign-in, and its sync starts over from the backup, which wins.
+    @discardableResult
+    public func restoreState(
+        _ tag: String,
+        _ fill: @escaping @Sendable (_ staging: URL) throws -> Void,
+        onResult: @escaping @Sendable (Result<Void, any Error>) -> Void
+    ) -> TaskExecutor.Task {
+        replaceState(
+            tag,
+            { staging in
+                try fill(staging)
+                let own = try? self.openParts()
+                let session = (try? own?.device.accountSession()) ?? nil
+                let accounts = (try? own?.sync.accounts()) ?? [:]
+                let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
+                defer { db.close() }
+                let restored = Parts(db, clock: self.clock)
+                try restored.inTransaction {
+                    try restored.device.setAccountSession(session)
+                    try restored.sync.restored(over: accounts)
+                }
+            }, onResult: onResult)
     }
 
     /// Replaces the whole state with the one `fill` writes: `fill` gets a staging file and leaves a
@@ -246,6 +271,7 @@ public final class Storage: @unchecked Sendable {
         public let passageTexts: PassageTextStore
         public let reports: ReportStore
         public let log: LogStore
+        public let sync: SyncStore
         private let db: SqlDatabase
 
         public init(_ db: SqlDatabase, clock: @escaping @Sendable () -> Int64) {
@@ -259,6 +285,7 @@ public final class Storage: @unchecked Sendable {
             passageTexts = PassageTextStore(db, clock: clock)
             reports = ReportStore(db)
             log = LogStore(db)
+            sync = SyncStore(db)
         }
 
         /// Runs `work` in one transaction: if it throws, none of its writes are kept. Each store

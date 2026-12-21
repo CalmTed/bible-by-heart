@@ -103,9 +103,14 @@ public final class AccountClient: Sendable {
         }
     }
 
+    /// The id the server keeps for the account of `accessToken`: what the synced copies belong to.
+    public func accountId(_ accessToken: String) -> AccountResult<String> {
+        userData(accessToken) { try Self.text($0, "uuid") }
+    }
+
     /// Gives the account of `accessToken` the name `name`.
     public func rename(_ accessToken: String, _ name: String) -> AccountResult<Void> {
-        let found = userData(accessToken) { try Self.text($0, "uuid") }
+        let found = accountId(accessToken)
         guard case .done(let uuid) = found else { return found.asVoid }
         return send(.editUserData, EditUserRequest(uuid: uuid, userTitle: name).toJson(), accessToken: accessToken) { _ in () }
     }
@@ -130,6 +135,11 @@ public final class AccountClient: Sendable {
     /// Removes the account of `accessToken` from the server; only that account can be removed.
     public func remove(_ accessToken: String) -> AccountResult<Void> {
         send(.removeUser, .object(JsonObject()), method: .delete, accessToken: accessToken) { _ in () }
+    }
+
+    /// One ask of the sync call, always for the account of `accessToken`.
+    public func sync(_ accessToken: String, _ ask: SyncAsk) -> AccountResult<SyncAnswer> {
+        send(.syncExchange, .object(SyncWire.ask(ask)), accessToken: accessToken) { try SyncWire.answer($0, log: ask.log) }
     }
 
     private func send<T: Sendable>(

@@ -52,7 +52,8 @@ class OldStateException(message: String) : IllegalStateException(message)
 /**
  * Converts an old state (the `rawData` of the old app's `data` row), first bringing an older
  * shape up to `0.1.1` with [OldStateUpgrade]. Pure: it reads only [state] and makes ids with
- * [newId], so it runs anywhere and twice gives the same records but for the ids. Any record it
+ * [newId], so it runs anywhere and twice gives the same records but for the ids; a test's id
+ * is made from what it holds ([OldTestIds]), so it is the same every time. Any record it
  * cannot read stops it with an [OldStateException]: a record is never dropped or guessed at.
  *
  * Not carried over: the unfinished training session (`testsActive`), the passage-list filters
@@ -89,9 +90,9 @@ object OldStateConverter {
             }
             val trainModes = modes.map { it.second }
             val settings = settings(modes.associate { (oldId, mode) -> oldId to mode.id }, passages)
-            val history = state.list("testsHistory", "state").mapIndexed { i, t ->
-                historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]")
-            }
+            val history = OldTestIds.of(
+                state.list("testsHistory", "state").mapIndexed { i, t -> historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]") },
+            )
             val tags = tagIds.map { (name, id) -> Tag(id = id, updatedAt = now, name = name) }
             return OldAppData(passages, tags, trainModes, settings, history, esvTexts.toMap())
         }
@@ -219,7 +220,8 @@ object OldStateConverter {
             if (tries.isEmpty()) throw OldStateException("$at: a test with no tries")
             val levelCode = t.long("l", at)
             return HistoryEntry(
-                id = newId(),
+                // Made from what the test holds once the whole list is read: OldTestIds.
+                id = "",
                 createdAt = tries.last().finishedAt,
                 sessionId = sessionIds.getOrPut(t.long("si", at)) { newId() },
                 passageId = passageId(t.long("pi", at)),

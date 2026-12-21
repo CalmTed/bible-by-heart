@@ -6,11 +6,12 @@ enum PartRowShapes {
             var live = passage
             live.updatedAt = updatedAt
             live.deleted = false
+            live.joinedInto = nil
             return live
         },
         write: { passage in
             var columns =
-                record(passage.id, passage.updatedAt, passage.deleted) + [
+                record(passage.id, passage.updatedAt, passage.deleted, passage.joinedInto) + [
                     ("created_at", .of(passage.createdAt)),
                     ("translation_id", .of(passage.translationId)),
                     ("book", .of(passage.address.book)),
@@ -57,6 +58,7 @@ enum PartRowShapes {
                     id: id,
                     updatedAt: try row.int64("updated_at"),
                     deleted: try row.boolean("deleted"),
+                    joinedInto: try row.stringOrNil("joined_into"),
                     createdAt: try row.int64("created_at"),
                     translationId: try row.stringOrNil("translation_id"),
                     address: address,
@@ -84,14 +86,16 @@ enum PartRowShapes {
             var live = tag
             live.updatedAt = updatedAt
             live.deleted = false
+            live.joinedInto = nil
             return live
         },
-        write: { tag in record(tag.id, tag.updatedAt, tag.deleted) + [("name", .of(tag.name))] },
+        write: { tag in record(tag.id, tag.updatedAt, tag.deleted, tag.joinedInto) + [("name", .of(tag.name))] },
         read: { row in
             Tag(
                 id: try row.string("id"),
                 updatedAt: try row.int64("updated_at"),
                 deleted: try row.boolean("deleted"),
+                joinedInto: try row.stringOrNil("joined_into"),
                 name: try row.string("name")
             )
         }
@@ -103,10 +107,11 @@ enum PartRowShapes {
             var live = mode
             live.updatedAt = updatedAt
             live.deleted = false
+            live.joinedInto = nil
             return live
         },
         write: { mode in
-            record(mode.id, mode.updatedAt, mode.deleted) + [
+            record(mode.id, mode.updatedAt, mode.deleted, mode.joinedInto) + [
                 ("name", .of(mode.name)),
                 ("built_in", .of(mode.builtIn)),
                 ("enabled", .of(mode.enabled)),
@@ -124,6 +129,7 @@ enum PartRowShapes {
                 id: id,
                 updatedAt: try row.int64("updated_at"),
                 deleted: try row.boolean("deleted"),
+                joinedInto: try row.stringOrNil("joined_into"),
                 name: try row.string("name"),
                 builtIn: try row.boolean("built_in"),
                 enabled: try row.boolean("enabled"),
@@ -143,8 +149,8 @@ enum PartRowShapes {
         try stored(PassageLevel.of(number), what)
     }
 
-    private static func record(_ id: String, _ updatedAt: Int64, _ deleted: Bool) -> [(String, SqlValue)] {
-        [("id", .of(id)), ("updated_at", .of(updatedAt)), ("deleted", .of(deleted))]
+    private static func record(_ id: String, _ updatedAt: Int64, _ deleted: Bool, _ joinedInto: String?) -> [(String, SqlValue)] {
+        [("id", .of(id)), ("updated_at", .of(updatedAt)), ("deleted", .of(deleted)), ("joined_into", .of(joinedInto))]
     }
 }
 

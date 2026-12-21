@@ -5,6 +5,15 @@ import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.MigrationHarness.openAt
 import com.calmted.biblebyheart.data.MigrationHarness.rows
+import com.calmted.biblebyheart.json.JsonInteger
+import com.calmted.biblebyheart.json.JsonObject
+import com.calmted.biblebyheart.json.JsonString
+import com.calmted.biblebyheart.sync.SyncChange
+import com.calmted.biblebyheart.sync.SyncCopies
+import com.calmted.biblebyheart.sync.SyncLog
+import com.calmted.biblebyheart.sync.SyncPart
+import com.calmted.biblebyheart.sync.SyncRecord
+import com.calmted.biblebyheart.sync.SyncStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +68,43 @@ class StorageRestoreDeviceTest {
         assertEquals(listOf("p2" to "Псалом 24"), texts(storage))
         SQLiteDatabase.openDatabase(Storage.beforeRestoreFile(live).path, null, SQLiteDatabase.OPEN_READONLY).use { kept ->
             assertEquals(listOf(listOf("p1")), rows(kept, "SELECT id FROM passages"))
+        }
+    }
+
+    @Test
+    fun aBackupNeverBringsASignInNorWhatWasSyncedThePhoneKeepsItsOwnAndStartsOver() {
+        val tag = SyncRecord(SyncPart.TAGS, JsonObject(mapOf("id" to JsonString("t1"), "updatedAt" to JsonInteger(1))))
+        val synced = SyncCopies(SyncLog.RECORDS).taken(listOf(SyncChange("m1", tag)), upTo = 9)
+        fun signIn(parts: Storage.Parts, session: String, account: String) {
+            parts.device.setAccountSession(session)
+            parts.sync.write(account, SyncCopies(SyncLog.RECORDS), synced)
+        }
+        val storage = storageOver(newFile("restore-sync-live"))
+        read(storage) { signIn(it, "sealed-phone", "phone-account") }
+        val backup = newFile("restore-sync-backup")
+        Database.open(backup, AppSchema.schema).use { db -> signIn(Storage.Parts(db) { 1L }, "sealed-backup", "backup-account") }
+
+        assertTrue(restore(storage, backup).isSuccess)
+
+        read(storage) { parts ->
+            assertEquals("sealed-phone", parts.device.accountSession())
+            assertEquals(SyncCopies(SyncLog.RECORDS, start = SyncStart.RESTORED_BACKUP), parts.sync.read(SyncLog.RECORDS, "phone-account"))
+            assertEquals(mapOf(SyncLog.RECORDS to "phone-account"), parts.sync.accounts())
+        }
+    }
+
+    @Test
+    fun aBackupRestoredOnAPhoneSignedOutStaysSignedOut() {
+        val storage = storageOver(newFile("restore-signed-out-live"))
+        read(storage) { it.passages.save(passage("p1", "Псалом 23")) }
+        val backup = newFile("restore-signed-out-backup")
+        Database.open(backup, AppSchema.schema).use { db -> Storage.Parts(db) { 1L }.device.setAccountSession("sealed-backup") }
+
+        assertTrue(restore(storage, backup).isSuccess)
+
+        read(storage) { parts ->
+            assertEquals(null, parts.device.accountSession())
+            assertEquals(emptyMap<SyncLog, String>(), parts.sync.accounts())
         }
     }
 

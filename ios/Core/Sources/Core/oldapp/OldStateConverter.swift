@@ -44,7 +44,8 @@ public struct OldStateException: Error, Equatable, CustomStringConvertible {
 
 /// Converts an old state (the `rawData` of the old app's `data` value), first bringing an older
 /// shape up to `0.1.1` with `OldStateUpgrade`. Pure: it reads only `state` and makes ids with
-/// `newId`, so it runs anywhere and twice gives the same records but for the ids. Any record it
+/// `newId`, so it runs anywhere and twice gives the same records but for the ids; a test's id
+/// is made from what it holds (`OldTestIds`), so it is the same every time. Any record it
 /// cannot read stops it with an `OldStateException`: a record is never dropped or guessed at.
 ///
 /// Not carried over: the unfinished training session (`testsActive`), the passage-list filters
@@ -105,7 +106,7 @@ public enum OldStateConverter {
             }
             let tags = tagNames.compactMap { name in tagIdsByName[name].map { Tag(id: $0, updatedAt: now, name: name) } }
             return OldAppData(
-                passages: passages, tags: tags, trainModes: modes.map(\.mode), settings: converted, history: history,
+                passages: passages, tags: tags, trainModes: modes.map(\.mode), settings: converted, history: OldTestIds.of(history),
                 esvTexts: esvTexts
             )
         }
@@ -281,8 +282,8 @@ public enum OldStateConverter {
                     TestTry(startedAt: try times[0].long(at: "\(at).td[\(i)]"), finishedAt: try times[1].long(at: "\(at).td[\(i)]")))
             }
             guard let last = tries.last else { throw OldStateException("\(at): a test with no tries") }
-            // The entry's id first, then its session's and its passage's, in the order Android draws them.
-            let id = newId()
+            // Made from what the test holds once the whole list is read: OldTestIds.
+            let id = ""
             let levelCode = try t.long("l", at: at)
             guard let level = TestLevel.allCases.first(where: { Int64($0.code) == levelCode }) else {
                 throw OldStateException("\(at): unknown test level \(levelCode)")

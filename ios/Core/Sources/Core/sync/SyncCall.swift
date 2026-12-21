@@ -26,6 +26,13 @@ public struct SyncAsk: Sendable {
     public let after: Int64
     public let sum: String?
     public let changes: [SyncChange]
+
+    public init(log: SyncLog, after: Int64, sum: String?, changes: [SyncChange]) {
+        self.log = log
+        self.after = after
+        self.sum = sum
+        self.changes = changes
+    }
 }
 
 /// A page of newer changes and how many are `left`; the last page carries the `sum`.

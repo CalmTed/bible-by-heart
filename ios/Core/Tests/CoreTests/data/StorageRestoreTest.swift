@@ -52,6 +52,47 @@
             XCTAssertEqual([["p1"]], try rows(kept, "SELECT id FROM passages", columns: ["id"]))
         }
 
+        func testABackupNeverBringsASignInNorWhatWasSyncedThePhoneKeepsItsOwnAndStartsOver() throws {
+            let tag = try SyncRecord(part: .tags, json: JsonObject([("id", .string("t1")), ("updatedAt", .integer(1))]))
+            let synced = SyncCopies(log: .records).taken([SyncChange(mark: "m1", record: tag)], upTo: 9)
+            @Sendable func signIn(_ parts: Storage.Parts, _ session: String, _ account: String) throws {
+                try parts.device.setAccountSession(session)
+                try parts.sync.write(account: account, before: SyncCopies(log: .records), after: synced)
+            }
+            let storage = storageOver(try newDatabaseFile("restore-sync-live"))
+            try read(storage) { try signIn($0, "sealed-phone", "phone-account") }
+            let backup = try newDatabaseFile("restore-sync-backup")
+            let db = try Database.open(backup, schema: AppSchema.schema)
+            try signIn(Storage.Parts(db, clock: { 1 }), "sealed-backup", "backup-account")
+            db.close()
+
+            XCTAssertTrue(isSuccess(restore(storage, backup)))
+
+            let (session, after, start, count, accounts) = try read(storage) { parts in
+                let copies = try parts.sync.read(.records, account: "phone-account")
+                return (try parts.device.accountSession(), copies.after, copies.start, copies.copies.count, try parts.sync.accounts())
+            }
+            XCTAssertEqual("sealed-phone", session)
+            XCTAssertEqual(0, after)
+            XCTAssertEqual(.restoredBackup, start)
+            XCTAssertEqual(0, count)
+            XCTAssertEqual([.records: "phone-account"], accounts)
+        }
+
+        func testABackupRestoredOnAPhoneSignedOutStaysSignedOut() throws {
+            let storage = storageOver(try newDatabaseFile("restore-signed-out-live"))
+            try save(storage, try passage("p1", "Псалом 23"))
+            let backup = try newDatabaseFile("restore-signed-out-backup")
+            let db = try Database.open(backup, schema: AppSchema.schema)
+            try Storage.Parts(db, clock: { 1 }).device.setAccountSession("sealed-backup")
+            db.close()
+
+            XCTAssertTrue(isSuccess(restore(storage, backup)))
+
+            XCTAssertNil(try read(storage) { try $0.device.accountSession() })
+            XCTAssertEqual([:], try read(storage) { try $0.sync.accounts() })
+        }
+
         func testABackupFromAnOlderVersionIsMigratedThroughTheLaterMigrations() throws {
             let live = try newDatabaseFile("restore-older-live")
             let storage = storageOver(live)

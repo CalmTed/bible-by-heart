@@ -6,15 +6,15 @@ import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.json.JsonValue
 
 /** Why a phone may have no synced copy of a record the account has. */
-enum class SyncStart {
+enum class SyncStart(val code: String) {
     /** The phone syncs with this account for the first time. */
-    FIRST_SYNC,
+    FIRST_SYNC("first-sync"),
 
     /** A backup was restored on the phone: what it holds wins. */
-    RESTORED_BACKUP,
+    RESTORED_BACKUP("restored-backup"),
 
     /** Anything else: the phone started over, or the record is new on both. */
-    AGAIN,
+    AGAIN("again"),
 }
 
 /**

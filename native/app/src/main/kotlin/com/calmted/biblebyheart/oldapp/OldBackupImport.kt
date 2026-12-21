@@ -31,7 +31,7 @@ object OldBackupImport {
      * on the storage's executor; [onResult] gets the outcome on the main thread.
      */
     fun restore(storage: Storage, content: String, now: Long, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
-        storage.replaceState(OLD_BACKUP_TAG, { staging -> writeConverted(staging, content, now) }, onResult)
+        storage.restoreState(OLD_BACKUP_TAG, { staging -> writeConverted(staging, content, now) }, onResult)
 
     private fun writeConverted(staging: File, content: String, now: Long) {
         val data = OldStateConverter.convert(stateOf(content), now)

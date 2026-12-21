@@ -276,6 +276,44 @@ public enum AppSchema {
         "DELETE FROM device WHERE key = 'history-days-zone'"
     )
 
+    /// Sync with the account. A deleted passage, tag or train mode names the record it was joined
+    /// into. Per log, the account it belongs to, up to which number the phone has seen it and why it
+    /// may lack copies; per record, the account's copy as last synced with its mark (a test's copy
+    /// is its id alone). Tests moved from the old app get ids made from what they hold, so one old
+    /// history moved on two phones is one history: see `oldTestId`.
+    private static let syncCopies = Migration(
+        "ALTER TABLE passages ADD COLUMN joined_into TEXT",
+        "ALTER TABLE tags ADD COLUMN joined_into TEXT",
+        "ALTER TABLE train_modes ADD COLUMN joined_into TEXT",
+        """
+        CREATE TABLE sync_logs (
+            log TEXT PRIMARY KEY NOT NULL CHECK (log IN ('records', 'history')),
+            account TEXT NOT NULL,
+            seen_number INTEGER NOT NULL,
+            start TEXT NOT NULL CHECK (start IN ('first-sync', 'restored-backup', 'again'))
+        )
+        """,
+        """
+        CREATE TABLE sync_copies (
+            part TEXT NOT NULL,
+            id TEXT NOT NULL,
+            mark TEXT NOT NULL,
+            record TEXT,
+            PRIMARY KEY (part, id)
+        ) WITHOUT ROWID
+        """,
+        "DROP TRIGGER history_append_only",
+        "UPDATE history SET id = \(oldTestId) "
+            + "WHERE created_at <= (SELECT CAST(value AS INTEGER) FROM device WHERE key = 'old-app-moved-at')",
+        appendOnly("history")
+    )
+
+    /// The id of a test of `history` moved from the old app, as `OldTestIds` makes it: "old-", when
+    /// it finished, "-" and its level, and "-n" for the n-th earlier test that shares both.
+    private static let oldTestId =
+        "'old-' || created_at || '-' || level || IFNULL(NULLIF('-' || (SELECT count(*) FROM history e "
+        + "WHERE e.created_at = history.created_at AND e.level = history.level AND e.rowid < history.rowid), '-0'), '')"
+
     public static let schema = Schema([
         parts,
         namedTranslationsAndDevice,
@@ -291,6 +329,7 @@ public enum AppSchema {
         historyLatest,
         levelTargetReached,
         lateTrainings,
+        syncCopies,
     ])
 
     /// Empties the history of `db`, a copy of the state about to replace it, with the day totals

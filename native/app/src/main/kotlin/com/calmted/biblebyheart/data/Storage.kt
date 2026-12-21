@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.calmted.biblebyheart.sync.SyncStore
 import java.io.File
 import java.io.IOException
 
@@ -48,7 +49,26 @@ class Storage(
      * [onResult].
      */
     fun restore(source: File, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
-        replaceState(BACKUP_TAG, { staging -> copyBackup(source, staging) }, onResult)
+        restoreState(BACKUP_TAG, { staging -> copyBackup(source, staging) }, onResult)
+
+    /**
+     * As [replaceState], for a restored backup: it never brings a sign-in nor what was synced. The
+     * phone keeps its own sign-in, and its sync starts over from the backup, which wins.
+     */
+    fun restoreState(tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        replaceState(tag, { staging ->
+            fill(staging)
+            val own = runCatching { openParts() }.getOrNull()
+            val session = own?.device?.accountSession()
+            val accounts = own?.sync?.accounts().orEmpty()
+            Database.open(staging, AppSchema.schema).use { db ->
+                val restored = Parts(db, clock)
+                restored.inTransaction {
+                    restored.device.setAccountSession(session)
+                    restored.sync.restoredOver(accounts)
+                }
+            }
+        }, onResult)
 
     /**
      * Replaces the whole state with the one [fill] writes: [fill] gets a staging file path and
@@ -180,6 +200,7 @@ class Storage(
         val passageTexts = PassageTextStore(db, clock)
         val reports = ReportStore(db)
         val log = LogStore(db)
+        val sync = SyncStore(db)
 
         /**
          * Runs [work] in one transaction: if it throws, none of its writes are kept. Each store

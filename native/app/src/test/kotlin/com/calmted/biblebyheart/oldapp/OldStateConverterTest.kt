@@ -250,6 +250,15 @@ class OldStateConverterTest {
     }
 
     @Test
+    fun oneOldHistoryMovedTwiceHasTheSameTestIdsSoTwoPhonesNeverCountItTwice() {
+        val once = OldStateConverter.convert(Json.decode(sampleState()) as JsonObject, now) { "a${java.util.UUID.randomUUID()}" }
+        val twice = OldStateConverter.convert(Json.decode(sampleState()) as JsonObject, now + 1000) { "b${java.util.UUID.randomUUID()}" }
+        assertNotEquals(once.passages.map { it.id }, twice.passages.map { it.id })
+        assertEquals(once.history.map { it.id }, twice.history.map { it.id })
+        once.history.forEach { assertTrue(it.id, it.id.startsWith("old-${it.createdAt}-${it.level.code}")) }
+    }
+
+    @Test
     fun aQuestionPointsToTheNewIds() {
         val data = convert()
         val test = data.history[1]

@@ -1,0 +1,15 @@
+[
+{"ask":{"log":"records","after":0,"sum":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","changes":[{"part":"tags","mark":"m1","record":{"id":"t1","updatedAt":5,"gone":null,"name":"Hope"}}]}},
+{"ask":{"log":"history","after":412,"changes":[]}},
+{"ask":{"log":"history","after":7,"sum":"0000000000000000000000000000000000000000000000000000000000000000","changes":[{"part":"history","mark":"m2","record":{"id":"old-5-10","createdAt":5,"passageId":"p1","level":10}}]}},
+{"log":"records","body":"{\"result\":\"taken\",\"upTo\":415}","answer":{"result":"taken","upTo":415}},
+{"log":"records","body":"{\"result\":\"newer\",\"upTo\":3,\"left\":2,\"changes\":[{\"number\":3,\"part\":\"tags\",\"mark\":\"m1\",\"record\":{\"id\":\"t1\",\"updatedAt\":5,\"gone\":null,\"name\":\"Hope\",\"fromANewerApp\":[1]}}]}","answer":{"result":"newer","upTo":3,"left":2,"sum":null,"changes":[{"number":3,"part":"tags","mark":"m1","record":{"id":"t1","updatedAt":5,"gone":null,"name":"Hope","fromANewerApp":[1]}}]}},
+{"log":"history","body":"{\"result\":\"newer\",\"upTo\":9,\"left\":0,\"changes\":[],\"sum\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}","answer":{"result":"newer","upTo":9,"left":0,"sum":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","changes":[]}},
+{"log":"history","body":"{\"result\":\"start-over\"}","answer":{"result":"start-over"}},
+{"log":"history","body":"{\"result\":\"newer\",\"upTo\":3,\"left\":0,\"changes\":[{\"number\":3,\"part\":\"tags\",\"mark\":\"m1\",\"record\":{\"id\":\"t1\"}}]}","answer":null},
+{"log":"records","body":"{\"result\":\"newer\",\"upTo\":3,\"left\":0,\"changes\":[{\"number\":3,\"part\":\"tags\",\"mark\":\"m1\",\"record\":{\"name\":\"no id\"}}]}","answer":null},
+{"log":"records","body":"{\"result\":\"taken\",\"upTo\":-1}","answer":null},
+{"log":"records","body":"{\"result\":\"taken\",\"upTo\":1.5}","answer":null},
+{"log":"records","body":"{\"result\":\"later\"}","answer":null},
+{"log":"records","body":"[]","answer":null}
+]

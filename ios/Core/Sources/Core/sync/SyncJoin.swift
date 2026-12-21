@@ -1,11 +1,20 @@
 /// Why a phone may have no synced copy of a record the account has.
-public enum SyncStart: String, Sendable {
+public enum SyncStart: String, CaseIterable, Sendable {
     /// The phone syncs with this account for the first time.
     case firstSync = "FIRST_SYNC"
     /// A backup was restored on the phone: what it holds wins.
     case restoredBackup = "RESTORED_BACKUP"
     /// Anything else: the phone started over, or the record is new on both.
     case again = "AGAIN"
+
+    /// How it is stored.
+    public var code: String {
+        switch self {
+        case .firstSync: "first-sync"
+        case .restoredBackup: "restored-backup"
+        case .again: "again"
+        }
+    }
 }
 
 /// The one rule that joins a record changed on the phone with the account's: what only one side

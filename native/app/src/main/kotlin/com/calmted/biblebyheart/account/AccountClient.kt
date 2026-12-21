@@ -13,6 +13,9 @@ import com.calmted.biblebyheart.api.RefreshTokenRequest
 import com.calmted.biblebyheart.api.RefreshTokenResponse
 import com.calmted.biblebyheart.api.RequestEmailCodeRequest
 import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.sync.SyncAnswer
+import com.calmted.biblebyheart.sync.SyncAsk
+import com.calmted.biblebyheart.sync.SyncWire
 import com.calmted.biblebyheart.json.JsonException
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
@@ -98,9 +101,12 @@ class AccountClient(
         AccountSummary(userName = AccountName.of(title, members.text("userName")), email = members.text("email"))
     }
 
+    /** The id the server keeps for the account of [accessToken]: what the synced copies belong to. */
+    fun accountId(accessToken: String): AccountResult<String> = userData(accessToken) { it.text("uuid") }
+
     /** Gives the account of [accessToken] the name [name]. */
     fun rename(accessToken: String, name: String): AccountResult<Unit> =
-        when (val uuid = userData(accessToken) { it.text("uuid") }) {
+        when (val uuid = accountId(accessToken)) {
             is AccountResult.Done ->
                 send(ApiEndpoint.EDIT_USER_DATA, EditUserRequest(uuid.value, userTitle = name).toJson(), accessToken = accessToken) { Unit }
             is AccountResult.Refused -> uuid
@@ -119,6 +125,10 @@ class AccountClient(
     /** Removes the account of [accessToken] from the server; only that account can be removed. */
     fun remove(accessToken: String): AccountResult<Unit> =
         send(ApiEndpoint.REMOVE_USER, JsonObject(emptyMap()), method = ApiClient.Method.DELETE, accessToken = accessToken) { Unit }
+
+    /** One ask of the sync call, always for the account of [accessToken]. */
+    fun sync(accessToken: String, ask: SyncAsk): AccountResult<SyncAnswer> =
+        send(ApiEndpoint.SYNC_EXCHANGE, SyncWire.ask(ask), accessToken = accessToken) { SyncWire.answer(it, ask.log) }
 
     private fun Map<String, JsonValue>.text(key: String): String =
         (this[key] as? JsonString)?.value ?: throw ApiFormatException("$key is not a string")

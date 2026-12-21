@@ -29,7 +29,7 @@ public enum OldBackupImport {
         now: Int64,
         onResult: @escaping @Sendable (Result<Void, any Error>) -> Void
     ) -> TaskExecutor.Task {
-        storage.replaceState(
+        storage.restoreState(
             oldBackupTag,
             { staging in
                 let data = try OldStateConverter.convert(try stateOf(content), now: now)

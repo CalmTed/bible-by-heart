@@ -228,6 +228,15 @@ final class OldStateConverterTest: XCTestCase {
         XCTAssertEqual(3, Set(history.map(\.id)).count)
     }
 
+    func testOneOldHistoryMovedTwiceHasTheSameTestIdsSoTwoPhonesNeverCountItTwice() throws {
+        guard case .object(let state) = try Json.decode(Self.sampleState) else { throw FixtureError("the sample is not an object") }
+        let once = try OldStateConverter.convert(state, now: now) { "a\(UUID().uuidString)" }
+        let twice = try OldStateConverter.convert(state, now: now + 1000) { "b\(UUID().uuidString)" }
+        XCTAssertNotEqual(once.passages.map(\.id), twice.passages.map(\.id))
+        XCTAssertEqual(once.history.map(\.id), twice.history.map(\.id))
+        for test in once.history { XCTAssertTrue(test.id.hasPrefix("old-\(test.createdAt)-\(test.level.code)"), test.id) }
+    }
+
     func testAQuestionPointsToTheNewIds() throws {
         let data = try convert()
         let test = data.history[1]
