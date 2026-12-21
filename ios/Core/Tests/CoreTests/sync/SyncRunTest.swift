@@ -69,7 +69,52 @@ final class SyncRunTest: XCTestCase {
         ).run()
 
         XCTAssertEqual(outcome, .done(false))
-        XCTAssertEqual(heard, [4, 2])
+        XCTAssertEqual(heard, [4, 2, 0])
+    }
+
+    /// A phone that gets the account's tests, writing each join on its own.
+    private final class HistoryPhone: SyncPhone {
+        var tests: [SyncKey: SyncRecord] = [:]
+        var copies: [SyncLog: SyncCopies] = [.records: SyncCopies(log: .records), .history: SyncCopies(log: .history)]
+        var pagesPerJoin: [Int] = []
+
+        func read(_ log: SyncLog) throws -> SyncSide {
+            SyncSide(copies: copies[log] ?? SyncCopies(log: log), records: log == .history ? tests.values.sorted { $0.id < $1.id } : [])
+        }
+
+        func keep(before: SyncCopies, after: SyncCopies) throws { copies[after.log] = after }
+
+        func join(before: SyncCopies, pages: [SyncNewer], now: Int64) throws -> SyncCopies.Joined? {
+            if before.log == .history { pagesPerJoin.append(pages.count) }
+            guard let joined = before.joined(pages, records: try read(before.log).records, now: now) else { return nil }
+            for record in joined.written { tests[record.key] = record }
+            copies[before.log] = joined.copies
+            return joined
+        }
+    }
+
+    func testTheHistoryIsWrittenPageByPageAndWhatCameStaysWhenTheNetworkGoes() throws {
+        let server = FakeSyncServer(pageSize: 2)
+        _ = try SyncRun(phone: try TestPhone(9), exchange: { .done(server.exchange($0)) }).run()
+        let second = HistoryPhone()
+        var asks = 0
+        var told = 0
+        let cut = try SyncRun(
+            phone: second,
+            exchange: { ask in
+                if ask.log == .history { asks += 1 }
+                return ask.log == .history && asks > 3 ? .unavailable(reason: "offline") : .done(server.exchange(ask))
+            },
+            onWritten: { told += 1 }
+        ).run()
+
+        guard case .unavailable = cut else { return XCTFail("\(cut)") }
+        XCTAssertEqual(6, second.tests.count)
+        XCTAssertEqual(1, told)
+        XCTAssertEqual(6, second.copies[.history]?.after)
+        XCTAssertEqual(try SyncRun(phone: second, exchange: { .done(server.exchange($0)) }).run(), .done(true))
+        XCTAssertEqual(Set(server.records(.history).keys), Set(second.tests.keys))
+        XCTAssertEqual([1], Array(Set(second.pagesPerJoin)))
     }
 
     func testARefusalStopsTheRunAndNothingOfItIsKept() throws {

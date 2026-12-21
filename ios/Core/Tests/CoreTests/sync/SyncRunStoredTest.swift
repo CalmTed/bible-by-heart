@@ -229,5 +229,82 @@
             XCTAssertEqual(try sync(stored), .done(true))
             try read(stored) { parts in XCTAssertEqual("Ours", try parts.trainModes.get("m")?.name) }
         }
+
+        /// `phone`, timing how long each of its calls holds the storage: a history page's join takes the
+        /// time it is joined before the storage is held off.
+        private final class Timed: SyncPhone {
+            let phone: any SyncPhone
+            var longestMs: Int64 = 0
+            var longestCall = ""
+            var historyJoins = 0
+
+            init(_ phone: any SyncPhone) { self.phone = phone }
+
+            private func timed<T>(_ call: String, asideMs: Int64 = 0, _ work: () throws -> T) rethrows -> T {
+                let start = DispatchTime.now().uptimeNanoseconds
+                defer {
+                    let ms = Int64((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000) - asideMs
+                    if ms > longestMs { (longestMs, longestCall) = (ms, call) }
+                }
+                return try work()
+            }
+
+            func read(_ log: SyncLog) throws -> SyncSide { try timed("read \(log)") { try phone.read(log) } }
+
+            func keep(before: SyncCopies, after: SyncCopies) throws {
+                try timed("keep \(after.log)") { try phone.keep(before: before, after: after) }
+            }
+
+            func join(before: SyncCopies, pages: [SyncNewer], now: Int64) throws -> SyncCopies.Joined? {
+                if before.log != .history {
+                    return try timed("join \(before.log)") { try phone.join(before: before, pages: pages, now: now) }
+                }
+                historyJoins += 1
+                let start = DispatchTime.now().uptimeNanoseconds
+                _ = before.joined(pages, records: [], now: now)
+                let asideMs = Int64((DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
+                return try timed("join history after \(before.after)", asideMs: asideMs) {
+                    try phone.join(before: before, pages: pages, now: now)
+                }
+            }
+        }
+
+        func testFiveYearsOfHistoryComePageByPageAndNoWriteHoldsTheStorageOverASecond() throws {
+            let paged = FakeSyncServer(pageSize: 200)
+            let days = 5 * 365
+            let perDay = 15
+            let passages = try (0..<275).map { try passage("p\($0)") }
+            for passage in passages { paged.sentByAnother(.records, SyncForm.passage(passage, copy: nil)) }
+            let start = clock.now - Int64(days) * 86_400_000
+            for day in 0..<days {
+                for n in 0..<perDay {
+                    let at = start + Int64(day) * 86_400_000 + Int64(n) * 30_000
+                    let entry = HistoryEntry(
+                        id: "d\(day)-\(n)", createdAt: at, sessionId: "s-\(day)",
+                        passageId: passages[(day * perDay + n) % passages.count].id,
+                        level: .l10, tries: [TestTry(startedAt: at - 20_000, finishedAt: at)], question: TestQuestion(), errorCount: 0
+                    )
+                    paged.sentByAnother(.history, SyncForm.test(entry))
+                }
+            }
+            let storage = try phone("sync-run-five-years")
+            let timed = Timed(SyncStoredPhone(storage: storage, account: "account-1"))
+            var left: [Int64] = []
+            let clock = clock
+            let began = DispatchTime.now().uptimeNanoseconds
+            let outcome = try SyncRun(
+                phone: timed, exchange: { .done(paged.exchange($0)) }, clock: { clock.now }, onHistoryLeft: { left.append($0) }
+            ).run()
+            let tookMs = (DispatchTime.now().uptimeNanoseconds - began) / 1_000_000
+            print(
+                "five years: \(days * perDay) tests in \(tookMs) ms, \(timed.historyJoins) joins, the longest call \(timed.longestMs) ms (\(timed.longestCall))"
+            )
+
+            XCTAssertEqual(outcome, .done(true))
+            try read(storage) { parts in XCTAssertEqual(days * perDay, try parts.history.ids().count) }
+            XCTAssertEqual((days * perDay + 199) / 200, timed.historyJoins)
+            XCTAssertEqual(0, left.last)
+            XCTAssertLessThan(timed.longestMs, 1000, "the longest call held the storage")
+        }
     }
 #endif

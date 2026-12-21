@@ -65,7 +65,49 @@ class SyncRunTest {
         }, onHistoryLeft = { heard += it }).run()
 
         assertEquals(AccountResult.Done(false), outcome)
-        assertEquals(listOf(4L, 2L), heard)
+        assertEquals(listOf(4L, 2L, 0L), heard)
+    }
+
+    /** A phone that gets the account's tests, writing each join on its own. */
+    private class HistoryPhone : SyncPhone {
+        val tests = LinkedHashMap<SyncKey, SyncRecord>()
+        var copies = SyncLog.entries.associateWith { SyncCopies(it) }
+        val pagesPerJoin = mutableListOf<Int>()
+
+        override fun read(log: SyncLog) = SyncSide(copies.getValue(log), if (log == SyncLog.HISTORY) tests.values.toList() else emptyList())
+
+        override fun keep(before: SyncCopies, after: SyncCopies) {
+            copies = copies + (after.log to after)
+        }
+
+        override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? {
+            if (before.log == SyncLog.HISTORY) pagesPerJoin += pages.size
+            return before.joined(pages, read(before.log).records, now)?.also { joined ->
+                joined.written.forEach { tests[it.key] = it }
+                copies = copies + (before.log to joined.copies)
+            }
+        }
+    }
+
+    @Test
+    fun theHistoryIsWrittenPageByPageAndWhatCameStaysWhenTheNetworkGoes() {
+        val server = FakeSyncServer(pageSize = 2)
+        val first = TestPhone(count = 9)
+        SyncRun(first, { AccountResult.Done(server.exchange(it)) }).run()
+        val second = HistoryPhone()
+        var asks = 0
+        var told = 0
+        val cut = SyncRun(second, { ask ->
+            if (ask.log == SyncLog.HISTORY && ++asks > 3) AccountResult.Unavailable("offline") else AccountResult.Done(server.exchange(ask))
+        }, onWritten = { told++ }).run()
+
+        assertTrue("$cut", cut is AccountResult.Unavailable)
+        assertEquals(6, second.tests.size)
+        assertEquals(1, told)
+        assertEquals(6L, second.copies.getValue(SyncLog.HISTORY).after)
+        assertEquals(AccountResult.Done(true), SyncRun(second, { AccountResult.Done(server.exchange(it)) }).run())
+        assertEquals(server.records(SyncLog.HISTORY).keys, second.tests.keys)
+        assertEquals(listOf(1), second.pagesPerJoin.distinct())
     }
 
     @Test

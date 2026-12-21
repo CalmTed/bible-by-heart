@@ -32,6 +32,25 @@ class SyncCopiesTest {
     }
 
     @Test
+    fun theHistorysPagesGoInOneByOneAndTheLastChecksTheSumOfThemAll() {
+        fun test(id: String) = SyncRecord(SyncPart.HISTORY, com.calmted.biblebyheart.json.JsonObject(mapOf("id" to JsonString(id))))
+        val first = SyncAnswer.Newer(1, 1, listOf(SyncNumbered(1, SyncChange("a", test("h1")))), null)
+        val firstJoined = SyncCopies(SyncLog.HISTORY).joined(listOf(first), listOf(test("mine")), 0)
+        assertEquals(listOf(test("h1")), firstJoined?.written)
+        assertEquals(1L, firstJoined?.copies?.after)
+        assertEquals(SyncStart.FIRST_SYNC, firstJoined?.copies?.start)
+
+        val copies = firstJoined?.copies ?: return
+        val sum = SyncSum.of(SyncLog.HISTORY, listOf(SyncSumLine(SyncPart.HISTORY, "h1", "a"), SyncSumLine(SyncPart.HISTORY, "h2", "b")))
+        val last = SyncAnswer.Newer(2, 0, listOf(SyncNumbered(2, SyncChange("b", test("h2")))), sum)
+        assertNull(copies.joined(listOf(last.copy(sum = "0".repeat(64))), emptyList(), 0))
+        val lastJoined = copies.joined(listOf(last), listOf(test("h2")), 0)
+        assertEquals(emptyList<SyncRecord>(), lastJoined?.written)
+        assertEquals(sum, lastJoined?.copies?.sum)
+        assertEquals(SyncStart.AGAIN, lastJoined?.copies?.start)
+    }
+
+    @Test
     fun aSumThatDiffersStartsOverHavingWrittenNothing() {
         val page = SyncAnswer.Newer(1, 0, listOf(SyncNumbered(1, SyncChange("a", tag))), "0".repeat(64))
         assertNull(SyncCopies(SyncLog.RECORDS).joined(listOf(page), emptyList(), 0))

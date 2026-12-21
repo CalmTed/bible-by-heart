@@ -29,13 +29,35 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
         }
     }
 
-    override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? = storage.runHere { parts ->
-        parts.inTransaction {
-            checkUnmoved(parts, before)
-            val joined = before.joined(pages, records(parts, before), now) ?: return@inTransaction null
-            write(parts, joined.written)
-            parts.sync.write(account, before, joined.copies)
-            joined.copy(written = joined.written.filter(SyncForm::readable))
+    override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? {
+        if (before.log == SyncLog.HISTORY) return joinTests(before, pages, now)
+        return storage.runHere { parts ->
+            parts.inTransaction {
+                checkUnmoved(parts, before)
+                val joined = before.joined(pages, records(parts, before), now) ?: return@inTransaction null
+                write(parts, joined.written)
+                parts.sync.write(account, before, joined.copies)
+                joined.copy(written = joined.written.filter(SyncForm::readable))
+            }
+        }
+    }
+
+    /**
+     * A page of the history: joined, the sum of every test checked after the last one, before the
+     * storage is held, as it needs none of the phone's tests; then only the page's tests the phone
+     * has not got are written, with the page's copies alone.
+     */
+    private fun joinTests(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? {
+        val joined = before.joined(pages, emptyList(), now) ?: return null
+        return storage.runHere { parts ->
+            parts.inTransaction {
+                checkUnmoved(parts, before)
+                val stored = parts.history.storedOf(joined.written.map { it.id })
+                val written = joined.written.filter { it.id !in stored }
+                write(parts, written)
+                parts.sync.writeAdded(account, joined.copies, pages.flatMap { page -> page.changes.map { SyncCopy(it.change.record, it.change.mark) } })
+                SyncCopies.Joined(joined.copies, written.filter(SyncForm::readable))
+            }
         }
     }
 

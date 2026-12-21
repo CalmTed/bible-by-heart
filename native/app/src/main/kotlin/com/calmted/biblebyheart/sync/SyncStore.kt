@@ -35,10 +35,28 @@ class SyncStore internal constructor(private val db: SQLiteDatabase) {
     fun write(account: String, before: SyncCopies, after: SyncCopies) = db.inTransaction {
         require(before.log == after.log) { "copies of two logs" }
         val log = after.log
-        val sameAccount = db.rawQuery("SELECT 1 FROM sync_logs WHERE log = ? AND account = ?", arrayOf(log.code, account)).use { it.moveToFirst() }
-        val anew = !sameAccount || after.copies.isEmpty()
+        val anew = !sameAccount(log, account) || after.copies.isEmpty()
         if (anew) deleteCopies(log)
         after.copies.forEach { (key, copy) -> if (anew || before.copies[key] != copy) put(copy) }
+        keepLog(account, after)
+    }
+
+    /**
+     * As [write], when the history's copies [after] are what [read] gave and [added]: a page of tests
+     * that came. Only those are written, so each page of a long history is quick.
+     */
+    fun writeAdded(account: String, after: SyncCopies, added: Collection<SyncCopy>) = db.inTransaction {
+        require(after.log == SyncLog.HISTORY) { "only tests are only added" }
+        if (!sameAccount(after.log, account)) deleteCopies(after.log)
+        added.forEach(::put)
+        keepLog(account, after)
+    }
+
+    private fun sameAccount(log: SyncLog, account: String): Boolean =
+        db.rawQuery("SELECT 1 FROM sync_logs WHERE log = ? AND account = ?", arrayOf(log.code, account)).use { it.moveToFirst() }
+
+    private fun keepLog(account: String, after: SyncCopies) {
+        val log = after.log
         val values = ContentValues().apply {
             put("log", log.code)
             put("account", account)

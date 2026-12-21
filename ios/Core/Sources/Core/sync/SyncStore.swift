@@ -24,18 +24,35 @@ public final class SyncStore {
         precondition(before.log == after.log, "copies of two logs")
         let log = after.log
         try db.inTransaction {
-            let sameAccount = try !db.query("SELECT 1 FROM sync_logs WHERE log = ? AND account = ?", [.text(log.rawValue), .text(account)])
-                .isEmpty
-            let anew = !sameAccount || after.copies.isEmpty
+            let anew = try !sameAccount(log, account) || after.copies.isEmpty
             if anew { try deleteCopies(log) }
             for (key, copy) in after.copies {
                 if anew || !Self.same(before.copies[key], copy) { try put(copy) }
             }
-            try db.execute(
-                "INSERT OR REPLACE INTO sync_logs (log, account, seen_number, start) VALUES (?, ?, ?, ?)",
-                [.text(log.rawValue), .text(account), .integer(after.after), .text(after.start.code)]
-            )
+            try keepLog(account, after)
         }
+    }
+
+    /// As `write`, when the history's copies `after` are what `read` gave and `added`: a page of tests
+    /// that came. Only those are written, so each page of a long history is quick.
+    public func writeAdded(account: String, after: SyncCopies, added: [SyncCopy]) throws {
+        precondition(after.log == .history, "only tests are only added")
+        try db.inTransaction {
+            if try !sameAccount(after.log, account) { try deleteCopies(after.log) }
+            for copy in added { try put(copy) }
+            try keepLog(account, after)
+        }
+    }
+
+    private func sameAccount(_ log: SyncLog, _ account: String) throws -> Bool {
+        try !db.query("SELECT 1 FROM sync_logs WHERE log = ? AND account = ?", [.text(log.rawValue), .text(account)]).isEmpty
+    }
+
+    private func keepLog(_ account: String, _ after: SyncCopies) throws {
+        try db.execute(
+            "INSERT OR REPLACE INTO sync_logs (log, account, seen_number, start) VALUES (?, ?, ?, ?)",
+            [.text(after.log.rawValue), .text(account), .integer(after.after), .text(after.start.code)]
+        )
     }
 
     /// The accounts the logs belong to: what a restored backup keeps of this phone's.

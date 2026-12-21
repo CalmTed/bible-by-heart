@@ -54,7 +54,9 @@ public struct SyncCopies: Sendable {
 
     /// Joins the `pages` of newer changes, the last one included, with the phone's own `records`:
     /// the copies they make, and the records the phone writes. Nil when the copies' sum is not the
-    /// server's: then the phone starts over, having written nothing.
+    /// server's: then the phone starts over, having written nothing. Tests are only added, so the
+    /// history's pages may come one at a time: one before the last is joined without the sum, which
+    /// the last one checks.
     public func joined(_ pages: [SyncNewer], records: [SyncRecord], now: Int64) -> Joined? {
         guard let last = pages.last else { return Joined(copies: self, written: []) }
         var incomingOrder: [SyncKey] = []
@@ -65,14 +67,19 @@ public struct SyncCopies: Sendable {
             incoming[key] = SyncCopy(record: numbered.change.record, mark: numbered.change.mark)
         }
         let joinedCopies = copies.merging(incoming) { _, new in new }
-        guard last.left == 0, last.sum == SyncCopies.sum(log, joinedCopies) else { return nil }
-        let after = SyncCopies(log: log, after: last.upTo, copies: joinedCopies, start: .again)
         var mine: [SyncKey: SyncRecord] = [:]
         for record in records { mine[record.key] = record }
         let arrived = incomingOrder.compactMap { incoming[$0]?.record }
         if log == .history {
-            return Joined(copies: after, written: arrived.filter { mine[$0.key] == nil })
+            let tests = arrived.filter { mine[$0.key] == nil }
+            if last.left != 0 {
+                return Joined(copies: SyncCopies(log: log, after: last.upTo, copies: joinedCopies, start: start), written: tests)
+            }
+            guard last.sum == SyncCopies.sum(log, joinedCopies) else { return nil }
+            return Joined(copies: SyncCopies(log: log, after: last.upTo, copies: joinedCopies, start: .again), written: tests)
         }
+        guard last.left == 0, last.sum == SyncCopies.sum(log, joinedCopies) else { return nil }
+        let after = SyncCopies(log: log, after: last.upTo, copies: joinedCopies, start: .again)
         var order = records.map(\.key)
         var joined = mine
         for theirs in arrived {

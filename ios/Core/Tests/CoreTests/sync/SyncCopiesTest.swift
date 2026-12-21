@@ -27,6 +27,28 @@ final class SyncCopiesTest: XCTestCase {
         XCTAssertNil(SyncCopies(log: .records).joined([SyncNewer(upTo: 1, left: 0, changes: [change], sum: wrong)], records: [], now: 0))
     }
 
+    func testTheHistorysPagesGoInOneByOneAndTheLastChecksTheSumOfThemAll() throws {
+        let first = SyncNewer(
+            upTo: 1, left: 1, changes: [SyncNumbered(number: 1, change: SyncChange(mark: "a", record: try record(.history, "h1")))],
+            sum: nil)
+        let firstJoined = try XCTUnwrap(SyncCopies(log: .history).joined([first], records: [try record(.history, "mine")], now: 0))
+        XCTAssertEqual(["h1"], firstJoined.written.map(\.id))
+        XCTAssertEqual(1, firstJoined.copies.after)
+        XCTAssertEqual(.firstSync, firstJoined.copies.start)
+
+        let sum = SyncSum.of(
+            .history, [SyncSumLine(part: .history, id: "h1", mark: "a"), SyncSumLine(part: .history, id: "h2", mark: "b")])
+        let change = SyncNumbered(number: 2, change: SyncChange(mark: "b", record: try record(.history, "h2")))
+        let wrong = String(repeating: "0", count: 64)
+        XCTAssertNil(firstJoined.copies.joined([SyncNewer(upTo: 2, left: 0, changes: [change], sum: wrong)], records: [], now: 0))
+        let last = try XCTUnwrap(
+            firstJoined.copies.joined(
+                [SyncNewer(upTo: 2, left: 0, changes: [change], sum: sum)], records: [try record(.history, "h2")], now: 0))
+        XCTAssertEqual([], last.written.map(\.id))
+        XCTAssertEqual(sum, last.copies.sum)
+        XCTAssertEqual(.again, last.copies.start)
+    }
+
     func testTheLastPageJoinedWritesTheNewAndKeepsTheSum() throws {
         let tag = try record(.tags, "t", [("gone", .null), ("name", .string("Church"))])
         let passage = try record(.passages, "p")

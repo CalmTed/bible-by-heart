@@ -121,6 +121,13 @@ class HistoryStore internal constructor(private val db: SQLiteDatabase, private 
         buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
     }
 
+    /** Those of [ids] an entry has. */
+    fun storedOf(ids: Collection<String>): Set<String> = ids.chunked(IDS_AT_ONCE).flatMapTo(HashSet()) { chunk ->
+        db.rawQuery("SELECT id FROM history WHERE id IN (${chunk.joinToString { "?" }})", chunk.toTypedArray()).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+    }
+
     /** The entries whose id is not in [known], in the order of [all]. */
     fun except(known: Set<String>): List<HistoryEntry> {
         val wanted = ids().filter { it !in known }

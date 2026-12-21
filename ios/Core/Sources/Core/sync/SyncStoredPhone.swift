@@ -30,13 +30,32 @@ public struct SyncStoredPhone: SyncPhone {
     }
 
     public func join(before: SyncCopies, pages: [SyncNewer], now: Int64) throws -> SyncCopies.Joined? {
-        try storage.runHere { parts in
+        if before.log == .history { return try joinTests(before, pages, now) }
+        return try storage.runHere { parts in
             try parts.inTransaction {
                 try checkUnmoved(parts, before)
                 guard let joined = before.joined(pages, records: try records(parts, before), now: now) else { return nil }
                 try write(parts, joined.written)
                 try parts.sync.write(account: account, before: before, after: joined.copies)
                 return SyncCopies.Joined(copies: joined.copies, written: joined.written.filter(SyncForm.readable))
+            }
+        }
+    }
+
+    /// A page of the history: joined, the sum of every test checked after the last one, before the
+    /// storage is held, as it needs none of the phone's tests; then only the page's tests the phone
+    /// has not got are written, with the page's copies alone.
+    private func joinTests(_ before: SyncCopies, _ pages: [SyncNewer], _ now: Int64) throws -> SyncCopies.Joined? {
+        guard let joined = before.joined(pages, records: [], now: now) else { return nil }
+        return try storage.runHere { parts in
+            try parts.inTransaction {
+                try checkUnmoved(parts, before)
+                let stored = try parts.history.storedOf(joined.written.map(\.id))
+                let written = joined.written.filter { !stored.contains($0.id) }
+                try write(parts, written)
+                let added = pages.flatMap { page in page.changes.map { SyncCopy(record: $0.change.record, mark: $0.change.mark) } }
+                try parts.sync.writeAdded(account: account, after: joined.copies, added: added)
+                return SyncCopies.Joined(copies: joined.copies, written: written.filter(SyncForm.readable))
             }
         }
     }

@@ -19,7 +19,8 @@ interface SyncPhone {
      * In one transaction: the phone's records read again, so a change made meanwhile is joined too
      * and never overwritten; then joined with [pages] (see [SyncCopies.joined]), the records it makes
      * written, and returned, but for those it cannot read yet, and the copies kept. Null, with nothing
-     * written, when the sums differ.
+     * written, when the sums differ. The history's [pages] come one at a time, each in a write of its
+     * own and joined before it, as tests are only added, so no write holds the storage long.
      */
     fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined?
 }

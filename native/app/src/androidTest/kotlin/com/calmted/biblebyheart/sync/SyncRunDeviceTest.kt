@@ -199,4 +199,69 @@ class SyncRunDeviceTest {
         assertEquals(AccountResult.Done(true), sync(phone))
         on(phone) { parts -> assertEquals("Ours", parts.trainModes.get("m")?.name) }
     }
+
+    /**
+     * [phone], timing how long each of its calls holds the storage: a history page's join takes the
+     * time it is joined before the storage is held off.
+     */
+    private class Timed(private val phone: SyncPhone) : SyncPhone {
+        var longestMs = 0L
+        var longestCall = ""
+        var historyJoins = 0
+
+        private fun <T> timed(call: String, asideMs: Long = 0, work: () -> T): T {
+            val start = System.nanoTime()
+            return work().also {
+                val ms = (System.nanoTime() - start) / 1_000_000 - asideMs
+                if (ms > longestMs) {
+                    longestMs = ms
+                    longestCall = call
+                }
+            }
+        }
+
+        override fun read(log: SyncLog) = timed("read $log") { phone.read(log) }
+
+        override fun keep(before: SyncCopies, after: SyncCopies) = timed("keep ${after.log}") { phone.keep(before, after) }
+
+        override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? {
+            if (before.log != SyncLog.HISTORY) return timed("join ${before.log}") { phone.join(before, pages, now) }
+            historyJoins++
+            val start = System.nanoTime()
+            before.joined(pages, emptyList(), now)
+            val asideMs = (System.nanoTime() - start) / 1_000_000
+            return timed("join history after ${before.after}", asideMs) { phone.join(before, pages, now) }
+        }
+    }
+
+    @Test
+    fun fiveYearsOfHistoryComePageByPageAndNoWriteHoldsTheStorageOverASecond() {
+        val pagedServer = FakeSyncServer(pageSize = 200)
+        val days = 5 * 365
+        val perDay = 15
+        val passages = (0 until 275).map { passage("p$it") }
+        passages.forEach { pagedServer.sentByAnother(SyncLog.RECORDS, SyncForm.passage(it, null)) }
+        val start = now - days * 86_400_000L
+        for (day in 0 until days) {
+            for (n in 0 until perDay) {
+                val at = start + day * 86_400_000L + n * 30_000L
+                val entry = test("d$day-$n", passages[(day * perDay + n) % passages.size].id)
+                    .copy(createdAt = at, sessionId = "s-$day", tries = listOf(TestTry(at - 20_000, at)))
+                pagedServer.sentByAnother(SyncLog.HISTORY, SyncForm.test(entry))
+            }
+        }
+        val storage = phone("sync-run-five-years")
+        val timed = Timed(SyncStoredPhone(storage, "account-1"))
+        val left = mutableListOf<Long>()
+        val began = System.nanoTime()
+        val outcome = SyncRun(timed, { AccountResult.Done(pagedServer.exchange(it)) }, { now }, onHistoryLeft = { left += it }).run()
+        val tookMs = (System.nanoTime() - began) / 1_000_000
+        println("five years: ${days * perDay} tests in ${tookMs} ms, ${timed.historyJoins} joins, the longest call ${timed.longestMs} ms (${timed.longestCall})")
+
+        assertEquals(AccountResult.Done(true), outcome)
+        assertEquals(days * perDay, on(storage) { it.history.ids().size })
+        assertEquals((days * perDay + 199) / 200, timed.historyJoins)
+        assertEquals(0L, left.last())
+        assertTrue("the longest call held the storage ${timed.longestMs} ms", timed.longestMs < 1000)
+    }
 }

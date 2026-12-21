@@ -617,7 +617,10 @@ public final class AppData: Sendable {
             if let made = lock.withLock({ made }) { return made }
             let driver = SyncDriver(
                 run: { [self] onHistoryLeft, onEnded in
-                    accounts.sync(onHistoryLeft: { left in DispatchQueue.main.async { onHistoryLeft(left) } }) { [self] outcome in
+                    accounts.sync(
+                        onHistoryLeft: { left in DispatchQueue.main.async { onHistoryLeft(left) } },
+                        onWritten: { DispatchQueue.main.async { DataNews.shared.tell() } }
+                    ) { [self] outcome in
                         switch outcome {
                         case .done(let wrote):
                             storage.logEvent(Storage.syncTag, wrote ? "synced, records written" : "synced")

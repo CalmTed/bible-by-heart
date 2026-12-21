@@ -130,9 +130,10 @@ class AccountFlows(
     /**
      * One sync of the phone with the signed-in account (see [SyncRun]): Done with whether any record
      * was written on the phone. Tokens renewed on the way are kept, whatever the outcome. As the
-     * history's pages come, [onHistoryLeft] hears on the worker how many of its changes are left.
+     * history's pages are written, [onHistoryLeft] hears on the worker how many of its changes are left;
+     * [onWritten] hears there of what the run wrote before its end (see [SyncRun]).
      */
-    fun sync(onHistoryLeft: (Long) -> Unit, onResult: (AccountResult<Boolean>) -> Unit) = loaded { session ->
+    fun sync(onHistoryLeft: (Long) -> Unit, onWritten: () -> Unit, onResult: (AccountResult<Boolean>) -> Unit) = loaded { session ->
         if (session == null) {
             onResult(AccountResult.Unavailable(AccountResult.NOT_SIGNED_IN))
             return@loaded
@@ -143,7 +144,7 @@ class AccountFlows(
             when (val account = client.renewing(session, client::accountId)) {
                 is AccountResult.Done -> {
                     val token = (renewed ?: session).accessToken
-                    SyncRun(SyncStoredPhone(storage, account.value), { ask -> client.sync(token, ask) }, onHistoryLeft = onHistoryLeft).run()
+                    SyncRun(SyncStoredPhone(storage, account.value), { ask -> client.sync(token, ask) }, onHistoryLeft = onHistoryLeft, onWritten = onWritten).run()
                 }
                 is AccountResult.Refused -> account
                 is AccountResult.Unavailable -> account

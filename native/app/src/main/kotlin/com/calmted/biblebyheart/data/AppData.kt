@@ -698,15 +698,16 @@ class AppData(context: Context) {
 
         /**
          * The one [SyncDriver] of the process, made on first use: it follows the sign-in and the
-         * person's choice, syncs a few seconds after a change made here, and after a sync that wrote
-         * anything tells the open screens and sets the reminder again.
+         * person's choice, syncs a few seconds after a change made here, and tells the open screens
+         * when the records were written, before the history comes, and after a sync that wrote
+         * anything, which also sets the reminder again.
          */
         private fun syncDriver(appContext: Context, storage: Storage): SyncDriver = syncDriver ?: run {
             val main = Handler(Looper.getMainLooper())
             val flows = AccountFlows(api, executor, storage, sharedNews)
             val driver = SyncDriver(
                 run = { onHistoryLeft, onEnded ->
-                    flows.sync({ left -> main.post { onHistoryLeft(left) } }) { outcome ->
+                    flows.sync({ left -> main.post { onHistoryLeft(left) } }, { main.post { DataNews.tell() } }) { outcome ->
                         when (outcome) {
                             is AccountResult.Done -> {
                                 storage.logEvent(Storage.SYNC_TAG, if (outcome.value) "synced, records written" else "synced")

@@ -197,9 +197,12 @@ public final class AccountFlows: Sendable {
     }
 
     /// One sync of the phone with the signed-in account (see `SyncRun`): done with whether any record
-    /// was written on the phone. Tokens renewed on the way are kept, whatever the outcome.
+    /// was written on the phone. Tokens renewed on the way are kept, whatever the outcome. As the
+    /// history's pages are written, `onHistoryLeft` hears on the worker how many of its changes are
+    /// left; `onWritten` hears there of what the run wrote before its end (see `SyncRun`).
     public func sync(
         onHistoryLeft: @escaping @Sendable (Int64) -> Void = { _ in },
+        onWritten: @escaping @Sendable () -> Void = {},
         onResult: @escaping @Sendable (AccountResult<Bool>) -> Void
     ) {
         let api = api
@@ -215,7 +218,7 @@ public final class AccountFlows: Sendable {
                     let token = (renewed.session ?? session).accessToken
                     return try SyncRun(
                         phone: SyncStoredPhone(storage: storage, account: account), exchange: { client.sync(token, $0) },
-                        onHistoryLeft: onHistoryLeft
+                        onHistoryLeft: onHistoryLeft, onWritten: onWritten
                     ).run()
                 case .refused(let status, let message): return .refused(status: status, message: message)
                 case .unavailable(let reason): return .unavailable(reason: reason)

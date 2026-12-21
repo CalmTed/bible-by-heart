@@ -45,19 +45,24 @@ data class SyncCopies(
     /**
      * Joins the [pages] of newer changes, the last one included, with the phone's own [records]:
      * the copies they make, and the records the phone writes. Null when the copies' sum is not the
-     * server's: then the phone starts over, having written nothing.
+     * server's: then the phone starts over, having written nothing. Tests are only added, so the
+     * history's pages may come one at a time: one before the last is joined without the sum, which
+     * the last one checks.
      */
     fun joined(pages: List<SyncAnswer.Newer>, records: Collection<SyncRecord>, now: Long): Joined? {
         val last = pages.lastOrNull() ?: return Joined(this, emptyList())
         val incoming = LinkedHashMap<SyncKey, SyncCopy>()
         pages.flatMap { it.changes }.sortedBy { it.number }.forEach { incoming[it.change.record.key] = SyncCopy(it.change.record, it.change.mark) }
         val joinedCopies = copies + incoming
-        if (last.left != 0L || last.sum != sumOf(joinedCopies)) return null
-        val after = copy(after = last.upTo, copies = joinedCopies, start = SyncStart.AGAIN)
         val mine = records.associateBy { it.key }
         if (log == SyncLog.HISTORY) {
-            return Joined(after, incoming.values.map { it.record }.filter { it.key !in mine })
+            val tests = incoming.values.map { it.record }.filter { it.key !in mine }
+            if (last.left != 0L) return Joined(copy(after = last.upTo, copies = joinedCopies), tests)
+            if (last.sum != sumOf(joinedCopies)) return null
+            return Joined(copy(after = last.upTo, copies = joinedCopies, start = SyncStart.AGAIN), tests)
         }
+        if (last.left != 0L || last.sum != sumOf(joinedCopies)) return null
+        val after = copy(after = last.upTo, copies = joinedCopies, start = SyncStart.AGAIN)
         val joined = LinkedHashMap(mine)
         incoming.values.forEach { (theirs) ->
             val own = mine[theirs.key]

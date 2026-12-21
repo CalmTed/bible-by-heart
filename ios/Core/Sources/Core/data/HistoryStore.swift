@@ -115,6 +115,17 @@ public final class HistoryStore {
     /// The id of every entry.
     public func ids() throws -> [String] { try db.query("SELECT id FROM history").map { try $0.string("id") } }
 
+    /// Those of `ids` an entry has.
+    public func storedOf(_ ids: [String]) throws -> Set<String> {
+        var found = Set<String>()
+        for chunk in Self.chunks(ids) {
+            for row in try db.query("SELECT id FROM history WHERE id IN (\(Self.marks(chunk.count)))", chunk.map(SqlValue.text)) {
+                found.insert(try row.string("id"))
+            }
+        }
+        return found
+    }
+
     /// The entries whose id is not in `known`, in the order of `all`.
     public func except(_ known: Set<String>) throws -> [HistoryEntry] {
         var found: [HistoryEntry] = []
