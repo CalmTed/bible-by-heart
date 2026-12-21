@@ -14,6 +14,7 @@ import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.ui.art.RowIcons
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
@@ -61,6 +62,7 @@ class StatsScreen(
     val openLevel: (PassageLevel) -> Unit,
     val repeat: (passageIds: List<String>) -> Unit,
     val report: () -> Unit,
+    private val sync: SyncDriver,
     restoredScrollY: Int = 0,
 ) : Screen() {
     private val scrollPosition = ScrollPosition(restoredScrollY)
@@ -246,6 +248,10 @@ class StatsScreen(
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.stats_title) }
         val top = ReportButton.titleRow(context, theme, clock, heading, report, emptyList())
         body.addView(top)
+        // Until the first sync went to the end, what is counted here is not the account's whole history.
+        val coming = Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.stats_history_coming) }
+        body.addView(coming)
+        sync.news.follow(coming) { coming.visibility = if (sync.state.historyComing) View.VISIBLE else View.GONE }
 
         val score = Label(context, theme, TextStyle.DISPLAY).apply { textSize = SCORE_SIZE }
         val scoreChange = Label(context, theme, TextStyle.HEADING, p.textSecond).apply {

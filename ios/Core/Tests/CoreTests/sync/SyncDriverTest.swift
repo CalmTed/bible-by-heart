@@ -115,6 +115,20 @@ final class SyncDriverTest: XCTestCase {
         XCTAssertNil(rig.driver.state.lastAt)
     }
 
+    func testTheHistoryIsComingUntilASyncWentToTheEndOnce() {
+        let rig = Rig()
+        XCTAssertFalse(rig.driver.state.historyComing)
+        rig.driver.choose(.on)
+        XCTAssertTrue(rig.driver.state.historyComing)
+        rig.end(.unavailable(reason: "timeout"))
+        XCTAssertTrue(rig.driver.state.historyComing)
+        rig.driver.ask()
+        rig.end(.done(true))
+        XCTAssertFalse(rig.driver.state.historyComing)
+        rig.driver.load(nil, syncedAt: nil)
+        XCTAssertFalse(rig.driver.state.historyComing)
+    }
+
     func testSignedOutIsNoProblemToShowAndASignOutForgetsTheAgreement() {
         XCTAssertNil(SyncProblem.of(AccountResult<Bool>.unavailable(reason: AccountFlows.notSignedIn)))
         let rig = Rig()

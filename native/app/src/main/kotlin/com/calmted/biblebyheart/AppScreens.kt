@@ -578,6 +578,7 @@ class AppScreens(
         openLevel = { level -> navigator.push(passageList(LevelRange(level, level))) },
         repeat = { ids -> navigator.push(training(ids)) },
         report = reportFrom(STATS),
+        sync = sync,
         restoredScrollY = restoredScrollY,
     )
 

@@ -609,6 +609,7 @@
     <string name="tag_passage_add">Add the passage to the tag</string>
     <string name="tag_passage_remove">Take the passage off the tag</string>
     <string name="settings_sync">Sync</string>
+    <string name="stats_history_coming">Your history is still coming from your account, so not all of it is counted here yet.</string>
     <string name="settings_sync_off">Off. Tap to keep your passages in your account</string>
     <string name="settings_sync_running">Syncing now…</string>
     <string name="settings_sync_history_left">History is coming: %1$d tests left</string>

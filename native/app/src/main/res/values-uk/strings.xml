@@ -659,6 +659,7 @@
     <string name="tag_passage_add">Додати уривок до категорії</string>
     <string name="tag_passage_remove">Прибрати уривок з категорії</string>
     <string name="settings_sync">Синхронізація</string>
+    <string name="stats_history_coming">Історія ще надходить з акаунта, тож тут поки враховано не все.</string>
     <string name="settings_sync_off">Вимкнено. Торкнись, щоб зберігати уривки в акаунті</string>
     <string name="settings_sync_running">Синхронізація триває…</string>
     <string name="settings_sync_history_left">Історія надходить: залишилось тестів — %1$d</string>

@@ -490,6 +490,7 @@
 "tag_passage_add" = "Add the passage to the tag";
 "tag_passage_remove" = "Take the passage off the tag";
 "settings_sync" = "Sync";
+"stats_history_coming" = "Your history is still coming from your account, so not all of it is counted here yet.";
 "settings_sync_off" = "Off. Tap to keep your passages in your account";
 "settings_sync_running" = "Syncing now…";
 "settings_sync_history_left" = "History is coming: %1$ld tests left";

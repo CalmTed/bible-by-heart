@@ -25,6 +25,8 @@ final class StatsScreen: Screen {
     let openLevel: (PassageLevel) -> Void
     let repeatPassages: (_ passageIds: [String]) -> Void
     let report: () -> Void
+    private let sync: SyncDriver
+    private var syncFollowing: News.Following?
 
     /// What the screen shows; nil until it is first loaded.
     private(set) var summary: StatsSummary?
@@ -113,6 +115,7 @@ final class StatsScreen: Screen {
         openLevel: @escaping (PassageLevel) -> Void,
         repeatPassages: @escaping (_ passageIds: [String]) -> Void,
         report: @escaping () -> Void,
+        sync: SyncDriver,
         restoredScrollY: CGFloat? = nil
     ) {
         self.theme = theme
@@ -123,6 +126,7 @@ final class StatsScreen: Screen {
         self.openLevel = openLevel
         self.repeatPassages = repeatPassages
         self.report = report
+        self.sync = sync
         self.restoredScrollY = restoredScrollY
         super.init(kind: kind)
     }
@@ -270,6 +274,16 @@ final class StatsScreen: Screen {
             back: makeBackButton(theme: theme, clock: clock, strings: strings))
         let topRow = Inset.frame(top, leading: 0, trailing: -ReportButton.reach)
         add(topRow, after: 0)
+        // Until the first sync went to the end, what is counted here is not the account's whole history.
+        let coming = Label(theme: theme, style: .body, text: strings("stats_history_coming"), color: p.textSecond)
+        coming.isHidden = !sync.state.historyComing
+        add(coming, after: 0)
+        syncFollowing = sync.news.follow { [weak self, weak coming] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                coming?.isHidden = !self.sync.state.historyComing
+            }
+        }
 
         let score = Label(theme: theme, style: TextStyle(font: .sansBold, size: Self.scoreSize))
         let scoreChange = Label(theme: theme, style: TextStyle(font: .sansMedium, size: Self.changeSize), color: p.textSecond)

@@ -49,6 +49,10 @@ public struct SyncState: Sendable, Equatable {
 
     public var agreed: Bool { choice == .on }
 
+    /// Whether the account's history is still coming: agreed, and no sync went to the end yet, as the
+    /// first that does brings all of it. The stats say so until then.
+    public var historyComing: Bool { agreed && lastAt == nil }
+
     public var line: SyncLine {
         if !agreed { return .off }
         if running && (historyLeft ?? 0) > 0 { return .historyLeft }

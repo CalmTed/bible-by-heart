@@ -128,6 +128,21 @@ class SyncDriverTest {
     }
 
     @Test
+    fun the_history_is_coming_until_a_sync_went_to_the_end_once() {
+        val rig = Rig()
+        assertFalse(rig.driver.state.historyComing)
+        rig.driver.choose(SyncChoice.ON)
+        assertTrue(rig.driver.state.historyComing)
+        rig.end(AccountResult.Unavailable("timeout"))
+        assertTrue(rig.driver.state.historyComing)
+        rig.driver.ask()
+        rig.end(AccountResult.Done(true))
+        assertFalse(rig.driver.state.historyComing)
+        rig.driver.load(null, null)
+        assertFalse(rig.driver.state.historyComing)
+    }
+
+    @Test
     fun signed_out_is_no_problem_to_show_and_a_sign_out_forgets_the_agreement() {
         assertNull(SyncProblem.of(AccountResult.Unavailable(AccountResult.NOT_SIGNED_IN)))
         val rig = Rig()

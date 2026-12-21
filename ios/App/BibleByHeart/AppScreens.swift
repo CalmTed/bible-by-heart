@@ -699,6 +699,7 @@ final class AppScreens {
                 self.navigator?.push(self.training(passageIds: ids))
             },
             report: { [weak self] in self?.openReport(from: Self.statsKind) },
+            sync: data.sync,
             restoredScrollY: scrollY
         )
     }
