@@ -1,0 +1,50 @@
+import Core
+import XCTest
+
+final class SyncFormTest: XCTestCase {
+    /// Each record Android sent comes back the same through this app's models.
+    func testEveryRecordComesBackAsAndroidSentIt() throws {
+        for testCase in try SyncJoinFixture.cases("form") {
+            let record = try SyncJoinFixture.record(testCase["record"])
+            let again: SyncRecord?
+            switch record.part {
+            case .tags: again = SyncForm.tag(try SyncForm.tag(record), copy: nil)
+            case .passages:
+                let passage = try SyncForm.passage(record, mine: nil)
+                again = SyncForm.passage(passage, copy: nil)
+            case .trainModes: again = SyncForm.trainMode(try SyncForm.trainMode(record), copy: nil)
+            case .settings:
+                again = SyncForm.setting(
+                    record.id, value: try XCTUnwrap(SyncForm.settingValue(record)), updatedAt: record.updatedAt, copy: nil)
+            case .history: again = SyncForm.test(try SyncForm.test(record))
+            }
+            XCTAssertTrue(try XCTUnwrap(again).same(record), "\(record.json)")
+        }
+    }
+
+    func testAPassageKeepsWhatStaysOnThePhone() throws {
+        let typed = try Passage(
+            id: "p", updatedAt: 1, createdAt: 1, translationId: TranslationText.esv,
+            address: try Address(book: 43, startChapter: 3, startVerse: 16),
+            text: "For God", collapsed: true, ownText: true
+        )
+        let sent = SyncForm.passage(typed, copy: nil)
+        XCTAssertNil(sent.json["collapsed"])
+        guard case .object(let words) = sent.json["words"] else { return XCTFail("no words") }
+        XCTAssertNil(words["text"])
+        XCTAssertEqual(typed, try SyncForm.passage(sent, mine: typed))
+    }
+
+    func testSettingsOfThePhoneStayOnIt() {
+        XCTAssertNil(SyncForm.setting("haptics", value: .boolean(false), updatedAt: 1, copy: nil))
+        XCTAssertNil(SyncForm.setting("developer-mode", value: .boolean(true), updatedAt: 1, copy: nil))
+        XCTAssertNotNil(SyncForm.setting("appearance", value: .string("dark"), updatedAt: 1, copy: nil))
+    }
+
+    func testAMemberANewerAppAddedIsPassedOn() throws {
+        let copy = SyncForm.tag(Tag(id: "t", updatedAt: 1, name: "Church"), copy: nil).with("color", .string("red"))
+        let sent = SyncForm.tag(Tag(id: "t", updatedAt: 2, name: "Home"), copy: copy)
+        XCTAssertEqual(.string("red"), sent.json["color"])
+        XCTAssertEqual(.string("Home"), sent.json["name"])
+    }
+}

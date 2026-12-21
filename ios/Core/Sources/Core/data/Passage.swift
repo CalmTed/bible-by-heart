@@ -13,6 +13,8 @@ public struct Passage: Hashable, Sendable {
     public var id: String
     public var updatedAt: Int64
     public var deleted: Bool
+    /// The record this one was joined into, when a sync found the two were one; its tests count there.
+    public var joinedInto: String?
     public var createdAt: Int64
     /// The translation's id; nil for text the person typed in no listed translation.
     public let translationId: String?
@@ -39,6 +41,7 @@ public struct Passage: Hashable, Sendable {
         id: String,
         updatedAt: Int64,
         deleted: Bool = false,
+        joinedInto: String? = nil,
         createdAt: Int64,
         translationId: String?,
         address: Address,
@@ -62,6 +65,7 @@ public struct Passage: Hashable, Sendable {
         self.id = id
         self.updatedAt = updatedAt
         self.deleted = deleted
+        self.joinedInto = joinedInto
         self.createdAt = createdAt
         self.translationId = translationId
         self.address = address

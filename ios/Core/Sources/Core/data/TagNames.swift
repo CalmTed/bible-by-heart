@@ -25,4 +25,10 @@ public enum TagNames {
     public static func typed(_ name: String, selectedName: String) -> String {
         madeNames.contains { $0.lowercased() == name.lowercased() } ? selectedName : name
     }
+
+    /// What two tags of one shown name share, as a typed name is matched: case aside, the built-in
+    /// tag one name in any language.
+    public static func matchKey(_ name: String) -> String {
+        typed(name, selectedName: "Selected").lowercased()
+    }
 }

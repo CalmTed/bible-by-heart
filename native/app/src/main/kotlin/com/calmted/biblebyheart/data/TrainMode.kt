@@ -8,6 +8,8 @@ data class TrainMode(
     val id: String,
     val updatedAt: Long,
     val deleted: Boolean = false,
+    /** The record this one was joined into, when a sync found the two were one; its tests count there. */
+    val joinedInto: String? = null,
     val name: String,
     /** The mode the app ships with, which can be changed but not deleted. */
     val builtIn: Boolean = false,

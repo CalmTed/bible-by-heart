@@ -21,6 +21,8 @@ data class Passage(
     val id: String,
     val updatedAt: Long,
     val deleted: Boolean = false,
+    /** The record this one was joined into, when a sync found the two were one; its tests count there. */
+    val joinedInto: String? = null,
     val createdAt: Long,
     /** The translation's id; null for text the person typed in no listed translation. */
     val translationId: String?,

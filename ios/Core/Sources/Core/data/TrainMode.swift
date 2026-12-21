@@ -6,6 +6,8 @@ public struct TrainMode: Hashable, Sendable {
     public var id: String
     public var updatedAt: Int64
     public var deleted: Bool
+    /// The record this one was joined into, when a sync found the two were one; its tests count there.
+    public var joinedInto: String?
     public var name: String
     /// The mode the app ships with, which can be changed but not deleted.
     public var builtIn: Bool
@@ -26,6 +28,7 @@ public struct TrainMode: Hashable, Sendable {
         id: String,
         updatedAt: Int64,
         deleted: Bool = false,
+        joinedInto: String? = nil,
         name: String,
         builtIn: Bool = false,
         enabled: Bool = true,
@@ -39,6 +42,7 @@ public struct TrainMode: Hashable, Sendable {
         self.id = id
         self.updatedAt = updatedAt
         self.deleted = deleted
+        self.joinedInto = joinedInto
         self.name = name
         self.builtIn = builtIn
         self.enabled = enabled
