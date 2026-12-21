@@ -28,7 +28,7 @@ works without an account, sync and reports.
 | Personal info › Name | Yes | No | Yes | Account management | The name the person chose, else one the server made |
 | Personal info › User IDs | Yes | No | Yes | Account management | The account's id, and the Google account id when signing in with Google |
 | Personal info › Religious or philosophical beliefs | see below | No | Yes | App functionality | The synced passages and history tell of a person's faith |
-| App activity › Other user-generated content | Yes | No | Yes | App functionality | With sync agreed: passages and their texts, tags, train modes, settings, the history of tests |
+| App activity › Other user-generated content | Yes | No | Yes | App functionality, Analytics | With sync agreed: passages and their texts, tags, train modes, settings, the history of tests; the admin page counts, over all accounts, how many learn each day (totals only) |
 | Messages › Other in-app messages | Yes | No | Yes | App functionality | A report's text, and an email for the reply when given |
 | App info and performance › Diagnostics | Yes | No | Yes | App functionality | A report's screen name and the app and Android versions |
 
