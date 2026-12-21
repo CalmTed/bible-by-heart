@@ -2,7 +2,8 @@ import Foundation
 
 /// One sync of the phone with its account: the records log, then the history, each until nothing is
 /// left to send. The phone's disk is touched only through `phone`, whose every call is short, so the
-/// calls of `exchange` never wait inside the storage's lock. Blocking: run it on a worker.
+/// calls of `exchange` never wait inside the storage's lock. Blocking: run it on a worker. As the
+/// history's pages come, `onHistoryLeft` hears how many of its changes are still to come, on the worker.
 public struct SyncRun {
     /// The server's own limits on one ask, with room for what wraps the changes.
     public static let changesPerAsk = 200
@@ -20,19 +21,22 @@ public struct SyncRun {
     private let clock: () -> Int64
     private let newMark: () -> String
     private let changesPerAsk: Int
+    private let onHistoryLeft: (Int64) -> Void
 
     public init(
         phone: any SyncPhone,
         exchange: @escaping (SyncAsk) -> AccountResult<SyncAnswer>,
         clock: @escaping () -> Int64 = { Storage.systemClock() },
         newMark: @escaping () -> String = { UUID().uuidString.lowercased() },
-        changesPerAsk: Int = SyncRun.changesPerAsk
+        changesPerAsk: Int = SyncRun.changesPerAsk,
+        onHistoryLeft: @escaping (Int64) -> Void = { _ in }
     ) {
         self.phone = phone
         self.exchange = exchange
         self.clock = clock
         self.newMark = newMark
         self.changesPerAsk = changesPerAsk
+        self.onHistoryLeft = onHistoryLeft
     }
 
     /// Done with whether any record was written on the phone; else why it stopped, with nothing half written.
@@ -82,7 +86,7 @@ public struct SyncRun {
                 pending = side.copies.toSend(side.records)
             case .done(.newer(let first)):
                 let pages: [SyncNewer]
-                switch pagesAfter(known, first) {
+                switch pagesAfter(log, known, first) {
                 case .done(let all): pages = all
                 case .refused(let status, let message): return .refused(status: status, message: message)
                 case .unavailable(let reason): return .unavailable(reason: reason)
@@ -103,9 +107,10 @@ public struct SyncRun {
     }
 
     /// Every page of newer changes, from `first` on.
-    private func pagesAfter(_ known: SyncCopies, _ first: SyncNewer) -> AccountResult<[SyncNewer]> {
+    private func pagesAfter(_ log: SyncLog, _ known: SyncCopies, _ first: SyncNewer) -> AccountResult<[SyncNewer]> {
         var pages = [first]
         while let last = pages.last, last.left > 0 {
+            if log == .history { onHistoryLeft(last.left) }
             switch exchange(known.askPage(after: last.upTo)) {
             case .done(.newer(let next)): pages.append(next)
             case .done: return .unavailable(reason: "a page of newer changes did not come")

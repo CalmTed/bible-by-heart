@@ -28,6 +28,13 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.ReminderTimeDialog
+import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncLine
+import com.calmted.biblebyheart.sync.SyncState
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.training.LevelRise
@@ -73,6 +80,9 @@ import kotlin.random.Random
  * read again through [loadAccount].
  *
  * The feedback row and the bug both run [report].
+ *
+ * Signed in, the sync row under the account follows [sync]: off, it opens the question before the
+ * first sync ([openSyncQuestion]); agreed, a tap syncs.
  */
 class SettingsScreen(
     override val kind: String,
@@ -94,7 +104,8 @@ class SettingsScreen(
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
-    private val syncNow: (onEnded: (AccountResult<Boolean>) -> Unit) -> Unit,
+    private val sync: SyncDriver,
+    private val openSyncQuestion: () -> Unit,
     private val reset: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
@@ -161,6 +172,8 @@ class SettingsScreen(
         accountNews.follow(root) {
             loadAccount { loaded -> loaded.fold(::accountChanged) { Log.e(LOG_TAG, "Account not loaded", it) } }
         }
+        // The sync row and what waits for a sync to be off follow each step of a sync.
+        sync.news.follow(root) { page?.let { shown -> shows.forEach { it(shown) } } }
         // Settings a sync brought, or changed on a screen opened from here, show once the page is shown.
         DataNews.follow(root) {
             if (page != null) loadSettings { loaded -> loaded.fold(::pageChanged) { Log.e(LOG_TAG, "Settings not loaded", it) } }
@@ -196,6 +209,7 @@ class SettingsScreen(
                 topMargin = theme().dp(Metrics.SPACE_M)
             },
         )
+        syncGroup(column)
         group(
             column, R.string.settings_training,
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
@@ -359,9 +373,9 @@ class SettingsScreen(
         }
     }
 
-    /** Syncs with the account now and says how it ended: the one way to start a sync until people are asked first. */
+    /** Syncs with the account now, agreed or not, and says how it ended. */
     private fun trySync(context: Context) {
-        syncNow { outcome ->
+        sync.now { outcome ->
             val text = when (outcome) {
                 is AccountResult.Done -> context.getString(if (outcome.value) R.string.settings_try_sync_wrote else R.string.settings_try_sync_done)
                 is AccountResult.Refused -> context.getString(R.string.settings_try_sync_stopped, "${outcome.status} ${outcome.message}")
@@ -395,9 +409,14 @@ class SettingsScreen(
                     context, R.string.settings_remove_passages, { context.getString(R.string.settings_remove_passages_line) },
                     PhoneReset.PASSAGES,
                 ),
+                // The account would bring the history back with the next sync.
                 resetRow(
-                    context, R.string.settings_remove_history, { context.getString(R.string.settings_remove_history_line) },
+                    context, R.string.settings_remove_history,
+                    { page ->
+                        context.getString(if (syncing(page)) R.string.settings_remove_history_syncing else R.string.settings_remove_history_line)
+                    },
                     PhoneReset.HISTORY,
+                    enabled = { page -> !syncing(page) },
                 ),
                 resetRow(context, R.string.settings_reset_all, { page ->
                     context.getString(if (page.account != null) R.string.settings_reset_all_line_account else R.string.settings_reset_all_line)
@@ -418,9 +437,51 @@ class SettingsScreen(
         shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }
     }
 
-    /** A developer row that removes [what] once asked. */
-    private fun resetRow(context: Context, title: Int, subtitle: (SettingsPage) -> String, what: PhoneReset) =
-        opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), title, subtitle = subtitle) { confirmReset(what) }
+    /** A developer row that removes [what] once asked, while [enabled]. */
+    private fun resetRow(
+        context: Context,
+        title: Int,
+        subtitle: (SettingsPage) -> String,
+        what: PhoneReset,
+        enabled: (SettingsPage) -> Boolean = { true },
+    ) = opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), title, subtitle = subtitle, enabled = enabled) { confirmReset(what) }
+
+    /** Whether the phone syncs with the account signed in on [page]. */
+    private fun syncing(page: SettingsPage): Boolean = page.account != null && sync.state.agreed
+
+    /** The sync row in a group of its own under the account, shown while signed in. */
+    private fun syncGroup(column: LinearLayout) {
+        val context = column.context
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val row = opens(
+            context, RowIcons.of(RowIcons.SYNC, theme().palette.accent), R.string.settings_sync,
+            subtitle = { syncLine(context, sync.state) },
+        ) { if (sync.state.agreed) sync.ask() else openSyncQuestion() }
+        RowGroup.addTo(box, theme(), context.getString(R.string.settings_account), listOf(row))
+        column.addView(box)
+        val fill = { page: SettingsPage -> box.visibility = if (page.account != null) View.VISIBLE else View.GONE }
+        page?.let(fill)
+        shows += fill
+    }
+
+    /** What the sync row says of [state], in plain words. */
+    private fun syncLine(context: Context, state: SyncState): String = when (state.line) {
+        SyncLine.OFF -> context.getString(R.string.settings_sync_off)
+        SyncLine.RUNNING -> context.getString(R.string.settings_sync_running)
+        SyncLine.HISTORY_LEFT -> context.getString(R.string.settings_sync_history_left, state.historyLeft ?: 0L)
+        SyncLine.OFFLINE -> context.getString(R.string.settings_sync_offline)
+        SyncLine.REFUSED -> context.getString(R.string.settings_sync_refused)
+        SyncLine.NEVER -> context.getString(R.string.settings_sync_never)
+        SyncLine.LAST -> context.getString(R.string.settings_sync_last, syncedAt(context, state.lastAt ?: 0L))
+    }
+
+    /** When a sync went to the end: the time alone today, else the date with it, in the interface's language. */
+    private fun syncedAt(context: Context, at: Long): String {
+        val zone = ZoneId.systemDefault()
+        val time = Instant.ofEpochMilli(at).atZone(zone)
+        val pattern = if (time.toLocalDate() == LocalDate.now(zone)) "HH:mm" else "d MMM, HH:mm"
+        return DateTimeFormatter.ofPattern(pattern, context.resources.configuration.locales[0]).format(time)
+    }
 
     /**
      * Asks once before [what] is removed: none of it can be undone. Reset all names the account

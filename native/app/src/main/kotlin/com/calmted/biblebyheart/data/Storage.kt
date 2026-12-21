@@ -35,11 +35,31 @@ class Storage(
      * As [run], for the work of a feature: a failed work is kept in the device log under [tag],
      * the feature's tag, instead of the storage's.
      */
-    fun <T> runFor(tag: String, work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
-        executor.run({ synchronized(lock) { work(openParts()) } }) { result ->
+    fun <T> runFor(tag: String, work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task {
+        var wrote = false
+        return executor.run({
+            synchronized(lock) {
+                val parts = openParts()
+                val before = parts.writes.count
+                try {
+                    work(parts)
+                } finally {
+                    wrote = parts.writes.count != before
+                }
+            }
+        }) { result ->
             result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
+            if (wrote) onLocalWrite()
         }
+    }
+
+    /**
+     * Called on the main thread after a work of [run] wrote a record that a sync sends (see
+     * [LocalWrites]); a sync's own writes, through [runHere], never call it. Set once for the process.
+     */
+    @Volatile
+    var onLocalWrite: () -> Unit = {}
 
     /**
      * Runs [work] with the stores on this thread, which is a worker already, and returns its result:
@@ -67,11 +87,16 @@ class Storage(
             fill(staging)
             val own = runCatching { openParts() }.getOrNull()
             val session = own?.device?.accountSession()
+            val syncChoice = own?.device?.syncChoice()
+            val syncedAt = own?.device?.syncedAt()
             val accounts = own?.sync?.accounts().orEmpty()
             Database.open(staging, AppSchema.schema).use { db ->
                 val restored = Parts(db, clock)
                 restored.inTransaction {
                     restored.device.setAccountSession(session)
+                    restored.device.forgetSync()
+                    syncChoice?.let(restored.device::setSyncChoice)
+                    syncedAt?.let(restored.device::setSyncedAt)
                     restored.sync.restoredOver(accounts)
                 }
             }
@@ -198,10 +223,12 @@ class Storage(
      * spans parts runs in [inTransaction] so it is stored whole or not at all.
      */
     class Parts internal constructor(private val db: SQLiteDatabase, clock: () -> Long) {
-        val settings = SettingsStore(db, clock)
-        val passages = PartStore(db, clock, "passages", PartRowShapes.passages)
-        val tags = PartStore(db, clock, "tags", PartRowShapes.tags)
-        val trainModes = PartStore(db, clock, "train_modes", PartRowShapes.trainModes)
+        /** The records written here that a sync sends; see [Storage.onLocalWrite]. */
+        val writes = LocalWrites()
+        val settings = SettingsStore(db, clock, writes)
+        val passages = PartStore(db, clock, "passages", PartRowShapes.passages, writes)
+        val tags = PartStore(db, clock, "tags", PartRowShapes.tags, writes)
+        val trainModes = PartStore(db, clock, "train_modes", PartRowShapes.trainModes, writes)
         val device = DeviceStore(db)
         val history = HistoryStore(db, device)
         val passageTexts = PassageTextStore(db, clock)

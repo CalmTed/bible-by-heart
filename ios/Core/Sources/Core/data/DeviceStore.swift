@@ -68,6 +68,24 @@ public final class DeviceStore {
 
     public func setClosedMessages(_ json: String) throws { try setText(Self.closedMessages, json) }
 
+    /// Whether the person agreed to sync with the signed-in account; nil until asked.
+    public func syncChoice() throws -> SyncChoice? {
+        guard let code = try text(Self.syncChoice) else { return nil }
+        return try stored(SyncChoice(rawValue: code), "\(Self.syncChoice): \(code)")
+    }
+
+    public func setSyncChoice(_ choice: SyncChoice) throws { try setText(Self.syncChoice, choice.rawValue) }
+
+    /// When the phone last synced with the signed-in account to the end; nil until it did.
+    public func syncedAt() throws -> Int64? { try time(Self.syncedAt) }
+
+    public func setSyncedAt(_ at: Int64) throws { try setTime(Self.syncedAt, at) }
+
+    /// Forgets the choice and time of sync: they belong to the account signed in, asked again after the next sign-in.
+    public func forgetSync() throws {
+        try db.execute("DELETE FROM device WHERE key IN (?, ?)", [.text(Self.syncChoice), .text(Self.syncedAt)])
+    }
+
     private func time(_ key: String) throws -> Int64? {
         guard let text = try text(key) else { return nil }
         return try stored(Int64(text), "\(key): \(text)")
@@ -94,4 +112,6 @@ public final class DeviceStore {
     private static let historyDaysZone = "history-days-zone"
     private static let homeMessages = "home-messages"
     private static let closedMessages = "closed-messages"
+    private static let syncChoice = "sync-choice"
+    private static let syncedAt = "synced-at"
 }

@@ -72,6 +72,9 @@ import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
+import com.calmted.biblebyheart.sync.SyncChoice
+import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncQuestionScreen
 import java.time.LocalDate
 import java.time.YearMonth
 import com.calmted.biblebyheart.suggestions.SuggestionKey
@@ -215,7 +218,9 @@ class AppScreens(
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     private val joinPassages: (firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) -> Unit,
-    private val syncNow: (onEnded: (AccountResult<Boolean>) -> Unit) -> Unit,
+    private val sync: SyncDriver,
+    private val chooseSync: (SyncChoice) -> Unit,
+    private val syncToAsk: (onRead: (Boolean) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -633,7 +638,8 @@ class AppScreens(
             pickBackup = pickBackup,
             restoreBackup = restoreBackup,
             addSwipeTag = addSwipeTag,
-            syncNow = syncNow,
+            sync = sync,
+            openSyncQuestion = { navigator.push(syncQuestion()) },
             // Every screen shows the state as it is now: the app is built again, and after Reset all
             // it opens on the welcome as a new install does.
             reset = { what, onDone ->
@@ -695,9 +701,24 @@ class AppScreens(
             SIGN_IN, theme, clock, requestCode, logInWithGoogle,
             // The answer takes a moment; the person may have gone elsewhere meanwhile.
             openCode = { email -> if (navigator.top === form) navigator.push(emailCode(email)) },
-            done = { if (navigator.top === form) navigator.pop() },
+            done = { if (navigator.top === form && navigator.pop()) askSync() },
         )
         return form
+    }
+
+    /** After a sign-in: the question before the first sync, unless it was answered for this sign-in. */
+    private fun askSync() {
+        syncToAsk { ask -> if (ask) navigator.push(syncQuestion()) }
+    }
+
+    /** The question before the first sync; either answer goes back to where it was opened from. */
+    fun syncQuestion(): Screen {
+        lateinit var question: Screen
+        question = SyncQuestionScreen(SYNC_QUESTION, theme, clock) { choice ->
+            chooseSync(choice)
+            if (navigator.top === question) navigator.pop()
+        }
+        return question
     }
 
     /** The form for the code sent to [email]; a sign-in that works goes back past the sign-in form too. */
@@ -705,7 +726,7 @@ class AppScreens(
         lateinit var form: Screen
         form = EmailCodeScreen(
             EMAIL_CODE, theme, clock, email, logInWithCode, requestCode,
-            done = { if (navigator.top === form) navigator.pop() && navigator.pop() },
+            done = { if (navigator.top === form && navigator.pop() && navigator.pop()) askSync() },
         )
         return form
     }
@@ -738,7 +759,11 @@ class AppScreens(
         Action(R.string.settings_try_welcome) { navigator.push(welcome(opening = true)) },
         Action(R.string.settings_try_move_missed) { navigator.push(tryMoveMissed()) },
         Action(R.string.settings_try_copy_moved) { navigator.push(tryCopyMoved()) },
+        Action(R.string.settings_try_sync_question) { navigator.push(trySyncQuestion()) },
     )
+
+    /** The question before the first sync, as it is asked; either answer only goes back, nothing is stored. */
+    fun trySyncQuestion(): Screen = SyncQuestionScreen(TRY_SYNC_QUESTION, theme, clock) { navigator.back() }
 
     /** The note about old data not moved, with a sample reason; its buttons only go back. */
     fun tryMoveMissed(): Screen = MoveMissedScreen(
@@ -819,8 +844,10 @@ class AppScreens(
         REPORT -> report(HOME)
         TRY_MOVE_MISSED -> tryMoveMissed()
         TRY_COPY_MOVED -> tryCopyMoved()
+        TRY_SYNC_QUESTION -> trySyncQuestion()
         SIGN_IN -> signIn()
         USER -> user()
+        SYNC_QUESTION -> syncQuestion()
         else -> null
     }
 
@@ -851,8 +878,10 @@ class AppScreens(
         const val REPORT = "report"
         const val TRY_MOVE_MISSED = "try_move_missed"
         const val TRY_COPY_MOVED = "try_copy_moved"
+        const val TRY_SYNC_QUESTION = "try_sync_question"
         const val SIGN_IN = "sign_in"
         const val EMAIL_CODE = "email_code"
+        const val SYNC_QUESTION = "sync_question"
         private const val LOG_TAG = "AppScreens"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 

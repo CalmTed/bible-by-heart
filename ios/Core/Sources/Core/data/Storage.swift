@@ -84,11 +84,35 @@ public final class Storage: @unchecked Sendable {
         _ work: @escaping @Sendable (Parts) throws -> T,
         onResult: @escaping @Sendable (Result<T, any Error>) -> Void
     ) -> TaskExecutor.Task {
-        executor.run({ try self.locked { try work(try self.openParts()) } }) { result in
+        let wrote = Wrote()
+        return executor.run({
+            try self.locked {
+                let parts = try self.openParts()
+                let before = parts.writes.count
+                defer { wrote.value = parts.writes.count != before }
+                return try work(parts)
+            }
+        }) { result in
             if case .failure(let error) = result { self.logError(tag, error) }
             onResult(result)
+            if wrote.value { self.onLocalWrite() }
         }
     }
+
+    /// Whether a work wrote a record that a sync sends, handed from its worker to the main thread.
+    private final class Wrote: @unchecked Sendable {
+        var value = false
+    }
+
+    /// Called on the main thread after a work of `run` wrote a record that a sync sends (see
+    /// `LocalWrites`); a sync's own writes, through `runHere`, never call it. Set once for the process.
+    public var onLocalWrite: @Sendable () -> Void {
+        get { hookLock.withLock { localWrite } }
+        set { hookLock.withLock { localWrite = newValue } }
+    }
+
+    private let hookLock = NSLock()
+    private var localWrite: @Sendable () -> Void = {}
 
     /// Runs `work` with the stores on this thread, which is a worker already, and returns its result:
     /// for work that waits on the network between pieces of disk work, as a sync does, so the lock is
@@ -121,12 +145,17 @@ public final class Storage: @unchecked Sendable {
                 try fill(staging)
                 let own = try? self.openParts()
                 let session = (try? own?.device.accountSession()) ?? nil
+                let syncChoice = (try? own?.device.syncChoice()) ?? nil
+                let syncedAt = (try? own?.device.syncedAt()) ?? nil
                 let accounts = (try? own?.sync.accounts()) ?? [:]
                 let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
                 defer { db.close() }
                 let restored = Parts(db, clock: self.clock)
                 try restored.inTransaction {
                     try restored.device.setAccountSession(session)
+                    try restored.device.forgetSync()
+                    if let syncChoice { try restored.device.setSyncChoice(syncChoice) }
+                    if let syncedAt { try restored.device.setSyncedAt(syncedAt) }
                     try restored.sync.restored(over: accounts)
                 }
             }, onResult: onResult)
@@ -281,14 +310,16 @@ public final class Storage: @unchecked Sendable {
         public let reports: ReportStore
         public let log: LogStore
         public let sync: SyncStore
+        /// The records written here that a sync sends; see `Storage.onLocalWrite`.
+        public let writes = LocalWrites()
         private let db: SqlDatabase
 
         public init(_ db: SqlDatabase, clock: @escaping @Sendable () -> Int64) {
             self.db = db
-            settings = SettingsStore(db, clock: clock)
-            passages = PartStore(db, clock: clock, table: "passages", rows: PartRowShapes.passages)
-            tags = PartStore(db, clock: clock, table: "tags", rows: PartRowShapes.tags)
-            trainModes = PartStore(db, clock: clock, table: "train_modes", rows: PartRowShapes.trainModes)
+            settings = SettingsStore(db, clock: clock, writes: writes)
+            passages = PartStore(db, clock: clock, table: "passages", rows: PartRowShapes.passages, writes: writes)
+            tags = PartStore(db, clock: clock, table: "tags", rows: PartRowShapes.tags, writes: writes)
+            trainModes = PartStore(db, clock: clock, table: "train_modes", rows: PartRowShapes.trainModes, writes: writes)
             device = DeviceStore(db)
             history = HistoryStore(db, device: device)
             passageTexts = PassageTextStore(db, clock: clock)

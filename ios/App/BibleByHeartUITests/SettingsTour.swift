@@ -98,6 +98,14 @@ final class SettingsTour: XCTestCase {
         expect(app.staticTexts["Sync stopped: not signed in"], "the end of the sync")
         shot("settings-sync-now")
 
+        // The question before the first sync, as tried from here: Not now only goes back.
+        row(app, "The question before the first sync").tap()
+        let question = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Keep your passages in your account?")).firstMatch
+        expect(question, "the question before the first sync")
+        shot("settings-sync-question")
+        app.buttons["Not now"].tap()
+        expect(resetAll, "the settings after the question")
+
         // A try row opens home celebrating a sample milestone, on top of the settings.
         row(app, "Celebration on home").tap()
         expect(app.buttons["Train"].firstMatch, "home celebrating")

@@ -9,12 +9,14 @@ public final class PartStore<T: Sendable> {
     private let clock: @Sendable () -> Int64
     private let table: String
     private let rows: PartRows<T>
+    private let writes: LocalWrites
 
-    init(_ db: SqlDatabase, clock: @escaping @Sendable () -> Int64, table: String, rows: PartRows<T>) {
+    init(_ db: SqlDatabase, clock: @escaping @Sendable () -> Int64, table: String, rows: PartRows<T>, writes: LocalWrites = LocalWrites()) {
         self.db = db
         self.clock = clock
         self.table = table
         self.rows = rows
+        self.writes = writes
     }
 
     /// Every record that is not deleted, in the order they were first saved.
@@ -52,6 +54,7 @@ public final class PartStore<T: Sendable> {
                 let assignments = columns.map { "\($0.0) = ?" }.joined(separator: ", ")
                 try db.execute("UPDATE \(table) SET \(assignments) WHERE id = ?", values + [.text(id)])
             }
+            writes.add()
             return saved
         }
     }
@@ -86,6 +89,7 @@ public final class PartStore<T: Sendable> {
                 "UPDATE \(table) SET deleted = 1, updated_at = ? WHERE id = ?",
                 [.integer(next(after: try row.int64("updated_at"))), .text(id)]
             )
+            writes.add()
             return true
         }
     }

@@ -471,6 +471,7 @@
     <string name="settings_try_welcome">Welcome</string>
     <string name="settings_try_move_missed">Old data not moved</string>
     <string name="settings_try_copy_moved">Old data from the daily copy</string>
+    <string name="settings_try_sync_question">The question before the first sync</string>
     <string name="settings_try_season">Look on a date</string>
     <string name="settings_try_season_hint">2027-03-26; empty for today</string>
     <string name="settings_try_season_show">Show</string>
@@ -607,4 +608,19 @@
     <string name="tag_passages_empty">No passages in this tag yet.</string>
     <string name="tag_passage_add">Add the passage to the tag</string>
     <string name="tag_passage_remove">Take the passage off the tag</string>
+    <string name="settings_sync">Sync</string>
+    <string name="settings_sync_off">Off. Tap to keep your passages in your account</string>
+    <string name="settings_sync_running">Syncing now…</string>
+    <string name="settings_sync_history_left">History is coming: %1$d tests left</string>
+    <string name="settings_sync_offline">No connection to the server. Sync tries again by itself</string>
+    <string name="settings_sync_refused">The server did not take the sync. It tries again later; a report helps</string>
+    <string name="settings_sync_never">Not synced yet</string>
+    <string name="settings_sync_last">Last synced: %1$s</string>
+    <string name="settings_remove_history_syncing">Off while syncing: the account would bring it back</string>
+    <string name="sync_question_title">Keep your passages in your account?</string>
+    <string name="sync_question_what">Your passages, tags, train modes, settings and history are kept in your account, so every phone you sign in on has the same.</string>
+    <string name="sync_question_read">What you learn tells of your faith. The server can read it; it is used only for syncing and never passed on.</string>
+    <string name="sync_question_delete">Deleting the account deletes it from the server. Without the account, everything stays on this phone.</string>
+    <string name="sync_question_keep">Keep them in my account</string>
+    <string name="sync_question_not_now">Not now</string>
 </resources>

@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.json.JsonInteger
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.sync.SyncChange
+import com.calmted.biblebyheart.sync.SyncChoice
 import com.calmted.biblebyheart.sync.SyncCopies
 import com.calmted.biblebyheart.sync.SyncLog
 import com.calmted.biblebyheart.sync.SyncPart
@@ -53,6 +54,23 @@ class StorageRestoreDeviceTest {
         read(storage) { parts -> parts.passages.all().map { it.id to it.text } }
 
     @Test
+    fun aRecordWrittenHereIsToldAndWhatASyncOrTheDeviceWritesIsNot() {
+        val storage = storageOver(newFile("local-writes"))
+        var told = 0
+        storage.onLocalWrite = { told++ }
+        read(storage) { it.device.setCopyNoteSeenAt(1L) }
+        read(storage) { it.passages.all() }
+        storage.runHere { it.passages.putSynced(passage("p0", "Псалом 1")) }
+        assertEquals(0, told)
+
+        read(storage) { it.passages.save(passage("p1", "Псалом 23")) }
+        read(storage) { it.passages.delete("p1") }
+        read(storage) { parts -> parts.settings.save(parts.settings.read().copy(haptics = false)) }
+        read(storage) { parts -> parts.settings.save(parts.settings.read()) }
+        assertEquals(3, told)
+    }
+
+    @Test
     fun aBackupAtTheCurrentVersionReplacesTheStateAndKeepsTheStateBefore() {
         val live = newFile("restore-current-live")
         val storage = storageOver(live)
@@ -75,19 +93,25 @@ class StorageRestoreDeviceTest {
     fun aBackupNeverBringsASignInNorWhatWasSyncedThePhoneKeepsItsOwnAndStartsOver() {
         val tag = SyncRecord(SyncPart.TAGS, JsonObject(mapOf("id" to JsonString("t1"), "updatedAt" to JsonInteger(1))))
         val synced = SyncCopies(SyncLog.RECORDS).taken(listOf(SyncChange("m1", tag)), upTo = 9)
-        fun signIn(parts: Storage.Parts, session: String, account: String) {
+        fun signIn(parts: Storage.Parts, session: String, account: String, choice: SyncChoice, at: Long) {
             parts.device.setAccountSession(session)
             parts.sync.write(account, SyncCopies(SyncLog.RECORDS), synced)
+            parts.device.setSyncChoice(choice)
+            parts.device.setSyncedAt(at)
         }
         val storage = storageOver(newFile("restore-sync-live"))
-        read(storage) { signIn(it, "sealed-phone", "phone-account") }
+        read(storage) { signIn(it, "sealed-phone", "phone-account", SyncChoice.ON, 5L) }
         val backup = newFile("restore-sync-backup")
-        Database.open(backup, AppSchema.schema).use { db -> signIn(Storage.Parts(db) { 1L }, "sealed-backup", "backup-account") }
+        Database.open(backup, AppSchema.schema).use { db ->
+            signIn(Storage.Parts(db) { 1L }, "sealed-backup", "backup-account", SyncChoice.NOT_NOW, 7L)
+        }
 
         assertTrue(restore(storage, backup).isSuccess)
 
         read(storage) { parts ->
             assertEquals("sealed-phone", parts.device.accountSession())
+            assertEquals(SyncChoice.ON, parts.device.syncChoice())
+            assertEquals(5L, parts.device.syncedAt())
             assertEquals(SyncCopies(SyncLog.RECORDS, start = SyncStart.RESTORED_BACKUP), parts.sync.read(SyncLog.RECORDS, "phone-account"))
             assertEquals(mapOf(SyncLog.RECORDS to "phone-account"), parts.sync.accounts())
         }
@@ -98,12 +122,18 @@ class StorageRestoreDeviceTest {
         val storage = storageOver(newFile("restore-signed-out-live"))
         read(storage) { it.passages.save(passage("p1", "Псалом 23")) }
         val backup = newFile("restore-signed-out-backup")
-        Database.open(backup, AppSchema.schema).use { db -> Storage.Parts(db) { 1L }.device.setAccountSession("sealed-backup") }
+        Database.open(backup, AppSchema.schema).use { db ->
+            Storage.Parts(db) { 1L }.device.run {
+                setAccountSession("sealed-backup")
+                setSyncChoice(SyncChoice.ON)
+            }
+        }
 
         assertTrue(restore(storage, backup).isSuccess)
 
         read(storage) { parts ->
             assertEquals(null, parts.device.accountSession())
+            assertEquals(null, parts.device.syncChoice())
             assertEquals(emptyMap<SyncLog, String>(), parts.sync.accounts())
         }
     }

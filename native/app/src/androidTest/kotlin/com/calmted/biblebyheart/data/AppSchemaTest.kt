@@ -132,7 +132,7 @@ class AppSchemaTest {
             }.use { db ->
                 assertEquals(13, db.version)
                 assertEquals(listOf(listOf("p1", "1", "1"), listOf("p2", "1", "$highest")), rows(db, "SELECT id, level, max_level FROM passages ORDER BY id"))
-                SettingsStore(db) { 1L }.read().levelTarget
+                SettingsStore(db, { 1L }).read().levelTarget
             }
         // The same as the rule gives a person moved from the old app.
         for (highest in PassageLevel.entries) assertEquals(LevelTarget.reaching(highest), targetAt(highest.number))

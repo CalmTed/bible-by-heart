@@ -7,7 +7,8 @@ import java.util.UUID
 /**
  * One sync of the phone with its account: the records log, then the history, each until nothing is
  * left to send. The phone's disk is touched only through [phone], whose every call is short, so the
- * calls of [exchange] never wait inside the storage's lock. Blocking: run it on a worker.
+ * calls of [exchange] never wait inside the storage's lock. Blocking: run it on a worker. As the
+ * history's pages come, [onHistoryLeft] hears how many of its changes are still to come, on the worker.
  */
 class SyncRun(
     private val phone: SyncPhone,
@@ -15,6 +16,7 @@ class SyncRun(
     private val clock: () -> Long = System::currentTimeMillis,
     private val newMark: () -> String = { UUID.randomUUID().toString() },
     private val changesPerAsk: Int = CHANGES_PER_ASK,
+    private val onHistoryLeft: (Long) -> Unit = {},
 ) {
     /** Done with whether any record was written on the phone; else why it stopped, with nothing half written. */
     fun run(): AccountResult<Boolean> {
@@ -64,7 +66,7 @@ class SyncRun(
                         pending = side.copies.toSend(side.records)
                     }
                     is SyncAnswer.Newer -> {
-                        val pages = when (val rest = pages(known, result)) {
+                        val pages = when (val rest = pages(log, known, result)) {
                             is AccountResult.Done -> rest.value
                             is AccountResult.Refused -> return rest
                             is AccountResult.Unavailable -> return rest
@@ -86,10 +88,11 @@ class SyncRun(
         return AccountResult.Unavailable("the ${log.code} log never settled")
     }
 
-    /** Every page of newer changes, from [first] on. */
-    private fun pages(known: SyncCopies, first: SyncAnswer.Newer): AccountResult<List<SyncAnswer.Newer>> {
+    /** Every page of newer changes of [log], from [first] on. */
+    private fun pages(log: SyncLog, known: SyncCopies, first: SyncAnswer.Newer): AccountResult<List<SyncAnswer.Newer>> {
         val pages = mutableListOf(first)
         while (pages.last().left > 0) {
+            if (log == SyncLog.HISTORY) onHistoryLeft(pages.last().left)
             when (val next = exchange(known.askPage(pages.last().upTo))) {
                 is AccountResult.Refused -> return next
                 is AccountResult.Unavailable -> return next

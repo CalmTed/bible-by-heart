@@ -49,6 +49,26 @@ class SyncRunTest {
     }
 
     @Test
+    fun theHistorysPagesSayHowManyOfItsChangesAreStillToCome() {
+        val phone = TagPhone(LinkedHashMap())
+        val pages = ArrayDeque(listOf(4L, 2L, 0L))
+        val heard = mutableListOf<Long>()
+        val outcome = SyncRun(phone, { ask ->
+            AccountResult.Done(
+                if (ask.log == SyncLog.RECORDS || pages.isEmpty()) {
+                    SyncAnswer.Taken(ask.after)
+                } else {
+                    val left = pages.removeFirst()
+                    SyncAnswer.Newer(10 - left, left, emptyList(), if (left == 0L) SyncCopies(SyncLog.HISTORY).sum else null)
+                },
+            )
+        }, onHistoryLeft = { heard += it }).run()
+
+        assertEquals(AccountResult.Done(false), outcome)
+        assertEquals(listOf(4L, 2L), heard)
+    }
+
+    @Test
     fun aRefusalStopsTheRunAndNothingOfItIsKept() {
         val phone = TagPhone(tags(count = 3, nameLength = 5))
         val outcome = SyncRun(phone, { AccountResult.Refused(503, "sync is off") }).run()

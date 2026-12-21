@@ -30,6 +30,7 @@ import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.Streak
+import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
@@ -124,7 +125,9 @@ class AppScreensTest {
         deleteAccount = { _, _ -> },
         resetPhone = { _, _ -> },
         joinPassages = { _, _, _ -> },
-        syncNow = { },
+        sync = SyncDriver({ _, _ -> }, { _, _ -> }, { 0L }, { }),
+        chooseSync = { },
+        syncToAsk = { },
     )
 
     /** The days the day screen asked for, in order. */
@@ -787,7 +790,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
-            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.LOG, AppScreens.REPORT, AppScreens.TRY_MOVE_MISSED, AppScreens.TRY_COPY_MOVED,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.LOG, AppScreens.REPORT, AppScreens.TRY_MOVE_MISSED, AppScreens.TRY_COPY_MOVED, AppScreens.SYNC_QUESTION, AppScreens.TRY_SYNC_QUESTION,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))

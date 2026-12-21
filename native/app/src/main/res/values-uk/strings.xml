@@ -520,6 +520,7 @@
     <string name="settings_try_welcome">Привітання</string>
     <string name="settings_try_move_missed">Старі дані не перенесено</string>
     <string name="settings_try_copy_moved">Старі дані з денної копії</string>
+    <string name="settings_try_sync_question">Питання перед першою синхронізацією</string>
     <string name="settings_try_season">Вигляд на дату</string>
     <string name="settings_try_season_hint">2027-03-26; порожньо — сьогодні</string>
     <string name="settings_try_season_show">Показати</string>
@@ -657,4 +658,19 @@
     <string name="tag_passages_empty">У цій категорії ще немає уривків.</string>
     <string name="tag_passage_add">Додати уривок до категорії</string>
     <string name="tag_passage_remove">Прибрати уривок з категорії</string>
+    <string name="settings_sync">Синхронізація</string>
+    <string name="settings_sync_off">Вимкнено. Торкнись, щоб зберігати уривки в акаунті</string>
+    <string name="settings_sync_running">Синхронізація триває…</string>
+    <string name="settings_sync_history_left">Історія надходить: залишилось тестів — %1$d</string>
+    <string name="settings_sync_offline">Немає зв\'язку із сервером. Синхронізація спробує знову сама</string>
+    <string name="settings_sync_refused">Сервер не прийняв синхронізацію. Вона спробує знову пізніше; звіт допоможе</string>
+    <string name="settings_sync_never">Ще не синхронізовано</string>
+    <string name="settings_sync_last">Остання синхронізація: %1$s</string>
+    <string name="settings_remove_history_syncing">Вимкнено під час синхронізації: акаунт повернув би її</string>
+    <string name="sync_question_title">Зберігати уривки в акаунті?</string>
+    <string name="sync_question_what">Уривки, категорії, режими тренування, налаштування й історія зберігаються в акаунті, тож на кожному телефоні, де ти ввійдеш, буде те саме.</string>
+    <string name="sync_question_read">Те, що ти вчиш, розповідає про твою віру. Сервер може це прочитати; воно служить лише для синхронізації й нікому не передається.</string>
+    <string name="sync_question_delete">Видалення акаунта видаляє це із сервера. Без акаунта все лишається на цьому телефоні.</string>
+    <string name="sync_question_keep">Зберігати в акаунті</string>
+    <string name="sync_question_not_now">Не зараз</string>
 </resources>

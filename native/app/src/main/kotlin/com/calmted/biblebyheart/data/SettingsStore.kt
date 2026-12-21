@@ -25,6 +25,7 @@ import java.time.format.DateTimeParseException
 class SettingsStore internal constructor(
     private val db: SQLiteDatabase,
     private val clock: () -> Long,
+    private val writes: LocalWrites = LocalWrites(),
 ) {
     /** The stored settings; a setting never stored has its default. */
     fun read(): Settings =
@@ -56,6 +57,7 @@ class SettingsStore internal constructor(
                 put("updated_at", if (row != null && row.updatedAt >= now) row.updatedAt + 1 else now)
             }
             db.insertWithOnConflict("settings", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            writes.add()
         }
     }
 

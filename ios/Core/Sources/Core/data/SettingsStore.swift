@@ -6,10 +6,12 @@
 public final class SettingsStore {
     private let db: SqlDatabase
     private let clock: @Sendable () -> Int64
+    private let writes: LocalWrites
 
-    init(_ db: SqlDatabase, clock: @escaping @Sendable () -> Int64) {
+    init(_ db: SqlDatabase, clock: @escaping @Sendable () -> Int64, writes: LocalWrites = LocalWrites()) {
         self.db = db
         self.clock = clock
+        self.writes = writes
     }
 
     /// The stored settings; a setting never stored has its default.
@@ -53,6 +55,7 @@ public final class SettingsStore {
                     "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)",
                     [.text(key.code), .text(value), .integer(updatedAt)]
                 )
+                writes.add()
             }
         }
     }

@@ -54,6 +54,28 @@
             XCTAssertNil(try store.load())
         }
 
+        func testTheChoiceAboutSyncGoesWithTheSignInAndANewSignInIsAskedAgain() throws {
+            let db = try newAppDatabase("session-store-sync")
+            defer { db.close() }
+            let device = Storage.Parts(db, clock: { 1 }).device
+            let store = SessionStore(device, vault: TestVault(), server: .staging)
+            try store.save(session)
+            try device.setSyncChoice(.on)
+            try device.setSyncedAt(42)
+
+            try store.save(session)
+            XCTAssertEqual(.on, try device.syncChoice())
+            XCTAssertEqual(42, try device.syncedAt())
+
+            try store.clear()
+            XCTAssertNil(try device.syncChoice())
+            XCTAssertNil(try device.syncedAt())
+
+            try device.setSyncChoice(.notNow)
+            try store.save(session)
+            XCTAssertNil(try device.syncChoice())
+        }
+
         func testASessionSealedWithAnotherKeyCountsAsSignedOut() throws {
             let db = try newAppDatabase("session-store-key")
             defer { db.close() }

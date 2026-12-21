@@ -173,7 +173,7 @@ public struct DaysLayout: Sendable {
     public static let numberPad: Float = 4
 
     /// The most from one day of a month to the next, and the least from one week to the next.
-    private static let monthStep: Float = 40
+    private static let monthStep: Float = 34
     private static let monthStepLeast: Float = 20
 
     /// The most and the least from one day of several months to the next.

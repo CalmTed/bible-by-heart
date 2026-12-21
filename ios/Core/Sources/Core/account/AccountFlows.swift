@@ -4,6 +4,9 @@
 /// Every change of the session kept here is told through `news` before the call reports back, so
 /// each place that shows the account shows it as it is.
 public final class AccountFlows: Sendable {
+    /// The reason of a call that needs a sign-in, made while nobody is signed in.
+    public static let notSignedIn = "not signed in"
+
     private let api: ApiClient
     private let executor: TaskExecutor
     private let storage: Storage
@@ -129,7 +132,7 @@ public final class AccountFlows: Sendable {
     ) {
         let api = api
         storage.run({ [self] in try store($0).load() }) { [self] loaded in
-            guard case .success(let session?) = loaded else { return onResult(.unavailable(reason: "not signed in")) }
+            guard case .success(let session?) = loaded else { return onResult(.unavailable(reason: AccountFlows.notSignedIn)) }
             let renewed = Answered()
             executor.run({ () -> AccountResult<Void> in
                 let client = AccountClient(api: api) { renewed.session = $0 }
@@ -195,18 +198,25 @@ public final class AccountFlows: Sendable {
 
     /// One sync of the phone with the signed-in account (see `SyncRun`): done with whether any record
     /// was written on the phone. Tokens renewed on the way are kept, whatever the outcome.
-    public func sync(onResult: @escaping @Sendable (AccountResult<Bool>) -> Void) {
+    public func sync(
+        onHistoryLeft: @escaping @Sendable (Int64) -> Void = { _ in },
+        onResult: @escaping @Sendable (AccountResult<Bool>) -> Void
+    ) {
         let api = api
         storage.run({ [self] in try store($0).load() }) { [self] loaded in
-            guard case .success(let found) = loaded, let session = found else { return onResult(.unavailable(reason: "not signed in")) }
+            guard case .success(let found) = loaded, let session = found else {
+                return onResult(.unavailable(reason: AccountFlows.notSignedIn))
+            }
             let renewed = Answered()
             executor.run({ [storage] () throws -> AccountResult<Bool> in
                 let client = AccountClient(api: api) { renewed.session = $0 }
                 switch client.renewing(session, client.accountId) {
                 case .done(let account):
                     let token = (renewed.session ?? session).accessToken
-                    return try SyncRun(phone: SyncStoredPhone(storage: storage, account: account), exchange: { client.sync(token, $0) })
-                        .run()
+                    return try SyncRun(
+                        phone: SyncStoredPhone(storage: storage, account: account), exchange: { client.sync(token, $0) },
+                        onHistoryLeft: onHistoryLeft
+                    ).run()
                 case .refused(let status, let message): return .refused(status: status, message: message)
                 case .unavailable(let reason): return .unavailable(reason: reason)
                 }

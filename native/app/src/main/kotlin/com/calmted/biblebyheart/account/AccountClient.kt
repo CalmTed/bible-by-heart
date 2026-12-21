@@ -31,6 +31,11 @@ sealed interface AccountResult<out T> {
 
     /** No usable answer: offline, a timeout, a server this app does not speak, or a shape it does not know. */
     data class Unavailable(val reason: String) : AccountResult<Nothing>
+
+    companion object {
+        /** The reason of a call that needs a sign-in, made while nobody is signed in. */
+        const val NOT_SIGNED_IN = "not signed in"
+    }
 }
 
 /**

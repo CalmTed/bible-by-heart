@@ -27,9 +27,17 @@ class SessionStore(private val device: DeviceStore) {
         }
     }
 
-    fun save(session: Session) = device.setAccountSession(TokenVault.seal(Json.encode(sealedJson(session, ApiHost.SERVER))))
+    /** Keeps [session]; a new sign-in, with none before it, is asked about sync again. */
+    fun save(session: Session) {
+        if (load() == null) device.forgetSync()
+        device.setAccountSession(TokenVault.seal(Json.encode(sealedJson(session, ApiHost.SERVER))))
+    }
 
-    fun clear() = device.setAccountSession(null)
+    /** Signs out: the choice about sync goes with the sign-in. */
+    fun clear() {
+        device.setAccountSession(null)
+        device.forgetSync()
+    }
 
     /**
      * Keeps [fresh] in place of [old], or signs out when it is null, unless the phone holds another

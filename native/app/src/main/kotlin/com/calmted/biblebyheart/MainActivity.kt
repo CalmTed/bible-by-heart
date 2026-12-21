@@ -175,7 +175,9 @@ class MainActivity : Activity() {
             data::deleteAccount,
             data::resetPhone,
             data::joinPassages,
-            data::syncNow,
+            data.sync,
+            data::chooseSync,
+            data::syncToAsk,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -361,6 +363,12 @@ class MainActivity : Activity() {
     private fun sharedTextOf(intent: Intent): String? {
         if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/plain") != true) return null
         return intent.getStringExtra(Intent.EXTRA_TEXT)
+    }
+
+    /** Opening the app, and coming back to it, syncs once the person agreed. */
+    override fun onStart() {
+        super.onStart()
+        data.sync.ask()
     }
 
     override fun onDestroy() {

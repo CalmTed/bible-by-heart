@@ -60,6 +60,10 @@ public enum RowIcons {
     /// An arrow up from under a line.
     public static let upload = "M12 20V9M7.5 13.5L12 9L16.5 13.5M5 4.5H19"
 
+    /// Two arrows going round: sync.
+    public static let sync =
+        "M19.5 9.5C18.4 6.3 15.4 4 12 4C8.6 4 5.8 6.1 4.6 9M4.5 14.5C5.6 17.7 8.6 20 12 20C15.4 20 18.2 17.9 19.4 15M20 4.5V9.5H15M4 19.5V14.5H9"
+
     /// A bin with its lid and two grooves.
     public static let trash = "M5 7H19M9 7V4.5H15V7M7 7L8 20H16L17 7M10 11V16M14 11V16"
 

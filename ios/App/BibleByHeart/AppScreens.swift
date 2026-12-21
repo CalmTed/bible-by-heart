@@ -805,15 +805,10 @@ final class AppScreens {
                 let stored = OnMain(onStored)
                 data.addSwipeTag(name) { MainActor.assumeIsolated { stored.value() } }
             },
-            syncNow: { [strings] onEnded in
-                let ended = OnMain(onEnded)
-                data.syncNow { outcome in
-                    MainActor.assumeIsolated {
-                        // What a sync wrote may move the next reminder.
-                        if case .done(true) = outcome { Reminders.arm(data, strings: strings) }
-                        ended.value(outcome)
-                    }
-                }
+            sync: data.sync,
+            openSyncQuestion: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.syncQuestion())
             },
             reset: { [weak self] what, onDone in
                 let done = OnMain { [weak self] (removed: Bool) in
@@ -869,10 +864,33 @@ final class AppScreens {
                     }
                 },
             done: { [weak self] in
-                guard let form, let navigator = self?.navigator, navigator.top === form else { return }
-                _ = navigator.pop()
+                guard let form, let navigator = self?.navigator, navigator.top === form, navigator.pop() else { return }
+                self?.askSync()
             })
         form = screen
+        return screen
+    }
+
+    /// After a sign-in: the question before the first sync, unless it was answered for this sign-in.
+    private func askSync() {
+        data.syncToAsk { ask in
+            MainActor.assumeIsolated { [weak self] in
+                guard ask, let self else { return }
+                self.navigator?.push(self.syncQuestion())
+            }
+        }
+    }
+
+    /// The question before the first sync; either answer goes back to where it was opened from.
+    func syncQuestion() -> Screen {
+        let data = data
+        weak var question: Screen?
+        let screen = SyncQuestionScreen(kind: Self.syncQuestionKind, theme: theme, clock: clock, strings: strings) { [weak self] choice in
+            data.chooseSync(choice)
+            guard let question, let navigator = self?.navigator, navigator.top === question else { return }
+            _ = navigator.pop()
+        }
+        question = screen
         return screen
     }
 
@@ -890,6 +908,7 @@ final class AppScreens {
             done: { [weak self] in
                 guard let form, let navigator = self?.navigator, navigator.top === form, navigator.pop() else { return }
                 if navigator.top.kind == Self.signInKind { _ = navigator.pop() }
+                self?.askSync()
             })
         form = screen
         return screen
@@ -1110,7 +1129,18 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.tryCopyMoved())
             },
+            Action(label: strings("settings_try_sync_question")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.trySyncQuestion())
+            },
         ]
+    }
+
+    /// The question before the first sync, as it is asked; either answer only goes back, nothing is stored.
+    func trySyncQuestion() -> Screen {
+        SyncQuestionScreen(kind: Self.trySyncQuestionKind, theme: theme, clock: clock, strings: strings) { [weak self] _ in
+            _ = self?.navigator?.back()
+        }
     }
 
     private var samples = 0
@@ -1169,6 +1199,7 @@ final class AppScreens {
         case Self.copyMovedKind: copyMoved(copiedAt: CopyMovedScreen.copiedAt(saved.state), reason: CopyMovedScreen.reason(saved.state))
         case Self.tryMoveMissedKind: tryMoveMissed()
         case Self.tryCopyMovedKind: tryCopyMoved()
+        case Self.trySyncQuestionKind: trySyncQuestion()
         case Self.welcomeKind: welcome()
         case Self.homeKind: home()
         case Self.reportKind:
@@ -1176,6 +1207,7 @@ final class AppScreens {
                 from: ReportScreen.from(saved.state), sent: ReportScreen.sent(saved.state),
                 withAccount: ReportScreen.withAccount(saved.state))
         case Self.signInKind: signIn()
+        case Self.syncQuestionKind: syncQuestion()
         case Self.userKind: user()
         case Self.emailCodeKind: EmailCodeScreen.email(saved.state).map(emailCode)
         case Self.onboardingKind:
@@ -1241,6 +1273,7 @@ final class AppScreens {
     static let copyMovedKind = "copy_moved"
     static let tryMoveMissedKind = "try_move_missed"
     static let tryCopyMovedKind = "try_copy_moved"
+    static let trySyncQuestionKind = "try_sync_question"
     static let welcomeKind = "welcome"
     static let homeKind = "home"
     static let reportKind = "report"
@@ -1264,6 +1297,7 @@ final class AppScreens {
     static let logKind = "log"
     static let signInKind = "sign_in"
     static let emailCodeKind = "email_code"
+    static let syncQuestionKind = "sync_question"
     static let userKind = "user"
 
     /// One milestone of each kind, short and long streaks.

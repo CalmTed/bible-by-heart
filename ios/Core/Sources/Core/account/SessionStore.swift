@@ -29,11 +29,17 @@ public struct SessionStore {
         return try? Self.opened(json, server)
     }
 
+    /// Keeps `session`; a new sign-in, with none before it, is asked about sync again.
     public func save(_ session: Session) throws {
+        if try load() == nil { try device.forgetSync() }
         try device.setAccountSession(try vault.seal(try Json.encode(.object(Self.sealedJson(session, server)))))
     }
 
-    public func clear() throws { try device.setAccountSession(nil) }
+    /// Signs out: the choice about sync goes with the sign-in.
+    public func clear() throws {
+        try device.setAccountSession(nil)
+        try device.forgetSync()
+    }
 
     /// Keeps `fresh` in place of `old`, or signs out when it is nil, unless the phone holds
     /// another session by now: a late answer never undoes a sign-out or a newer sign-in.

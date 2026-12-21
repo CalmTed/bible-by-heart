@@ -53,6 +53,25 @@ final class SyncRunTest: XCTestCase {
         }
     }
 
+    func testTheHistorysPagesSayHowManyOfItsChangesAreStillToCome() throws {
+        let phone = TagPhone([])
+        var pages: [Int64] = [4, 2, 0]
+        var heard: [Int64] = []
+        let outcome = try SyncRun(
+            phone: phone,
+            exchange: { ask in
+                if ask.log == .records || pages.isEmpty { return .done(.taken(upTo: ask.after)) }
+                let left = pages.removeFirst()
+                let sum = left == 0 ? SyncCopies(log: .history).sum : nil
+                return .done(.newer(SyncNewer(upTo: 10 - left, left: left, changes: [], sum: sum)))
+            },
+            onHistoryLeft: { heard.append($0) }
+        ).run()
+
+        XCTAssertEqual(outcome, .done(false))
+        XCTAssertEqual(heard, [4, 2])
+    }
+
     func testARefusalStopsTheRunAndNothingOfItIsKept() throws {
         let phone = TagPhone(tags(3, nameLength: 5))
         let outcome = try SyncRun(phone: phone, exchange: { _ in .refused(status: 503, message: "sync is off") }).run()

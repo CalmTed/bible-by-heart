@@ -40,8 +40,8 @@ public final class AppData: Sendable {
     public let accountNews = AppData.sharedNews
     private static let sharedNews = AccountNews()
 
-    /// Whether a sync runs, and who waits for the next; one at a time for the whole process.
-    private static let syncTurns = SyncTurns()
+    /// The sync of the process; see `sync`.
+    private static let syncHolder = SyncHolder()
 
     public init(
         interfaceLanguage: BookNameLanguage,
@@ -374,6 +374,7 @@ public final class AppData: Sendable {
     /// calls `onLoaded` on the main thread. The screens ask for it once every result the session
     /// recorded is stored (`TrainingResults.Queue.whenStored`).
     public func loadFinish(_ sessionId: String, onLoaded: @escaping @Sendable (Result<FinishSummary, any Error>) -> Void) {
+        sync.ask()
         let interfaceLanguage = interfaceLanguage
         let now = Storage.systemClock()
         let zone = TimeZone.current
@@ -568,49 +569,83 @@ public final class AppData: Sendable {
         }
     }
 
-    /// Syncs the phone with the signed-in account, one run at a time: asked while one runs, it runs
-    /// once more after it, and every caller hears the end of the run that included its ask. A run
-    /// that wrote anything tells the open screens through `DataNews`; the caller sets the reminders again.
-    public func syncNow(onEnded: @escaping @Sendable (AccountResult<Bool>) -> Void) {
-        Self.syncTurns.wait(onEnded)
-        startSync()
+    /// Sync with the account for the whole process: when it runs, and what the settings row shows
+    /// of it. Made on first use, on the main thread: it follows the sign-in and the person's choice,
+    /// syncs a few seconds after a change made here, and after a sync that wrote anything tells the
+    /// open screens through `DataNews` and calls `syncWrote`.
+    public var sync: SyncDriver { Self.syncHolder.driver(storage: storage, accounts: accounts, news: accountNews) }
+
+    /// Called on the main thread after a sync wrote records: the app sets the reminders again. Set by the app.
+    public var syncWrote: @Sendable () -> Void {
+        get { Self.syncHolder.wrote }
+        set { Self.syncHolder.wrote = newValue }
     }
 
-    private func startSync() {
-        guard let ending = Self.syncTurns.start() else { return }
-        accounts.sync { [self] outcome in
-            switch outcome {
-            case .done(let wrote):
-                storage.logEvent(Storage.syncTag, wrote ? "synced, records written" : "synced")
-                if wrote { DataNews.shared.tell() }
-            case .refused(let status, _): storage.logEvent(Storage.syncTag, "refused: \(status)")
-            case .unavailable(let reason): storage.logEvent(Storage.syncTag, "stopped: \(reason)")
-            }
-            Self.syncTurns.end()
-            ending.forEach { $0(outcome) }
-            startSync()
-        }
+    /// Syncs now, agreed or not, and says how it ended: the developer's row.
+    public func syncNow(onEnded: @escaping @Sendable (AccountResult<Bool>) -> Void) { sync.now(onEnded) }
+
+    /// Stores the person's answer to the question before the first sync; agreeing syncs at once.
+    public func chooseSync(_ choice: SyncChoice) {
+        sync.choose(choice)
+        storage.run({ try $0.device.setSyncChoice(choice) }) { _ in }
     }
 
-    /// The runs of sync: whether one runs, and the callers waiting for the next.
-    private final class SyncTurns: @unchecked Sendable {
+    /// Whether the person signed in now is still to be asked about sync; on the main thread.
+    public func syncToAsk(_ onRead: @escaping @Sendable (Bool) -> Void) {
+        let vault = vault
+        let server = server
+        storage.run({ parts in
+            try SessionStore(parts.device, vault: vault, server: server).load() != nil && parts.device.syncChoice() == nil
+        }) { read in onRead((try? read.get()) ?? false) }
+    }
+
+    /// The one `SyncDriver` of the process and the app's hook after a sync wrote.
+    private final class SyncHolder: @unchecked Sendable {
         private let lock = NSLock()
-        private var running = false
-        private var waiting: [@Sendable (AccountResult<Bool>) -> Void] = []
+        private var made: SyncDriver?
+        private var hook: @Sendable () -> Void = {}
+        private var following: News.Following?
 
-        func wait(_ onEnded: @escaping @Sendable (AccountResult<Bool>) -> Void) { lock.withLock { waiting.append(onEnded) } }
-
-        /// The callers of the run that starts now; nil when one runs or nobody waits.
-        func start() -> [@Sendable (AccountResult<Bool>) -> Void]? {
-            lock.withLock {
-                if running || waiting.isEmpty { return nil }
-                running = true
-                defer { waiting = [] }
-                return waiting
-            }
+        var wrote: @Sendable () -> Void {
+            get { lock.withLock { hook } }
+            set { lock.withLock { hook = newValue } }
         }
 
-        func end() { lock.withLock { running = false } }
+        private var current: SyncDriver? { lock.withLock { made } }
+
+        func driver(storage: Storage, accounts: AccountFlows, news: AccountNews) -> SyncDriver {
+            if let made = lock.withLock({ made }) { return made }
+            let driver = SyncDriver(
+                run: { [self] onHistoryLeft, onEnded in
+                    accounts.sync(onHistoryLeft: { left in DispatchQueue.main.async { onHistoryLeft(left) } }) { [self] outcome in
+                        switch outcome {
+                        case .done(let wrote):
+                            storage.logEvent(Storage.syncTag, wrote ? "synced, records written" : "synced")
+                            if wrote {
+                                DataNews.shared.tell()
+                                self.wrote()
+                            }
+                        case .refused(let status, _): storage.logEvent(Storage.syncTag, "refused: \(status)")
+                        case .unavailable(let reason): storage.logEvent(Storage.syncTag, "stopped: \(reason)")
+                        }
+                        onEnded(outcome)
+                    }
+                },
+                later: { delayMs, work in DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(delayMs)), execute: work) },
+                clock: Storage.systemClock,
+                keepSyncedAt: { at in storage.run({ try $0.device.setSyncedAt(at) }) { _ in } }
+            )
+            lock.withLock { made = driver }
+            storage.onLocalWrite = { [self] in current?.soon() }
+            let read: @Sendable () -> Void = { [self] in
+                storage.run({ parts in (try parts.device.syncChoice(), try parts.device.syncedAt()) }) { [self] stored in
+                    if case .success(let (choice, at)) = stored { current?.load(choice, syncedAt: at) }
+                }
+            }
+            following = news.follow(read)
+            read()
+            return driver
+        }
     }
 
     /// Reads when the coming reminders are due (`ReminderPlan.load`), in epoch milliseconds, then

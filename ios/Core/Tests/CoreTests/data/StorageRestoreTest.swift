@@ -55,15 +55,17 @@
         func testABackupNeverBringsASignInNorWhatWasSyncedThePhoneKeepsItsOwnAndStartsOver() throws {
             let tag = try SyncRecord(part: .tags, json: JsonObject([("id", .string("t1")), ("updatedAt", .integer(1))]))
             let synced = SyncCopies(log: .records).taken([SyncChange(mark: "m1", record: tag)], upTo: 9)
-            @Sendable func signIn(_ parts: Storage.Parts, _ session: String, _ account: String) throws {
+            @Sendable func signIn(_ parts: Storage.Parts, _ session: String, _ account: String, _ choice: SyncChoice, _ at: Int64) throws {
                 try parts.device.setAccountSession(session)
                 try parts.sync.write(account: account, before: SyncCopies(log: .records), after: synced)
+                try parts.device.setSyncChoice(choice)
+                try parts.device.setSyncedAt(at)
             }
             let storage = storageOver(try newDatabaseFile("restore-sync-live"))
-            try read(storage) { try signIn($0, "sealed-phone", "phone-account") }
+            try read(storage) { try signIn($0, "sealed-phone", "phone-account", .on, 5) }
             let backup = try newDatabaseFile("restore-sync-backup")
             let db = try Database.open(backup, schema: AppSchema.schema)
-            try signIn(Storage.Parts(db, clock: { 1 }), "sealed-backup", "backup-account")
+            try signIn(Storage.Parts(db, clock: { 1 }), "sealed-backup", "backup-account", .notNow, 7)
             db.close()
 
             XCTAssertTrue(isSuccess(restore(storage, backup)))
@@ -77,6 +79,30 @@
             XCTAssertEqual(.restoredBackup, start)
             XCTAssertEqual(0, count)
             XCTAssertEqual([.records: "phone-account"], accounts)
+            XCTAssertEqual(.on, try read(storage) { try $0.device.syncChoice() })
+            XCTAssertEqual(5, try read(storage) { try $0.device.syncedAt() })
+        }
+
+        func testARecordWrittenHereIsToldAndWhatASyncOrTheDeviceWritesIsNot() throws {
+            let storage = storageOver(try newDatabaseFile("local-writes"))
+            final class Told: @unchecked Sendable { var count = 0 }
+            let told = Told()
+            storage.onLocalWrite = { told.count += 1 }
+            try read(storage) { try $0.device.setCopyNoteSeenAt(1) }
+            _ = try read(storage) { try $0.passages.all() }
+            let p0 = try passage("p0", "Псалом 1")
+            try storage.runHere { try $0.passages.putSynced(p0) }
+            XCTAssertEqual(0, told.count)
+
+            try save(storage, try passage("p1", "Псалом 23"))
+            _ = try read(storage) { try $0.passages.delete("p1") }
+            try read(storage) { parts in
+                var settings = try parts.settings.read()
+                settings.haptics = false
+                try parts.settings.save(settings)
+            }
+            try read(storage) { try $0.settings.save(try $0.settings.read()) }
+            XCTAssertEqual(3, told.count)
         }
 
         func testABackupRestoredOnAPhoneSignedOutStaysSignedOut() throws {
@@ -85,11 +111,13 @@
             let backup = try newDatabaseFile("restore-signed-out-backup")
             let db = try Database.open(backup, schema: AppSchema.schema)
             try Storage.Parts(db, clock: { 1 }).device.setAccountSession("sealed-backup")
+            try Storage.Parts(db, clock: { 1 }).device.setSyncChoice(.on)
             db.close()
 
             XCTAssertTrue(isSuccess(restore(storage, backup)))
 
             XCTAssertNil(try read(storage) { try $0.device.accountSession() })
+            XCTAssertNil(try read(storage) { try $0.device.syncChoice() })
             XCTAssertEqual([:], try read(storage) { try $0.sync.accounts() })
         }
 

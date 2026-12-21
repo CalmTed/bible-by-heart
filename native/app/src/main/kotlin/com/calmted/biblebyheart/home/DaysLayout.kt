@@ -138,7 +138,7 @@ class DaysLayout(
         const val NUMBER_PAD = 4f
 
         /** The most from one day of a month to the next, and the least from one week to the next, in dp. */
-        private const val MONTH_STEP = 40f
+        private const val MONTH_STEP = 34f
         private const val MONTH_STEP_LEAST = 20f
 
         /** The most and the least from one day of several months to the next, in dp. */
