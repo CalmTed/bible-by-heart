@@ -30,11 +30,12 @@ class SyncRun(
     }
 
     private fun runLog(log: SyncLog): AccountResult<Boolean> {
-        var wrote = false
         var startOvers = 0
         var side = phone.read(log)
+        var wrote = side.wrote
+        var pending = side.copies.toSend(side.records)
         repeat(MAX_ASKS) {
-            val changes = batch(side.copies.toSend(side.records)).map { SyncChange(newMark(), it) }
+            val changes = batch(pending).map { SyncChange(newMark(), it) }
             val known = side.copies
             when (val answer = exchange(known.ask(changes))) {
                 is AccountResult.Refused -> return answer
@@ -43,13 +44,24 @@ class SyncRun(
                     is SyncAnswer.Taken -> {
                         val after = known.taken(changes, result.upTo)
                         phone.keep(known, after)
-                        side = phone.read(log)
-                        if (side.copies.toSend(side.records).isEmpty()) return AccountResult.Done(wrote)
+                        if (log == SyncLog.HISTORY) {
+                            // Tests are only ever added: what was sent leaves the front, and a test
+                            // added meanwhile goes with the next run, so years of them are read once.
+                            side = SyncSide(after, side.records)
+                            pending = pending.drop(changes.size)
+                        } else {
+                            side = phone.read(log)
+                            wrote = wrote || side.wrote
+                            pending = side.copies.toSend(side.records)
+                        }
+                        if (pending.isEmpty()) return AccountResult.Done(wrote)
                     }
                     SyncAnswer.StartOver -> {
                         if (++startOvers > MAX_START_OVERS) return AccountResult.Unavailable("the ${log.code} log kept starting over")
                         phone.keep(known, known.startOver())
                         side = phone.read(log)
+                        wrote = wrote || side.wrote
+                        pending = side.copies.toSend(side.records)
                     }
                     is SyncAnswer.Newer -> {
                         val pages = when (val rest = pages(known, result)) {
@@ -65,6 +77,8 @@ class SyncRun(
                             wrote = wrote || joined.written.isNotEmpty()
                         }
                         side = phone.read(log)
+                        wrote = wrote || side.wrote
+                        pending = side.copies.toSend(side.records)
                     }
                 }
             }

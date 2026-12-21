@@ -23,9 +23,17 @@ public final class SettingsStore {
             } catch {
                 throw StoredDataError("setting \(code) is not JSON: \(error)")
             }
-            try decode(key, into: &settings, value)
+            try Self.decode(key, into: &settings, value)
         }
         return settings
+    }
+
+    /// Whether this app reads `value` for the setting `code`. A value only a newer app knows, such
+    /// as a new appearance, is not; a setting this app does not know is kept and skipped, so it is.
+    public static func readable(_ code: String, _ value: JsonValue) -> Bool {
+        guard let key = Settings.Key.of(code) else { return true }
+        var settings = Settings()
+        return (try? decode(key, into: &settings, value)) != nil
     }
 
     /// Stores `settings`. Only the settings whose value changed are written, each with a new
@@ -94,7 +102,7 @@ public final class SettingsStore {
         }
     }
 
-    private func decode(_ key: Settings.Key, into settings: inout Settings, _ value: JsonValue) throws {
+    private static func decode(_ key: Settings.Key, into settings: inout Settings, _ value: JsonValue) throws {
         switch key {
         case .language:
             settings.language = try value.asStringOrNil().map { code throws in try stored(AppLanguage.of(code), "language \(code)") }
@@ -145,7 +153,7 @@ public final class SettingsStore {
             ]))
     }
 
-    private func decodeFilter(_ value: JsonObject) throws -> PassageFilter {
+    private static func decodeFilter(_ value: JsonObject) throws -> PassageFilter {
         PassageFilter(
             levels: try rangeOf(value),
             hiddenTagIds: Set(try value.required(Self.tags).asArray().map { item throws in try item.asString() }),
@@ -157,7 +165,7 @@ public final class SettingsStore {
 
     /// The level range stored in `filter`; for a filter that keeps levels hidden one by one
     /// instead, the range around the levels it shows.
-    private func rangeOf(_ filter: JsonObject) throws -> LevelRange {
+    private static func rangeOf(_ filter: JsonObject) throws -> LevelRange {
         guard let range = filter[Self.levelRange] else {
             return LevelRange.around(Set(try levelsOf(try filter.required(Self.hiddenLevels))))
         }
@@ -166,7 +174,7 @@ public final class SettingsStore {
         return levels
     }
 
-    private func levelsOf(_ value: JsonValue) throws -> [PassageLevel] {
+    private static func levelsOf(_ value: JsonValue) throws -> [PassageLevel] {
         try value.asArray().map { item throws in try stored(PassageLevel.of(try item.asInt()), "level \(item)") }
     }
 

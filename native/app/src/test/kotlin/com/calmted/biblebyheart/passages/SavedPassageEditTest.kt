@@ -90,7 +90,7 @@ class SavedPassageEditTest {
 
     @Test
     fun takingTheReadyLevelSavesItAndOffersItNoMore() {
-        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FOUR, null)
+        val changed = SavedPassageEdit.changed(saved, saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FOUR, null)
         assertEquals(PassageLevel.FOUR, changed.level)
         assertEquals(PassageLevel.FOUR, changed.maxLevel)
         assertFalse(changed.levelUpAvailable)
@@ -98,16 +98,16 @@ class SavedPassageEditTest {
 
     @Test
     fun pickingALowerLevelPassesTheReadyOneBy() {
-        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.TWO, null)
+        val changed = SavedPassageEdit.changed(saved, saved, "kjv", john316, verse, saved.tagIds, PassageLevel.TWO, null)
         assertEquals(PassageLevel.TWO, changed.level)
         assertFalse(changed.levelUpAvailable)
     }
 
     @Test
     fun keepingTheLevelKeepsTheReadyOneOffered() {
-        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, listOf("c"), PassageLevel.THREE, null)
+        val changed = SavedPassageEdit.changed(saved, saved, "kjv", john316, verse, listOf("c"), PassageLevel.THREE, null)
         assertTrue(changed.levelUpAvailable)
-        assertTrue(SavedPassageEdit.changed(saved, "kjv", john316, verse, listOf("c"), null, null).levelUpAvailable)
+        assertTrue(SavedPassageEdit.changed(saved, saved, "kjv", john316, verse, listOf("c"), null, null).levelUpAvailable)
     }
 
     @Test
@@ -125,7 +125,7 @@ class SavedPassageEditTest {
 
     @Test
     fun aLevelNotEarnedIsNotSaved() {
-        val changed = SavedPassageEdit.changed(saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FIVE, null)
+        val changed = SavedPassageEdit.changed(saved, saved, "kjv", john316, verse, saved.tagIds, PassageLevel.FIVE, null)
         assertEquals(PassageLevel.THREE, changed.level)
         assertTrue(changed.levelUpAvailable)
     }
@@ -142,7 +142,7 @@ class SavedPassageEditTest {
         val edit = SavedPassageEdit.of(own)
         assertEquals(OwnText.ID, edit.translationId)
         assertFalse(edit.differsFrom(own))
-        assertNull(SavedPassageEdit.changed(own, OwnText.ID, john316, "Mine", emptyList(), null, null).translationId)
+        assertNull(SavedPassageEdit.changed(own, own, OwnText.ID, john316, "Mine", emptyList(), null, null).translationId)
     }
 
     @Test
@@ -151,12 +151,12 @@ class SavedPassageEditTest {
         val edit = SavedPassageEdit.of(esv)
         assertNull(edit.edited.text)
         assertFalse(edit.copy(edited = edit.edited.arrived(verse)).differsFrom(esv))
-        assertEquals("", SavedPassageEdit.changed(esv, TranslationText.ESV, john316, verse, emptyList(), null, null).text)
+        assertEquals("", SavedPassageEdit.changed(esv, esv, TranslationText.ESV, john316, verse, emptyList(), null, null).text)
     }
 
     @Test
     fun aChangeKeepsTheLevelsAndTheRepeating() {
-        val changed = SavedPassageEdit.changed(saved, "ubio", Address(42, 3, 17), "Бо так Бог", listOf("c"), PassageLevel.THREE, null)
+        val changed = SavedPassageEdit.changed(saved, saved, "ubio", Address(42, 3, 17), "Бо так Бог", listOf("c"), PassageLevel.THREE, null)
         assertEquals(
             saved.copy(translationId = "ubio", address = Address(42, 3, 17), text = "Бо так Бог", tagIds = listOf("c")),
             changed,
@@ -177,11 +177,32 @@ class SavedPassageEditTest {
         val edit = SavedPassageEdit.of(repeated)
         assertTrue(edit.copy(repeatEveryDays = 8).differsFrom(repeated))
         assertTrue(edit.copy(repeatEveryDays = null).differsFrom(repeated))
-        val more = SavedPassageEdit.changed(repeated, "kjv", john316, verse, saved.tagIds, null, 8)
+        val more = SavedPassageEdit.changed(repeated, repeated, "kjv", john316, verse, saved.tagIds, null, 8)
         assertEquals(8, more.repeatEveryDays)
         assertTrue(more.repeatReminderOn)
-        val off = SavedPassageEdit.changed(repeated, "kjv", john316, verse, saved.tagIds, null, null)
+        val off = SavedPassageEdit.changed(repeated, repeated, "kjv", john316, verse, saved.tagIds, null, null)
         assertNull(off.repeatEveryDays)
         assertFalse(off.repeatReminderOn)
+    }
+
+    @Test
+    fun anEditorOpenedBeforeASyncKeepsWhatTheSyncBroughtAndSavesOnlyItsOwnChange() {
+        val synced = saved.copy(updatedAt = 9L, text = "For God so loved", tagIds = listOf("a", "b", "s"), level = PassageLevel.FOUR, repeatEveryDays = 30, repeatReminderOn = true)
+        val changed = SavedPassageEdit.changed(synced, saved, "kjv", john316, verse, listOf("b", "c"), PassageLevel.THREE, null)
+
+        assertEquals("For God so loved", changed.text)
+        assertEquals(PassageLevel.FOUR, changed.level)
+        assertEquals(30, changed.repeatEveryDays)
+        assertEquals(listOf("b", "s", "c"), changed.tagIds)
+    }
+
+    @Test
+    fun whatTheEditorChangedWinsOverWhatASyncBrought() {
+        val synced = saved.copy(updatedAt = 9L, text = "For God so loved", repeatEveryDays = 30, repeatReminderOn = true)
+        val changed = SavedPassageEdit.changed(synced, saved, "kjv", john316, "For God so loved the world, that", saved.tagIds, PassageLevel.TWO, 14)
+
+        assertEquals("For God so loved the world, that", changed.text)
+        assertEquals(PassageLevel.TWO, changed.level)
+        assertEquals(14, changed.repeatEveryDays)
     }
 }

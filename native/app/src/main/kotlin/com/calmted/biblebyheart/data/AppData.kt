@@ -196,14 +196,14 @@ class AppData(context: Context) {
     }
 
     /**
-     * Saves the passage editor's changes to the saved passage [id], with the tags [tags], its new
-     * tags made with it, whole or not at all; then calls [onSaved] on the main thread. A passage
-     * deleted meanwhile stays deleted. It is trained at [level] from then on, when its history has
+     * Saves the passage editor's changes since it [opened] the saved passage [id], with the tags
+     * [tags], its new tags made with it, whole or not at all; then calls [onSaved] on the main thread.
+     * What changed meanwhile elsewhere, a sync too, stays. A passage deleted meanwhile stays deleted. It is trained at [level] from then on, when its history has
      * earned that level, and repeated every [repeatEveryDays] days, or not repeated when null. An
      * ESV passage's text is kept on the device as when it is added.
      */
     fun saveChangedPassage(
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
+        id: String, opened: Passage, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) {
         storage.runFor(Storage.PASSAGES_TAG, { parts ->
@@ -212,7 +212,7 @@ class AppData(context: Context) {
                 val text = chosen.text.orEmpty()
                 val ownText = translationId == TranslationText.ESV && text.isNotEmpty() &&
                     PassageTextCache(parts).keepOwnText(id, chosen.address)
-                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts, selectedTagName), level, repeatEveryDays, ownText))
+                parts.passages.save(SavedPassageEdit.changed(saved, opened, translationId, chosen.address, text, tags.save(parts, selectedTagName), level, repeatEveryDays, ownText))
                 true
             }
         }) { saved ->
@@ -473,10 +473,13 @@ class AppData(context: Context) {
         }
     }
 
-    /** Stores the train mode [mode] as changed, then calls [onStored] on the main thread; a failed write is only logged. */
-    fun saveTrainMode(mode: TrainMode, onStored: () -> Unit) {
+    /**
+     * Stores what changed in the train mode from [opened] to [edited], then calls [onStored] on the
+     * main thread; what changed meanwhile elsewhere stays. A failed write is only logged.
+     */
+    fun saveTrainMode(opened: TrainMode, edited: TrainMode, onStored: () -> Unit) {
         trainModeEdits.add { onDone ->
-            storage.runFor(Storage.SETTINGS_TAG, { TrainModeEdit.save(it, mode) }) { stored ->
+            storage.runFor(Storage.SETTINGS_TAG, { TrainModeEdit.save(it, opened, edited) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Train mode not stored", it) }
                 stored.onSuccess { storage.logEvent(Storage.SETTINGS_TAG, "train mode saved") }
                 onStored()

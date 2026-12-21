@@ -115,8 +115,9 @@ class PassageEditorScreen(
     private val texts: TextRequests,
     private val loadTags: (onLoaded: (Result<List<Tag>>) -> Unit) -> Unit,
     private val changeAddress: (translationId: String, address: Address?) -> Unit,
+    /** [opened] is the saved passage as the editor read it, null for a new one. */
     private val save: (
-        translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
+        opened: Passage?, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val done: () -> Unit,
@@ -1166,7 +1167,7 @@ class PassageEditorScreen(
         if (saved != null && !changed) return leave()
         saving = true
         refresh()
-        save(translationId, ChosenPassage(address, text), tags, level, repeatEveryDays) { result ->
+        save(saved, translationId, ChosenPassage(address, text), tags, level, repeatEveryDays) { result ->
             saving = false
             result.fold(
                 onSuccess = { done() },

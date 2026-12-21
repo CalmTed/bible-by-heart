@@ -13,7 +13,7 @@ import com.calmted.biblebyheart.json.JsonString
  * What the phone knows of the account's two logs ([SyncCopies]), kept between syncs: per log, the
  * account it belongs to, the number seen and why copies may be missing; per record, its synced
  * copy and mark. A test's copy is kept as its id alone: the history's sum and what is sent need no
- * more. Disk work: run it on the [com.calmted.biblebyheart.data.TaskExecutor], through
+ * more; one this app cannot read is kept whole, as it waits for an update of the app. Disk work: run it on the [com.calmted.biblebyheart.data.TaskExecutor], through
  * [com.calmted.biblebyheart.data.Storage].
  */
 class SyncStore internal constructor(private val db: SQLiteDatabase) {
@@ -46,6 +46,22 @@ class SyncStore internal constructor(private val db: SQLiteDatabase) {
             put("start", after.start.code)
         }
         db.insertWithOnConflict("sync_logs", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /**
+     * Whether what the phone knows of [before]'s log of [account] is still [before]: the same number,
+     * start and count of copies, which a restore changes. Reads no copy, so a long history stays quick.
+     */
+    fun unmoved(account: String, before: SyncCopies): Boolean {
+        val row = db.rawQuery("SELECT seen_number, start FROM sync_logs WHERE log = ? AND account = ?", arrayOf(before.log.code, account)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getString(1) else null
+        }
+        if (row == null) return before == SyncCopies(before.log)
+        val count = db.rawQuery(
+            "SELECT COUNT(*) FROM sync_copies WHERE part IN (${before.log.parts.joinToString(",") { "?" }})",
+            before.log.parts.map { it.code }.toTypedArray(),
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+        return row == (before.after to before.start.code) && count == before.copies.size
     }
 
     /** The accounts the logs belong to: what a restored backup keeps of this phone's. */
@@ -97,7 +113,11 @@ class SyncStore internal constructor(private val db: SQLiteDatabase) {
             put("part", copy.record.part.code)
             put("id", copy.record.id)
             put("mark", copy.mark)
-            if (copy.record.part == SyncPart.HISTORY) putNull("record") else put("record", Json.encode(copy.record.json))
+            if (copy.record.part == SyncPart.HISTORY && (copy.record.json.members.size == 1 || SyncForm.readable(copy.record))) {
+                putNull("record")
+            } else {
+                put("record", Json.encode(copy.record.json))
+            }
         }
         db.insertWithOnConflict("sync_copies", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }

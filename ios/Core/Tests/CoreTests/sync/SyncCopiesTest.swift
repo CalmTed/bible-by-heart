@@ -53,4 +53,25 @@ final class SyncCopiesTest: XCTestCase {
         XCTAssertTrue(over.copies.isEmpty)
         XCTAssertEqual(.restoredBackup, over.start)
     }
+
+    func testARecordWhoseCopyOnlyANewerAppReadsIsNeverSentOverIt() throws {
+        let mode = SyncForm.trainMode(TrainMode(id: "m", updatedAt: 200, name: "Default"), copy: nil)
+        let tag = try record(.tags, "t")
+        let copies = SyncCopies(log: .records).taken([SyncChange(mark: "m", record: mode.with("order", .string("by-mood")))], upTo: 1)
+        XCTAssertEqual(["t"], copies.toSend([mode.withUpdatedAt(300).with("name", .string("Mine")), tag]).map(\.id))
+    }
+
+    func testARecordThatWaitedForItsCopyNeverWinsItsOldMembersBack() throws {
+        let mode = SyncForm.trainMode(TrainMode(id: "m", updatedAt: 200, name: "Default"), copy: nil)
+        let waiting = mode.with("name", .string("Ours")).with("order", .string("by-mood"))
+        let copies = SyncCopies(log: .records).taken([SyncChange(mark: "a", record: waiting)], upTo: 1)
+        let mine = mode.withUpdatedAt(199)
+        let theirs = waiting.with("order", .string("oldest-trained")).with("enabled", .boolean(false)).withUpdatedAt(300)
+        let sum = SyncCopies(log: .records).taken([SyncChange(mark: "b", record: theirs)], upTo: 2).sum
+        let page = SyncNewer(upTo: 2, left: 0, changes: [SyncNumbered(number: 2, change: SyncChange(mark: "b", record: theirs))], sum: sum)
+        let joined = copies.joined([page], records: [mine], now: 400)
+
+        XCTAssertEqual(1, joined?.written.count)
+        XCTAssertTrue(joined?.written.first?.same(theirs) ?? false)
+    }
 }

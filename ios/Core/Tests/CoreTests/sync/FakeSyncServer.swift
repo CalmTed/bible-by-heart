@@ -35,6 +35,14 @@ final class FakeSyncServer {
         return .taken(upTo: number)
     }
 
+    /// `record` taken from another phone, a newer app's perhaps, whatever this app makes of it.
+    func sentByAnother(_ name: SyncLog, _ record: SyncRecord) {
+        var log = logs[name] ?? Log()
+        log.latest += 1
+        log.kept[record.key] = Kept(number: log.latest, mark: "another-\(log.latest)", record: record)
+        logs[name] = log
+    }
+
     /// The records the account keeps in `log`.
     func records(_ log: SyncLog) -> [SyncKey: SyncRecord] { (logs[log]?.kept ?? [:]).mapValues(\.record) }
 

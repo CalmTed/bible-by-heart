@@ -19,7 +19,11 @@
         }
 
         private func test() throws -> SyncRecord {
-            try record(.history, #"{"id":"old-5-10","createdAt":5,"passageId":"p1","level":10}"#)
+            SyncForm.test(
+                HistoryEntry(
+                    id: "old-5-10", createdAt: 5, sessionId: "s", passageId: "p1", level: .l10,
+                    tries: [TestTry(startedAt: 4, finishedAt: 5)],
+                    question: TestQuestion(), errorCount: 0))
         }
 
         private func same(_ a: SyncCopies, _ b: SyncCopies, file: StaticString = #filePath, line: UInt = #line) {

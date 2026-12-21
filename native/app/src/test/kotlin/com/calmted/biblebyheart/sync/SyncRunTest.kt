@@ -2,6 +2,8 @@ package com.calmted.biblebyheart.sync
 
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.json.JsonObject
+import com.calmted.biblebyheart.json.JsonString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,5 +75,34 @@ class SyncRunTest {
         val outcome = SyncRun(phone, { AccountResult.Done(SyncAnswer.StartOver) }).run()
 
         assertTrue("$outcome", outcome is AccountResult.Unavailable)
+    }
+
+    /** A phone of tests alone, counting how often it is read. */
+    private class TestPhone(count: Int) : SyncPhone {
+        val tests = (0 until count).map { SyncRecord(SyncPart.HISTORY, JsonObject(mapOf("id" to JsonString("t$it")))) }
+        var copies = SyncLog.entries.associateWith { SyncCopies(it) }
+        var historyReads = 0
+
+        override fun read(log: SyncLog): SyncSide {
+            if (log == SyncLog.HISTORY) historyReads++
+            return SyncSide(copies.getValue(log), if (log == SyncLog.HISTORY) tests else emptyList())
+        }
+
+        override fun keep(before: SyncCopies, after: SyncCopies) {
+            copies = copies + (after.log to after)
+        }
+
+        override fun join(before: SyncCopies, pages: List<SyncAnswer.Newer>, now: Long): SyncCopies.Joined? = null
+    }
+
+    @Test
+    fun aLongHistoryIsReadOnceAndSentInAsksOfTwoHundred() {
+        val server = FakeSyncServer()
+        val phone = TestPhone(count = 1000)
+        val outcome = SyncRun(phone, { AccountResult.Done(server.exchange(it)) }).run()
+
+        assertEquals(AccountResult.Done(false), outcome)
+        assertEquals(1000, server.records(SyncLog.HISTORY).size)
+        assertEquals(1, phone.historyReads)
     }
 }

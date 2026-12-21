@@ -47,4 +47,22 @@ final class SyncFormTest: XCTestCase {
         XCTAssertEqual(.string("red"), sent.json["color"])
         XCTAssertEqual(.string("Home"), sent.json["name"])
     }
+
+    func testAValueOnlyANewerAppKnowsIsNotReadableAndANewMemberIs() throws {
+        let mode = SyncForm.trainMode(TrainMode(id: "m", updatedAt: 100, name: "Default"), copy: nil)
+        XCTAssertTrue(SyncForm.readable(mode.with("mood", .string("calm"))))
+        XCTAssertFalse(SyncForm.readable(mode.with("order", .string("by-mood"))))
+        func setting(_ code: String, _ value: String) throws -> SyncRecord {
+            try XCTUnwrap(SyncForm.setting(code, value: .string(value), updatedAt: 100, copy: nil))
+        }
+        XCTAssertTrue(SyncForm.readable(try setting("appearance", "dark")))
+        XCTAssertFalse(SyncForm.readable(try setting("appearance", "sepia")))
+        XCTAssertTrue(SyncForm.readable(try setting("a-newer-setting", "sepia")))
+        let test = SyncForm.test(
+            HistoryEntry(
+                id: "h", createdAt: 1, sessionId: "s", passageId: "p", level: .l10, tries: [TestTry(startedAt: 0, finishedAt: 1)],
+                question: TestQuestion(), errorCount: 0))
+        XCTAssertTrue(SyncForm.readable(test))
+        XCTAssertFalse(SyncForm.readable(test.with("level", .integer(99))))
+    }
 }

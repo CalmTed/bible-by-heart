@@ -60,9 +60,33 @@ public enum TrainModeEdit {
         return Loaded(mode: mode, tags: offered(mode, tags, live: try LiveTags.of(parts, selectedName: selectedName)))
     }
 
-    /// Stores `mode` with its change. Disk work: run it through `Storage`.
+    /// Stores what the editor changed since it `opened` the mode, as `edited`, on the mode as it is
+    /// stored now (`onto`); a mode deleted meanwhile stays deleted. Disk work: run it through `Storage`.
     @discardableResult
-    public static func save(_ parts: Storage.Parts, _ mode: TrainMode) throws -> TrainMode { try parts.trainModes.save(mode) }
+    public static func save(_ parts: Storage.Parts, opened: TrainMode, edited: TrainMode) throws -> TrainMode? {
+        try parts.inTransaction {
+            guard let stored = try parts.trainModes.get(edited.id) else { return nil }
+            return try parts.trainModes.save(onto(opened: opened, edited: edited, stored: stored))
+        }
+    }
+
+    /// `stored` with what the editor changed since it `opened` the mode, as `edited` (see `Edited`). A
+    /// tag is never included and left out at once: the list the editor changed keeps it.
+    public static func onto(opened: TrainMode, edited: TrainMode, stored: TrainMode) -> TrainMode {
+        let include = Edited.ids(opened.includeTagIds, edited.includeTagIds, stored.includeTagIds)
+        let exclude = Edited.ids(opened.excludeTagIds, edited.excludeTagIds, stored.excludeTagIds)
+        let includeChanged = edited.includeTagIds != opened.includeTagIds
+        var mode = stored
+        mode.name = Edited.value(opened.name, edited.name, stored.name)
+        mode.enabled = Edited.value(opened.enabled, edited.enabled, stored.enabled)
+        mode.sessionLength = Edited.value(opened.sessionLength, edited.sessionLength, stored.sessionLength)
+        mode.translationId = Edited.value(opened.translationId, edited.translationId, stored.translationId)
+        mode.includeTagIds = includeChanged ? include : include.filter { !exclude.contains($0) }
+        mode.excludeTagIds = includeChanged ? exclude.filter { !include.contains($0) } : exclude
+        mode.testAsLevel = Edited.value(opened.testAsLevel, edited.testAsLevel, stored.testAsLevel)
+        mode.order = Edited.value(opened.order, edited.order, stored.order)
+        return mode
+    }
 
     /// Deletes `mode` unless it ships with the app; returns whether it was deleted. Disk work: run
     /// it through `Storage`.

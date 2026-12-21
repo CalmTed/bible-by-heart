@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.data.Settings
+import com.calmted.biblebyheart.data.SettingsStore
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TestLevel
@@ -203,6 +204,25 @@ object SyncForm {
             wrongPassageIds = HistoryJson.ids(text("wrongPassageIds")),
             wrongWords = HistoryJson.wrongWords(text("wrongWords")),
         )
+    }
+
+    /**
+     * Whether this app can keep [record] as it is. A value only a newer app knows (an appearance, an
+     * order, a level) it cannot: such a record waits as its synced copy, neither written on the phone
+     * nor sent over by the phone's older one, until an update of the app reads it.
+     */
+    fun readable(record: SyncRecord): Boolean = try {
+        when (record.part) {
+            SyncPart.TAGS -> tag(record).let { true }
+            SyncPart.PASSAGES -> passage(record, null).let { true }
+            SyncPart.TRAIN_MODES -> trainMode(record).let { true }
+            SyncPart.SETTINGS -> settingValue(record)?.let { SettingsStore.readable(record.id, it) } ?: true
+            SyncPart.HISTORY -> test(record).let { true }
+        }
+    } catch (e: IllegalStateException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false
     }
 
     /**

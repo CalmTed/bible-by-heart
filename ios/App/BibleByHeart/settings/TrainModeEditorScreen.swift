@@ -17,7 +17,8 @@ final class TrainModeEditorScreen: Screen {
     let modeId: String
     private let translations: [ShippedTranslation]
     private let loadMode: Load
-    private let saveMode: (TrainMode, @escaping () -> Void) -> Void
+    /// Stores what changed from the first mode to the second.
+    private let saveMode: (TrainMode, TrainMode, @escaping () -> Void) -> Void
     private let deleteMode: (TrainMode, @escaping (Bool) -> Void) -> Void
     private let leave: () -> Void
     let report: () -> Void
@@ -59,7 +60,7 @@ final class TrainModeEditorScreen: Screen {
         modeId: String,
         translations: [ShippedTranslation],
         loadMode: @escaping Load,
-        saveMode: @escaping (TrainMode, @escaping () -> Void) -> Void,
+        saveMode: @escaping (TrainMode, TrainMode, @escaping () -> Void) -> Void,
         deleteMode: @escaping (TrainMode, @escaping (Bool) -> Void) -> Void,
         leave: @escaping () -> Void,
         report: @escaping () -> Void,
@@ -269,7 +270,7 @@ final class TrainModeEditorScreen: Screen {
         show(next)
         edits.add { [weak self] onDone in
             guard let self else { return onDone() }
-            self.saveMode(next, onDone)
+            self.saveMode(current, next, onDone)
         }
     }
 

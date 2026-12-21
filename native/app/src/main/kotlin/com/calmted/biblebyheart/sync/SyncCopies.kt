@@ -15,13 +15,14 @@ data class SyncCopies(
 
     /**
      * What there is to send of the phone's [records]: those whose contents differ from their copy,
-     * never by time alone; a test once. Tags go before passages, passages before modes and settings,
-     * so the account never holds a record that points to one it has not got.
+     * never by time alone; a test once. Never one whose copy this app cannot read: that copy is newer
+     * than the phone's record and waits for an update of the app. Tags go before passages, passages
+     * before modes and settings, so the account never holds a record that points to one it has not got.
      */
     fun toSend(records: Collection<SyncRecord>): List<SyncRecord> = records
         .filter { record ->
             val copy = copies[record.key]?.record
-            copy == null || (log == SyncLog.RECORDS && !copy.sameContent(record))
+            copy == null || (log == SyncLog.RECORDS && !copy.sameContent(record) && SyncForm.readable(copy))
         }
         .sortedWith(compareBy({ log.parts.indexOf(it.part) }, { it.id }))
 
@@ -60,7 +61,8 @@ data class SyncCopies(
         val joined = LinkedHashMap(mine)
         incoming.values.forEach { (theirs) ->
             val own = mine[theirs.key]
-            joined[theirs.key] = if (own == null) theirs else SyncJoin.join(copies[theirs.key]?.record, own, theirs, start)
+            val base = copies[theirs.key]?.record
+            joined[theirs.key] = if (own == null) theirs else SyncJoin.join(base, waitedOver(own, base), theirs, start)
         }
         SyncTwins.join(joined.values, joinedCopies.keys, now).forEach { joined[it.key] = it }
         val written = joined.values.filter { record ->
@@ -69,6 +71,14 @@ data class SyncCopies(
         }
         return Joined(after, written)
     }
+
+    /**
+     * The phone's record [own], or its copy [base] when [own] is older and differs: then the phone
+     * could not write the copy (see [SyncForm.readable]) and changed nothing since, as every change
+     * on the phone is later than the record it changes, so none of its members is a change to keep.
+     */
+    private fun waitedOver(own: SyncRecord, base: SyncRecord?): SyncRecord =
+        if (base != null && own.updatedAt < base.updatedAt && !own.sameContent(base)) base else own
 
     /** The copies after a join, and the records the phone writes. */
     data class Joined(val copies: SyncCopies, val written: List<SyncRecord>)

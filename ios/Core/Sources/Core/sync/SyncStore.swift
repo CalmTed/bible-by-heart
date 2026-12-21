@@ -1,7 +1,7 @@
 /// What the phone knows of the account's two logs (`SyncCopies`), kept between syncs: per log, the
 /// account it belongs to, the number seen and why copies may be missing; per record, its synced
 /// copy and mark. A test's copy is kept as its id alone: the history's sum and what is sent need no
-/// more. Disk work: run it on the task executor, through `Storage`.
+/// more; one this app cannot read is kept whole, as it waits for an update of the app. Disk work: run it on the task executor, through `Storage`.
 public final class SyncStore {
     private let db: SqlDatabase
 
@@ -39,6 +39,22 @@ public final class SyncStore {
     }
 
     /// The accounts the logs belong to: what a restored backup keeps of this phone's.
+    /// Whether what the phone knows of `before`'s log of `account` is still `before`: the same number,
+    /// start and count of copies, which a restore changes. Reads no copy, so a long history stays quick.
+    public func unmoved(account: String, before: SyncCopies) throws -> Bool {
+        guard
+            let row = try db.query(
+                "SELECT seen_number, start FROM sync_logs WHERE log = ? AND account = ?", [.text(before.log.rawValue), .text(account)]
+            ).first
+        else { return before.after == 0 && before.copies.isEmpty && before.start == .firstSync }
+        let marks = before.log.parts.map { _ in "?" }.joined(separator: ",")
+        let count =
+            try db.query("SELECT COUNT(*) AS n FROM sync_copies WHERE part IN (\(marks))", before.log.parts.map { .text($0.rawValue) })
+            .first?.int64("n") ?? 0
+        return try row.int64("seen_number") == before.after && row.string("start") == before.start.code
+            && count == Int64(before.copies.count)
+    }
+
     public func accounts() throws -> [SyncLog: String] {
         var accounts: [SyncLog: String] = [:]
         for row in try db.query("SELECT log, account FROM sync_logs") {
@@ -87,7 +103,8 @@ public final class SyncStore {
     }
 
     private func put(_ copy: SyncCopy) throws {
-        let record: SqlValue = copy.record.part == .history ? .null : .text(try Json.encode(.object(copy.record.json)))
+        let idAlone = copy.record.part == .history && (copy.record.json.members.count == 1 || SyncForm.readable(copy.record))
+        let record: SqlValue = idAlone ? .null : .text(try Json.encode(.object(copy.record.json)))
         try db.execute(
             "INSERT OR REPLACE INTO sync_copies (part, id, mark, record) VALUES (?, ?, ?, ?)",
             [.text(copy.record.part.rawValue), .text(copy.record.id), .text(copy.mark), record]

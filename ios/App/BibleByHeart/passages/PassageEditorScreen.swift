@@ -40,8 +40,10 @@ import UIKit
 /// as saved.
 @MainActor
 final class PassageEditorScreen: Screen {
+    /// `opened` is the saved passage as the editor read it, nil for a new one.
     typealias Save = (
-        _ translationId: String, _ chosen: ChosenPassage, _ tags: TagChoice, _ level: PassageLevel?, _ repeatEveryDays: Int?,
+        _ opened: Passage?, _ translationId: String, _ chosen: ChosenPassage, _ tags: TagChoice, _ level: PassageLevel?,
+        _ repeatEveryDays: Int?,
         _ onSaved: @escaping (Result<Void, any Error>) -> Void
     ) -> Void
 
@@ -687,7 +689,7 @@ final class PassageEditorScreen: Screen {
         if saved != nil && !changed { return leave() }
         saving = true
         refresh()
-        savePassage(translationId, ChosenPassage(address, text), tags, level, repeatEveryDays) { [weak self] result in
+        savePassage(saved, translationId, ChosenPassage(address, text), tags, level, repeatEveryDays) { [weak self] result in
             guard let self else { return }
             self.saving = false
             switch result {

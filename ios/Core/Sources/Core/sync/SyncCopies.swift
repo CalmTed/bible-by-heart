@@ -17,15 +17,16 @@ public struct SyncCopies: Sendable {
     public var sum: String { SyncCopies.sum(log, copies) }
 
     /// What there is to send of the phone's `records`: those whose contents differ from their copy,
-    /// never by time alone; a test once. Tags go before passages, passages before modes and settings,
-    /// so the account never holds a record that points to one it has not got.
+    /// never by time alone; a test once. Never one whose copy this app cannot read: that copy is newer
+    /// than the phone's record and waits for an update of the app. Tags go before passages, passages
+    /// before modes and settings, so the account never holds a record that points to one it has not got.
     public func toSend(_ records: [SyncRecord]) -> [SyncRecord] {
         let parts = log.parts
         return
             records
             .filter { record in
                 guard let copy = copies[record.key]?.record else { return true }
-                return log == .records && !copy.sameContent(record)
+                return log == .records && !copy.sameContent(record) && SyncForm.readable(copy)
             }
             .sorted { a, b in
                 let partA = parts.firstIndex(of: a.part) ?? 0
@@ -76,7 +77,8 @@ public struct SyncCopies: Sendable {
         var joined = mine
         for theirs in arrived {
             if let own = mine[theirs.key] {
-                joined[theirs.key] = SyncJoin.join(base: copies[theirs.key]?.record, mine: own, theirs: theirs, start: start)
+                let base = copies[theirs.key]?.record
+                joined[theirs.key] = SyncJoin.join(base: base, mine: Self.waitedOver(own, base), theirs: theirs, start: start)
             } else {
                 order.append(theirs.key)
                 joined[theirs.key] = theirs
@@ -97,6 +99,19 @@ public struct SyncCopies: Sendable {
     public struct Joined: Sendable {
         public let copies: SyncCopies
         public let written: [SyncRecord]
+
+        public init(copies: SyncCopies, written: [SyncRecord]) {
+            self.copies = copies
+            self.written = written
+        }
+    }
+
+    /// The phone's record `own`, or its copy `base` when `own` is older and differs: then the phone
+    /// could not write the copy (see `SyncForm.readable`) and changed nothing since, as every change
+    /// on the phone is later than the record it changes, so none of its members is a change to keep.
+    private static func waitedOver(_ own: SyncRecord, _ base: SyncRecord?) -> SyncRecord {
+        guard let base, own.updatedAt < base.updatedAt, !own.sameContent(base) else { return own }
+        return base
     }
 
     private static func sum(_ log: SyncLog, _ copies: [SyncKey: SyncCopy]) -> String {

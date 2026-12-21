@@ -165,7 +165,7 @@ class AppScreens(
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
     private val loadPassageAbout: (id: String, onLoaded: (Result<PassageAbout?>) -> Unit) -> Unit,
     private val saveChangedPassage: (
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
+        id: String, opened: Passage, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
@@ -182,7 +182,7 @@ class AppScreens(
     private val loadTrainModes: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
     private val addTrainMode: (name: String, onStored: () -> Unit) -> Unit,
     private val loadTrainMode: (id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) -> Unit,
-    private val saveTrainMode: (TrainMode, onStored: () -> Unit) -> Unit,
+    private val saveTrainMode: (opened: TrainMode, edited: TrainMode, onStored: () -> Unit) -> Unit,
     private val deleteTrainMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val planTraining: (passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
@@ -431,7 +431,7 @@ class AppScreens(
             loadTags,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
-                { id, chosen, chosenTags, _, _, onSaved ->
+                { _, id, chosen, chosenTags, _, _, onSaved ->
                     // Asked when saving, as the stack is only there once it is restored.
                     val below = navigator.screens.let { it.getOrNull(it.indexOf(editor) - 1) } as? OnboardingScreen
                     if (below != null) {
@@ -442,7 +442,10 @@ class AppScreens(
                     }
                 }
             } else {
-                { id, chosen, chosenTags, picked, repeat, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, repeat, onSaved) }
+                { opened, id, chosen, chosenTags, picked, repeat, onSaved ->
+                    if (opened == null) onSaved(Result.failure(IllegalStateException("the passage is not read yet")))
+                    else saveChangedPassage(passageId, opened, id, chosen, chosenTags, picked, repeat, onSaved)
+                }
             },
             // Saving or deleting takes a moment; the editor closes only if it is still where the person is.
             done = {

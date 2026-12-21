@@ -14,7 +14,9 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
     override fun read(log: SyncLog): SyncSide = storage.runHere { parts ->
         parts.inTransaction {
             val copies = parts.sync.read(log, account)
-            SyncSide(copies, records(parts, copies))
+            val waited = waited(parts, copies)
+            write(parts, waited)
+            SyncSide(copies, records(parts, copies), waited.isNotEmpty())
         }
     }
 
@@ -33,7 +35,7 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
             val joined = before.joined(pages, records(parts, before), now) ?: return@inTransaction null
             write(parts, joined.written)
             parts.sync.write(account, before, joined.copies)
-            joined
+            joined.copy(written = joined.written.filter(SyncForm::readable))
         }
     }
 
@@ -42,7 +44,27 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
      * the copies, and then what the restore wrote stays.
      */
     private fun checkUnmoved(parts: Storage.Parts, before: SyncCopies) =
-        check(parts.sync.read(before.log, account) == before) { "the ${before.log.code} copies changed during a sync" }
+        check(parts.sync.unmoved(account, before)) { "the ${before.log.code} copies changed during a sync" }
+
+    /**
+     * The copies that waited for this app to read them (see [SyncForm.readable]) and that it reads
+     * now: a copy with no record of the phone's, or newer than the phone's record, which [write]
+     * set just older than the copy when it could not write it. Every change made on the phone is
+     * later than the record it changes, so a record changed since is not among them.
+     */
+    private fun waited(parts: Storage.Parts, copies: SyncCopies): List<SyncRecord> {
+        if (copies.log == SyncLog.HISTORY) {
+            val waiting = copies.copies.values.map { it.record }.filter { it.json.members.size > 1 }
+            if (waiting.isEmpty()) return emptyList()
+            val stored = parts.history.ids().toHashSet()
+            return waiting.filter { it.id !in stored && SyncForm.readable(it) }
+        }
+        val mine = records(parts, copies).associateBy { it.key }
+        return copies.copies.values.map { it.record }.filter { copy ->
+            val own = mine[copy.key]
+            (own == null || (own.updatedAt < copy.updatedAt && !own.sameContent(copy))) && SyncForm.readable(copy)
+        }
+    }
 
     /** The phone's records of the log of [copies]; a test the account has already as its id alone. */
     private fun records(parts: Storage.Parts, copies: SyncCopies): Collection<SyncRecord> {
@@ -60,9 +82,15 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
             }
     }
 
+    /**
+     * Writes [records] on the phone. One this app cannot read waits as its copy: the phone's own
+     * record stays, set just older than it, so the phone never sends it over the copy and an update
+     * of the app writes the copy (see [waited]).
+     */
     private fun write(parts: Storage.Parts, records: List<SyncRecord>) {
         val passages: Map<String, Passage> by lazy { parts.passages.allWithDeleted().associateBy { it.id } }
         records.forEach { record ->
+            if (!SyncForm.readable(record)) return@forEach olderThan(parts, record)
             when (record.part) {
                 SyncPart.TAGS -> parts.tags.putSynced(SyncForm.tag(record))
                 SyncPart.PASSAGES -> parts.passages.putSynced(SyncForm.passage(record, passages[record.id]))
@@ -70,6 +98,18 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
                 SyncPart.SETTINGS -> SyncForm.settingValue(record)?.let { parts.settings.putSynced(record.id, Json.encode(it), record.updatedAt) }
                 SyncPart.HISTORY -> parts.history.append(SyncForm.test(record))
             }
+        }
+    }
+
+    /** The phone's own record of [record]'s key, when it has one, set just older than [record]. */
+    private fun olderThan(parts: Storage.Parts, record: SyncRecord) {
+        val at = record.updatedAt - 1
+        when (record.part) {
+            SyncPart.TAGS -> parts.tags.allWithDeleted().find { it.id == record.id && it.updatedAt > at }?.let { parts.tags.putSynced(it.copy(updatedAt = at)) }
+            SyncPart.PASSAGES -> parts.passages.allWithDeleted().find { it.id == record.id && it.updatedAt > at }?.let { parts.passages.putSynced(it.copy(updatedAt = at)) }
+            SyncPart.TRAIN_MODES -> parts.trainModes.allWithDeleted().find { it.id == record.id && it.updatedAt > at }?.let { parts.trainModes.putSynced(it.copy(updatedAt = at)) }
+            SyncPart.SETTINGS -> parts.settings.rows()[record.id]?.takeIf { it.updatedAt > at }?.let { parts.settings.putSynced(record.id, it.value, at) }
+            SyncPart.HISTORY -> Unit
         }
     }
 }

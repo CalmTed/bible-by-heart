@@ -274,13 +274,14 @@ public final class AppData: Sendable {
         storage.runFor(Storage.passagesTag, { try PassageAbout.load($0, id, zone: zone) }, onResult: onLoaded)
     }
 
-    /// Saves the passage editor's changes to the saved passage `id`, with the tags `tags`, its
-    /// new tags made with it, whole or not at all; then calls `onSaved` on the main thread. A
-    /// passage deleted meanwhile stays deleted. It is trained at `level` from then on, when its
+    /// Saves the passage editor's changes since it `opened` the saved passage `id`, with the tags
+    /// `tags`, its new tags made with it, whole or not at all; then calls `onSaved` on the main
+    /// thread. What changed meanwhile elsewhere, a sync too, stays. A passage deleted meanwhile stays deleted. It is trained at `level` from then on, when its
     /// history has earned that level, and repeated every `repeatEveryDays` days, or not repeated
     /// when nil. An ESV passage's text is kept on the device as when it is added.
     public func saveChangedPassage(
         _ id: String,
+        opened: Passage,
         _ translationId: String,
         _ chosen: ChosenPassage,
         _ tags: TagChoice,
@@ -302,7 +303,7 @@ public final class AppData: Sendable {
                     let tagIds = try tags.save(parts, selectedName: selectedTagName)
                     try parts.passages.save(
                         try SavedPassageEdit.changed(
-                            saved, translationId: translationId, address: chosen.address, text: text, tagIds: tagIds,
+                            saved, opened: opened, translationId: translationId, address: chosen.address, text: text, tagIds: tagIds,
                             level: level, repeatEveryDays: repeatEveryDays, ownText: ownText
                         )
                     )
@@ -653,11 +654,11 @@ public final class AppData: Sendable {
         storage.runFor(Storage.settingsTag, { try TrainModeEdit.load($0, id, selectedName: selectedTagName) }, onResult: onLoaded)
     }
 
-    /// Stores the train mode `mode` as changed, then calls `onStored` on the main thread; a
-    /// failed write is only kept in the log.
-    public func saveTrainMode(_ mode: TrainMode, onStored: @escaping @Sendable () -> Void) {
+    /// Stores what changed in the train mode from `opened` to `edited`, then calls `onStored` on the
+    /// main thread; what changed meanwhile elsewhere stays. A failed write is only kept in the log.
+    public func saveTrainMode(opened: TrainMode, edited: TrainMode, onStored: @escaping @Sendable () -> Void) {
         let storage = storage
-        storage.runFor(Storage.settingsTag, { try TrainModeEdit.save($0, mode) }) { stored in
+        storage.runFor(Storage.settingsTag, { try TrainModeEdit.save($0, opened: opened, edited: edited) }) { stored in
             if case .success = stored { storage.logEvent(Storage.settingsTag, "train mode saved") }
             onStored()
         }

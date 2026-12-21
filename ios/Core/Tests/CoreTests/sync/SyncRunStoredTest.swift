@@ -179,5 +179,55 @@
                 })
             XCTAssertEqual(try read(phone) { try $0.sync.read(.records, account: "account-1").start }, .restoredBackup)
         }
+
+        func testAValueOnlyANewerAppKnowsWaitsAsItsCopyAndIsNeverSentOver() throws {
+            let stored = try phone("sync-run-newer-app")
+            let p1 = try passage("p1")
+            let t1 = test("t1", "p1")
+            try read(stored) { parts in
+                try parts.trainModes.save(TrainMode(id: "m", updatedAt: 0, name: "Mine"))
+                try parts.passages.save(p1)
+                try parts.history.append(t1)
+            }
+            try sync(stored)
+            let key = SyncKey(part: .trainModes, id: "m")
+            let mode = try XCTUnwrap(server.records(.records)[key])
+            let newerMode = mode.with("order", .string("by-mood")).with("mood", .string("calm")).withUpdatedAt(clock.now + 1)
+            server.sentByAnother(.records, newerMode)
+            let newerTest = SyncForm.test(test("t2", "p1")).with("level", .integer(99))
+            server.sentByAnother(.history, newerTest)
+
+            XCTAssertEqual(try sync(stored), .done(false))
+            try read(stored) { parts in
+                XCTAssertEqual(.oldestTrained, try parts.trainModes.get("m")?.order)
+                XCTAssertEqual(["t1"], try parts.history.all().map(\.id))
+                XCTAssertTrue(
+                    try parts.sync.read(.history, account: "account-1").copies[newerTest.key]?.record.same(newerTest) ?? false)
+            }
+            try read(stored) { parts in
+                if var passage = try parts.passages.get("p1") {
+                    passage.repeatEveryDays = 30
+                    passage.repeatReminderOn = true
+                    try parts.passages.save(passage)
+                }
+            }
+            try sync(stored)
+            XCTAssertTrue(server.records(.records)[key]?.same(newerMode) ?? false)
+
+            // An update of the app reads the copy that waited: it is written on the phone.
+            try read(stored) { parts in
+                let before = try parts.sync.read(.records, account: "account-1")
+                var copies = before.copies
+                let mark = try XCTUnwrap(before.copies[key]).mark
+                copies[key] = SyncCopy(
+                    record: newerMode.with("order", .string(PassageOrder.oldestTrained.rawValue)).with("name", .string("Ours")),
+                    mark: mark)
+                try parts.sync.write(
+                    account: "account-1", before: before,
+                    after: SyncCopies(log: .records, after: before.after, copies: copies, start: before.start))
+            }
+            XCTAssertEqual(try sync(stored), .done(true))
+            try read(stored) { parts in XCTAssertEqual("Ours", try parts.trainModes.get("m")?.name) }
+        }
     }
 #endif

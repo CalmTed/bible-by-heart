@@ -79,11 +79,11 @@ final class SavedPassageEditTest: XCTestCase {
     }
 
     private func changed(
-        _ saved: Passage, _ translationId: String = "kjv", address: Address? = nil, text: String? = nil, tagIds: [String]? = nil,
-        level: PassageLevel?, every: Int? = nil
+        _ saved: Passage, opened: Passage? = nil, _ translationId: String = "kjv", address: Address? = nil, text: String? = nil,
+        tagIds: [String]? = nil, level: PassageLevel?, every: Int? = nil
     ) throws -> Passage {
         try SavedPassageEdit.changed(
-            saved, translationId: translationId, address: try address ?? john316(), text: text ?? verse,
+            saved, opened: opened ?? saved, translationId: translationId, address: try address ?? john316(), text: text ?? verse,
             tagIds: tagIds ?? saved.tagIds, level: level, repeatEveryDays: every
         )
     }
@@ -181,5 +181,31 @@ final class SavedPassageEditTest: XCTestCase {
         let off = try changed(repeated, level: nil, every: nil)
         XCTAssertNil(off.repeatEveryDays)
         XCTAssertFalse(off.repeatReminderOn)
+    }
+
+    func testAnEditorOpenedBeforeASyncKeepsWhatTheSyncBroughtAndSavesOnlyItsOwnChange() throws {
+        let opened = try saved()
+        var synced = try saved(text: "For God so loved", repeatReminderOn: true)
+        synced.updatedAt = 9
+        synced.tagIds = ["a", "b", "s"]
+        synced.level = .four
+        synced.repeatEveryDays = 30
+        let changed = try changed(synced, opened: opened, tagIds: ["b", "c"], level: .three, every: nil)
+
+        XCTAssertEqual("For God so loved", changed.text)
+        XCTAssertEqual(.four, changed.level)
+        XCTAssertEqual(30, changed.repeatEveryDays)
+        XCTAssertEqual(["b", "s", "c"], changed.tagIds)
+    }
+
+    func testWhatTheEditorChangedWinsOverWhatASyncBrought() throws {
+        let opened = try saved()
+        var synced = try saved(text: "For God so loved", repeatReminderOn: true)
+        synced.repeatEveryDays = 30
+        let changed = try changed(synced, opened: opened, text: "For God so loved the world, that", level: .two, every: 14)
+
+        XCTAssertEqual("For God so loved the world, that", changed.text)
+        XCTAssertEqual(.two, changed.level)
+        XCTAssertEqual(14, changed.repeatEveryDays)
     }
 }

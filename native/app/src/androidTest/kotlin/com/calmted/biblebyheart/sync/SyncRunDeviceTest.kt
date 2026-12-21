@@ -13,7 +13,10 @@ import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.TrainMode
+import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.json.Json
+import com.calmted.biblebyheart.json.JsonInteger
+import com.calmted.biblebyheart.json.JsonString
 import com.calmted.biblebyheart.settings.SelectedTag
 import com.calmted.biblebyheart.settings.SettingsPage
 import com.calmted.biblebyheart.translations.TranslationText
@@ -160,5 +163,40 @@ class SyncRunDeviceTest {
 
         assertTrue(stopped.exceptionOrNull() is IllegalStateException)
         assertEquals(SyncStart.RESTORED_BACKUP, on(phone) { it.sync.read(SyncLog.RECORDS, "account-1").start })
+    }
+
+    @Test
+    fun aValueOnlyANewerAppKnowsWaitsAsItsCopyAndIsNeverSentOver() {
+        val phone = phone("sync-run-newer-app")
+        on(phone) { parts ->
+            parts.trainModes.save(TrainMode("m", 0, name = "Mine"))
+            parts.passages.save(passage("p1"))
+            parts.history.append(test("t1", "p1"))
+        }
+        sync(phone)
+        val mode = server.records(SyncLog.RECORDS).getValue(SyncKey(SyncPart.TRAIN_MODES, "m"))
+        val newerMode = mode.with("order", JsonString("by-mood")).with("mood", JsonString("calm")).withUpdatedAt(now + 1)
+        server.sentByAnother(SyncLog.RECORDS, newerMode)
+        val newerTest = SyncForm.test(test("t2", "p1")).with("level", JsonInteger(99))
+        server.sentByAnother(SyncLog.HISTORY, newerTest)
+
+        assertEquals(AccountResult.Done(false), sync(phone))
+        on(phone) { parts ->
+            assertEquals(PassageOrder.OLDEST_TRAINED, parts.trainModes.get("m")?.order)
+            assertEquals(listOf("t1"), parts.history.all().map { it.id })
+            assertEquals(newerTest, parts.sync.read(SyncLog.HISTORY, "account-1").copies.getValue(newerTest.key).record)
+        }
+        on(phone) { parts -> parts.passages.get("p1")?.let { parts.passages.save(it.copy(text = "For God so loved")) } }
+        sync(phone)
+        assertEquals(newerMode, server.records(SyncLog.RECORDS).getValue(mode.key))
+
+        // An update of the app reads the copy that waited: it is written on the phone.
+        on(phone) { parts ->
+            val before = parts.sync.read(SyncLog.RECORDS, "account-1")
+            val readable = SyncCopy(newerMode.with("order", JsonString(PassageOrder.OLDEST_TRAINED.code)).with("name", JsonString("Ours")), before.copies.getValue(mode.key).mark)
+            parts.sync.write("account-1", before, before.copy(copies = before.copies + (mode.key to readable)))
+        }
+        assertEquals(AccountResult.Done(true), sync(phone))
+        on(phone) { parts -> assertEquals("Ours", parts.trainModes.get("m")?.name) }
     }
 }

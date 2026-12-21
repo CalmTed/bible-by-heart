@@ -55,4 +55,24 @@ class SyncCopiesTest {
         val over = restored.copy(after = 5, copies = mapOf(tag.key to SyncCopy(tag, "a"))).startOver()
         assertEquals(SyncCopies(SyncLog.RECORDS, start = SyncStart.RESTORED_BACKUP), over)
     }
+
+    @Test
+    fun aRecordWhoseCopyOnlyANewerAppReadsIsNeverSentOverIt() {
+        val newer = SyncCases.mode("m", updatedAt = 200).with("order", JsonString("by-mood"))
+        val copies = SyncCopies(SyncLog.RECORDS).taken(listOf(SyncChange("m", newer)), 1)
+        assertEquals(listOf(tag), copies.toSend(listOf(SyncCases.mode("m", updatedAt = 300), tag)))
+    }
+
+    @Test
+    fun aRecordThatWaitedForItsCopyNeverWinsItsOldMembersBack() {
+        val waiting = SyncCases.mode("m", updatedAt = 200).with("name", JsonString("Ours")).with("order", JsonString("by-mood"))
+        val copies = SyncCopies(SyncLog.RECORDS).taken(listOf(SyncChange("a", waiting)), 1)
+        val mine = SyncCases.mode("m", updatedAt = 199)
+        val theirs = waiting.with("order", JsonString("oldest-trained")).with("enabled", com.calmted.biblebyheart.json.JsonBoolean(false)).withUpdatedAt(300)
+        val page = SyncAnswer.Newer(2, 0, listOf(SyncNumbered(2, SyncChange("b", theirs))), null)
+        val sum = SyncCopies(SyncLog.RECORDS).taken(listOf(SyncChange("b", theirs)), 2).sum
+        val joined = copies.joined(listOf(page.copy(sum = sum)), listOf(mine), 400)
+
+        assertEquals(listOf(theirs), joined?.written)
+    }
 }

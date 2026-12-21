@@ -49,24 +49,37 @@ public struct SyncRun {
     }
 
     private func runLog(_ log: SyncLog) throws -> AccountResult<Bool> {
-        var wrote = false
         var startOvers = 0
         var side = try phone.read(log)
+        var wrote = side.wrote
+        var pending = side.copies.toSend(side.records)
         for _ in 0..<Self.maxAsks {
-            let changes = batch(side.copies.toSend(side.records)).map { SyncChange(mark: newMark(), record: $0) }
+            let changes = batch(pending).map { SyncChange(mark: newMark(), record: $0) }
             let known = side.copies
             switch exchange(known.ask(changes)) {
             case .refused(let status, let message): return .refused(status: status, message: message)
             case .unavailable(let reason): return .unavailable(reason: reason)
             case .done(.taken(let upTo)):
-                try phone.keep(before: known, after: known.taken(changes, upTo: upTo))
-                side = try phone.read(log)
-                if side.copies.toSend(side.records).isEmpty { return .done(wrote) }
+                let after = known.taken(changes, upTo: upTo)
+                try phone.keep(before: known, after: after)
+                if log == .history {
+                    // Tests are only ever added: what was sent leaves the front, and a test
+                    // added meanwhile goes with the next run, so years of them are read once.
+                    side = SyncSide(copies: after, records: side.records)
+                    pending = Array(pending.dropFirst(changes.count))
+                } else {
+                    side = try phone.read(log)
+                    wrote = wrote || side.wrote
+                    pending = side.copies.toSend(side.records)
+                }
+                if pending.isEmpty { return .done(wrote) }
             case .done(.startOver):
                 startOvers += 1
                 if startOvers > Self.maxStartOvers { return .unavailable(reason: "the \(log.rawValue) log kept starting over") }
                 try phone.keep(before: known, after: known.startOver())
                 side = try phone.read(log)
+                wrote = wrote || side.wrote
+                pending = side.copies.toSend(side.records)
             case .done(.newer(let first)):
                 let pages: [SyncNewer]
                 switch pagesAfter(known, first) {
@@ -82,6 +95,8 @@ public struct SyncRun {
                     try phone.keep(before: known, after: known.startOver())
                 }
                 side = try phone.read(log)
+                wrote = wrote || side.wrote
+                pending = side.copies.toSend(side.records)
             }
         }
         return .unavailable(reason: "the \(log.rawValue) log never settled")

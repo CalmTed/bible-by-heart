@@ -80,4 +80,36 @@ final class SyncRunTest: XCTestCase {
 
         guard case .unavailable = outcome else { return XCTFail("\(outcome)") }
     }
+
+    /// A phone of tests alone, counting how often it is read.
+    private final class TestPhone: SyncPhone {
+        let tests: [SyncRecord]
+        var copies: [SyncLog: SyncCopies] = [.records: SyncCopies(log: .records), .history: SyncCopies(log: .history)]
+        var historyReads = 0
+
+        init(_ count: Int) throws {
+            var tests: [SyncRecord] = []
+            for index in 0..<count { tests.append(try SyncRecord(part: .history, json: JsonObject([("id", .string("t\(index)"))]))) }
+            self.tests = tests
+        }
+
+        func read(_ log: SyncLog) throws -> SyncSide {
+            if log == .history { historyReads += 1 }
+            return SyncSide(copies: copies[log] ?? SyncCopies(log: log), records: log == .history ? tests : [])
+        }
+
+        func keep(before: SyncCopies, after: SyncCopies) throws { copies[after.log] = after }
+
+        func join(before: SyncCopies, pages: [SyncNewer], now: Int64) throws -> SyncCopies.Joined? { nil }
+    }
+
+    func testALongHistoryIsReadOnceAndSentInAsksOfTwoHundred() throws {
+        let server = FakeSyncServer()
+        let phone = try TestPhone(1000)
+        let outcome = try SyncRun(phone: phone, exchange: { .done(server.exchange($0)) }).run()
+
+        XCTAssertEqual(outcome, .done(false))
+        XCTAssertEqual(1000, server.records(.history).count)
+        XCTAssertEqual(1, phone.historyReads)
+    }
 }

@@ -30,6 +30,14 @@ class FakeSyncServer(private val pageSize: Int = 3) {
         return SyncAnswer.Taken(number)
     }
 
+    /** [record] taken from another phone, a newer app's perhaps, whatever this app makes of it. */
+    fun sentByAnother(log: SyncLog, record: SyncRecord) {
+        val kept = logs.getValue(log)
+        kept.latest += 1
+        kept.kept.remove(record.key)
+        kept.kept[record.key] = Kept(kept.latest, "another-${kept.latest}", record)
+    }
+
     /** The records the account keeps in [log]. */
     fun records(log: SyncLog): Map<SyncKey, SyncRecord> = logs.getValue(log).kept.mapValues { it.value.record }
 

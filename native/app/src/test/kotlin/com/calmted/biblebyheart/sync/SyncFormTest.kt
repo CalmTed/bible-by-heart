@@ -1,5 +1,8 @@
 package com.calmted.biblebyheart.sync
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import com.calmted.biblebyheart.json.JsonInteger
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.PassageLevel
@@ -88,5 +91,19 @@ class SyncFormTest {
         assertNull(SyncForm.setting("developer-mode", JsonBoolean(true), 1, null))
         val sent = SyncForm.setting("appearance", JsonString("dark"), 1, null)
         assertEquals(JsonString("dark"), sent?.let(SyncForm::settingValue))
+    }
+
+    @Test
+    fun aValueOnlyANewerAppKnowsIsNotReadableAndANewMemberIs() {
+        val mode = SyncCases.mode("m")
+        assertTrue(SyncForm.readable(mode.with("mood", JsonString("calm"))))
+        assertFalse(SyncForm.readable(mode.with("order", JsonString("by-mood"))))
+        assertFalse(SyncForm.readable(SyncCases.john.with("levels", JsonObject(mapOf("level" to JsonInteger(9))))))
+        assertTrue(SyncForm.readable(SyncCases.setting("appearance", JsonString("dark"))))
+        assertFalse(SyncForm.readable(SyncCases.setting("appearance", JsonString("sepia"))))
+        assertTrue(SyncForm.readable(SyncCases.setting("a-newer-setting", JsonString("sepia"))))
+        val test = SyncForm.test(HistoryEntry(id = "h", createdAt = 1, sessionId = "s", passageId = "p", level = TestLevel.L10, tries = listOf(TestTry(0, 1)), question = TestQuestion(), errorCount = 0))
+        assertTrue(SyncForm.readable(test))
+        assertFalse(SyncForm.readable(test.with("level", JsonInteger(99))))
     }
 }

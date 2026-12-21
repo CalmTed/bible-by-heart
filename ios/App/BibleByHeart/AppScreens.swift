@@ -439,11 +439,13 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.addressPicker(translationId: id, pick: at.map(AddressPick.of) ?? AddressPick()))
             },
-            save: { [weak self] id, chosen, chosenTags, picked, repeatEvery, onSaved in
+            save: { [weak self] opened, id, chosen, chosenTags, picked, repeatEvery, onSaved in
                 let saved = OnMain(onSaved)
                 let answer: @Sendable (Result<Void, any Error>) -> Void = { result in MainActor.assumeIsolated { saved.value(result) } }
                 if let passageId {
-                    data.saveChangedPassage(passageId, id, chosen, chosenTags, level: picked, repeatEveryDays: repeatEvery, onSaved: answer)
+                    guard let opened else { return answer(.failure(StoredDataError("the passage is not read yet"))) }
+                    data.saveChangedPassage(
+                        passageId, opened: opened, id, chosen, chosenTags, level: picked, repeatEveryDays: repeatEvery, onSaved: answer)
                     return
                 }
                 // Asked when saving, as the stack is only there once it is restored.
@@ -1003,9 +1005,9 @@ final class AppScreens {
                 let loaded = OnMain(onLoaded)
                 data.loadTrainMode(id) { result in MainActor.assumeIsolated { loaded.value(result) } }
             },
-            saveMode: { mode, onStored in
+            saveMode: { opened, edited, onStored in
                 let stored = OnMain(onStored)
-                data.saveTrainMode(mode) { MainActor.assumeIsolated { stored.value() } }
+                data.saveTrainMode(opened: opened, edited: edited) { MainActor.assumeIsolated { stored.value() } }
             },
             deleteMode: { mode, onDeleted in
                 let deleted = OnMain(onDeleted)

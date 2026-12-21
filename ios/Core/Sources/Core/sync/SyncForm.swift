@@ -198,6 +198,19 @@ public enum SyncForm {
 
     /// `record` as it may be sent: a deleted passage without its text. One joined into its twin keeps
     /// it, as the twin holds the same text, so it can come back whole when a loop of joins is undone.
+    /// Whether this app can keep `record` as it is. A value only a newer app knows (an appearance, an
+    /// order, a level) it cannot: such a record waits as its synced copy, neither written on the phone
+    /// nor sent over by the phone's older one, until an update of the app reads it.
+    public static func readable(_ record: SyncRecord) -> Bool {
+        switch record.part {
+        case .tags: return (try? tag(record)) != nil
+        case .passages: return (try? passage(record, mine: nil)) != nil
+        case .trainModes: return (try? trainMode(record)) != nil
+        case .settings: return settingValue(record).map { SettingsStore.readable(record.id, $0) } ?? true
+        case .history: return (try? test(record)) != nil
+        }
+    }
+
     public static func tidy(_ record: SyncRecord) -> SyncRecord {
         guard record.part == .passages, record.gone, record.into == nil,
             case .object(var words) = record.json["words"], words["text"] != nil

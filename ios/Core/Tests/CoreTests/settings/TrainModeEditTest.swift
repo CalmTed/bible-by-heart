@@ -54,4 +54,30 @@ final class TrainModeEditTest: XCTestCase {
         XCTAssertEqual(
             ["live", "used"], TrainModeEdit.offered(mode, [live, used, unused, archive], live: [live, archive]).map(\.id))
     }
+
+    func testAnEditorOpenedBeforeASyncStoresOnlyItsOwnChange() {
+        let opened = TrainMode(id: "m", updatedAt: 1, name: "Mine", includeTagIds: ["a"])
+        var synced = opened
+        synced.updatedAt = 5
+        synced.name = "Ours"
+        synced.sessionLength = 12
+        synced.excludeTagIds = ["x"]
+        var edited = opened
+        edited.enabled = false
+        var expected = synced
+        expected.enabled = false
+
+        XCTAssertEqual(expected, TrainModeEdit.onto(opened: opened, edited: edited, stored: synced))
+    }
+
+    func testATagTheEditorIncludesLeavesTheLeftOutListASyncPutItOn() {
+        let opened = TrainMode(id: "m", updatedAt: 1, name: "Mine")
+        var synced = opened
+        synced.updatedAt = 5
+        synced.excludeTagIds = ["t", "x"]
+        let stored = TrainModeEdit.onto(opened: opened, edited: TrainModeEdit.toggleInclude(opened, "t"), stored: synced)
+
+        XCTAssertEqual(["t"], stored.includeTagIds)
+        XCTAssertEqual(["x"], stored.excludeTagIds)
+    }
 }

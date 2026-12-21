@@ -2,6 +2,10 @@ package com.calmted.biblebyheart.sync
 
 import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.Database
+import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.TestLevel
+import com.calmted.biblebyheart.data.TestQuestion
+import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.MigrationHarness.rows
 import com.calmted.biblebyheart.json.Json
@@ -15,7 +19,12 @@ class SyncStoreDeviceTest {
 
     private val tag = record(SyncPart.TAGS, """{"id":"t1","updatedAt":5,"gone":null,"name":"Hope","fromANewerApp":true}""")
     private val setting = record(SyncPart.SETTINGS, """{"id":"level-target","updatedAt":6,"gone":null,"value":"words"}""")
-    private val test = record(SyncPart.HISTORY, """{"id":"old-5-10","createdAt":5,"passageId":"p1","level":10}""")
+    private val test = SyncForm.test(
+        HistoryEntry(
+            id = "old-5-10", createdAt = 5, sessionId = "s", passageId = "p1", level = TestLevel.L10, tries = listOf(TestTry(4, 5)),
+            question = TestQuestion(), errorCount = 0,
+        ),
+    )
 
     private fun store(name: String) = Database.open(newFile(name), AppSchema.schema).let { it to SyncStore(it) }
 
