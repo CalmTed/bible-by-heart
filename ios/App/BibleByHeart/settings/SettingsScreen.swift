@@ -227,6 +227,9 @@ final class SettingsScreen: Screen {
 
     override func parts() -> [UIView] { allParts }
 
+    /// The sync row's group, which brings the room under it itself.
+    private var syncFold: Fold?
+
     // MARK: The groups
 
     /// Builds the groups for `loaded`.
@@ -362,6 +365,7 @@ final class SettingsScreen: Screen {
                 return next
             }
         )
+        if let syncFold { column.setCustomSpacing(0, after: syncFold) }
         developerGroup(column)
         allParts = column.arrangedSubviews
     }
@@ -371,7 +375,6 @@ final class SettingsScreen: Screen {
         let theme = theme()
         let box = UIStackView()
         box.axis = .vertical
-        box.isHidden = page?.settings.developerMode != true
         RowGroup.add(
             to: box, theme: theme, heading: strings("settings_developer"),
             rows: [
@@ -411,9 +414,10 @@ final class SettingsScreen: Screen {
                     ) { [weak self] in self?.trySync() },
                 ]
         )
-        if let before = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before) }
-        column.addArrangedSubview(box)
-        shows.append { [weak box] page in box?.isHidden = !page.settings.developerMode }
+        // The room over the rows folds with them.
+        let fold = Fold(clock: clock, content: box, above: Metrics.spaceXXL, open: page?.settings.developerMode == true)
+        column.addArrangedSubview(fold)
+        shows.append { [weak fold] page in fold?.show(page.settings.developerMode) }
     }
 
     /// A group: its heading and a card of `rows` with a hairline between them.
@@ -591,10 +595,11 @@ final class SettingsScreen: Screen {
         }
         RowGroup.add(to: box, theme: theme(), heading: strings("settings_account"), rows: [row])
         if let before = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before) }
-        column.addArrangedSubview(box)
-        let fill: (SettingsPage) -> Void = { [weak box] page in box?.isHidden = page.account == nil }
-        if let page { fill(page) }
-        shows.append(fill)
+        // The room under the row folds with it.
+        let fold = Fold(clock: clock, content: box, below: Metrics.spaceXXL, open: page?.account != nil)
+        column.addArrangedSubview(fold)
+        shows.append { [weak fold] page in fold?.show(page.account != nil) }
+        syncFold = fold
     }
 
     // MARK: The choices

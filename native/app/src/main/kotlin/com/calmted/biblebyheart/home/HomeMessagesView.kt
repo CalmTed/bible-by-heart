@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.CloseIcon
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
@@ -18,8 +19,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * Fedir's messages on home, one card each, above everything else (see [HomeMessages]): its kind
  * over its text, and a cross that closes it for good. It asks [load] each time the app comes into
  * view, and shows a message from its start and takes it away at its end by the phone's clock, also
- * while home stays open. A closed message goes at once; [close] keeps that it was closed. With
- * nothing to show it takes no room.
+ * while home stays open. A message that begins while home is seen folds open, and a closed or ended
+ * one folds away; [close] keeps that it was closed. With nothing to show it takes no room.
  */
 class HomeMessagesView(
     context: Context,
@@ -33,9 +34,14 @@ class HomeMessagesView(
     private var shownMessages: List<ShownMessage> = emptyList()
     private val again = Runnable(::render)
 
+    /** The cards open or opening, by their message's id. */
+    private val folds = LinkedHashMap<String, Fold>()
+
+    /** The messages were shown once: until then they stand in their places as home opens. */
+    private var filled = false
+
     init {
         orientation = VERTICAL
-        visibility = GONE
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {
@@ -63,15 +69,28 @@ class HomeMessagesView(
         if (windowVisibility == VISIBLE) {
             kept.nextChange(now)?.let { at -> postDelayed(again, (at - now).coerceAtMost(MAX_WAIT)) }
         }
-        if (shown == shownMessages && childCount == shown.size) return
+        val before = shownMessages.associateBy { it.id }
+        val still = !filled
+        filled = true
+        if (shown == shownMessages) return
         shownMessages = shown
-        removeAllViews()
-        shown.forEachIndexed { index, message ->
-            addView(card(message), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                if (index > 0) topMargin = theme.dp(Metrics.SPACE_S)
-            })
+        val ids = shown.map { it.id }.toSet()
+        for (gone in folds.keys - ids) folds.remove(gone)?.let { fold -> fold.show(false) { removeView(fold) } }
+        var last = -1
+        for (message in shown) {
+            val same = folds[message.id]?.takeIf { before[message.id] == message }
+            if (same == null || indexOfChild(same) < last) {
+                val was = folds.remove(message.id)
+                was?.let(::removeView)
+                val fold = Fold(context, clock, card(message), gap = theme.dp(Metrics.SPACE_S), open = was != null)
+                folds[message.id] = fold
+                last += 1
+                addView(fold, last.coerceAtMost(childCount), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                fold.show(true, still)
+            } else {
+                last = indexOfChild(same)
+            }
         }
-        visibility = if (shown.isEmpty()) GONE else VISIBLE
     }
 
     private fun closeMessage(id: String) {

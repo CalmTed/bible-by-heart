@@ -326,10 +326,9 @@ final class HomeScreen: Screen {
         let topHeight = CGFloat(IconButton.size)
         let reach = ReportButton.reach
         place(top, CGRect(x: edge, y: first, width: width + reach, height: topHeight))
-        let messagesHeight = messages?.height(forWidth: width) ?? 0
-        let messagesRoom = messagesHeight == 0 ? 0 : CGFloat(Metrics.spaceS) + messagesHeight
+        let messagesRoom = messages?.height(forWidth: width) ?? 0
         if let messages {
-            place(messages, CGRect(x: edge, y: first + topHeight + CGFloat(Metrics.spaceS), width: width, height: messagesHeight))
+            place(messages, CGRect(x: edge, y: first + topHeight, width: width, height: messagesRoom))
         }
 
         let nameHeight = name.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height

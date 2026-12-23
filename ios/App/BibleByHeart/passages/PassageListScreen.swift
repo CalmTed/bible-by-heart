@@ -64,6 +64,7 @@ final class PassageListScreen: Screen {
     private var table: CardTable?
     private var add: RoundButton?
     private var cards: CardSource?
+    private var rows: MovingRows?
     private var keyboard: KeyboardRoom?
 
     /// How far the open keyboard reaches up into the screen; 0 while it is closed.
@@ -174,6 +175,13 @@ final class PassageListScreen: Screen {
         cards.fill = { [weak self] cell, item in self?.fill(cell, item) }
         let table = CardTable(frame: .zero, style: .plain)
         self.table = table
+        rows = MovingRows(table: table, clock: clock) { cell in
+            if let cell = cell as? PassageCell {
+                guard let row = cell.row, let id = cell.card?.passage?.id else { return nil }
+                return (id, row)
+            }
+            return (Self.underCards, cell.contentView)
+        }
         table.dataSource = cards
         table.register(PassageCell.self, forCellReuseIdentifier: PassageCell.id)
         table.register(HiddenCell.self, forCellReuseIdentifier: HiddenCell.id)
@@ -227,6 +235,11 @@ final class PassageListScreen: Screen {
             self.keyboardHeight = 0
             self.add?.isHidden = false
             self.fitBottom()
+            // A filter chosen over the list: the cards start from where they stood.
+            if let rows = self.rows, rows.isAway, let table = self.table {
+                table.layoutIfNeeded()
+                rows.changed()
+            }
             self.reload()
         }
         keyboard = KeyboardRoom(root) { [weak self] height in
@@ -374,17 +387,25 @@ final class PassageListScreen: Screen {
         guard let all, let cards, let table, let empty, let emptyRoom else { return }
         let query = search?.text ?? ""
         let found = PassageList.show(all, filter, query)
+        rows?.changing(found.shown.map(\.id) + [Self.underCards], still: cards.isOpening)
         cards.show(found.shown, hiddenLine: found.hidden > 0 ? hiddenLine(found) : nil)
         empty.show(strings(all.isEmpty ? "passage_list_empty" : "passage_list_nothing_found"))
         // With no search typed, the line under the cards says why the list is empty.
         emptyRoom.isHidden = !found.shown.isEmpty || (!all.isEmpty && query.isEmpty)
         handOut(cards, table)
         restoreScroll()
+        if table.window != nil && table.bounds.height > 0 {
+            table.layoutIfNeeded()
+            rows?.changed()
+        }
     }
+
+    /// What the line under the cards goes by among the rows that move.
+    private static let underCards = "under-cards"
 
     /// The cards in sight rise in, at once or when the list first has some.
     override func opened() {
-        guard let cards, let table else { return }
+        guard let cards, let table, rows?.takeAway() != true else { return }
         cards.open()
         if cards.arriving { handOut(cards, table) }
     }
@@ -412,7 +433,10 @@ final class PassageListScreen: Screen {
     /// Fills `cell` with `item`: its card, and the actions its swipes uncover.
     private func fill(_ cell: PassageCell, _ item: ListedPassage) {
         guard let row = cell.row, let card = cell.card else { return }
-        if card.passage?.id != item.id { row.closeNow() }
+        if card.passage?.id != item.id {
+            row.closeNow()
+            rows?.placed(row)
+        }
         card.show(item, order: order)
         card.onOpen = { [weak self] passage in self?.open(passage.id) }
         card.onLongPress = { [weak self] passage in self?.toggleWholeText(passage.id) }
@@ -544,7 +568,8 @@ final class PassageListScreen: Screen {
 
 /// The cards of the passages found, reusing the ones that scroll out of sight, and under them the
 /// line naming how many are hidden and why. Each time the list opens the cards in sight rise in one
-/// after another, as the suggestions do (see `open`).
+/// after another, as the suggestions do (see `open`); a change made while it is open, or on the
+/// filters over it, slides them to their new places (`MovingRows`).
 @MainActor
 private final class CardSource: NSObject, UITableViewDataSource {
     private let theme: Theme
@@ -559,6 +584,12 @@ private final class CardSource: NSObject, UITableViewDataSource {
     /// The list opened and no card has risen in yet; while they are built to, `arriving`.
     private var opens = false
     private(set) var arriving = false
+
+    /// Until when the cards are still rising in, in the clock's time.
+    private var risingUntil: Int64 = 0
+
+    /// The cards are to rise in, or still do.
+    var isOpening: Bool { opens || clock.nowNanos() < risingUntil }
 
     /// The rows that rose in while arriving: a row handed out again in the same pass rises once.
     private var risen = Set<ObjectIdentifier>()
@@ -584,6 +615,7 @@ private final class CardSource: NSObject, UITableViewDataSource {
     private func arrive() {
         opens = false
         arriving = true
+        risingUntil = clock.nowNanos() + Motion.afterEnterMs * 1_000_000
     }
 
     /// Puts `item` in place of the passage of the same id.

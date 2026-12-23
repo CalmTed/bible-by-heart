@@ -48,6 +48,7 @@ import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.LegalLinks
 import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.RowGroup
 import com.calmted.biblebyheart.ui.kit.ScreenScroll
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
@@ -393,10 +394,7 @@ class SettingsScreen(
     /** The developer rows, shown only while developer mode is on. */
     private fun developerGroup(column: LinearLayout, on: Boolean) {
         val context = column.context
-        val box = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = if (on) View.VISIBLE else View.GONE
-        }
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         RowGroup.addTo(
             box, theme(), context.getString(R.string.settings_developer),
             listOf(
@@ -429,8 +427,9 @@ class SettingsScreen(
                 tryRow(context, R.string.settings_try_reminder) { tryReminder(context) } +
                 tryRow(context, R.string.settings_try_sync) { trySync(context) },
         )
-        column.addView(box)
-        shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }
+        val fold = Fold(context, clock, box, open = on)
+        column.addView(fold)
+        shows += { page -> fold.show(page.settings.developerMode) }
     }
 
     /** A developer row that removes [what] once asked, while [enabled]. */
@@ -454,10 +453,9 @@ class SettingsScreen(
             subtitle = { SyncText.line(context, sync.state) },
         ) { if (sync.state.agreed) openSync() else openSyncQuestion() }
         RowGroup.addTo(box, theme(), context.getString(R.string.settings_account), listOf(row))
-        column.addView(box)
-        val fill = { page: SettingsPage -> box.visibility = if (page.account != null) View.VISIBLE else View.GONE }
-        page?.let(fill)
-        shows += fill
+        val fold = Fold(context, clock, box, open = page?.account != null)
+        column.addView(fold)
+        shows += { page -> fold.show(page.account != null) }
     }
 
     /**

@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.passages
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.SystemClock
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
@@ -31,6 +32,7 @@ import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.MovingRows
 import com.calmted.biblebyheart.ui.kit.RoundButton
 import com.calmted.biblebyheart.ui.kit.SwipeRow
 import com.calmted.biblebyheart.ui.kit.SystemBars
@@ -38,6 +40,7 @@ import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -103,6 +106,7 @@ class PassageListScreen(
     private var empty: Label? = null
     private var hidden: Label? = null
     private var adapter: CardAdapter? = null
+    private var rows: MovingRows? = null
 
     /** Passages whose whole-text choice is being stored; one write each at a time, so they land in order. */
     private val storing = mutableSetOf<String>()
@@ -196,6 +200,7 @@ class PassageListScreen(
             clipChildren = false
             setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom)
         }
+        rows = MovingRows(list, clock) { row -> ((row as? SwipeRow)?.content as? PassageCard)?.passage?.id ?: UNDER_CARDS }
         column.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         parts = listOf(titleRow, searchRow, list)
 
@@ -405,7 +410,8 @@ class PassageListScreen(
 
     /**
      * The cards of the passages found, reusing the ones that scroll out of sight. Each time the
-     * list opens the cards in sight rise in one after another, as the suggestions do (see [open]).
+     * list opens the cards in sight rise in one after another, as the suggestions do (see [open]);
+     * a change made while it is open, or on the filters over it, slides them to their new places.
      */
     private inner class CardAdapter(private val theme: Theme) : BaseAdapter() {
         private var shown: List<ListedPassage> = emptyList()
@@ -417,14 +423,19 @@ class PassageListScreen(
         /** The rows that rose in while arriving: a row handed out again in the same layout rises once. */
         private val risen = HashSet<View>()
 
+        /** Until when the cards are still rising in, in uptime milliseconds. */
+        private var risingUntil = 0L
+
         fun show(passages: List<ListedPassage>) {
             shown = passages
+            rows?.changing(passages.map { it.id } + UNDER_CARDS, still = opens || SystemClock.uptimeMillis() < risingUntil)
             if (opens && passages.isNotEmpty()) arrive()
             notifyDataSetChanged()
         }
 
         /** Lets the cards in sight rise in, at once or when the list first has some. */
         fun open() {
+            if (rows?.takeAway() == true) return
             opens = true
             if (shown.isEmpty()) return
             arrive()
@@ -434,6 +445,7 @@ class PassageListScreen(
         private fun arrive() {
             opens = false
             arriving = true
+            risingUntil = SystemClock.uptimeMillis() + Motion.AFTER_ENTER_MS
             // Posted after the layout the change asks for, which hands out the cards in sight.
             root?.post {
                 arriving = false
@@ -457,8 +469,11 @@ class PassageListScreen(
             }
             val item = shown[position]
             // Handed out from the top one in sight down, so the list scrolled far rises as one at its top.
+            if (card.passage?.id != item.id) {
+                row.closeNow()
+                rows?.placed(row)
+            }
             if (arriving && risen.add(row)) Entrance.riseIn(row, risen.size - 1, clock, theme)
-            if (card.passage?.id != item.id) row.closeNow()
             card.show(item, order)
             val left = leftChange(item)
             row.setLeftAction(label(row.context, left), if (left is PassageChange.Tagged) Button.Kind.SECONDARY else Button.Kind.PRIMARY) {
@@ -495,6 +510,9 @@ class PassageListScreen(
         )
         const val SEARCH = 1
         const val LIST = 2
+
+        /** What the line under the cards goes by among the rows that move. */
+        const val UNDER_CARDS = "under-cards"
 
         /** A choice with no option marked. */
         const val NONE_CHOSEN = -1

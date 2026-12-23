@@ -134,9 +134,11 @@ final class PassageEditorScreen: Screen {
     private var field: TextArea?
     private var fieldBlock: UIView?
     private var putBackChip: Chip?
-    private var changedNote: Label?
+    private var changedNote: Fold?
     private var untypeableNote: Label?
+    private var untypeableFold: Fold?
     private var mixedUpNote: Label?
+    private var mixedUpFold: Fold?
     private var putBackDialog: ConfirmDialog?
     private var dropDialog: ConfirmDialog?
     private var discardDialog: ConfirmDialog?
@@ -144,20 +146,27 @@ final class PassageEditorScreen: Screen {
     private var saveLink: TextLink?
     private var addButton: Button?
     private var backdrop: BottomBackdrop?
-    private var tagsBlock: UIView?
+    private var tagsBlock: Fold?
     private var tagFlow: ChipFlow?
     private var tagField: Input?
-    private var repeatBlock: UIView?
+    private var tagFieldFold: Fold?
+    private var repeatBlock: Fold?
     private var repeatShown: Label?
     private var repeatNext: Label?
+    private var repeatNextFold: Fold?
     private var aboutBlock: UIStackView?
-    private var levelBlock: UIView?
+    private var aboutFold: Fold?
+    private var levelBlock: Fold?
     private var levelSteps: LevelSteps?
     private var readyChip: Chip?
-    private var archiveBlock: UIView?
+    private var archiveBlock: Fold?
     private var archiveButton: Button?
     private var deleteButton: Button?
     private var joinButton: Button?
+    private var joinFold: Fold?
+
+    /// The passage is on the page, a saved one once it is read: from then on its parts open and close, moving.
+    private var filled: Bool
     private var joinSheet: JoinSheet?
     private var keyboard: KeyboardRoom?
 
@@ -209,6 +218,7 @@ final class PassageEditorScreen: Screen {
         self.done = done
         self.report = report
         self.passageId = passageId
+        filled = passageId == nil
         self.level = level
         self.repeatEveryDays = repeatEveryDays
         self.load = load
@@ -274,28 +284,31 @@ final class PassageEditorScreen: Screen {
         let card = cardView(theme)
         self.card = card
         let mixedUpNote = Label(theme: theme, style: .caption, color: p.textSecond)
-        mixedUpNote.isHidden = true
         self.mixedUpNote = mixedUpNote
+        let mixedUpFold = fold(mixedUpNote, above: Metrics.spaceS)
+        self.mixedUpFold = mixedUpFold
         let fieldBlock = fieldBlockView(theme)
         self.fieldBlock = fieldBlock
-        let tagsBlock = tagsBlockView(theme)
+        let tagsBlock = fold(tagsBlockView(theme), above: Metrics.spaceXXL)
         self.tagsBlock = tagsBlock
-        let repeatBlock = repeatBlockView(theme)
+        let repeatBlock = fold(repeatBlockView(theme), above: Metrics.spaceXXL)
         self.repeatBlock = repeatBlock
-        let levelBlock = levelBlockView(theme)
+        let levelBlock = fold(levelBlockView(theme), above: Metrics.spaceXXL)
         self.levelBlock = levelBlock
         let aboutBlock = UIStackView()
         aboutBlock.axis = .vertical
         self.aboutBlock = aboutBlock
-        let archiveBlock = archiveBlockView(theme)
+        let aboutFold = fold(aboutBlock, above: Metrics.spaceXXL)
+        self.aboutFold = aboutFold
+        let archiveBlock = fold(archiveBlockView(theme), above: Metrics.spaceXXL)
         self.archiveBlock = archiveBlock
 
         add(Inset.frame(titleRow, leading: 0, trailing: -ReportButton.reach), to: column, gap: 0)
         add(Self.leading(chip), to: column, gap: Metrics.spaceL)
         add(card, to: column, gap: Metrics.spaceXL)
-        add(mixedUpNote, to: column, gap: Metrics.spaceS)
+        add(mixedUpFold, to: column, gap: 0)
         add(fieldBlock, to: column, gap: Metrics.spaceXL)
-        for block in [tagsBlock, repeatBlock, levelBlock, aboutBlock, archiveBlock] { add(block, to: column, gap: Metrics.spaceXXL) }
+        for block in [tagsBlock, repeatBlock, levelBlock, aboutFold, archiveBlock] { add(block, to: column, gap: 0) }
         allParts = column.arrangedSubviews
 
         let addButton = Button(theme: theme, clock: clock, title: "") { [weak self] in
@@ -391,13 +404,22 @@ final class PassageEditorScreen: Screen {
             renderTags()
         }
         refresh()
+        filled = true
     }
+
+    /// `content` as a part of the page that opens and closes, closed at first, with its room.
+    private func fold(_ content: UIView, above: Float = 0, below: Float = 0) -> Fold {
+        Fold(clock: clock, content: content, above: above, below: below, open: false)
+    }
+
+    /// Opens or closes a part of the page; one that comes with the passage itself stands there at once.
+    private func turn(_ part: Fold?, _ open: Bool) { part?.show(open, still: !filled) }
 
     /// Something differs from the saved passage, a tag typed and not yet put on too, so leaving
     /// without Save loses it.
     var changed: Bool {
         guard let saved, let address else { return false }
-        let typingTag = tagField.map { !$0.isHidden && !($0.text ?? "").allSatisfy(\.isWhitespace) } ?? false
+        let typingTag = tagFieldFold?.isOpen == true && !(tagField?.text ?? "").allSatisfy(\.isWhitespace)
         return typingTag
             || SavedPassageEdit(
                 translationId: translationId, address: address, edited: edited, tags: tags, level: level ?? saved.level,
@@ -472,6 +494,8 @@ final class PassageEditorScreen: Screen {
         self.field = field
         let untypeableNote = Label(theme: theme, style: .caption, color: theme.palette.textSecond)
         self.untypeableNote = untypeableNote
+        let untypeableFold = fold(untypeableNote, below: Metrics.spaceS)
+        self.untypeableFold = untypeableFold
         let putBack = Chip(theme: theme, clock: clock, title: "") { [weak self] in self?.askPutBack() }
         self.putBackChip = putBack
         let doneChip = Chip(theme: theme, clock: clock, title: strings("passage_editor_done")) { [weak self] in self?.closeField() }
@@ -481,11 +505,13 @@ final class PassageEditorScreen: Screen {
         let actions = UIStackView(arrangedSubviews: [putBack, spacer, doneChip])
         actions.axis = .horizontal
         actions.alignment = .center
-        let changedNote = Label(theme: theme, style: .caption, text: strings("passage_editor_changed"), color: theme.palette.textSecond)
+        let changedNote = fold(
+            Label(theme: theme, style: .caption, text: strings("passage_editor_changed"), color: theme.palette.textSecond),
+            above: Metrics.spaceS)
         self.changedNote = changedNote
-        let block = UIStackView(arrangedSubviews: [field, untypeableNote, actions, changedNote])
+        let block = UIStackView(arrangedSubviews: [field, untypeableFold, actions, changedNote])
         block.axis = .vertical
-        block.spacing = CGFloat(Metrics.spaceS)
+        block.setCustomSpacing(CGFloat(Metrics.spaceS), after: field)
         return block
     }
 
@@ -551,7 +577,7 @@ final class PassageEditorScreen: Screen {
         } else {
             untypeable = Typeable.untypeable(text, language)
         }
-        note.isHidden = untypeable.isEmpty
+        turn(untypeableFold, !untypeable.isEmpty)
         if !untypeable.isEmpty {
             note.show(strings.format("passage_editor_untypeable", untypeable.map(Typeable.shown).joined(separator: "  ")))
         }
@@ -685,7 +711,7 @@ final class PassageEditorScreen: Screen {
         guard let text, !saving else { return }
         if edited.editing { closeField() }
         // A tag typed and not yet put on with the keyboard's Done goes with the passage too.
-        if let tagField, !tagField.isHidden { newTag() }
+        if tagFieldFold?.isOpen == true { newTag() }
         if saved != nil && !changed { return leave() }
         saving = true
         refresh()
@@ -742,11 +768,13 @@ final class PassageEditorScreen: Screen {
         field.delegate = delegates
         delegates.maxFieldUnits = TagChoice.maxName
         delegates.onReturn = { [weak self] in self?.newTag() }
-        field.isHidden = true
         tagField = field
-        let block = UIStackView(arrangedSubviews: [Self.heading(theme, strings("passage_editor_tags")), flow, field])
+        let fieldFold = fold(field, above: Metrics.spaceM)
+        tagFieldFold = fieldFold
+        let heading = Self.heading(theme, strings("passage_editor_tags"))
+        let block = UIStackView(arrangedSubviews: [heading, flow, fieldFold])
         block.axis = .vertical
-        block.spacing = CGFloat(Metrics.spaceM)
+        block.setCustomSpacing(CGFloat(Metrics.spaceM), after: heading)
         return block
     }
 
@@ -763,7 +791,7 @@ final class PassageEditorScreen: Screen {
                 offered.chosen ? "passage_editor_tag_take_off" : "passage_editor_tag_put_on", offered.name)
             flow.addSubview(chip)
         }
-        if tagField?.isHidden ?? true {
+        if tagFieldFold?.isOpen != true {
             flow.addSubview(
                 Chip(theme: theme, clock: clock, title: strings("passage_editor_new_tag")) { [weak self] in self?.openNewTag() })
         }
@@ -782,7 +810,8 @@ final class PassageEditorScreen: Screen {
     /// Opens the field for a new tag, with the keyboard.
     func openNewTag() {
         guard let field = tagField, !saving else { return }
-        field.isHidden = false
+        // The keyboard may be up before the field is wholly open.
+        tagFieldFold?.show(true) { [weak self] in self?.showTyping() }
         field.becomeFirstResponder()
         renderTags()
     }
@@ -793,7 +822,7 @@ final class PassageEditorScreen: Screen {
         tags = tags.typed(field.text ?? "", savedTags ?? [])
         field.text = ""
         field.resignFirstResponder()
-        field.isHidden = true
+        turn(tagFieldFold, false)
         renderTags()
         refreshArchive()
     }
@@ -820,7 +849,9 @@ final class PassageEditorScreen: Screen {
         let next = Label(theme: theme, style: .caption, color: theme.palette.textSecond)
         next.textAlignment = .center
         repeatNext = next
-        let block = UIStackView(arrangedSubviews: [Self.heading(theme, strings("passage_editor_repeat")), row, next])
+        let nextFold = fold(next)
+        repeatNextFold = nextFold
+        let block = UIStackView(arrangedSubviews: [Self.heading(theme, strings("passage_editor_repeat")), row, nextFold])
         block.axis = .vertical
         block.setCustomSpacing(CGFloat(Metrics.spaceS), after: block.arrangedSubviews[0])
         return block
@@ -835,8 +866,7 @@ final class PassageEditorScreen: Screen {
 
     /// The repeat as the editor has it, and the day it comes next once the history is read.
     private func refreshRepeat() {
-        guard let block = repeatBlock else { return }
-        block.isHidden = saved == nil || address == nil
+        turn(repeatBlock, saved != nil && address != nil)
         let days = repeatEveryDays
         repeatShown?.show(
             days == nil
@@ -844,11 +874,8 @@ final class PassageEditorScreen: Screen {
                 : days == 1 ? strings("passage_editor_repeat_daily") : strings.plural("passage_editor_repeat_every", days ?? 0)
         )
         guard let next = repeatNext else { return }
-        guard let days, let about else {
-            next.isHidden = true
-            return
-        }
-        next.isHidden = false
+        turn(repeatNextFold, days != nil && about != nil)
+        guard let days, let about else { return }
         let today = Self.today()
         let day = RepeatEvery.nextDay(days, about.lastTrainedDay, today)
         let shown = day == today ? strings("passage_editor_repeat_today") : dayLabel(day, today: today, locale: strings.locale)
@@ -885,8 +912,7 @@ final class PassageEditorScreen: Screen {
 
     /// The steps and the level ready to take, for a saved passage once it is read.
     private func refreshLevel() {
-        guard let block = levelBlock else { return }
-        block.isHidden = saved == nil || level == nil || address == nil
+        turn(levelBlock, saved != nil && level != nil && address != nil)
         guard let saved, let level else { return }
         let ready = SavedPassageEdit.ready(saved, level)
         levelSteps?.show(chosen: level, reached: saved.maxLevel, ready: ready)
@@ -946,14 +972,14 @@ final class PassageEditorScreen: Screen {
     private func refreshMixedUp() {
         guard let note = mixedUpNote else { return }
         let other = saved?.address == address && !edited.editing ? about?.oftenMixedUpWith : nil
-        note.isHidden = other == nil
+        turn(mixedUpFold, other != nil)
         if let other { note.show(strings.format("passage_editor_mixed_up", other.format(language))) }
     }
 
     /// About this passage: when it was added and last trained, how often and how long, when each level was reached.
     private func refreshAbout() {
         guard let block = aboutBlock else { return }
-        block.isHidden = about == nil || saved == nil || address == nil
+        turn(aboutFold, about != nil && saved != nil && address != nil)
         guard let about, about != aboutShown else { return }
         aboutShown = about
         let theme = theme()
@@ -993,13 +1019,14 @@ final class PassageEditorScreen: Screen {
             self?.openJoin()
         }
         joinButton = join
+        let joinFold = fold(join, below: Metrics.spaceM)
+        self.joinFold = joinFold
         let row = UIStackView(arrangedSubviews: [archive, delete])
         row.axis = .horizontal
         row.distribution = .fillEqually
         row.spacing = CGFloat(Metrics.spaceM)
-        let block = UIStackView(arrangedSubviews: [join, row])
+        let block = UIStackView(arrangedSubviews: [joinFold, row])
         block.axis = .vertical
-        block.spacing = CGFloat(Metrics.spaceM)
         return block
     }
 
@@ -1100,8 +1127,7 @@ final class PassageEditorScreen: Screen {
 
     /// Archive or its way back, and Delete while archived, for a saved passage once it and the tags are read.
     private func refreshArchive() {
-        guard let block = archiveBlock else { return }
-        block.isHidden = saved == nil || savedTags == nil || address == nil
+        turn(archiveBlock, saved != nil && savedTags != nil && address != nil)
         let archived = archived
         if let archiveButton {
             archiveButton.title = strings(archived ? "passage_swipe_unarchive" : "passage_swipe_archive")
@@ -1113,10 +1139,8 @@ final class PassageEditorScreen: Screen {
             deleteButton.accessibilityElementsHidden = !archived
             deleteButton.isEnabled = archived && !saving
         }
-        if let joinButton {
-            joinButton.isHidden = joinChoices?.isEmpty ?? true
-            joinButton.isEnabled = !saving && !changed
-        }
+        turn(joinFold, joinChoices?.isEmpty == false)
+        joinButton?.isEnabled = !saving && !changed
     }
 
     // MARK: Showing
@@ -1154,7 +1178,7 @@ final class PassageEditorScreen: Screen {
         }
         let editing = address != nil && edited.editing
         card?.isHidden = address == nil || editing
-        tagsBlock?.isHidden = address == nil
+        turn(tagsBlock, address != nil)
         fieldBlock?.isHidden = !editing
         editLink?.isHidden = !(editable && (edited.fetched != nil || missing || typed))
         if let putBackChip {
@@ -1163,7 +1187,7 @@ final class PassageEditorScreen: Screen {
         }
         // Own text has no translation's text it was changed from; a saved text is known to be
         // changed only once the translation's has come.
-        changedNote?.isHidden = !(edited.own != nil && !typed && (passageId == nil || edited.fetched != nil))
+        turn(changedNote, edited.own != nil && !typed && (passageId == nil || edited.fetched != nil))
         showUntypeable()
         refreshMixedUp()
         refreshRepeat()
@@ -1226,7 +1250,12 @@ final class PassageEditorScreen: Screen {
         keyboardHeight = height
         fitBottom()
         refreshButtons()
-        guard height > 0, let scroll, let typing = firstResponder else { return }
+        showTyping()
+    }
+
+    /// Scrolls the field the open keyboard types into wholly into sight.
+    private func showTyping() {
+        guard keyboardHeight > 0, let scroll, let typing = firstResponder else { return }
         scroll.layoutIfNeeded()
         let edge = CGFloat(Metrics.screenEdge)
         scroll.scrollRectToVisible(typing.convert(typing.bounds, to: scroll).insetBy(dx: 0, dy: -edge), animated: true)

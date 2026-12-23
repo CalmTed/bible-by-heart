@@ -51,6 +51,7 @@ import com.calmted.biblebyheart.ui.kit.ChipFlow
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.SystemBars
@@ -200,8 +201,9 @@ class PassageEditorScreen(
     private var field: Input? = null
     private var fieldBlock: View? = null
     private var putBack: Chip? = null
-    private var changedNote: Label? = null
+    private var changedNote: Fold? = null
     private var untypeableNote: Label? = null
+    private var untypeableFold: Fold? = null
     private var putBackDialog: ConfirmDialog? = null
     private var dropDialog: ConfirmDialog? = null
     private var discardDialog: ConfirmDialog? = null
@@ -212,22 +214,30 @@ class PassageEditorScreen(
     private var root: FrameLayout? = null
     private var addButton: Button? = null
     private var backdrop: BottomBackdrop? = null
-    private var tagsBlock: View? = null
+    private var tagsBlock: Fold? = null
     private var tagFlow: ChipFlow? = null
     private var tagField: Input? = null
+    private var tagFieldFold: Fold? = null
     private var mixedUpNote: Label? = null
-    private var repeatBlock: View? = null
+    private var mixedUpFold: Fold? = null
+    private var repeatBlock: Fold? = null
     private var repeatShown: Label? = null
     private var repeatNext: Label? = null
+    private var repeatNextFold: Fold? = null
     private var aboutBlock: LinearLayout? = null
-    private var levelBlock: View? = null
+    private var aboutFold: Fold? = null
+    private var levelBlock: Fold? = null
     private var levelSteps: LevelSteps? = null
     private var readyChip: Chip? = null
-    private var archiveBlock: View? = null
+    private var archiveBlock: Fold? = null
     private var archiveButton: Button? = null
     private var deleteButton: Button? = null
     private var deleteDialog: ConfirmDialog? = null
     private var joinButton: Button? = null
+    private var joinFold: Fold? = null
+
+    /** The passage is on the page, a saved one once it is read: from then on its parts open and close, moving. */
+    private var filled = passageId == null
     private var joinSheet: JoinSheet? = null
 
     /** The passages this one can be joined with, null until they are read. */
@@ -300,8 +310,10 @@ class PassageEditorScreen(
             isClickable = false
         }
         this.card = card
-        val mixedUpNote = Label(context, theme, TextStyle.CAPTION, p.textSecond).apply { visibility = View.GONE }
+        val mixedUpNote = Label(context, theme, TextStyle.CAPTION, p.textSecond)
         this.mixedUpNote = mixedUpNote
+        val mixedUpFold = fold(mixedUpNote, Metrics.SPACE_S)
+        this.mixedUpFold = mixedUpFold
         val fieldBlock = fieldBlock(context, theme)
         this.fieldBlock = fieldBlock
         // A screen built again with its field open shows the text it had; own text is typed at once.
@@ -321,32 +333,23 @@ class PassageEditorScreen(
             addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
-            addView(mixedUpNote, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
+            addView(mixedUpFold)
             addView(fieldBlock, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
         }
-        val tagsBlock = tagsBlock(context, theme)
-        this.tagsBlock = tagsBlock
-        column.addView(tagsBlock, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        val repeatBlock = repeatBlock(context, theme)
-        this.repeatBlock = repeatBlock
-        val levelBlock = levelBlock(context, theme)
-        this.levelBlock = levelBlock
         val aboutBlock = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         this.aboutBlock = aboutBlock
-        val archiveBlock = archiveBlock(context, theme)
-        this.archiveBlock = archiveBlock
-        for (block in listOf(repeatBlock, levelBlock, aboutBlock, archiveBlock)) {
-            column.addView(block, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = theme.dp(Metrics.SPACE_XXL) })
-        }
-        parts = listOf(titleRow, chip, card, mixedUpNote, fieldBlock, tagsBlock, repeatBlock, levelBlock, aboutBlock, archiveBlock)
+        val blocks = listOf(
+            tagsBlock(context, theme), repeatBlock(context, theme), levelBlock(context, theme), aboutBlock, archiveBlock(context, theme),
+        ).map { fold(it, Metrics.SPACE_XXL) }
+        blocks.forEach(column::addView)
+        tagsBlock = blocks[0]
+        repeatBlock = blocks[1]
+        levelBlock = blocks[2]
+        aboutFold = blocks[3]
+        archiveBlock = blocks[4]
+        parts = listOf(titleRow, chip, card, mixedUpFold, fieldBlock) + blocks
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -420,6 +423,12 @@ class PassageEditorScreen(
         return root
     }
 
+    /** [content] as a part of the page that opens and closes, closed at first, [gapDp] under what is above it. */
+    private fun fold(content: View, gapDp: Int) = Fold(content.context, clock, content, theme().dp(gapDp), open = false)
+
+    /** Opens or closes a part of the page; one that comes with the passage itself stands there at once. */
+    private fun Fold.turn(open: Boolean) = show(open, still = !filled)
+
     /**
      * The saved passage was read: the editor opens with it, unless it was built again with the
      * changes it had, which stay. A passage no longer there, or not read, closes the editor.
@@ -444,6 +453,7 @@ class PassageEditorScreen(
             renderTags()
         }
         refresh()
+        filled = true
     }
 
     /** Something differs from the saved passage, a tag typed and not yet put on too, so leaving without Save loses it. */
@@ -451,7 +461,7 @@ class PassageEditorScreen(
         get() {
             val saved = saved ?: return false
             val address = address ?: return false
-            val typingTag = tagField?.let { it.visibility == View.VISIBLE && !it.text.isNullOrBlank() } == true
+            val typingTag = tagFieldFold?.isOpen == true && !tagField?.text.isNullOrBlank()
             return typingTag || SavedPassageEdit(translationId, address, edited, tags, level ?: saved.level, repeatEveryDays).differsFrom(saved)
         }
 
@@ -518,7 +528,7 @@ class PassageEditorScreen(
         val block = levelBlock ?: return
         val saved = saved
         val level = level
-        block.visibility = if (saved != null && level != null && address != null) View.VISIBLE else View.GONE
+        block.turn(saved != null && level != null && address != null)
         if (saved == null || level == null) return
         levelSteps?.show(level, saved.maxLevel, SavedPassageEdit.ready(saved, level))
         readyChip?.let { chip ->
@@ -553,15 +563,15 @@ class PassageEditorScreen(
         }
         val next = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { gravity = Gravity.CENTER }
         repeatNext = next
+        val nextFold = fold(next, 0)
+        repeatNextFold = nextFold
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(heading)
             addView(row, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_S) })
-            addView(next, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ))
+            addView(nextFold)
         }
     }
 
@@ -576,7 +586,7 @@ class PassageEditorScreen(
     private fun refreshRepeat() {
         val block = repeatBlock ?: return
         val context = block.context
-        block.visibility = if (saved != null && address != null) View.VISIBLE else View.GONE
+        block.turn(saved != null && address != null)
         val days = repeatEveryDays
         repeatShown?.text = when (days) {
             null -> context.getString(R.string.passage_editor_repeat_off)
@@ -585,7 +595,7 @@ class PassageEditorScreen(
         }
         val about = about
         val next = repeatNext ?: return
-        next.visibility = if (days != null && about != null) View.VISIBLE else View.GONE
+        repeatNextFold?.turn(days != null && about != null)
         if (days == null || about == null) return
         val today = LocalDate.now()
         val day = RepeatEvery.nextDay(days, about.lastTrainedDay, today)
@@ -637,7 +647,7 @@ class PassageEditorScreen(
     private fun refreshMixedUp() {
         val note = mixedUpNote ?: return
         val other = about?.oftenMixedUpWith?.takeIf { saved?.address == address && !edited.editing }
-        note.visibility = if (other != null) View.VISIBLE else View.GONE
+        mixedUpFold?.turn(other != null)
         if (other != null) note.text = note.context.getString(R.string.passage_editor_mixed_up, other.format(language))
     }
 
@@ -645,7 +655,7 @@ class PassageEditorScreen(
     private fun refreshAbout() {
         val block = aboutBlock ?: return
         val about = about
-        block.visibility = if (about != null && saved != null && address != null) View.VISIBLE else View.GONE
+        aboutFold?.turn(about != null && saved != null && address != null)
         if (about == null || about === aboutShown) return
         aboutShown = about
         val context = block.context
@@ -693,6 +703,8 @@ class PassageEditorScreen(
             setOnClickListener { openJoin() }
         }
         joinButton = join
+        val joinFold = fold(join, 0)
+        this.joinFold = joinFold
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(archive, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -702,7 +714,7 @@ class PassageEditorScreen(
         }
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(join, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(joinFold)
             addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = theme.dp(Metrics.SPACE_M)
             })
@@ -828,7 +840,7 @@ class PassageEditorScreen(
     private fun refreshArchive() {
         val block = archiveBlock ?: return
         val shown = saved != null && savedTags != null && address != null
-        block.visibility = if (shown) View.VISIBLE else View.GONE
+        block.turn(shown)
         val archived = archived
         archiveButton?.apply {
             setText(if (archived) R.string.passage_swipe_unarchive else R.string.passage_swipe_archive)
@@ -839,10 +851,8 @@ class PassageEditorScreen(
             visibility = if (archived) View.VISIBLE else View.INVISIBLE
             isEnabled = !saving
         }
-        joinButton?.apply {
-            visibility = if (joinChoices.isNullOrEmpty()) View.GONE else View.VISIBLE
-            isEnabled = !saving && !changed
-        }
+        joinFold?.turn(!joinChoices.isNullOrEmpty())
+        joinButton?.isEnabled = !saving && !changed
     }
 
     /** The heading, the tag chips, and the field a new tag is typed in, closed until "+ New tag" opens it. */
@@ -856,13 +866,14 @@ class PassageEditorScreen(
             setHint(R.string.passage_editor_new_tag_hint)
             filters = arrayOf(InputFilter.LengthFilter(TagChoice.MAX_NAME))
             imeOptions = EditorInfo.IME_ACTION_DONE
-            visibility = View.GONE
             setOnEditorActionListener { _, _, _ ->
                 newTag()
                 true
             }
         }
         tagField = field
+        val fieldFold = fold(field, Metrics.SPACE_M)
+        tagFieldFold = fieldFold
         fun below(space: Int) = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(space) }
@@ -870,7 +881,7 @@ class PassageEditorScreen(
             orientation = LinearLayout.VERTICAL
             addView(heading)
             addView(flow, below(Metrics.SPACE_M))
-            addView(field, below(Metrics.SPACE_M))
+            addView(fieldFold)
         }
     }
 
@@ -890,7 +901,7 @@ class PassageEditorScreen(
                 setOnClickListener { switchTag(offered) }
             })
         }
-        if (tagField?.visibility != View.VISIBLE) {
+        if (tagFieldFold?.isOpen != true) {
             flow.addView(Chip(context, theme, clock).apply {
                 setText(R.string.passage_editor_new_tag)
                 setOnClickListener { openNewTag() }
@@ -909,7 +920,8 @@ class PassageEditorScreen(
     fun openNewTag() {
         val field = tagField ?: return
         if (saving) return
-        field.visibility = View.VISIBLE
+        // The keyboard may be up before the field is wholly open.
+        tagFieldFold?.show(true, onEnd = ::showTagField)
         field.requestFocus()
         field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0)
         renderTags()
@@ -934,7 +946,7 @@ class PassageEditorScreen(
         field.setText("")
         field.clearFocus()
         field.context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken, 0)
-        field.visibility = View.GONE
+        tagFieldFold?.turn(false)
         renderTags()
     }
 
@@ -964,6 +976,8 @@ class PassageEditorScreen(
         this.field = field
         val untypeableNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond)
         this.untypeableNote = untypeableNote
+        val untypeableFold = fold(untypeableNote, Metrics.SPACE_S)
+        this.untypeableFold = untypeableFold
         val putBack = Chip(context, theme, clock).apply { setOnClickListener { askPutBack() } }
         this.putBack = putBack
         val done = Chip(context, theme, clock).apply {
@@ -978,9 +992,10 @@ class PassageEditorScreen(
             addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             addView(done)
         }
-        val changedNote = Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply {
-            setText(R.string.passage_editor_changed)
-        }
+        val changedNote = fold(
+            Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { setText(R.string.passage_editor_changed) },
+            Metrics.SPACE_S,
+        )
         this.changedNote = changedNote
         fun below() = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -988,9 +1003,9 @@ class PassageEditorScreen(
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(field)
-            addView(untypeableNote, below())
+            addView(untypeableFold)
             addView(actions, below())
-            addView(changedNote, below())
+            addView(changedNote)
         }
     }
 
@@ -1051,7 +1066,7 @@ class PassageEditorScreen(
             typed -> Typeable.untypeableInAny(text, listOf(language) + BookNameLanguage.entries)
             else -> Typeable.untypeable(text, language)
         }
-        note.visibility = if (untypeable.isEmpty()) View.GONE else View.VISIBLE
+        untypeableFold?.turn(untypeable.isNotEmpty())
         if (untypeable.isNotEmpty()) {
             note.text = note.context.getString(R.string.passage_editor_untypeable, untypeable.joinToString("  ", transform = Typeable::shown))
         }
@@ -1163,7 +1178,7 @@ class PassageEditorScreen(
         if (saving) return
         if (edited.editing) closeField()
         // A tag typed and not yet put on with the keyboard's Done goes with the passage too.
-        if (tagField?.visibility == View.VISIBLE) newTag()
+        if (tagFieldFold?.isOpen == true) newTag()
         if (saved != null && !changed) return leave()
         saving = true
         refresh()
@@ -1227,7 +1242,7 @@ class PassageEditorScreen(
         scripture?.let { label -> label.post { refreshCut(label) } }
         val editing = address != null && edited.editing
         card?.visibility = if (address != null && !editing) View.VISIBLE else View.GONE
-        tagsBlock?.visibility = if (address != null) View.VISIBLE else View.GONE
+        tagsBlock?.turn(address != null)
         fieldBlock?.visibility = if (editing) View.VISIBLE else View.GONE
         editLink?.visibility = if (editable && (edited.fetched != null || missing || typed)) View.VISIBLE else View.GONE
         putBack?.let { chip ->
@@ -1237,7 +1252,7 @@ class PassageEditorScreen(
         // Own text has no translation's text it was changed from; a saved text is known to be changed
         // only once the translation's has come.
         val changedByHand = edited.own != null && !typed &&(passageId == null || edited.fetched != null)
-        changedNote?.visibility = if (changedByHand) View.VISIBLE else View.GONE
+        changedNote?.turn(changedByHand)
         showUntypeable()
         refreshMixedUp()
         refreshRepeat()

@@ -300,7 +300,6 @@ class HomeScreen(
         column.addView(messages, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             marginStart = edge
             marginEnd = edge
-            topMargin = theme.dp(Metrics.SPACE_S)
         })
         column.addView(Space(context), LinearLayout.LayoutParams(0, 0, ABOVE))
 
