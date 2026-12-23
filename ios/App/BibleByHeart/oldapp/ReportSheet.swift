@@ -11,7 +11,7 @@ enum ReportSheet {
         let text = MoveReport.text(
             intro: intro,
             reason: reason,
-            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            appVersion: AppVersion.build,
             iosVersion: UIDevice.current.systemVersion
         )
         var mail = URLComponents()

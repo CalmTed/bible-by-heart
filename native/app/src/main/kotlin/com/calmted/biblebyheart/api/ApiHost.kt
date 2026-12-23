@@ -28,7 +28,14 @@ object ApiHost {
 
     val URL: String = SERVER.url
 
-    /** [versionName] with the build type and server, such as "0.3.12+debug.staging". */
-    fun buildName(versionName: String, buildType: String, server: Server): String =
-        "$versionName+$buildType.${server.label}"
+    /**
+     * [versionName] with the build number, the build type unless it is a release, and the server,
+     * such as "0.3.12+261221123.debug.staging" or "0.3.12+261221123.production".
+     */
+    fun buildName(versionName: String, buildNumber: Long, buildType: String, server: Server): String {
+        val type = if (buildType == RELEASE) "" else "$buildType."
+        return "$versionName+$buildNumber.$type${server.label}"
+    }
+
+    private const val RELEASE = "release"
 }

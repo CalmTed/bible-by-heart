@@ -28,6 +28,7 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.ReminderTimeDialog
+import com.calmted.biblebyheart.stats.momentLabel
 import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.sync.SyncLine
 import com.calmted.biblebyheart.sync.SyncState
@@ -292,7 +293,7 @@ class SettingsScreen(
             opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
                 context.getString(R.string.settings_feedback_line)
             }) { report() },
-            plain(context, RowIcons.INFO, R.string.app_name, context.getString(R.string.settings_version, AppVersion.of(context))),
+            plain(context, RowIcons.INFO, R.string.app_name, AppVersion.line(context)),
             opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, LegalLinks.privacy(context)) },
             opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, LegalLinks.TERMS) },
             toggle(
@@ -478,9 +479,10 @@ class SettingsScreen(
     /** When a sync went to the end: the time alone today, else the date with it, in the interface's language. */
     private fun syncedAt(context: Context, at: Long): String {
         val zone = ZoneId.systemDefault()
+        val locale = context.resources.configuration.locales[0]
         val time = Instant.ofEpochMilli(at).atZone(zone)
-        val pattern = if (time.toLocalDate() == LocalDate.now(zone)) "HH:mm" else "d MMM, HH:mm"
-        return DateTimeFormatter.ofPattern(pattern, context.resources.configuration.locales[0]).format(time)
+        if (time.toLocalDate() != LocalDate.now(zone)) return momentLabel(at, System.currentTimeMillis(), zone, locale)
+        return DateTimeFormatter.ofPattern("HH:mm", locale).format(time)
     }
 
     /**

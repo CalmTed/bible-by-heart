@@ -184,6 +184,7 @@ final class ReportScreen: Screen {
         let column = newColumn(theme)
         column.addContent(titleRow(theme, strings("report_title")))
         column.addContent(Label(theme: theme, style: .body, text: strings("report_intro_iphone"), color: p.textSecond), top: Metrics.spaceS)
+        column.addContent(Label(theme: theme, style: .caption, text: AppVersion.line(strings), color: p.textSecond), top: Metrics.spaceS)
         let input = TextArea(theme: theme, style: .body, minLines: Self.inputLines, hint: strings("report_hint"))
         input.delegate = textWatch
         textWatch.onChange = { [weak self] in self?.updateSend() }

@@ -146,6 +146,10 @@ class ReportScreen(
             Label(context, theme, TextStyle.BODY, theme.palette.textSecond).apply { setText(R.string.report_intro) },
             Metrics.SPACE_S,
         )
+        column.addContent(
+            Label(context, theme, TextStyle.CAPTION, theme.palette.textSecond).apply { text = AppVersion.line(context) },
+            Metrics.SPACE_S,
+        )
         val input = Input(context, theme).apply {
             // An id lets the platform keep the typed text when the screen is built again.
             id = TEXT

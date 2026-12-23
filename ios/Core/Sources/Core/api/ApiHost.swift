@@ -20,8 +20,10 @@ public enum ApiHost {
     /// with rather than guess one.
     public static func server(_ label: String) -> Server? { Server(rawValue: label) }
 
-    /// `versionName` with the build type and server, such as "0.3.12+debug.staging".
-    public static func buildName(_ versionName: String, buildType: String, server: Server) -> String {
-        "\(versionName)+\(buildType).\(server.label)"
+    /// `versionName` with the build number, the build type unless it is a release, and the server,
+    /// such as "0.3.12+261221123.debug.staging" or "0.3.12+261221123.production".
+    public static func buildName(_ versionName: String, buildNumber: String, buildType: String, server: Server) -> String {
+        let type = buildType == "release" ? "" : "\(buildType)."
+        return "\(versionName)+\(buildNumber).\(type)\(server.label)"
     }
 }

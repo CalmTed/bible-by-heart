@@ -70,7 +70,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let data = AppData(
             interfaceLanguage: BookNameLanguage.of(strings.language.code) ?? .english,
             selectedTagName: strings("tag_selected_name"),
-            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            appVersion: AppVersion.build,
             systemVersion: UIDevice.current.systemVersion,
             storage: .app,
             executor: .forApp(),

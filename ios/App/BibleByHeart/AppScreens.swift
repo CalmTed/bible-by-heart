@@ -756,7 +756,6 @@ final class AppScreens {
         weak var shown: SettingsScreen?
         let settings = SettingsScreen(
             kind: Self.settingsKind, theme: theme, clock: clock, strings: strings,
-            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
             loadSettings: { onLoaded in
                 let loaded = OnMain(onLoaded)
                 data.loadSettings { result in MainActor.assumeIsolated { loaded.value(result) } }
@@ -1090,7 +1089,7 @@ final class AppScreens {
         let data = data
         return LogScreen(
             kind: Self.logKind, theme: theme, clock: clock, strings: strings,
-            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
+            version: AppVersion.build,
             loadEntries: { onLoaded in
                 let loaded = OnMain(onLoaded)
                 data.loadLog { result in MainActor.assumeIsolated { loaded.value(result) } }

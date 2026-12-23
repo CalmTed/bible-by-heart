@@ -353,6 +353,7 @@
 "settings_feedback" = "Зворотний зв'язок";
 "settings_feedback_line" = "Помилка чи побажання";
 "settings_version" = "Версія %1$@";
+"settings_version_built" = "Версія %1$@, збірка від %2$@";
 "settings_privacy" = "Політика конфіденційності";
 "settings_privacy_url" = "https://biblebyheart.app/static/bible-by-heart-privacy-policy-uk.html";
 "settings_terms" = "Умови використання";

@@ -25,7 +25,6 @@ final class SettingsScreen: Screen {
     private let theme: () -> Theme
     private let clock: FrameClock
     private let strings: Strings
-    private let version: String
     private let loadSettings: Load
     private let changeSettings: Change
     private let relook: () -> Void
@@ -83,7 +82,6 @@ final class SettingsScreen: Screen {
         theme: @escaping () -> Theme,
         clock: FrameClock,
         strings: Strings,
-        version: String,
         loadSettings: @escaping Load,
         changeSettings: @escaping Change,
         relook: @escaping () -> Void,
@@ -109,7 +107,6 @@ final class SettingsScreen: Screen {
         self.theme = theme
         self.clock = clock
         self.strings = strings
-        self.version = version
         self.loadSettings = loadSettings
         self.changeSettings = changeSettings
         self.relook = relook
@@ -349,7 +346,7 @@ final class SettingsScreen: Screen {
             opens(BugIcon.of(accent), "settings_feedback", subtitle: { [strings] _ in strings("settings_feedback_line") }) { [weak self] in
                 self?.report()
             },
-            plain(RowIcons.info, "app_name", subtitle: strings.format("settings_version", version)),
+            plain(RowIcons.info, "app_name", subtitle: AppVersion.line(strings)),
             opens(RowIcons.shield, "settings_privacy") { [strings] in openWebLink(LegalLinks.privacy(strings)) },
             opens(RowIcons.doc, "settings_terms") { openWebLink(LegalLinks.terms) },
             toggle(
@@ -611,9 +608,10 @@ final class SettingsScreen: Screen {
     /// When a sync went to the end: the time alone today, else the date with it, in the interface's language.
     private func syncedAt(_ at: Int64) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(at) / 1000)
+        guard Calendar.current.isDateInToday(date) else { return momentLabel(at, now: Date(), locale: strings.locale) }
         let format = DateFormatter()
-        format.locale = Locale(identifier: strings.language.code)
-        format.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "d MMM, HH:mm"
+        format.locale = strings.locale
+        format.dateFormat = "HH:mm"
         return format.string(from: date)
     }
 

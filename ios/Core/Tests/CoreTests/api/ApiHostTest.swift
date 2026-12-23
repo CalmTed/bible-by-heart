@@ -13,17 +13,22 @@ final class ApiHostTest: XCTestCase {
         XCTAssertNil(ApiHost.server(""))
     }
 
-    func testTheBuildNameSaysTheBuildTypeAndServer() {
-        XCTAssertEqual("0.3.12+debug.staging", ApiHost.buildName("0.3.12", buildType: "debug", server: .staging))
-        XCTAssertEqual("0.3.12+release.production", ApiHost.buildName("0.3.12", buildType: "release", server: .production))
+    func testTheBuildNameSaysItsNumberTypeAndServer() {
+        XCTAssertEqual(
+            "0.3.12+261221123.debug.staging",
+            ApiHost.buildName("0.3.12", buildNumber: "261221123", buildType: "debug", server: .staging))
+        XCTAssertEqual(
+            "0.3.12+261221123.production",
+            ApiHost.buildName("0.3.12", buildNumber: "261221123", buildType: "release", server: .production))
     }
 
     func testEveryBuildNameIsAVersionTheApiTakes() throws {
         // The API takes an appVersion of at most 32 letters, digits, dots, pluses and dashes.
         let takes = try NSRegularExpression(pattern: "^[0-9A-Za-z.+-]{1,32}$")
-        for type in ["debug", "release"] {
-            for server in ApiHost.Server.allCases {
-                let name = ApiHost.buildName("10.10.10", buildType: type, server: server)
+        // A debug build never talks to production.
+        for (type, servers) in [("debug", [ApiHost.Server.staging]), ("release", ApiHost.Server.allCases)] {
+            for server in servers {
+                let name = ApiHost.buildName("10.10.10", buildNumber: "261221123", buildType: type, server: server)
                 XCTAssertNotNil(takes.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)), name)
             }
         }

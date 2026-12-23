@@ -55,6 +55,9 @@ $bundleId = 'com.CalmTed.bibleByHeart'
 $simulatorName = 'bbh'
 $simulatorType = 'com.apple.CoreSimulator.SimDeviceType.iPhone-16'
 $screenshotDir = Join-Path $appRepo 'ios\build\screenshots'
+# The version of package.json and the build time in UTC as the build number, as in scripts/iosRelease.sh.
+$appVersion = [regex]::Match([System.IO.File]::ReadAllText((Join-Path $appRepo 'package.json')), '"version"\s*:\s*"([^"]+)"').Groups[1].Value
+$buildNumber = (Get-Date).ToUniversalTime().ToString('yyMMddHHmm').Substring(0, 9)
 $sshOptions = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5')
 
 function Invoke-Mac([string]$script) {
@@ -111,7 +114,7 @@ xcrun simctl bootstatus "`$id" -b >/dev/null
 }
 
 function Get-XcodeArgs {
-  "-project $project -scheme $scheme -destination 'platform=iOS Simulator,name=$simulatorName' -derivedDataPath build/DerivedData -quiet"
+  "-project $project -scheme $scheme -destination 'platform=iOS Simulator,name=$simulatorName' -derivedDataPath build/DerivedData -quiet MARKETING_VERSION=$appVersion CURRENT_PROJECT_VERSION=$buildNumber"
 }
 
 function Get-FailuresScript {
