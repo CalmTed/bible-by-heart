@@ -50,6 +50,9 @@ public enum TrainingPlan {
         }
     }
 
+    /// The highest level asked in two kinds; a chosen passage up to it is asked in both.
+    private static let highestOfTwoKinds = PassageLevel.two
+
     /// Makes a passage's test at a level from the library, text and history a session draws on:
     /// `passages` and those of them `withText`, as `textOf` gives them.
     public final class Maker {
@@ -77,8 +80,18 @@ public enum TrainingPlan {
             self.random = random
         }
 
-        /// A test for `passage` at `level`, its level `standing`; level 3 asks its "in order"
-        /// kind, by chance, only in `developerMode`.
+        private struct KindKey: Hashable {
+            let level: PassageLevel
+            let passageId: String?
+        }
+
+        /// How many more tests of the first kind than of the second were made at a level, of all
+        /// passages and of each one by its id.
+        private var firstKindLead: [KindKey: Int] = [:]
+
+        /// A test for `passage` at `level`, its level `standing`. Of the two kinds of levels 1 and 2
+        /// it is the one the passage was asked less so far, else the one all were, else by chance.
+        /// Level 3 asks its "in order" kind, by chance, only in `developerMode`.
         public func at(_ passage: Passage, _ level: PassageLevel, _ standing: LevelStanding, developerMode: Bool = false)
             throws(InvalidValue) -> AskedTest
         {
@@ -92,11 +105,25 @@ public enum TrainingPlan {
                     developerMode && random.nextBoolean()
                     ? Level32Generator.create(input, passage) : Level30Generator.create(input, passage)
             case .two:
-                planned = random.nextBoolean() ? Level20Generator.create(input, passage) : Level21Generator.create(withText, passage)
+                planned = firstKind(passage, asked) ? Level20Generator.create(input, passage) : Level21Generator.create(withText, passage)
             case .one:
-                planned = random.nextBoolean() ? Level10Generator.create(input, passage) : Level11Generator.create(withText, passage)
+                planned = firstKind(passage, asked) ? Level10Generator.create(input, passage) : Level11Generator.create(withText, passage)
+            }
+            if asked <= TrainingPlan.highestOfTwoKinds {
+                // Counted by the kind made: a small library gives the first kind in the second's place.
+                let lead = planned.level == .l10 || planned.level == .l20 ? 1 : -1
+                firstKindLead[KindKey(level: asked, passageId: nil), default: 0] += lead
+                firstKindLead[KindKey(level: asked, passageId: passage.id), default: 0] += lead
             }
             return try ask(planned, passage, standing)
+        }
+
+        /// Whether `passage` is asked at `level` in its first kind now.
+        private func firstKind(_ passage: Passage, _ level: PassageLevel) -> Bool {
+            for key in [KindKey(level: level, passageId: passage.id), KindKey(level: level, passageId: nil)] {
+                if let lead = firstKindLead[key], lead != 0 { return lead < 0 }
+            }
+            return random.nextBoolean()
         }
 
         /// The test `planned` for `passage` as the screen asks it, the passage's level `standing`.
@@ -162,7 +189,7 @@ public enum TrainingPlan {
 
     /// The session of the passages `passageIds` alone, archived or not, each at its level: asked
     /// in rounds in the order given, one test each a round, until at least `fewestChosenTests` are
-    /// asked. A passage gone or without text is left out; none left, no tests. `historyOf` gives
+    /// asked and each passage of a level with two kinds had both. A passage gone or without text is left out; none left, no tests. `historyOf` gives
     /// the tests the passages asked learn from.
     public static func these(
         _ passageIds: [String],
@@ -182,8 +209,8 @@ public enum TrainingPlan {
         let chosen = picked.map { ($0, LevelStanding.of($0, history)) }
         let rounds = chosen.isEmpty ? 0 : (fewestChosenTests + chosen.count - 1) / chosen.count
         var tests: [AskedTest] = []
-        for _ in 0..<rounds {
-            for (passage, standing) in chosen {
+        for round in 0..<max(rounds, 2) {
+            for (passage, standing) in chosen where round < rounds || passage.level <= highestOfTwoKinds {
                 tests.append(try maker.at(passage, passage.level, standing, developerMode: developerMode))
             }
         }

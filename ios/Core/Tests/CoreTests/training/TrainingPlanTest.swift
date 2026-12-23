@@ -214,8 +214,28 @@ final class TrainingPlanTest: XCTestCase {
         let library = [try john(), try romans(), try F.passage("psalm", try addr(18, 23, 1))]
         func asked(_ ids: String...) throws -> [String] { try these(ids, library).tests.map(\.planned.passageId) }
         XCTAssertEqual(["romans", "john", "romans", "john"], try asked("romans", "john"))
-        XCTAssertEqual(["psalm", "john", "romans"], try asked("psalm", "john", "romans"))
+        let typed = [try john(.four), try F.passage("psalm", try addr(18, 23, 1), maxLevel: .four)]
+        XCTAssertEqual(["psalm", "john", "psalm", "john"], try these(["psalm", "john"], typed).tests.map(\.planned.passageId))
         XCTAssertEqual(["john", "john", "john"], try asked("gone", "john", "john"))
+    }
+
+    func testRepeatingPassagesAsksEachOneInBothKinds() throws {
+        let library = try (1...6).map { try F.passage("p\($0)", try addr(0, 1, $0)) }
+        for count in 1...4 {
+            var kinds: [String: Set<TestLevel>] = [:]
+            for asked in try these(library.prefix(count).map(\.id), library).tests {
+                kinds[asked.planned.passageId, default: []].insert(asked.planned.level)
+            }
+            XCTAssertEqual(Array(repeating: [.l10, .l11], count: count), Array(kinds.values))
+        }
+    }
+
+    func testASessionAsksTheTwoKindsEvenly() throws {
+        let library = try (1...10).map { try F.passage("p\($0)", try addr(0, 1, $0)) }
+        for seed in F.seeds.prefix(20) {
+            let levels = try tests(library, seed: seed).map(\.planned.level)
+            XCTAssertEqual(levels.count / 2, levels.filter { $0 == .l10 }.count)
+        }
     }
 
     func testASessionOfAPassageGoneOrWithoutTextAsksNothing() throws {

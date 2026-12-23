@@ -29,8 +29,8 @@ public enum ReminderTimes {
             firstOfDays[day] = min(firstOfDays[day] ?? finished, finished)
         }
         let begun = firstOfDays.values.map { first in
-            let time = time(of: first, in: zone)
-            return time.hour * 60 + time.minute
+            let clock = time(of: first, in: zone)
+            return clock.hour * 60 + clock.minute
         }
         guard let minute = reminderMinute(begun) else { return fallback }
         return LocalTime(checked: minute / 60, minute % 60)

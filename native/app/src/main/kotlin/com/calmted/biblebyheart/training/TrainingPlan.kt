@@ -20,9 +20,10 @@ import kotlin.random.Random
  * The tests a training session asks: one test for each passage its train mode picks among those
  * that are not archived and have text (see [TrainModePassages.pick]), or a few tests of chosen
  * passages (see [these]). Each is asked at the mode's level, else at the passage's, at most
- * [HIGHEST_ASKED]: level 1 as one of its two kinds, left to chance;
- * level 2 as one of its two kinds, left to chance: placing the text in the address picker, or
- * finding the passage at an address by typing its first words; level 3 by putting missing words back,
+ * [HIGHEST_ASKED]: level 1 as one of its two kinds, picking the address or the text;
+ * level 2 as one of its two kinds: placing the text in the address picker, or
+ * finding the passage at an address by typing its first words (the two kinds of both levels are asked
+ * evenly, see [Maker.at]); level 3 by putting missing words back,
  * or, in developer mode and left to chance, its phrases in order;
  * levels 4 and 5 by typing the passage.
  */
@@ -32,6 +33,9 @@ object TrainingPlan {
 
     /** The fewest tests a session of chosen passages asks: one passage is asked this many times. */
     const val FEWEST_CHOSEN_TESTS = 3
+
+    /** The highest level asked in two kinds; a chosen passage up to it is asked in both. */
+    private val HIGHEST_OF_TWO_KINDS = PassageLevel.TWO
 
     /** The mode a session takes when no train mode is turned on: every passage at its own level, oldest trained first. */
     val EVERY_PASSAGE = TrainMode(id = "", updatedAt = 0L, name = "")
@@ -69,8 +73,15 @@ object TrainingPlan {
         val withText = TestInput(withText, history, textOf, random)
 
         /**
-         * A test for [passage] at [level], its level [standing]; level 3 asks its "in order" kind,
-         * by chance, only in [developerMode].
+         * How many more tests of the first kind than of the second were made at a level, of all
+         * passages and of each one by its id.
+         */
+        private val firstKindLead = HashMap<Pair<PassageLevel, String?>, Int>()
+
+        /**
+         * A test for [passage] at [level], its level [standing]. Of the two kinds of levels 1 and 2 it
+         * is the one the passage was asked less so far, else the one all were, else by chance. Level 3
+         * asks its "in order" kind, by chance, only in [developerMode].
          */
         fun at(passage: Passage, level: PassageLevel, standing: LevelStanding, developerMode: Boolean = false): AskedTest {
             val asked = minOf(level, HIGHEST_ASKED)
@@ -80,11 +91,22 @@ object TrainingPlan {
                 asked == PassageLevel.THREE ->
                     if (developerMode && random.nextBoolean()) Level32Generator.create(input, passage) else Level30Generator.create(input, passage)
                 asked == PassageLevel.TWO ->
-                    if (random.nextBoolean()) Level20Generator.create(input, passage) else Level21Generator.create(withText, passage)
-                random.nextBoolean() -> Level10Generator.create(input, passage)
+                    if (firstKind(passage, asked)) Level20Generator.create(input, passage) else Level21Generator.create(withText, passage)
+                firstKind(passage, asked) -> Level10Generator.create(input, passage)
                 else -> Level11Generator.create(withText, passage)
             }
+            if (asked <= HIGHEST_OF_TWO_KINDS) {
+                // Counted by the kind made: a small library gives the first kind in the second's place.
+                val lead = if (planned.level == TestLevel.L10 || planned.level == TestLevel.L20) 1 else -1
+                for (key in listOf(asked to null, asked to passage.id)) firstKindLead.merge(key, lead, Int::plus)
+            }
             return ask(planned, passage, standing)
+        }
+
+        /** Whether [passage] is asked at [level] in its first kind now. */
+        private fun firstKind(passage: Passage, level: PassageLevel): Boolean {
+            val lead = listOf(level to passage.id, level to null).firstNotNullOfOrNull { key -> firstKindLead[key]?.takeIf { it != 0 } }
+            return if (lead == null) random.nextBoolean() else lead < 0
         }
 
         /** The test [planned] for [passage] as the screen asks it, the passage's level [standing]. */
@@ -144,7 +166,7 @@ object TrainingPlan {
     /**
      * The session of the passages [passageIds] alone, archived or not, each at its level: asked in
      * rounds in the order given, one test each a round, until at least [FEWEST_CHOSEN_TESTS] are
-     * asked. A passage gone or without text is left out; none left, no tests. [historyOf] gives
+     * asked and each passage of a level with two kinds had both. A passage gone or without text is left out; none left, no tests. [historyOf] gives
      * the tests the passages asked learn from.
      */
     fun these(
@@ -163,7 +185,11 @@ object TrainingPlan {
         val maker = Maker(passages, withText, history, textOf, languageOf, random)
         val chosen = picked.map { it to LevelStanding.of(it, history) }
         val rounds = if (chosen.isEmpty()) 0 else (FEWEST_CHOSEN_TESTS + chosen.size - 1) / chosen.size
-        val tests = (1..rounds).flatMap { chosen.map { (passage, standing) -> maker.at(passage, passage.level, standing, developerMode) } }
+        val tests = (1..maxOf(rounds, 2)).flatMap { round ->
+            chosen
+                .filter { (passage, _) -> round <= rounds || passage.level <= HIGHEST_OF_TWO_KINDS }
+                .map { (passage, standing) -> maker.at(passage, passage.level, standing, developerMode) }
+        }
         return Session(RecordId.random(), tests, maker, developerMode)
     }
 
