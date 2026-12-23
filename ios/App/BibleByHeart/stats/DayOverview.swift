@@ -2,7 +2,7 @@ import Core
 import UIKit
 
 /// The one card at the top of a day: the day's score, time spent and verses in a row, then the
-/// milestones reached on it and "Rose a level" when a passage rose.
+/// milestones reached on it and each passage that rose, with its new level.
 @MainActor
 enum DayOverview {
     /// The card of `summary`.
@@ -27,7 +27,9 @@ enum DayOverview {
         for milestone in summary.milestones {
             card.addArrangedSubview(line(theme, MilestoneText.name(strings, milestone)))
         }
-        if summary.rose { card.addArrangedSubview(line(theme, strings("calendar_rose_a_level"))) }
+        for test in summary.risen {
+            card.addArrangedSubview(line(theme, strings.format("calendar_new_level", test.newLevel ?? test.level, test.address)))
+        }
         return card
     }
 

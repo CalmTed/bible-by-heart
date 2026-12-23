@@ -202,6 +202,6 @@ class HistoryReadsDeviceTest {
             )
             DaySummary.load(parts, day, BookNameLanguage.ENGLISH, zone, lived.now).also { assertEquals(day.toString(), expected, it) }
         }
-        assertTrue("some day has a level risen", loaded.any { it.rose })
+        assertTrue("some day has a level risen", loaded.any { it.risen.isNotEmpty() })
     }
 }

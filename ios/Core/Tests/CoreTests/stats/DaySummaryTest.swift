@@ -222,10 +222,11 @@ final class DaySummaryTest: XCTestCase {
         XCTAssertEqual([], summary.toRepeat)
     }
 
-    func testADayWhereAPassageRoseIsMarkedRose() throws {
+    func testADayNamesThePassagesThatRose() throws {
         let john = try passage("john", reached: [.two: try at("2026-12-03T09:11")])
         let risen = [try test("2026-12-03T09:00", level: .l10), try test("2026-12-03T09:10", level: .l11)]
-        XCTAssertTrue(try summary(risen, [john]).rose)
-        XCTAssertFalse(try summary([try test("2026-12-03T09:00")], [try passage("john")]).rose)
+        XCTAssertEqual(["john"], try summary(risen, [john]).risen.map(\.passageId))
+        XCTAssertEqual([2], try summary(risen, [john]).risen.map(\.newLevel))
+        XCTAssertEqual([], try summary([try test("2026-12-03T09:00")], [try passage("john")]).risen.map(\.passageId))
     }
 }

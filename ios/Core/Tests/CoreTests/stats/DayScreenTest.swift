@@ -40,4 +40,10 @@ final class DayScreenTest: XCTestCase {
         XCTAssertEqual(try LocalTimes.date("2026-12-20"), week.last)
         XCTAssertEqual(Array(1...7), week.map(\.dayOfWeek))
     }
+
+    func testTheWeekRunsFromMondayToSunday() throws {
+        let monday = try LocalDate(year: 2026, month: 12, day: 21)
+        XCTAssertTrue(Core.DayScreen.sameWeek(monday, monday.plusDays(6)))
+        XCTAssertFalse(Core.DayScreen.sameWeek(monday, monday.plusDays(-1)))
+    }
 }

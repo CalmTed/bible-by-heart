@@ -165,7 +165,7 @@
     <string name="calendar_part_night">Night</string>
     <string name="calendar_test_detail">%1$s · %2$s</string>
     <string name="calendar_level_up">Level %1$d → %2$d</string>
-    <string name="calendar_rose_a_level">New level reached</string>
+    <string name="calendar_new_level">New level %1$d: %2$s</string>
     <string name="dialog_close">Close</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>

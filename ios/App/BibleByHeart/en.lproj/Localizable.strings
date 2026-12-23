@@ -103,7 +103,7 @@
 "calendar_part_night" = "Night";
 "calendar_test_detail" = "%1$@ · %2$@";
 "calendar_level_up" = "Level %1$ld → %2$ld";
-"calendar_rose_a_level" = "New level reached";
+"calendar_new_level" = "New level %1$ld: %2$@";
 "dialog_close" = "Close";
 "passage_list_title" = "Passages";
 "passage_list_add" = "Add a passage";

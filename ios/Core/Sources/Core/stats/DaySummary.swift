@@ -47,8 +47,19 @@ public struct DaySummary: Hashable, Sendable {
         self.toRepeat = toRepeat
     }
 
-    /// Whether a passage rose a level in one of the day's sessions.
-    public var rose: Bool { sessions.contains { $0.tests.contains { $0.newLevel != nil } } }
+    /// The passages that rose a level on the day, each once by the test that took it highest, in the
+    /// order they first rose.
+    public var risen: [DayTest] {
+        var tests: [DayTest] = []
+        for test in sessions.flatMap(\.tests) where test.newLevel != nil {
+            guard let at = tests.firstIndex(where: { $0.passageId == test.passageId }) else {
+                tests.append(test)
+                continue
+            }
+            if (test.newLevel ?? 0) > (tests[at].newLevel ?? 0) { tests[at] = test }
+        }
+        return tests
+    }
 
     /// The summary of `day` in `zone` as of `now`, addresses named as `interfaceLanguage` says
     /// for own text. Disk work: run it through `Storage`.

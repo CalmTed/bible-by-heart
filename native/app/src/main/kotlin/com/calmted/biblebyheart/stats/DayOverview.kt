@@ -12,7 +12,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
  * The one card at the top of a day: the day's score, time spent and verses in a row, then the
- * milestones reached on it and "Rose a level" when a passage rose.
+ * milestones reached on it and each passage that rose, with its new level.
  */
 internal object DayOverview {
     /** Lays the card of [summary] into [into]. */
@@ -37,8 +37,10 @@ internal object DayOverview {
         summary.milestones.forEach { milestone ->
             card.addView(line(context, theme, p.accent, MilestoneText.name(context.resources, milestone)), spaced(theme, Metrics.SPACE_M))
         }
-        if (summary.rose) {
-            card.addView(line(context, theme, p.accent, context.getString(R.string.calendar_rose_a_level)), spaced(theme, Metrics.SPACE_M))
+        summary.risen.forEach { test ->
+            card.addView(
+                line(context, theme, p.accent, context.getString(R.string.calendar_new_level, test.newLevel, test.address)), spaced(theme, Metrics.SPACE_M),
+            )
         }
         into.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }

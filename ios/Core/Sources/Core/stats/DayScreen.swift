@@ -12,6 +12,9 @@ public enum DayScreen {
         return forward ? summary.dayAfter : summary.dayBefore
     }
 
+    /// Whether `a` and `b` are of one Monday-to-Sunday week, so the week strip stands between them.
+    public static func sameWeek(_ a: LocalDate, _ b: LocalDate) -> Bool { WeekTotals.monday(a) == WeekTotals.monday(b) }
+
     /// The day a saved day screen showed, `saved` as it wrote it; `today` when none was saved.
     public static func day(saved: String?, today: LocalDate) -> LocalDate { saved.flatMap(LocalDate.parse) ?? today }
 

@@ -12,7 +12,8 @@ import UIKit
 /// Everything under the title follows a sideways drag: past halfway, or flicked, it slides out and
 /// the nearest day trained before or after slides in on a spring (`Core.DayScreen`), and `onDay`
 /// hears of it; with no day that way it resists and bounces back. A tap on the strip turns to that
-/// day the same way. The button runs `repeatPassages` with the passages' ids. The bug runs
+/// day the same way. The strip itself stands while the day changes within its week, only its ring
+/// moves; it slides along to a day of another week. The button runs `repeatPassages` with the passages' ids. The bug runs
 /// `report`. `load` hands over the day's summary, on the main thread, each time the screen comes
 /// into sight or its day changes.
 @MainActor
@@ -46,8 +47,11 @@ final class DayScreen: Screen {
     private var repeatButton: Button?
     private var allParts: [UIView] = []
 
-    /// The parts that move with a turn: everything under the title.
+    /// The parts that move with every turn: everything under the strip.
     private var moving: [UIView] = []
+
+    /// Whether the strip slides with the turn under way, known once its day is; nil while a finger may still choose.
+    private var stripSlides: Bool?
     private var turn: SideTurn?
 
     init(
@@ -91,15 +95,28 @@ final class DayScreen: Screen {
     private func tap(_ to: LocalDate) {
         if to == day { return }
         guard let turn else { return turnTo(to) }
+        stripSlides = false
         turn.go(forward: to > day) { [weak self] in self?.turnTo(to) }
     }
 
-    /// Shows `to`, any day, and loads it; the strip's ring and fill follow once it is loaded.
+    /// Puts the parts `offset` points from their places, the strip only when the day turned to is of another week.
+    private func place(_ offset: Float) {
+        let moved = CGAffineTransform(translationX: CGFloat(offset), y: 0)
+        moving.forEach { $0.transform = moved }
+        let neighbour = Core.DayScreen.neighbour(day, summary, forward: offset < 0)
+        let slides = stripSlides ?? neighbour.map { !Core.DayScreen.sameWeek(day, $0) } ?? false
+        strip?.transform = slides ? moved : .identity
+        if offset == 0 { stripSlides = nil }
+    }
+
+    /// Shows `to`, any day, and loads it; another week's strip follows once it is loaded.
     private func turnTo(_ to: LocalDate) {
         if to == day { return }
+        stripSlides = !Core.DayScreen.sameWeek(day, to)
         day = to
         onDay(day)
         showDate()
+        strip?.ringTo(day)
         // What the day before showed goes at once, so it never stands under the new date.
         clear()
         inARow?.isHidden = true
@@ -277,16 +294,14 @@ final class DayScreen: Screen {
         let scroll = ScreenScroll(column: column)
         self.scroll = scroll
         scroll.pin(in: root)
-        moving = [strip, date, inARow, note, overview, sessions, repeatButton]
+        moving = [date, inARow, note, overview, sessions, repeatButton]
         let turn = SideTurn(
             clock: clock, width: { [weak root] in Float(root?.bounds.width ?? 0) }, besideShown: false,
             can: { [weak self] forward in
                 guard let self else { return false }
                 return Core.DayScreen.neighbour(self.day, self.summary, forward: forward) != nil
             },
-            place: { [weak self] offset in
-                self?.moving.forEach { $0.transform = CGAffineTransform(translationX: CGFloat(offset), y: 0) }
-            },
+            place: { [weak self] in self?.place($0) },
             turn: { [weak self] in self?.step(forward: $0) }
         )
         root.turn = turn

@@ -41,7 +41,9 @@ import java.util.Date
  *
  * Everything under the title follows a sideways drag: past halfway, or flicked, it slides out and the
  * nearest day trained before or after slides in on a spring, and [onDay] hears of it; with no day
- * that way it resists and bounces back. A tap on the strip turns to that day the same way. The button runs [repeat] with the
+ * that way it resists and bounces back. A tap on the strip turns to that day the same way. The strip
+ * itself stands while the day changes within its week, only its ring moves; it slides along to a day
+ * of another week. The button runs [repeat] with the
  * passages' ids. The bug runs [report]. [load] hands over the day's summary, on the main thread,
  * each time the screen comes into sight or its day changes.
  */
@@ -79,8 +81,11 @@ class DayScreen(
     private var repeatButton: Button? = null
     private var parts: List<View> = emptyList()
 
-    /** The parts that move with a turn: everything under the title. */
+    /** The parts that move with every turn: everything under the strip. */
     private var moving: List<View> = emptyList()
+
+    /** Whether the strip slides with the turn under way, known once its day is; null while a finger may still choose. */
+    private var stripSlides: Boolean? = null
     private var turn: SideTurn? = null
 
     override fun save(out: Bundle) {
@@ -108,15 +113,30 @@ class DayScreen(
             turnTo(to)
             return
         }
+        stripSlides = false
         turn.go(forward = to > day) { turnTo(to) }
     }
 
-    /** Shows [to], any day, and loads it; the strip's ring and fill follow once it is loaded. */
+    private fun sameWeek(a: LocalDate, b: LocalDate): Boolean = WeekStrip.mondayOf(a) == WeekStrip.mondayOf(b)
+
+    /** Puts the parts [offset] pixels from their places, the strip only when the day turned to is of another week. */
+    private fun place(offset: Float) {
+        moving.forEach { it.translationX = offset }
+        val summary = summary?.takeIf { it.day == day }
+        val neighbour = if (offset < 0f) summary?.dayAfter else summary?.dayBefore
+        val slides = stripSlides ?: (neighbour != null && !sameWeek(day, neighbour))
+        strip?.translationX = if (slides) offset else 0f
+        if (offset == 0f) stripSlides = null
+    }
+
+    /** Shows [to], any day, and loads it; another week's strip follows once it is loaded. */
     private fun turnTo(to: LocalDate) {
         if (to == day) return
+        stripSlides = !sameWeek(day, to)
         day = to
         onDay(day)
         showDate()
+        strip?.ringTo(day)
         // What the day before showed goes at once, so it never stands under the new date.
         overview?.removeAllViews()
         sessions?.removeAllViews()
@@ -256,7 +276,7 @@ class DayScreen(
         val top = ReportButton.titleRow(context, theme, clock, heading, report)
         body.addView(top)
 
-        val strip = WeekStrip(context, this.theme) { tap(it) }
+        val strip = WeekStrip(context, this.theme, clock) { tap(it) }
         body.addView(strip, spaced(theme, Metrics.SPACE_XL))
         val date = Label(context, theme, TextStyle.HEADING).apply { gravity = Gravity.CENTER }
         body.addView(date, spaced(theme, Metrics.SPACE_L))
@@ -298,14 +318,14 @@ class DayScreen(
             setBackgroundColor(p.background)
             addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
-        moving = listOf(strip, date, inARow, note, overview, sessions, repeatButton)
+        moving = listOf(date, inARow, note, overview, sessions, repeatButton)
         val turn = SideTurn(
             clock,
             ViewConfiguration.get(context).scaledTouchSlop.toFloat(),
             width = { root.width.toFloat() },
             besideShown = false,
             can = ::canStep,
-            place = { offset -> moving.forEach { it.translationX = offset } },
+            place = ::place,
             turn = ::step,
         )
         root.turn = turn

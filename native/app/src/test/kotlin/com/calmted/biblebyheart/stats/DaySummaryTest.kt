@@ -271,7 +271,7 @@ class DaySummaryTest {
             test("2026-12-03T09:00", level = TestLevel.L10),
             test("2026-12-03T09:10", level = TestLevel.L11),
         )
-        assertTrue(summary(risen, listOf(john)).rose)
-        assertFalse(summary(listOf(test("2026-12-03T09:00")), listOf(passage("john"))).rose)
+        assertEquals(listOf("john" to 2), summary(risen, listOf(john)).risen.map { it.passageId to it.newLevel })
+        assertTrue(summary(listOf(test("2026-12-03T09:00")), listOf(passage("john"))).risen.isEmpty())
     }
 }

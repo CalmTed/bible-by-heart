@@ -36,8 +36,11 @@ data class DaySummary(
     val milestones: List<Milestone>,
     val toRepeat: List<DayRepeat>,
 ) {
-    /** Whether a passage rose a level in one of the day's sessions. */
-    val rose: Boolean get() = sessions.any { session -> session.tests.any { it.newLevel != null } }
+    /** The passages that rose a level on the day, each once by the test that took it highest, in the order they first rose. */
+    val risen: List<DayTest>
+        get() = sessions.flatMap { it.tests }.filter { it.newLevel != null }.groupBy { it.passageId }.values.map { tests ->
+            tests.maxBy { it.newLevel ?: 0 }
+        }
 
     companion object {
         /**
