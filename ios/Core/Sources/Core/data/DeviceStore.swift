@@ -86,6 +86,11 @@ public final class DeviceStore {
 
     public func setSyncedAt(_ at: Int64) throws { try setTime(Self.syncedAt, at) }
 
+    /// Forgets when the phone last synced: what a sync brings has to come again.
+    func forgetSyncedAt() throws {
+        try db.execute("DELETE FROM device WHERE key = ?", [.text(Self.syncedAt)])
+    }
+
     /// Forgets the choice and time of sync: they belong to the account signed in, asked again after the next sign-in.
     public func forgetSync() throws {
         try db.execute("DELETE FROM device WHERE key IN (?, ?)", [.text(Self.syncChoice), .text(Self.syncedAt)])

@@ -58,11 +58,11 @@ import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.SuggestionTexts
 import com.calmted.biblebyheart.suggestions.SuggestionList
 import com.calmted.biblebyheart.suggestions.Suggestions
-import com.calmted.biblebyheart.sync.OtherAccount
 import com.calmted.biblebyheart.sync.OtherRecords
 import com.calmted.biblebyheart.sync.SyncChoice
 import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.sync.SyncOwner
+import com.calmted.biblebyheart.sync.SyncQuestion
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.LevelRise
 import com.calmted.biblebyheart.training.SavedTraining
@@ -401,15 +401,15 @@ class AppData(context: Context) {
     }
 
     /**
-     * Another account's records on the phone, as the question before the first sync asks of them;
-     * null when there are none, or the phone does not know the id of the account signed in yet: then
-     * the sync itself stops before sending and the question is asked again. On the main thread.
+     * What the question before the first sync says on this phone; the plain one while the phone does
+     * not know the id of the account signed in: a sync itself stops before sending another account's
+     * records, and the question is asked again. On the main thread.
      */
-    fun loadOtherAccount(onRead: (OtherAccount?) -> Unit) {
+    fun loadSyncQuestion(onRead: (SyncQuestion) -> Unit) {
         storage.run({ parts ->
             val id = SessionStore(parts.device).load()?.accountId.orEmpty()
-            if (id.isEmpty()) null else SyncOwner.other(parts, id)
-        }) { read -> onRead(read.getOrNull()) }
+            if (id.isEmpty()) SyncQuestion() else SyncOwner.question(parts, id)
+        }) { read -> onRead(read.getOrDefault(SyncQuestion())) }
     }
 
     /** Sets the next reminder alarm; a failed write is only logged. */
@@ -620,7 +620,10 @@ class AppData(context: Context) {
     fun resetPhone(what: PhoneReset, onDone: (Boolean) -> Unit) {
         when (what) {
             PhoneReset.PASSAGES -> storage.removePassages { onDone(it.isSuccess) }
-            PhoneReset.HISTORY -> storage.removeHistory { onDone(it.isSuccess) }
+            PhoneReset.HISTORY -> storage.removeHistory {
+                if (it.isSuccess) sync.historyRemoved()
+                onDone(it.isSuccess)
+            }
             PhoneReset.ALL -> accounts.resetAll { onDone(it is AccountResult.Done) }
         }
     }

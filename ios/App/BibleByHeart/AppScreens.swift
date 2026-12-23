@@ -897,21 +897,21 @@ final class AppScreens {
     /// Opens the question before the first sync, once it is known whose records the phone holds.
     private func openSyncQuestion() {
         let from = navigator?.top
-        let opened = OnMain<(OtherAccount?) -> Void> { [weak self, weak from] other in
+        let opened = OnMain<(SyncQuestion) -> Void> { [weak self, weak from] asked in
             guard let self, let navigator = self.navigator, navigator.top === from else { return }
-            navigator.push(self.syncQuestion(other))
+            navigator.push(self.syncQuestion(asked))
         }
-        data.loadOtherAccount { other in MainActor.assumeIsolated { opened.value(other) } }
+        data.loadSyncQuestion { asked in MainActor.assumeIsolated { opened.value(asked) } }
     }
 
-    /// The question before the first sync, with `other` when the phone holds another account's
-    /// records; any answer goes back to where it was opened from. Restored, it asks as with none: a
+    /// The question before the first sync, as `asked` on this phone; any answer goes back to where it
+    /// was opened from. Restored, it is the plain one, also with another account's records: a
     /// sync stops before sending such records, and the question is asked again.
-    func syncQuestion(_ other: OtherAccount? = nil) -> Screen {
+    func syncQuestion(_ asked: SyncQuestion = SyncQuestion()) -> Screen {
         let data = data
         weak var question: Screen?
         let screen = SyncQuestionScreen(
-            kind: Self.syncQuestionKind, theme: theme, clock: clock, strings: strings, other: other
+            kind: Self.syncQuestionKind, theme: theme, clock: clock, strings: strings, asked: asked
         ) { [weak self] choice, records in
             // Someone else's language and look leave with their records, so the app is built again, its reminders too.
             data.chooseSync(choice, records) { MainActor.assumeIsolated { self?.relook() } }
@@ -1188,7 +1188,7 @@ final class AppScreens {
     func trySyncQuestion(_ other: OtherAccount? = nil) -> Screen {
         SyncQuestionScreen(
             kind: other == nil ? Self.trySyncQuestionKind : Self.trySyncQuestionOtherKind, theme: theme, clock: clock, strings: strings,
-            other: other
+            asked: SyncQuestion(other: other)
         ) { [weak self] _, _ in
             _ = self?.navigator?.back()
         }

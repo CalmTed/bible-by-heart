@@ -93,6 +93,24 @@ class SyncOwnerDeviceTest {
     }
 
     @Test
+    fun aHistoryRemovedFromThePhoneComesBackFromTheAccountWithTheNextSync() {
+        val storage = Storage(newFile("sync-owner-history"), inline) { now }
+        on(storage) { parts ->
+            parts.passages.save(passage("p1"))
+            parts.history.append(test("h1", "p1"))
+        }
+        assertEquals(AccountResult.Done(false), sync(storage, "anna"))
+        assertEquals(SyncQuestion(), on(storage) { SyncOwner.question(it, "anna") })
+
+        storage.removeHistory { it.getOrThrow() }
+        assertTrue(on(storage) { it.history.ids() }.isEmpty())
+        assertEquals(SyncQuestion(historyReturns = true), on(storage) { SyncOwner.question(it, "anna") })
+
+        assertEquals(AccountResult.Done(true), sync(storage, "anna"))
+        assertEquals(listOf("h1"), on(storage) { it.history.ids() }.toList())
+    }
+
+    @Test
     fun theSamePersonsRecordsJoinTheAccountSignedInAndAreNotAskedAgain() {
         val storage = annasPhone(newFile("sync-owner-add"))
         on(storage) { it.sync.forget() }

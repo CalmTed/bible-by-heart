@@ -8,6 +8,12 @@ import com.calmted.biblebyheart.data.Storage
  */
 data class OtherAccount(val unsynced: Int)
 
+/**
+ * What the question before a first sync has to say of the phone it is asked on: the [other] account
+ * whose records it holds, and whether the history removed from it comes back ([historyReturns]).
+ */
+data class SyncQuestion(val other: OtherAccount? = null, val historyReturns: Boolean = false)
+
 /** What the question before the first sync answers of [OtherAccount]'s records. */
 enum class OtherRecords {
     /** The same person: they join this account. */
@@ -38,6 +44,13 @@ object SyncOwner {
             copies.toSend(SyncStoredPhone.records(parts, copies)).count { it.part != SyncPart.SETTINGS }
         }
         return OtherAccount(unsynced)
+    }
+
+    /** What the question says on this phone to the person signed in to [account]; see [other]. */
+    fun question(parts: Storage.Parts, account: String): SyncQuestion {
+        val accounts = parts.sync.accounts()
+        val historyReturns = accounts[SyncLog.RECORDS] == account && SyncLog.HISTORY !in accounts
+        return SyncQuestion(other(parts, account), historyReturns)
     }
 
     /** Whether the phone holds no passage, test, tag or train mode of a person's, deleted ones included: only «Selected» and the built-in mode. */

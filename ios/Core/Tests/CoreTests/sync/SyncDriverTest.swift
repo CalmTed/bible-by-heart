@@ -170,6 +170,17 @@ final class SyncDriverTest: XCTestCase {
         XCTAssertFalse(rig.driver.state.historyComing)
     }
 
+    func testAHistoryRemovedIsComingAgainOnceSyncIsTurnedOn() {
+        let rig = Rig()
+        rig.driver.choose(.on)
+        rig.end(.done(true))
+        rig.driver.choose(.notNow)
+        rig.driver.historyRemoved()
+        XCTAssertFalse(rig.driver.state.historyComing)
+        rig.driver.choose(.on)
+        XCTAssertTrue(rig.driver.state.historyComing)
+    }
+
     func testSignedOutIsNoProblemToShowAndASignOutForgetsTheAgreement() {
         XCTAssertNil(SyncProblem.of(AccountResult<Bool>.unavailable(reason: AccountFlows.notSignedIn)))
         let rig = Rig()

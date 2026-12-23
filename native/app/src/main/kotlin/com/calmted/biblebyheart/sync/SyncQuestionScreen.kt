@@ -17,17 +17,19 @@ import com.calmted.biblebyheart.ui.theme.Theme
 /**
  * Asked once before anything leaves the phone for the account: what is kept there, and that the
  * server can read it. [choose] hears "Keep them in my account" ([SyncChoice.ON]) or "Not now". With
- * [other], the phone holds another account's records, and it asks whose they are first: the same
+ * another account in [asked], the phone holds another account's records, and it asks whose they are first: the same
  * person's join this account ([OtherRecords.ADD]), someone else's leave the phone ([OtherRecords.REMOVE]).
+ * A history removed from this phone is said to come back.
  * The sword stands in the room above the words, as on the welcome.
  */
 class SyncQuestionScreen(
     override val kind: String,
     private val theme: () -> Theme,
     private val clock: FrameClock,
-    private val other: OtherAccount?,
+    private val asked: SyncQuestion,
     private val choose: (SyncChoice, OtherRecords?) -> Unit,
 ) : Screen() {
+    private val other = asked.other
     private var parts: List<View> = emptyList()
 
     override fun createView(context: Context): View {
@@ -41,6 +43,9 @@ class SyncQuestionScreen(
         val body = { text: CharSequence -> Label(context, theme, TextStyle.BODY, p.textSecond).apply { this.text = text } }
         if (other == null) {
             column.addContent(Label(context, theme, TextStyle.TITLE).apply { setText(R.string.sync_question_title) }, Metrics.SPACE_XXL)
+            if (asked.historyReturns) {
+                column.addContent(Label(context, theme, TextStyle.BODY, p.text).apply { setText(R.string.sync_question_history) }, Metrics.SPACE_M)
+            }
             listOf(R.string.sync_question_what, R.string.sync_question_read, R.string.sync_question_delete).forEach { text ->
                 column.addContent(body(context.getString(text)), Metrics.SPACE_M)
             }

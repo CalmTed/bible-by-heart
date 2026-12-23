@@ -470,7 +470,11 @@ class SettingsScreen(
         val signedIn = page?.account != null
         val (title, text, confirm) = when (what) {
             PhoneReset.PASSAGES -> Triple(R.string.settings_remove_passages_title, R.string.settings_remove_passages_text, R.string.settings_remove_confirm)
-            PhoneReset.HISTORY -> Triple(R.string.settings_remove_history_title, R.string.settings_remove_history_text, R.string.settings_remove_confirm)
+            PhoneReset.HISTORY -> Triple(
+                R.string.settings_remove_history_title,
+                if (signedIn) R.string.settings_remove_history_text_account else R.string.settings_remove_history_text,
+                R.string.settings_remove_confirm,
+            )
             PhoneReset.ALL -> Triple(
                 R.string.settings_reset_all_title,
                 if (signedIn) R.string.settings_reset_all_text_account else R.string.settings_reset_all_text,

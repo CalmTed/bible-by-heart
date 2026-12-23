@@ -74,6 +74,7 @@ import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.sync.SyncChoice
 import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncQuestion
 import com.calmted.biblebyheart.sync.SyncQuestionScreen
 import com.calmted.biblebyheart.sync.OtherAccount
 import com.calmted.biblebyheart.sync.OtherRecords
@@ -224,7 +225,7 @@ class AppScreens(
     private val sync: SyncDriver,
     private val chooseSync: (SyncChoice, OtherRecords?, onGone: () -> Unit) -> Unit,
     private val syncToAsk: (onRead: (Boolean) -> Unit) -> Unit,
-    private val loadOtherAccount: (onRead: (OtherAccount?) -> Unit) -> Unit,
+    private val loadSyncQuestion: (onRead: (SyncQuestion) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -720,17 +721,17 @@ class AppScreens(
     /** Opens the question before the first sync, once it is known whose records the phone holds. */
     private fun openSyncQuestion() {
         val from = navigator.top
-        loadOtherAccount { other -> if (navigator.top === from) navigator.push(syncQuestion(other)) }
+        loadSyncQuestion { asked -> if (navigator.top === from) navigator.push(syncQuestion(asked)) }
     }
 
     /**
-     * The question before the first sync, with [other] when the phone holds another account's
-     * records; any answer goes back to where it was opened from. Restored, it asks as with none: a
+     * The question before the first sync, as [asked] on this phone; any answer goes back to where it
+     * was opened from. Restored, it is the plain one, also with another account's records: a
      * sync stops before sending such records, and the question is asked again.
      */
-    fun syncQuestion(other: OtherAccount? = null): Screen {
+    fun syncQuestion(asked: SyncQuestion = SyncQuestion()): Screen {
         lateinit var question: Screen
-        question = SyncQuestionScreen(SYNC_QUESTION, theme, clock, other) { choice, records ->
+        question = SyncQuestionScreen(SYNC_QUESTION, theme, clock, asked) { choice, records ->
             // Someone else's language and look leave with their records, so the app is built again.
             chooseSync(choice, records, relook)
             if (navigator.top === question) navigator.pop()
@@ -796,7 +797,7 @@ class AppScreens(
 
     /** The question before the first sync, as it is asked, with [other] as a sample; any answer only goes back, nothing is stored. */
     fun trySyncQuestion(other: OtherAccount? = null): Screen =
-        SyncQuestionScreen(if (other == null) TRY_SYNC_QUESTION else TRY_SYNC_QUESTION_OTHER, theme, clock, other) { _, _ -> navigator.back() }
+        SyncQuestionScreen(if (other == null) TRY_SYNC_QUESTION else TRY_SYNC_QUESTION_OTHER, theme, clock, SyncQuestion(other)) { _, _ -> navigator.back() }
 
     /** The note about old data not moved, with a sample reason; its buttons only go back. */
     fun tryMoveMissed(): Screen = MoveMissedScreen(

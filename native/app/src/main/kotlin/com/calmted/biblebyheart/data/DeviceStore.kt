@@ -91,6 +91,11 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setSyncedAt(at: Long) = setTime(SYNCED_AT, at)
 
+    /** Forgets when the phone last synced: what a sync brings has to come again. */
+    fun forgetSyncedAt() {
+        db.delete("device", "key = ?", arrayOf(SYNCED_AT))
+    }
+
     /** Forgets the choice and time of sync: they belong to the account signed in, asked again after the next sign-in. */
     fun forgetSync() {
         db.delete("device", "key IN (?, ?)", arrayOf(SYNC_CHOICE, SYNCED_AT))

@@ -147,6 +147,18 @@ class SyncDriverTest {
     }
 
     @Test
+    fun a_history_removed_is_coming_again_once_sync_is_turned_on() {
+        val rig = Rig()
+        rig.driver.choose(SyncChoice.ON)
+        rig.end(AccountResult.Done(true))
+        rig.driver.choose(SyncChoice.NOT_NOW)
+        rig.driver.historyRemoved()
+        assertFalse(rig.driver.state.historyComing)
+        rig.driver.choose(SyncChoice.ON)
+        assertTrue(rig.driver.state.historyComing)
+    }
+
+    @Test
     fun turned_off_stops_the_run_going_on_and_says_no_problem() {
         val rig = Rig()
         rig.driver.load(SyncChoice.ON, 700L)

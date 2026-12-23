@@ -184,7 +184,7 @@ class MainActivity : Activity() {
             data.sync,
             data::chooseSync,
             data::syncToAsk,
-            data::loadOtherAccount,
+            data::loadSyncQuestion,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {

@@ -80,6 +80,13 @@ public final class SyncDriver: @unchecked Sendable {
         ask()
     }
 
+    /// The history was removed from this phone: the next sync brings all of it, and until it has, the stats say it is coming.
+    public func historyRemoved() {
+        var next = state
+        next.lastAt = nil
+        show(next)
+    }
+
     /// Syncs now when the person agreed: on opening the app, the network back, after a training.
     public func ask() {
         if state.agreed { start(nil) }

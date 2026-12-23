@@ -128,7 +128,7 @@ class AppScreensTest {
         sync = SyncDriver({ _, _, _ -> }, { _, _ -> }, { 0L }, { }),
         chooseSync = { _, _, _ -> },
         syncToAsk = { },
-        loadOtherAccount = { },
+        loadSyncQuestion = { },
     )
 
     /** The days the day screen asked for, in order. */

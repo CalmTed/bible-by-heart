@@ -82,6 +82,24 @@
             }
         }
 
+        func testAHistoryRemovedFromThePhoneComesBackFromTheAccountWithTheNextSync() throws {
+            let storage = phone(try newDatabaseFile("sync-owner-history"))
+            let (p1, h1) = (try passage("p1"), test("h1", "p1"))
+            try read(storage) { parts in
+                try parts.passages.save(p1)
+                try parts.history.append(h1)
+            }
+            XCTAssertEqual(try sync(storage, "anna"), .done(false))
+            XCTAssertEqual(SyncQuestion(), try read(storage) { try SyncOwner.question($0, account: "anna") })
+
+            guard case .success = answer({ storage.removeHistory(onResult: $0) }) else { return XCTFail("not removed") }
+            XCTAssertTrue(try read(storage) { try $0.history.ids() }.isEmpty)
+            XCTAssertEqual(SyncQuestion(historyReturns: true), try read(storage) { try SyncOwner.question($0, account: "anna") })
+
+            XCTAssertEqual(try sync(storage, "anna"), .done(true))
+            XCTAssertEqual(["h1"], try read(storage) { try $0.history.ids() })
+        }
+
         func testTheSamePersonsRecordsJoinTheAccountSignedInAndAreNotAskedAgain() throws {
             let storage = try annasPhone(try newDatabaseFile("sync-owner-add"))
             try read(storage) { try $0.sync.forget() }

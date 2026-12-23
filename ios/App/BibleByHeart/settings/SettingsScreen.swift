@@ -608,7 +608,11 @@ final class SettingsScreen: Screen {
         let (title, text, confirm) =
             switch what {
             case .passages: ("settings_remove_passages_title", "settings_remove_passages_text", "settings_remove_confirm")
-            case .history: ("settings_remove_history_title", "settings_remove_history_text", "settings_remove_confirm")
+            case .history:
+                (
+                    "settings_remove_history_title", signedIn ? "settings_remove_history_text_account" : "settings_remove_history_text",
+                    "settings_remove_confirm"
+                )
             case .all:
                 (
                     "settings_reset_all_title", signedIn ? "settings_reset_all_text_account" : "settings_reset_all_text",

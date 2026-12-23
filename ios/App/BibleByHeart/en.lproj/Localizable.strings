@@ -391,6 +391,7 @@
 "settings_remove_history_line" = "This phone only";
 "settings_remove_history_title" = "Remove the whole history?";
 "settings_remove_history_text" = "Every test is removed from this phone, and the stats and calendar start empty. Passages and their levels stay. This cannot be undone.";
+"settings_remove_history_text_account" = "Every test is removed from this phone, and the stats and calendar start empty. Passages and their levels stay. What your account already has comes back when sync is turned on again; the rest is gone for good.";
 "settings_remove_confirm" = "Remove";
 "settings_remove_failed" = "Nothing was removed. The data is as it was.";
 "settings_reset_all" = "Reset all";
@@ -500,13 +501,14 @@
 "settings_sync_refused" = "The server did not take the sync. It tries again later; a report helps";
 "settings_sync_never" = "Not synced yet";
 "settings_sync_last" = "Last synced: %1$@";
-"settings_remove_history_syncing" = "Off while syncing: the account would bring it back";
+"settings_remove_history_syncing" = "Turn off sync first: the account would bring it back";
 "sync_question_title" = "Keep your passages in your account?";
 "sync_question_what" = "Your passages, tags, train modes, settings and history are kept in your account, so every phone you sign in on has the same.";
 "sync_question_read" = "What you learn tells of your faith. The server can read it; it is used only for syncing and never passed on.";
 "sync_question_delete" = "Deleting the account deletes it from the server. Without the account, everything stays on this phone.";
 "sync_question_keep" = "Keep them in my account";
 "sync_question_not_now" = "Not now";
+"sync_question_history" = "The history kept in your account comes back to this phone.";
 "sync_question_other_title" = "Whose passages are on this phone?";
 "sync_question_other_kept" = "They were kept in another account.";
 "sync_question_other_someone" = "Someone else's stay in their account, and this phone gets this account's. A copy of them is kept on the phone first.";

@@ -108,9 +108,12 @@ class SyncStore internal constructor(private val db: SQLiteDatabase) {
      * Forgets every account the logs belonged to, with their copies: the phone's records are its own
      * again, and the next sync joins them with the account signed in, as a phone that never synced.
      */
-    fun forget() = db.inTransaction {
-        db.delete("sync_copies", null, null)
-        db.delete("sync_logs", null, null)
+    fun forget() = db.inTransaction { SyncLog.entries.forEach(::forget) }
+
+    /** As [forget], for [log] alone: the next sync asks for all of it. */
+    fun forget(log: SyncLog) = db.inTransaction {
+        deleteCopies(log)
+        db.delete("sync_logs", "log = ?", arrayOf(log.code))
     }
 
     private fun copies(log: SyncLog): Map<SyncKey, SyncCopy> {

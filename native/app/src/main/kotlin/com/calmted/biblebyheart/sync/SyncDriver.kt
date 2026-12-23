@@ -62,6 +62,9 @@ class SyncDriver(
         ask()
     }
 
+    /** The history was removed from this phone: the next sync brings all of it, and until it has, the stats say it is coming. */
+    fun historyRemoved() = show(state.copy(lastAt = null))
+
     /** Syncs now when the person agreed: on opening the app, the network back, after a training. */
     fun ask() {
         if (state.agreed) start(null)

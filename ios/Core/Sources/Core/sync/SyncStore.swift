@@ -95,8 +95,15 @@ public final class SyncStore {
     /// again, and the next sync joins them with the account signed in, as a phone that never synced.
     public func forget() throws {
         try db.inTransaction {
-            try db.execute("DELETE FROM sync_copies")
-            try db.execute("DELETE FROM sync_logs")
+            for log in SyncLog.allCases { try forget(log) }
+        }
+    }
+
+    /// As `forget`, for `log` alone: the next sync asks for all of it.
+    public func forget(_ log: SyncLog) throws {
+        try db.inTransaction {
+            try deleteCopies(log)
+            try db.execute("DELETE FROM sync_logs WHERE log = ?", [.text(log.rawValue)])
         }
     }
 

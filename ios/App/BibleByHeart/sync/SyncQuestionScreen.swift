@@ -3,8 +3,9 @@ import UIKit
 
 /// Asked once before anything leaves the phone for the account: what is kept there, and that the
 /// server can read it. `choose` hears "Keep them in my account" (`SyncChoice.on`) or "Not now". With
-/// `other`, the phone holds another account's records, and it asks whose they are first: the same
+/// another account in `asked`, the phone holds another account's records, and it asks whose they are first: the same
 /// person's join this account (`OtherRecords.add`), someone else's leave the phone (`OtherRecords.remove`).
+/// A history removed from this phone is said to come back.
 /// The sword stands in the room above the words, as on the welcome.
 @MainActor
 final class SyncQuestionScreen: Screen {
@@ -14,18 +15,19 @@ final class SyncQuestionScreen: Screen {
     private let theme: () -> Theme
     private let clock: FrameClock
     private let strings: Strings
-    private let other: OtherAccount?
+    private let asked: SyncQuestion
+    private var other: OtherAccount? { asked.other }
     private let choose: (SyncChoice, OtherRecords?) -> Void
     private var allParts: [UIView] = []
 
     init(
-        kind: String, theme: @escaping () -> Theme, clock: FrameClock, strings: Strings, other: OtherAccount?,
+        kind: String, theme: @escaping () -> Theme, clock: FrameClock, strings: Strings, asked: SyncQuestion,
         choose: @escaping (SyncChoice, OtherRecords?) -> Void
     ) {
         self.theme = theme
         self.clock = clock
         self.strings = strings
-        self.other = other
+        self.asked = asked
         self.choose = choose
         super.init(kind: kind)
     }
@@ -45,6 +47,9 @@ final class SyncQuestionScreen: Screen {
             let kept = Label(theme: theme, style: .body, text: strings("sync_question_other_kept") + unsynced)
             column.addContent(kept, top: Metrics.spaceM)
             texts = ["sync_question_other_someone", "sync_question_what", "sync_question_read"]
+        }
+        if other == nil, asked.historyReturns {
+            column.addContent(Label(theme: theme, style: .body, text: strings("sync_question_history")), top: Metrics.spaceM)
         }
         for text in texts {
             column.addContent(Label(theme: theme, style: .body, text: strings(text), color: p.textSecond), top: Metrics.spaceM)

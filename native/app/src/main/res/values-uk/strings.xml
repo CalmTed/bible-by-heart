@@ -547,6 +547,7 @@
     <string name="settings_remove_history_line">Лише на цьому телефоні</string>
     <string name="settings_remove_history_title">Видалити всю історію?</string>
     <string name="settings_remove_history_text">Усі тести буде видалено з телефона, статистика й календар стануть порожні. Вірші та їхні рівні лишаться. Це неможливо буде скасувати.</string>
+    <string name="settings_remove_history_text_account">Усі тести буде видалено з телефона, статистика й календар стануть порожні. Вірші та їхні рівні лишаться. Те, що вже є в акаунті, повернеться, якщо ввімкнути синхронізацію знову; решту повернути неможливо.</string>
     <string name="settings_remove_confirm">Видалити</string>
     <string name="settings_remove_failed">Нічого не видалено. Дані лишилися як були.</string>
     <string name="settings_reset_all">Скинути все</string>
@@ -669,13 +670,14 @@
     <string name="settings_sync_refused">Сервер не прийняв синхронізацію. Вона спробує знову пізніше; звіт допоможе</string>
     <string name="settings_sync_never">Ще не синхронізовано</string>
     <string name="settings_sync_last">Остання синхронізація: %1$s</string>
-    <string name="settings_remove_history_syncing">Вимкнено під час синхронізації: акаунт повернув би її</string>
+    <string name="settings_remove_history_syncing">Спершу вимкни синхронізацію: акаунт повернув би її</string>
     <string name="sync_question_title">Зберігати уривки в акаунті?</string>
     <string name="sync_question_what">Уривки, категорії, режими тренування, налаштування й історія зберігаються в акаунті, тож на кожному телефоні, де ти ввійдеш, буде те саме.</string>
     <string name="sync_question_read">Те, що ти вчиш, розповідає про твою віру. Сервер може це прочитати; воно служить лише для синхронізації й нікому не передається.</string>
     <string name="sync_question_delete">Видалення акаунта видаляє це із сервера. Без акаунта все лишається на цьому телефоні.</string>
     <string name="sync_question_keep">Зберігати в акаунті</string>
     <string name="sync_question_not_now">Не зараз</string>
+    <string name="sync_question_history">Історія, збережена в акаунті, повернеться на цей телефон.</string>
     <string name="sync_question_other_title">Чиї уривки на цьому телефоні?</string>
     <string name="sync_question_other_kept">Вони зберігалися в іншому акаунті.</string>
     <plurals name="sync_question_other_unsynced">

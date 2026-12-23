@@ -563,7 +563,12 @@ public final class AppData: Sendable {
         }
         switch what {
         case .passages: storage.removePassages(onResult: done)
-        case .history: storage.removeHistory(onResult: done)
+        case .history:
+            let sync = sync
+            storage.removeHistory { result in
+                if case .success = result { sync.historyRemoved() }
+                done(result)
+            }
         case .all:
             // The phone then holds what a first start makes, «Selected» too, as a new install does.
             let start = startRoute
@@ -618,16 +623,16 @@ public final class AppData: Sendable {
         }
     }
 
-    /// Another account's records on the phone, as the question before the first sync asks of them;
-    /// nil when there are none, or the phone does not know the id of the account signed in yet: then
-    /// the sync itself stops before sending and the question is asked again. On the main thread.
-    public func loadOtherAccount(_ onRead: @escaping @Sendable (OtherAccount?) -> Void) {
+    /// What the question before the first sync says on this phone; the plain one while the phone does
+    /// not know the id of the account signed in: a sync itself stops before sending another account's
+    /// records, and the question is asked again. On the main thread.
+    public func loadSyncQuestion(_ onRead: @escaping @Sendable (SyncQuestion) -> Void) {
         let vault = vault
         let server = server
-        storage.run({ parts -> OtherAccount? in
+        storage.run({ parts -> SyncQuestion in
             let id = try SessionStore(parts.device, vault: vault, server: server).load()?.accountId ?? ""
-            return id.isEmpty ? nil : try SyncOwner.other(parts, account: id)
-        }) { read in onRead((try? read.get()) ?? nil) }
+            return id.isEmpty ? SyncQuestion() : try SyncOwner.question(parts, account: id)
+        }) { read in onRead((try? read.get()) ?? SyncQuestion()) }
     }
 
     /// Whether the person signed in now is still to be asked about sync; on the main thread.

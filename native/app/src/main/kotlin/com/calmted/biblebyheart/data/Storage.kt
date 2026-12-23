@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.sync.SyncForm
+import com.calmted.biblebyheart.sync.SyncLog
 import com.calmted.biblebyheart.sync.SyncStore
 import java.io.File
 import java.io.IOException
@@ -137,12 +138,18 @@ class Storage(
 
     /**
      * Removes every test from the history, with all that is counted from it, and keeps everything
-     * else: the state is replaced by a copy without them; see [replaceState].
+     * else: the state is replaced by a copy without them; see [replaceState]. What was synced of it is
+     * forgotten, so a phone that syncs again gets the account's history back.
      */
     fun removeHistory(onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
         replaceState(HISTORY_TAG, { staging ->
             openParts().copyTo(staging)
-            Database.open(staging, AppSchema.schema).use(AppSchema::dropHistory)
+            Database.open(staging, AppSchema.schema).use { db ->
+                AppSchema.dropHistory(db)
+                val parts = Parts(db, clock)
+                parts.sync.forget(SyncLog.HISTORY)
+                parts.device.forgetSyncedAt()
+            }
         }, onResult)
 
     /**

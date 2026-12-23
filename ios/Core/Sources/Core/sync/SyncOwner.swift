@@ -6,6 +6,18 @@ public struct OtherAccount: Equatable, Sendable {
     public init(unsynced: Int) { self.unsynced = unsynced }
 }
 
+/// What the question before a first sync has to say of the phone it is asked on: the `other` account
+/// whose records it holds, and whether the history removed from it comes back (`historyReturns`).
+public struct SyncQuestion: Equatable, Sendable {
+    public let other: OtherAccount?
+    public let historyReturns: Bool
+
+    public init(other: OtherAccount? = nil, historyReturns: Bool = false) {
+        self.other = other
+        self.historyReturns = historyReturns
+    }
+}
+
 /// What the question before the first sync answers of `OtherAccount`'s records.
 public enum OtherRecords: Sendable {
     /// The same person: they join this account.
@@ -34,6 +46,13 @@ public enum SyncOwner {
             unsynced += copies.toSend(try SyncStoredPhone.records(parts, copies)).filter { $0.part != .settings }.count
         }
         return OtherAccount(unsynced: unsynced)
+    }
+
+    /// What the question says on this phone to the person signed in to `account`; see `other`.
+    public static func question(_ parts: Storage.Parts, account: String) throws -> SyncQuestion {
+        let accounts = try parts.sync.accounts()
+        return SyncQuestion(
+            other: try other(parts, account: account), historyReturns: accounts[.records] == account && accounts[.history] == nil)
     }
 
     /// Whether the phone holds no passage, test, tag or train mode of a person's, deleted ones

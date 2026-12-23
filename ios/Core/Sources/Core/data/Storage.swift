@@ -203,7 +203,8 @@ public final class Storage: @unchecked Sendable {
     }
 
     /// Removes every test from the history, with all that is counted from it, and keeps everything
-    /// else: the state is replaced by a copy without them; see `replaceState`.
+    /// else: the state is replaced by a copy without them; see `replaceState`. What was synced of it is
+    /// forgotten, so a phone that syncs again gets the account's history back.
     @discardableResult
     public func removeHistory(onResult: @escaping @Sendable (Result<Void, any Error>) -> Void) -> TaskExecutor.Task {
         replaceState(
@@ -213,6 +214,9 @@ public final class Storage: @unchecked Sendable {
                 let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
                 defer { db.close() }
                 try AppSchema.dropHistory(db)
+                let parts = Parts(db, clock: self.clock)
+                try parts.sync.forget(.history)
+                try parts.device.forgetSyncedAt()
             }, onResult: onResult)
     }
 
