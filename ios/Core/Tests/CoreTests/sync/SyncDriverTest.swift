@@ -6,10 +6,14 @@ final class SyncDriverTest: XCTestCase {
     private final class Rig: @unchecked Sendable {
         var now: Int64 = 1_000
         var runs: [(left: @Sendable (Int64) -> Void, ended: SyncDriver.Ended)] = []
+        var goesOn: [SyncDriver.GoesOn] = []
         var delayed: [(Int64, @Sendable () -> Void)] = []
         var kept: [Int64] = []
         lazy var driver = SyncDriver(
-            run: { [unowned self] left, ended in runs.append((left, ended)) },
+            run: { [unowned self] on, left, ended in
+                goesOn.append(on)
+                runs.append((left, ended))
+            },
             later: { [unowned self] ms, work in delayed.append((ms, work)) },
             clock: { [unowned self] in now },
             keepSyncedAt: { [unowned self] in kept.append($0) }
@@ -39,6 +43,43 @@ final class SyncDriverTest: XCTestCase {
         XCTAssertEqual(started.runs.count, 1)
         started.driver.load(.on, syncedAt: 500)
         XCTAssertEqual(started.runs.count, 1)
+    }
+
+    func testTurnedOffStopsTheRunGoingOnAndSaysNoProblem() {
+        let rig = Rig()
+        rig.driver.load(.on, syncedAt: 700)
+        XCTAssertEqual(rig.goesOn.last?(), true)
+        rig.driver.choose(.notNow)
+        XCTAssertEqual(rig.goesOn.last?(), false)
+        rig.end(.unavailable(reason: "sync was turned off"))
+        XCTAssertEqual(rig.driver.state.line, .off)
+        XCTAssertNil(rig.driver.state.problem)
+        XCTAssertEqual(rig.runs.count, 1)
+    }
+
+    func testTurnedOnAgainBeforeTheStoppedRunEndedSyncsAfterIt() {
+        let rig = Rig()
+        rig.driver.choose(.on)
+        rig.driver.choose(.notNow)
+        rig.driver.choose(.on)
+        rig.end(.unavailable(reason: "sync was turned off"))
+        XCTAssertEqual(rig.runs.count, 2)
+        XCTAssertEqual(rig.goesOn.last?(), true)
+        XCTAssertNil(rig.driver.state.problem)
+    }
+
+    func testASyncThatStoppedSaysWhatCameBackAndWhatToDo() {
+        let rig = Rig()
+        rig.driver.choose(.on)
+        rig.end(.refused(status: 503, message: "Sync is not set up on this server"))
+        XCTAssertEqual(rig.driver.state.detail, SyncDetail(status: 503, text: "Sync is not set up on this server"))
+        XCTAssertEqual(rig.driver.state.advice, .server)
+        XCTAssertEqual(SyncAdvice.of(.offline, status: nil), .offline)
+        XCTAssertEqual([401, 403, 423, 429, 400].map { SyncAdvice.of(.refused, status: $0) }, [.signIn, .paused, .paused, .busy, .report])
+        rig.driver.ask()
+        rig.end(.done(false))
+        XCTAssertNil(rig.driver.state.advice)
+        XCTAssertNil(rig.driver.state.detail)
     }
 
     func testOneSyncAtATimeAndAnAskMeanwhileRunsOnceMoreAfterIt() {

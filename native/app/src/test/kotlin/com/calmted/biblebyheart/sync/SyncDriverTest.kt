@@ -10,11 +10,15 @@ import org.junit.Test
 class SyncDriverTest {
     private class Rig {
         var now = 1_000L
+        val goesOn = mutableListOf<() -> Boolean>()
         val runs = mutableListOf<Pair<(Long) -> Unit, (AccountResult<Boolean>) -> Unit>>()
         val delayed = mutableListOf<Pair<Long, () -> Unit>>()
         val kept = mutableListOf<Long>()
         val driver = SyncDriver(
-            run = { left, ended -> runs += left to ended },
+            run = { on, left, ended ->
+                goesOn += on
+                runs += left to ended
+            },
             later = { ms, work -> delayed += ms to work },
             clock = { now },
             keepSyncedAt = { kept += it },
@@ -140,6 +144,52 @@ class SyncDriverTest {
         assertFalse(rig.driver.state.historyComing)
         rig.driver.load(null, null)
         assertFalse(rig.driver.state.historyComing)
+    }
+
+    @Test
+    fun turned_off_stops_the_run_going_on_and_says_no_problem() {
+        val rig = Rig()
+        rig.driver.load(SyncChoice.ON, 700L)
+        assertTrue(rig.goesOn.last()())
+        rig.driver.choose(SyncChoice.NOT_NOW)
+        assertFalse(rig.goesOn.last()())
+        rig.end(AccountResult.Unavailable("sync was turned off"))
+        assertEquals(SyncLine.OFF, rig.driver.state.line)
+        assertNull(rig.driver.state.problem)
+        rig.driver.soon()
+        rig.delayed.forEach { it.second() }
+        assertEquals(1, rig.runs.size)
+    }
+
+    @Test
+    fun turned_on_again_before_the_stopped_run_ended_syncs_after_it() {
+        val rig = Rig()
+        rig.driver.choose(SyncChoice.ON)
+        rig.driver.choose(SyncChoice.NOT_NOW)
+        rig.driver.choose(SyncChoice.ON)
+        rig.end(AccountResult.Unavailable("sync was turned off"))
+        assertEquals(2, rig.runs.size)
+        assertTrue(rig.goesOn.last()())
+        assertNull(rig.driver.state.problem)
+    }
+
+    @Test
+    fun a_sync_that_stopped_says_what_came_back_and_what_to_do() {
+        val rig = Rig()
+        rig.driver.choose(SyncChoice.ON)
+        rig.end(AccountResult.Refused(503, "Sync is not set up on this server"))
+        assertEquals(SyncDetail(503, "Sync is not set up on this server"), rig.driver.state.detail)
+        val advice = { status: Int -> SyncAdvice.of(SyncProblem.REFUSED, status) }
+        assertEquals(SyncAdvice.SERVER, rig.driver.state.advice)
+        assertEquals(SyncAdvice.OFFLINE, SyncAdvice.of(SyncProblem.OFFLINE, null))
+        assertEquals(
+            listOf(SyncAdvice.SIGN_IN, SyncAdvice.PAUSED, SyncAdvice.PAUSED, SyncAdvice.BUSY, SyncAdvice.REPORT),
+            listOf(401, 403, 423, 429, 400).map(advice),
+        )
+        rig.driver.ask()
+        rig.end(AccountResult.Done(false))
+        assertNull(rig.driver.state.advice)
+        assertNull(rig.driver.state.detail)
     }
 
     @Test

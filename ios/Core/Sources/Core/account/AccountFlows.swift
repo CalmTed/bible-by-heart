@@ -199,8 +199,11 @@ public final class AccountFlows: Sendable {
     /// One sync of the phone with the signed-in account (see `SyncRun`): done with whether any record
     /// was written on the phone. Tokens renewed on the way are kept, whatever the outcome. As the
     /// history's pages are written, `onHistoryLeft` hears on the worker how many of its changes are
-    /// left; `onWritten` hears there of what the run wrote before its end (see `SyncRun`).
+    /// left; `onWritten` hears there of what the run wrote before its end (see `SyncRun`). It stops
+    /// around the next call to the server once `goesOn`, asked on the worker, says no; what was sent then
+    /// and not heard of comes back at the next sync.
     public func sync(
+        goesOn: @escaping @Sendable () -> Bool = { true },
         onHistoryLeft: @escaping @Sendable (Int64) -> Void = { _ in },
         onWritten: @escaping @Sendable () -> Void = {},
         onResult: @escaping @Sendable (AccountResult<Bool>) -> Void
@@ -217,7 +220,13 @@ public final class AccountFlows: Sendable {
                 case .done(let account):
                     let token = (renewed.session ?? session).accessToken
                     return try SyncRun(
-                        phone: SyncStoredPhone(storage: storage, account: account), exchange: { client.sync(token, $0) },
+                        phone: SyncStoredPhone(storage: storage, account: account),
+                        exchange: { ask in
+                            let stopped = AccountResult<SyncAnswer>.unavailable(reason: "sync was turned off")
+                            guard goesOn() else { return stopped }
+                            let answer = client.sync(token, ask)
+                            return goesOn() ? answer : stopped
+                        },
                         onHistoryLeft: onHistoryLeft, onWritten: onWritten
                     ).run()
                 case .refused(let status, let message): return .refused(status: status, message: message)

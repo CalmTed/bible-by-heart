@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.account
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.sync.SyncAsk
 import com.calmted.biblebyheart.sync.SyncRun
 import com.calmted.biblebyheart.sync.SyncStoredPhone
 import com.calmted.biblebyheart.data.TaskExecutor
@@ -131,9 +132,11 @@ class AccountFlows(
      * One sync of the phone with the signed-in account (see [SyncRun]): Done with whether any record
      * was written on the phone. Tokens renewed on the way are kept, whatever the outcome. As the
      * history's pages are written, [onHistoryLeft] hears on the worker how many of its changes are left;
-     * [onWritten] hears there of what the run wrote before its end (see [SyncRun]).
+     * [onWritten] hears there of what the run wrote before its end (see [SyncRun]). It stops around the
+     * next call to the server once [goesOn], asked on the worker, says no; what was sent then and not
+     * heard of comes back at the next sync.
      */
-    fun sync(onHistoryLeft: (Long) -> Unit, onWritten: () -> Unit, onResult: (AccountResult<Boolean>) -> Unit) = loaded { session ->
+    fun sync(goesOn: () -> Boolean, onHistoryLeft: (Long) -> Unit, onWritten: () -> Unit, onResult: (AccountResult<Boolean>) -> Unit) = loaded { session ->
         if (session == null) {
             onResult(AccountResult.Unavailable(AccountResult.NOT_SIGNED_IN))
             return@loaded
@@ -144,7 +147,11 @@ class AccountFlows(
             when (val account = client.renewing(session, client::accountId)) {
                 is AccountResult.Done -> {
                     val token = (renewed ?: session).accessToken
-                    SyncRun(SyncStoredPhone(storage, account.value), { ask -> client.sync(token, ask) }, onHistoryLeft = onHistoryLeft, onWritten = onWritten).run()
+                    val stopped = AccountResult.Unavailable("sync was turned off")
+                    val exchange = { ask: SyncAsk ->
+                        if (!goesOn()) stopped else client.sync(token, ask).let { if (goesOn()) it else stopped }
+                    }
+                    SyncRun(SyncStoredPhone(storage, account.value), exchange, onHistoryLeft = onHistoryLeft, onWritten = onWritten).run()
                 }
                 is AccountResult.Refused -> account
                 is AccountResult.Unavailable -> account

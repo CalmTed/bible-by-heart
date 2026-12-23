@@ -675,4 +675,18 @@
     <string name="sync_question_delete">Видалення акаунта видаляє це із сервера. Без акаунта все лишається на цьому телефоні.</string>
     <string name="sync_question_keep">Зберігати в акаунті</string>
     <string name="sync_question_not_now">Не зараз</string>
+    <string name="sync_stopped_title">Чому зупинено</string>
+    <string name="sync_now">Синхронізувати зараз</string>
+    <string name="sync_turn_off">Вимкнути синхронізацію</string>
+    <string name="sync_turn_off_title">Вимкнути синхронізацію?</string>
+    <string name="sync_turn_off_text">Цей телефон більше не надсилає і не отримує змін. Те, що є в акаунті, лишається там, а все на цьому телефоні — тут. Якщо ввімкнути знову, обидва об\'єднаються.</string>
+    <string name="sync_turn_off_confirm">Вимкнути</string>
+    <string name="sync_advice_offline">Немає зв\'язку із сервером. Щойно він з\'явиться, синхронізація спробує знову сама. На цьому телефоні нічого не втрачено.</string>
+    <string name="sync_advice_server">На сервері щось не так. Синхронізація спробує знову сама пізніше. На цьому телефоні нічого не втрачено.</string>
+    <string name="sync_advice_busy">Забагато спроб за короткий час. Синхронізація спробує знову сама пізніше.</string>
+    <string name="sync_advice_sign_in">Вхід в акаунт завершився. Вийди та ввійди знову, щоб синхронізація тривала.</string>
+    <string name="sync_advice_paused">Акаунт призупинено на сервері. У звіті можна запитати чому.</string>
+    <string name="sync_advice_report">Сервер не прийняв надіслане із цього телефона. Звіт допоможе це виправити. На цьому телефоні нічого не втрачено.</string>
+    <string name="sync_server_said">Відповідь сервера: %1$d. %2$s</string>
+    <string name="sync_no_answer">Що сталося: %1$s</string>
 </resources>

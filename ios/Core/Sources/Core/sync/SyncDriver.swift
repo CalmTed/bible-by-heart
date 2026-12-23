@@ -6,10 +6,13 @@ import Foundation
 /// of the run that included its ask.
 ///
 /// Used on the main thread only: `run` calls back there, with how many tests of the history are
-/// still to come as they come, and `later` runs its work there after a delay. `keepSyncedAt` stores
+/// still to come as they come, and stops before its next call once `goesOn`, asked on any thread, says
+/// no: the person turned sync off meanwhile. `later` runs its work there after a delay. `keepSyncedAt` stores
 /// the time of a sync that went to the end.
 public final class SyncDriver: @unchecked Sendable {
     public typealias Ended = @Sendable (AccountResult<Bool>) -> Void
+
+    public typealias GoesOn = @Sendable () -> Bool
 
     /// How long after a change a sync waits for the next one, in milliseconds.
     public static let soonMs: Int64 = 5_000
@@ -17,7 +20,7 @@ public final class SyncDriver: @unchecked Sendable {
     public let news = News()
     public private(set) var state = SyncState()
 
-    private let run: (_ onHistoryLeft: @escaping @Sendable (Int64) -> Void, _ onEnded: @escaping Ended) -> Void
+    private let run: (_ goesOn: @escaping GoesOn, _ onHistoryLeft: @escaping @Sendable (Int64) -> Void, _ onEnded: @escaping Ended) -> Void
     private let later: (_ delayMs: Int64, _ work: @escaping @Sendable () -> Void) -> Void
     private let clock: () -> Int64
     private let keepSyncedAt: (Int64) -> Void
@@ -25,8 +28,20 @@ public final class SyncDriver: @unchecked Sendable {
     private var again = false
     private var soonAsk = 0
 
+    /// The run going on; nil while none does.
+    private var current: Run?
+
+    private final class Run: @unchecked Sendable {
+        private let lock = NSLock()
+        private var on = true
+
+        var goesOn: Bool { lock.withLock { on } }
+
+        func stop() { lock.withLock { on = false } }
+    }
+
     public init(
-        run: @escaping (_ onHistoryLeft: @escaping @Sendable (Int64) -> Void, _ onEnded: @escaping Ended) -> Void,
+        run: @escaping (_ goesOn: @escaping GoesOn, _ onHistoryLeft: @escaping @Sendable (Int64) -> Void, _ onEnded: @escaping Ended) -> Void,
         later: @escaping (_ delayMs: Int64, _ work: @escaping @Sendable () -> Void) -> Void,
         clock: @escaping () -> Int64,
         keepSyncedAt: @escaping (Int64) -> Void
@@ -45,15 +60,21 @@ public final class SyncDriver: @unchecked Sendable {
         var next = state
         next.choice = choice
         next.lastAt = choice == nil ? syncedAt : [state.lastAt, syncedAt].compactMap { $0 }.max()
-        if choice != state.choice { next.problem = nil }
+        if choice != state.choice {
+            next.problem = nil
+            next.detail = nil
+        }
         show(next)
         if !agreedBefore { ask() }
     }
 
-    /// The person answered the question; agreeing syncs at once.
+    /// The person answered the question, or turned sync off; agreeing syncs at once, and a run going on stops when not.
     public func choose(_ choice: SyncChoice) {
+        if choice != .on { current?.stop() }
         var next = state
         next.choice = choice
+        next.problem = nil
+        next.detail = nil
         show(next)
         ask()
     }
@@ -86,15 +107,18 @@ public final class SyncDriver: @unchecked Sendable {
         next.running = true
         next.historyLeft = nil
         show(next)
-        run({ [self] left in
+        let mine = Run()
+        current = mine
+        run({ mine.goesOn }, { [self] left in
             guard state.running else { return }
             var next = state
             next.historyLeft = left
             show(next)
-        }) { [self] outcome in ended(outcome, ending) }
+        }) { [self] outcome in ended(outcome, ending, wentOn: mine.goesOn) }
     }
 
-    private func ended(_ outcome: AccountResult<Bool>, _ ending: [Ended]) {
+    private func ended(_ outcome: AccountResult<Bool>, _ ending: [Ended], wentOn: Bool) {
+        current = nil
         var done = false
         if case .done = outcome { done = true }
         let now = clock()
@@ -103,7 +127,8 @@ public final class SyncDriver: @unchecked Sendable {
         next.running = false
         next.historyLeft = nil
         if done { next.lastAt = now }
-        next.problem = SyncProblem.of(outcome)
+        next.problem = wentOn ? SyncProblem.of(outcome) : nil
+        next.detail = next.problem == nil ? nil : SyncDetail.of(outcome)
         show(next)
         ending.forEach { $0(outcome) }
         if !waiting.isEmpty { start(nil) } else if again { ask() }

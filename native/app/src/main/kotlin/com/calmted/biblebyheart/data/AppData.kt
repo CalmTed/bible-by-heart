@@ -713,8 +713,8 @@ class AppData(context: Context) {
             val main = Handler(Looper.getMainLooper())
             val flows = AccountFlows(api, executor, storage, sharedNews)
             val driver = SyncDriver(
-                run = { onHistoryLeft, onEnded ->
-                    flows.sync({ left -> main.post { onHistoryLeft(left) } }, { main.post { DataNews.tell() } }) { outcome ->
+                run = { goesOn, onHistoryLeft, onEnded ->
+                    flows.sync(goesOn, { left -> main.post { onHistoryLeft(left) } }, { main.post { DataNews.tell() } }) { outcome ->
                         when (outcome) {
                             is AccountResult.Done -> {
                                 storage.logEvent(Storage.SYNC_TAG, if (outcome.value) "synced, records written" else "synced")

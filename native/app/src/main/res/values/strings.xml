@@ -625,4 +625,18 @@
     <string name="sync_question_delete">Deleting the account deletes it from the server. Without the account, everything stays on this phone.</string>
     <string name="sync_question_keep">Keep them in my account</string>
     <string name="sync_question_not_now">Not now</string>
+    <string name="sync_stopped_title">Why it stopped</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_turn_off">Turn off sync</string>
+    <string name="sync_turn_off_title">Turn off sync?</string>
+    <string name="sync_turn_off_text">This phone stops sending and fetching changes. What is in your account stays there, and everything here stays on this phone. Turned on again, the two are joined.</string>
+    <string name="sync_turn_off_confirm">Turn off</string>
+    <string name="sync_advice_offline">There is no connection to the server. Sync tries again by itself once there is one. Nothing on this phone is lost.</string>
+    <string name="sync_advice_server">Something is wrong on the server. Sync tries again by itself later. Nothing on this phone is lost.</string>
+    <string name="sync_advice_busy">There were too many tries in a short time. Sync tries again by itself later.</string>
+    <string name="sync_advice_sign_in">The sign-in to your account has ended. Sign out and in again to go on syncing.</string>
+    <string name="sync_advice_paused">The account is paused on the server. A report asks why.</string>
+    <string name="sync_advice_report">The server did not take what this phone sent. A report helps to mend it. Nothing on this phone is lost.</string>
+    <string name="sync_server_said">The server answered: %1$d. %2$s</string>
+    <string name="sync_no_answer">What happened: %1$s</string>
 </resources>

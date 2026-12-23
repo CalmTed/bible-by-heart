@@ -821,6 +821,10 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.syncQuestion())
             },
+            openSync: { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.syncScreen())
+            },
             reset: { [weak self] what, onDone in
                 let done = OnMain { [weak self] (removed: Bool) in
                     if removed { if what == .all { self?.startAgain() } else { self?.relook() } }
@@ -902,6 +906,22 @@ final class AppScreens {
             _ = navigator.pop()
         }
         question = screen
+        return screen
+    }
+
+    /// How sync with the account stands; turning it off goes back to the settings.
+    func syncScreen() -> Screen {
+        let data = data
+        weak var shown: Screen?
+        let screen = SyncScreen(
+            kind: Self.syncKind, theme: theme, clock: clock, strings: strings, sync: data.sync,
+            turnOff: { [weak self] in
+                data.chooseSync(.notNow)
+                guard let shown, let navigator = self?.navigator, navigator.top === shown else { return }
+                _ = navigator.pop()
+            },
+            report: { [weak self] in self?.openReport(from: Self.syncKind) })
+        shown = screen
         return screen
     }
 
@@ -1219,6 +1239,7 @@ final class AppScreens {
                 withAccount: ReportScreen.withAccount(saved.state))
         case Self.signInKind: signIn()
         case Self.syncQuestionKind: syncQuestion()
+        case Self.syncKind: syncScreen()
         case Self.userKind: user()
         case Self.emailCodeKind: EmailCodeScreen.email(saved.state).map(emailCode)
         case Self.onboardingKind:
@@ -1309,6 +1330,7 @@ final class AppScreens {
     static let signInKind = "sign_in"
     static let emailCodeKind = "email_code"
     static let syncQuestionKind = "sync_question"
+    static let syncKind = "sync"
     static let userKind = "user"
 
     /// One milestone of each kind, short and long streaks.

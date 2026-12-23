@@ -75,6 +75,7 @@ import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.sync.SyncChoice
 import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.sync.SyncQuestionScreen
+import com.calmted.biblebyheart.sync.SyncScreen
 import java.time.LocalDate
 import java.time.YearMonth
 import com.calmted.biblebyheart.suggestions.SuggestionKey
@@ -641,6 +642,7 @@ class AppScreens(
             addSwipeTag = addSwipeTag,
             sync = sync,
             openSyncQuestion = { navigator.push(syncQuestion()) },
+            openSync = { navigator.push(syncScreen()) },
             // Every screen shows the state as it is now: the app is built again, and after Reset all
             // it opens on the welcome as a new install does.
             reset = { what, onDone ->
@@ -720,6 +722,20 @@ class AppScreens(
             if (navigator.top === question) navigator.pop()
         }
         return question
+    }
+
+    /** How sync with the account stands; turning it off goes back to the settings. */
+    fun syncScreen(): Screen {
+        lateinit var shown: Screen
+        shown = SyncScreen(
+            SYNC, theme, clock, sync,
+            turnOff = {
+                chooseSync(SyncChoice.NOT_NOW)
+                if (navigator.top === shown) navigator.pop()
+            },
+            report = reportFrom(SYNC),
+        )
+        return shown
     }
 
     /** The form for the code sent to [email]; a sign-in that works goes back past the sign-in form too. */
@@ -849,6 +865,7 @@ class AppScreens(
         SIGN_IN -> signIn()
         USER -> user()
         SYNC_QUESTION -> syncQuestion()
+        SYNC -> syncScreen()
         else -> null
     }
 
@@ -883,6 +900,7 @@ class AppScreens(
         const val SIGN_IN = "sign_in"
         const val EMAIL_CODE = "email_code"
         const val SYNC_QUESTION = "sync_question"
+        const val SYNC = "sync"
         private const val LOG_TAG = "AppScreens"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 

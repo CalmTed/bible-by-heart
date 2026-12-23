@@ -28,14 +28,8 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.ReminderTimeDialog
-import com.calmted.biblebyheart.stats.momentLabel
 import com.calmted.biblebyheart.sync.SyncDriver
-import com.calmted.biblebyheart.sync.SyncLine
-import com.calmted.biblebyheart.sync.SyncState
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.calmted.biblebyheart.sync.SyncText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.Action
 import com.calmted.biblebyheart.training.LevelRise
@@ -83,7 +77,7 @@ import kotlin.random.Random
  * The feedback row and the bug both run [report].
  *
  * Signed in, the sync row under the account follows [sync]: off, it opens the question before the
- * first sync ([openSyncQuestion]); agreed, a tap syncs.
+ * first sync ([openSyncQuestion]); agreed, a tap opens the sync screen ([openSync]).
  */
 class SettingsScreen(
     override val kind: String,
@@ -107,6 +101,7 @@ class SettingsScreen(
     private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
     private val sync: SyncDriver,
     private val openSyncQuestion: () -> Unit,
+    private val openSync: () -> Unit,
     private val reset: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
@@ -456,33 +451,13 @@ class SettingsScreen(
         val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val row = opens(
             context, RowIcons.of(RowIcons.SYNC, theme().palette.accent), R.string.settings_sync,
-            subtitle = { syncLine(context, sync.state) },
-        ) { if (sync.state.agreed) sync.ask() else openSyncQuestion() }
+            subtitle = { SyncText.line(context, sync.state) },
+        ) { if (sync.state.agreed) openSync() else openSyncQuestion() }
         RowGroup.addTo(box, theme(), context.getString(R.string.settings_account), listOf(row))
         column.addView(box)
         val fill = { page: SettingsPage -> box.visibility = if (page.account != null) View.VISIBLE else View.GONE }
         page?.let(fill)
         shows += fill
-    }
-
-    /** What the sync row says of [state], in plain words. */
-    private fun syncLine(context: Context, state: SyncState): String = when (state.line) {
-        SyncLine.OFF -> context.getString(R.string.settings_sync_off)
-        SyncLine.RUNNING -> context.getString(R.string.settings_sync_running)
-        SyncLine.HISTORY_LEFT -> context.getString(R.string.settings_sync_history_left, state.historyLeft ?: 0L)
-        SyncLine.OFFLINE -> context.getString(R.string.settings_sync_offline)
-        SyncLine.REFUSED -> context.getString(R.string.settings_sync_refused)
-        SyncLine.NEVER -> context.getString(R.string.settings_sync_never)
-        SyncLine.LAST -> context.getString(R.string.settings_sync_last, syncedAt(context, state.lastAt ?: 0L))
-    }
-
-    /** When a sync went to the end: the time alone today, else the date with it, in the interface's language. */
-    private fun syncedAt(context: Context, at: Long): String {
-        val zone = ZoneId.systemDefault()
-        val locale = context.resources.configuration.locales[0]
-        val time = Instant.ofEpochMilli(at).atZone(zone)
-        if (time.toLocalDate() != LocalDate.now(zone)) return momentLabel(at, System.currentTimeMillis(), zone, locale)
-        return DateTimeFormatter.ofPattern("HH:mm", locale).format(time)
     }
 
     /**

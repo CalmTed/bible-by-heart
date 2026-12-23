@@ -618,8 +618,9 @@ public final class AppData: Sendable {
         func driver(storage: Storage, accounts: AccountFlows, news: AccountNews) -> SyncDriver {
             if let made = lock.withLock({ made }) { return made }
             let driver = SyncDriver(
-                run: { [self] onHistoryLeft, onEnded in
+                run: { [self] goesOn, onHistoryLeft, onEnded in
                     accounts.sync(
+                        goesOn: goesOn,
                         onHistoryLeft: { left in DispatchQueue.main.async { onHistoryLeft(left) } },
                         onWritten: { DispatchQueue.main.async { DataNews.shared.tell() } }
                     ) { [self] outcome in

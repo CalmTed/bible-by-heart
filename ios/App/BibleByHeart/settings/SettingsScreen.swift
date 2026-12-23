@@ -16,7 +16,8 @@ import UIKit
 /// The feedback row and the bug both run `report`.
 ///
 /// Signed in, the sync row under the account follows `sync`: off, it opens the question before the
-/// first sync (`openSyncQuestion`); agreed, a tap syncs.
+/// first sync (`openSyncQuestion`); agreed, a tap opens the
+/// sync screen (`openSync`).
 @MainActor
 final class SettingsScreen: Screen {
     typealias Load = (@escaping (Result<SettingsPage, any Error>) -> Void) -> Void
@@ -43,6 +44,7 @@ final class SettingsScreen: Screen {
     private let addSwipeTag: (String, @escaping () -> Void) -> Void
     private let sync: SyncDriver
     private let openSyncQuestion: () -> Void
+    private let openSync: () -> Void
     private let reset: (PhoneReset, @escaping (Bool) -> Void) -> Void
     let report: () -> Void
 
@@ -100,6 +102,7 @@ final class SettingsScreen: Screen {
         addSwipeTag: @escaping (String, @escaping () -> Void) -> Void,
         sync: SyncDriver,
         openSyncQuestion: @escaping () -> Void,
+        openSync: @escaping () -> Void,
         reset: @escaping (PhoneReset, @escaping (Bool) -> Void) -> Void,
         report: @escaping () -> Void,
         restoredScrollY: CGFloat? = nil
@@ -125,6 +128,7 @@ final class SettingsScreen: Screen {
         self.addSwipeTag = addSwipeTag
         self.sync = sync
         self.openSyncQuestion = openSyncQuestion
+        self.openSync = openSync
         self.reset = reset
         self.report = report
         self.restoredScrollY = restoredScrollY
@@ -579,9 +583,9 @@ final class SettingsScreen: Screen {
     private func syncGroup(_ column: UIStackView) {
         let box = UIStackView()
         box.axis = .vertical
-        let row = opens(RowIcons.sync, "settings_sync", subtitle: { [weak self] _ in self?.syncLine() }) { [weak self] in
+        let row = opens(RowIcons.sync, "settings_sync", subtitle: { [weak self] _ in self.map { SyncText.line($0.strings, $0.sync.state) } }) { [weak self] in
             guard let self else { return }
-            if sync.state.agreed { sync.ask() } else { openSyncQuestion() }
+            if sync.state.agreed { openSync() } else { openSyncQuestion() }
         }
         RowGroup.add(to: box, theme: theme(), heading: strings("settings_account"), rows: [row])
         if let before = column.arrangedSubviews.last { column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before) }
@@ -589,30 +593,6 @@ final class SettingsScreen: Screen {
         let fill: (SettingsPage) -> Void = { [weak box] page in box?.isHidden = page.account == nil }
         if let page { fill(page) }
         shows.append(fill)
-    }
-
-    /// What the sync row says of the sync's state now, in plain words.
-    private func syncLine() -> String {
-        let state = sync.state
-        switch state.line {
-        case .off: return strings("settings_sync_off")
-        case .running: return strings("settings_sync_running")
-        case .historyLeft: return strings.format("settings_sync_history_left", Int(state.historyLeft ?? 0))
-        case .offline: return strings("settings_sync_offline")
-        case .refused: return strings("settings_sync_refused")
-        case .never: return strings("settings_sync_never")
-        case .last: return strings.format("settings_sync_last", syncedAt(state.lastAt ?? 0))
-        }
-    }
-
-    /// When a sync went to the end: the time alone today, else the date with it, in the interface's language.
-    private func syncedAt(_ at: Int64) -> String {
-        let date = Date(timeIntervalSince1970: TimeInterval(at) / 1000)
-        guard Calendar.current.isDateInToday(date) else { return momentLabel(at, now: Date(), locale: strings.locale) }
-        let format = DateFormatter()
-        format.locale = strings.locale
-        format.dateFormat = "HH:mm"
-        return format.string(from: date)
     }
 
     // MARK: The choices
