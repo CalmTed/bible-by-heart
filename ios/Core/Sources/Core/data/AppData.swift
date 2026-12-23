@@ -466,10 +466,12 @@ public final class AppData: Sendable {
         let selectedTagName = selectedTagName
         let vault = vault
         let server = server
+        let now = Storage.systemClock()
+        let zone = TimeZone.current
         storage.runFor(
             Storage.settingsTag,
             { parts in
-                var page = try SettingsPage.load(parts, selectedName: selectedTagName)
+                var page = try SettingsPage.load(parts, selectedName: selectedTagName, now: now, zone: zone)
                 page.account = try SessionStore(parts.device, vault: vault, server: server).load()?.summary
                 return page
             }, onResult: onLoaded)
@@ -652,11 +654,19 @@ public final class AppData: Sendable {
     }
 
     /// Reads when the coming reminders are due (`ReminderPlan.load`), in epoch milliseconds, then
-    /// hands them to `onPlanned` on the main thread; none while reminders are off.
-    public func planReminders(_ onPlanned: @escaping @Sendable (Result<[Int64], any Error>) -> Void) {
+    /// hands them to `onPlanned` on the main thread, with whether today is trained already; none
+    /// while reminders are off.
+    public func planReminders(_ onPlanned: @escaping @Sendable (Result<(moments: [Int64], trainedToday: Bool), any Error>) -> Void) {
         let now = Storage.systemClock()
         let zone = TimeZone.current
-        storage.runFor(Storage.settingsTag, { try ReminderPlan.load($0, now: now, zone: zone) }, onResult: onPlanned)
+        storage.runFor(
+            Storage.settingsTag,
+            { parts in
+                (
+                    moments: try ReminderPlan.load(parts, now: now, zone: zone),
+                    trainedToday: try ReminderPlan.trainedToday(parts, now: now, zone: zone)
+                )
+            }, onResult: onPlanned)
     }
 
     /// Reads the device log, newest first, then calls `onLoaded` on the main thread.

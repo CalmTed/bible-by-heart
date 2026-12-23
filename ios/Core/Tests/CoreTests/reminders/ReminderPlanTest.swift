@@ -29,7 +29,7 @@ final class ReminderPlanTest: XCTestCase {
     }
 
     func testTrainingTodayMovesTheReminderToTomorrowAtTheUsualTime() {
-        XCTAssertEqual(H.at("2026-12-09T09:00"), plan(settings(), [H.trainedAt("2026-12-08T09:00")]))
+        XCTAssertEqual(H.at("2026-12-09T08:50"), plan(settings(), [H.trainedAt("2026-12-08T09:00")]))
     }
 
     func testWithTheUsualTimeOffTheSetTimeIsUsed() throws {

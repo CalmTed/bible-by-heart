@@ -29,15 +29,26 @@ final class AppScreens {
 
     /// Stores what training records one result after another, so a session's end sees every
     /// test stored before it.
-    private lazy var trainingResults = TrainingResults.Queue { [data, strings] result, onStored in
+    private lazy var trainingResults = TrainingResults.Queue { [weak self, data] result, onStored in
         let stored = OnMain(onStored)
-        data.storeTraining(result) {
+        data.storeTraining(result) { [weak self] in
             MainActor.assumeIsolated {
-                // A finished session may have trained today: its reminder is not due any more.
-                if case .ended = result { Reminders.arm(data, strings: strings) }
+                self?.armReminders(after: result)
                 stored.value()
             }
         }
+    }
+
+    /// The day whose first test has set the reminders again.
+    private var armedOn: LocalDate?
+
+    /// The first test of a day trains it, so its reminder is not due any more, also when the session is
+    /// left half way; a session's end may move the usual time.
+    private func armReminders(after result: TrainingResults) {
+        let today = LocalDate.of(Storage.systemClock(), in: .current)
+        if case .ended = result {} else if armedOn == today { return }
+        armedOn = today
+        Reminders.arm(data, strings: strings)
     }
 
     init(

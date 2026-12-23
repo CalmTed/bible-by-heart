@@ -279,7 +279,7 @@ final class SettingsScreen: Screen {
             opens(
                 RowIcons.clock, "settings_reminder_time",
                 enabled: { !$0.settings.smartReminderTime },
-                value: { page in String(format: "%02d:%02d", page.settings.reminderTime.hour, page.settings.reminderTime.minute) }
+                value: { page in String(format: "%02d:%02d", page.reminderTime.hour, page.reminderTime.minute) }
             ) { [weak self] in self?.chooseReminderTime() }
         )
         group(

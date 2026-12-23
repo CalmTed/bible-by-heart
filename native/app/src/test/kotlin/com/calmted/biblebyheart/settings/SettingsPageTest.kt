@@ -5,6 +5,7 @@ import com.calmted.biblebyheart.data.Tag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalTime
 
 class SettingsPageTest {
     private val gospel = Tag("t1", 1L, name = "Gospel")
@@ -27,5 +28,12 @@ class SettingsPageTest {
     fun aStoredSwipeTagThatIsGoneOrTheArchiveShowsAsNone() {
         assertNull(SettingsPage.of(Settings(swipeTagId = "gone"), listOf(gospel)).swipeTag)
         assertNull(SettingsPage.of(Settings(swipeTagId = archive.id), listOf(gospel, archive)).swipeTag)
+    }
+
+    @Test
+    fun theReminderTimeIsTheOneRemindersComeAt() {
+        val page = SettingsPage(Settings(reminderTime = LocalTime.of(9, 0)), emptyList(), usualTime = LocalTime.of(21, 5))
+        assertEquals(LocalTime.of(21, 5), page.reminderTime)
+        assertEquals(LocalTime.of(9, 0), page.copy(settings = page.settings.copy(smartReminderTime = false)).reminderTime)
     }
 }

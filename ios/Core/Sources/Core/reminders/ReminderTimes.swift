@@ -1,14 +1,16 @@
 import Foundation
 
-/// When the reminder comes. The usual time is learned from the last month of training: the hour
-/// trained in most often, then the five-minute slot in that hour, and the reminder comes ten
-/// minutes before that slot. A reminder is never set for a day already trained.
+/// When the reminder comes. The usual time is learned from the last month: each day trained counts
+/// once, by when its first test was finished, so one long training weighs no more than a short one.
+/// The time most days have near them is the usual one, and the reminder comes a little before it. A
+/// reminder is never set for a day already trained.
 public enum ReminderTimes {
     /// The usual time when there is no recent training to learn it from.
     public static let fallback = LocalTime(checked: 8, 0)
 
     private static let lookbackDays: Int64 = 30
     private static let slotMinutes = 5
+    private static let nearMinutes = 45
     private static let leadMinutes = 10
     private static let searchDays = 366
     private static let dayMs: Int64 = 24 * 60 * 60 * 1000
@@ -17,15 +19,37 @@ public enum ReminderTimes {
     /// try may finish after it is stored.
     public static func lookbackStart(_ now: Int64) -> Int64 { now - (lookbackDays + 1) * dayMs }
 
-    /// The usual time of day the person trains, learned from the tests of `history`, which holds
+    /// When a reminder at the usual time comes, learned from the tests of `history`, which holds
     /// at least those since `lookbackStart`, finished in the last month before `now`.
     public static func usualTime(_ history: [HistoryEntry], now: Int64, zone: TimeZone) -> LocalTime {
         let since = now - lookbackDays * dayMs
-        let times = history.map(\.finishedAt).filter { $0 >= since && $0 <= now }.map { time(of: $0, in: zone) }
-        guard let hour = mostCommon(times.map(\.hour)),
-            let slot = mostCommon(times.filter { $0.hour == hour }.map { $0.minute / slotMinutes })
-        else { return fallback }
-        return LocalTime(checked: hour, max(0, slot * slotMinutes - leadMinutes))
+        var firstOfDays: [LocalDate: Int64] = [:]
+        for finished in history.map(\.finishedAt) where finished >= since && finished <= now {
+            let day = LocalDate.of(finished, in: zone)
+            firstOfDays[day] = min(firstOfDays[day] ?? finished, finished)
+        }
+        let begun = firstOfDays.values.map { first in
+            let time = time(of: first, in: zone)
+            return time.hour * 60 + time.minute
+        }
+        guard let minute = reminderMinute(begun) else { return fallback }
+        return LocalTime(checked: minute / 60, minute % 60)
+    }
+
+    /// The minute of the day a reminder comes at for days whose training began at `begun`, minutes
+    /// of the day too: the middle one of the largest group within `nearMinutes` of a day's time, less
+    /// `leadMinutes`, down to a whole five minutes and never on the day before. Of groups as large
+    /// the earliest counts; nil with no days.
+    public static func reminderMinute(_ begun: [Int]) -> Int? {
+        let sorted = begun.sorted()
+        var group: [Int] = []
+        for time in sorted {
+            let near = sorted.filter { abs($0 - time) <= nearMinutes }
+            if near.count > group.count { group = near }
+        }
+        guard !group.isEmpty else { return nil }
+        let usual = group[(group.count - 1) / 2]
+        return max(0, usual - leadMinutes) / slotMinutes * slotMinutes
     }
 
     /// The first moment after `now` at `at` on a day not in `trained`, or nil when none comes
@@ -55,12 +79,5 @@ public enum ReminderTimes {
         let start = Date(timeIntervalSince1970: Double(day.start(in: zone)) / 1000)
         guard let date = calendar.date(bySettingHour: at.hour, minute: at.minute, second: at.second, of: start) else { return nil }
         return Int64((date.timeIntervalSince1970 * 1000).rounded())
-    }
-
-    /// The value that comes up most; a tie goes to the smaller value, so the result is always the same.
-    private static func mostCommon(_ values: [Int]) -> Int? {
-        var counts: [Int: Int] = [:]
-        for value in values { counts[value, default: 0] += 1 }
-        return counts.min { a, b in a.value != b.value ? a.value > b.value : a.key < b.key }?.key
     }
 }

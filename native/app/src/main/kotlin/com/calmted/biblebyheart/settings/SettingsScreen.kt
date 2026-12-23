@@ -243,7 +243,7 @@ class SettingsScreen(
             opens(
                 context, RowIcons.of(RowIcons.CLOCK, theme().palette.accent), R.string.settings_reminder_time,
                 enabled = { !it.settings.smartReminderTime },
-                value = { page -> "%02d:%02d".format(page.settings.reminderTime.hour, page.settings.reminderTime.minute) },
+                value = { page -> "%02d:%02d".format(page.reminderTime.hour, page.reminderTime.minute) },
             ) { chooseReminderTime() },
         )
         group(

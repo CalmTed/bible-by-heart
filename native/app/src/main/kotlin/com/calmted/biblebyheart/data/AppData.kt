@@ -40,6 +40,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.Reminders
 import com.calmted.biblebyheart.settings.PhoneReset
 import com.calmted.biblebyheart.settings.SelectedTag
@@ -151,7 +152,9 @@ class AppData(context: Context) {
 
     /** Reads the settings page, the account signed in among it, then calls [onLoaded] on the main thread. */
     fun loadSettings(onLoaded: (Result<SettingsPage>) -> Unit) {
-        storage.runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it, selectedTagName).copy(account = SessionStore(it.device).load()?.summary()) }, onLoaded)
+        storage.runFor(Storage.SETTINGS_TAG, {
+            SettingsPage.load(it, selectedTagName, Instant.now(), ZoneId.systemDefault()).copy(account = SessionStore(it.device).load()?.summary())
+        }, onLoaded)
     }
 
     /** Reads the signed-in account, null when there is none, then calls [onLoaded] on the main thread. */
@@ -305,7 +308,11 @@ class AppData(context: Context) {
             val tag = TrainingResults.logTag(result)
             storage.runFor(tag, { TrainingResults.store(it, result) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Training result not stored", it) }
-                stored.onSuccess { storage.logEvent(tag, TrainingResults.logMessage(result)) }
+                stored.onSuccess {
+                    storage.logEvent(tag, TrainingResults.logMessage(result))
+                    // The first test trains the day, so its reminder has nothing more to say.
+                    if (result !is TrainingResults.Ended) ReminderNotice.hide(appContext)
+                }
                 onStored()
             }
         }

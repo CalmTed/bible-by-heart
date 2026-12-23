@@ -40,7 +40,7 @@ class ReminderTimesTest {
     }
 
     @Test
-    fun usualTimeIsTheCommonHourAndSlotTenMinutesEarlier() {
+    fun usualTimeIsTenMinutesBeforeTheTimeMostDaysBeginNear() {
         val history = listOf(
             trainedAt("2026-12-01T19:32"),
             trainedAt("2026-12-02T19:37"),
@@ -51,15 +51,32 @@ class ReminderTimesTest {
     }
 
     @Test
-    fun equalCountsGoToTheEarlierHourAndSlot() {
+    fun ofTimesAsCommonTheEarlierCounts() {
         val history = listOf(trainedAt("2026-12-01T21:02"), trainedAt("2026-12-02T07:40"))
         assertEquals(LocalTime.of(7, 30), ReminderTimes.usualTime(history, now, kyiv))
     }
 
     @Test
-    fun earlySlotNeverGoesBeforeTheHour() {
-        val history = listOf(trainedAt("2026-12-01T19:01"))
-        assertEquals(LocalTime.of(19, 0), ReminderTimes.usualTime(history, now, kyiv))
+    fun theReminderIsBeforeATrainingAtTheStartOfAnHour() {
+        assertEquals(LocalTime.of(18, 50), ReminderTimes.usualTime(listOf(trainedAt("2026-12-01T19:01")), now, kyiv))
+    }
+
+    @Test
+    fun oneLongTrainingWeighsNoMoreThanAShortOne() {
+        val evenings = (1..5).map { trainedAt("2026-12-0${it}T21:15") }
+        val long = (0..59).map { trainedAt("2026-12-06T13:%02d".format(it)) }
+        assertEquals(LocalTime.of(21, 5), ReminderTimes.usualTime(evenings + long, now, kyiv))
+    }
+
+    @Test
+    fun timesOnBothSidesOfAnHourAreNearEachOther() {
+        val history = listOf("01T07:55", "02T08:05", "03T07:58", "04T20:10", "05T20:20").map { trainedAt("2026-12-$it") }
+        assertEquals(LocalTime.of(7, 45), ReminderTimes.usualTime(history, now, kyiv))
+    }
+
+    @Test
+    fun aTrainingJustAfterMidnightIsNeverRemindedOfTheDayBefore() {
+        assertEquals(0, ReminderTimes.reminderMinute(listOf(4)))
     }
 
     private fun trained(history: List<HistoryEntry>) = TrainedDays.of(HistoryDays.of(history, kyiv), kyiv)

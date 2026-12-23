@@ -9,12 +9,16 @@ import UserNotifications
 @MainActor
 enum Reminders {
     /// Sets the coming reminders again in place of those set before; none while reminders are off.
-    /// Called on each start and return, after each finished session and each change of settings.
+    /// Once today is trained the shown ones go too. Called on each start and return, after the first
+    /// test of a day, each finished session and each change of settings.
     static func arm(_ data: AppData, strings: Strings) {
         let texts = OnMain(strings)
         data.planReminders { planned in
-            guard case .success(let moments) = planned else { return }
-            MainActor.assumeIsolated { schedule(moments, strings: texts.value) }
+            guard case .success(let plan) = planned else { return }
+            MainActor.assumeIsolated {
+                if plan.trainedToday { UNUserNotificationCenter.current().removeAllDeliveredNotifications() }
+                schedule(plan.moments, strings: texts.value)
+            }
         }
     }
 

@@ -17,6 +17,16 @@ public enum ReminderPlan {
         return upcoming(settings, trained, recent, now: now, zone: zone, count: ahead)
     }
 
+    /// The time a reminder at the usual time comes at as of `now` in `zone`. Disk work: run it through `Storage`.
+    public static func usualTime(_ parts: Storage.Parts, now: Int64, zone: TimeZone) throws -> LocalTime {
+        ReminderTimes.usualTime(try parts.history.since(ReminderTimes.lookbackStart(now)), now: now, zone: zone)
+    }
+
+    /// Whether the day of `now` in `zone` is trained already, so nothing reminds of it. Disk work: run it through `Storage`.
+    public static func trainedToday(_ parts: Storage.Parts, now: Int64, zone: TimeZone) throws -> Bool {
+        TrainedDays.of(try parts.history.days(zone, testsFrom: nil), zone).contains(LocalDate.of(now, in: zone))
+    }
+
     /// The next reminder as of `now` in `zone`; `trained` are the days trained, `recent` the
     /// history of at least the last month (see `ReminderTimes.usualTime`).
     public static func next(_ settings: Settings, _ trained: TrainedDays, _ recent: [HistoryEntry], now: Int64, zone: TimeZone) -> Int64? {

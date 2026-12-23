@@ -59,6 +59,7 @@ class SharedFixturesTest {
         "sync-sum" to SyncSumFixtures.cases(),
         "sync-join" to SyncJoinFixtures.cases(),
         "sync-wire" to SyncWireFixtures.cases(),
+        "reminder-times" to ReminderTimeFixtures.cases(),
     )
 
     /** Kotlin's seeded random, call by call, so the Swift twin draws the same numbers from a seed. */

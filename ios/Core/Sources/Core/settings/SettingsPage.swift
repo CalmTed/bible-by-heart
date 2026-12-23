@@ -1,15 +1,25 @@
+import Foundation
+
 /// What the settings page shows: the stored `settings`, the `swipeTags` a swipe on a passage
-/// can put, in the order they were made, and the signed-in `account`, nil when signed out.
+/// can put, in the order they were made, the signed-in `account`, nil when signed out, and the
+/// `usualTime` reminders come at while the time is found automatically.
 public struct SettingsPage: Hashable, Sendable {
     public var settings: Settings
     public let swipeTags: [Tag]
     public var account: AccountSummary?
+    public var usualTime: LocalTime
 
-    public init(settings: Settings, swipeTags: [Tag], account: AccountSummary? = nil) {
+    public init(
+        settings: Settings, swipeTags: [Tag], account: AccountSummary? = nil, usualTime: LocalTime = ReminderTimes.fallback
+    ) {
         self.settings = settings
         self.swipeTags = swipeTags
         self.account = account
+        self.usualTime = usualTime
     }
+
+    /// The time reminders come at now.
+    public var reminderTime: LocalTime { settings.smartReminderTime ? usualTime : settings.reminderTime }
 
     /// The tag a swipe puts now; nil for none, also when the stored one is gone.
     public var swipeTag: Tag? { PassageList.swipeTag(swipeTags, settings.swipeTagId) }
@@ -20,8 +30,10 @@ public struct SettingsPage: Hashable, Sendable {
     }
 
     /// Reads the page, the built-in tag named `selectedName`. Disk work: run it through `Storage`.
-    public static func load(_ parts: Storage.Parts, selectedName: String) throws -> SettingsPage {
-        of(try parts.settings.read(), try LiveTags.of(parts, selectedName: selectedName))
+    public static func load(_ parts: Storage.Parts, selectedName: String, now: Int64, zone: TimeZone) throws -> SettingsPage {
+        var page = of(try parts.settings.read(), try LiveTags.of(parts, selectedName: selectedName))
+        page.usualTime = try ReminderPlan.usualTime(parts, now: now, zone: zone)
+        return page
     }
 
     /// Stores `change` made to the stored settings, read again in the same transaction, so a

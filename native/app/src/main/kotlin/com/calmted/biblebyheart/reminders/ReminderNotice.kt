@@ -32,6 +32,9 @@ object ReminderNotice {
         manager.notify(NOTIFICATION_ID, notification(context))
     }
 
+    /** Takes the shown reminder away, if there is one. */
+    fun hide(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+
     /** The reminder built from [context]'s strings. */
     private fun notification(context: Context): Notification {
         val resources = context.resources
