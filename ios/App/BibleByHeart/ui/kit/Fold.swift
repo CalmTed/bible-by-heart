@@ -7,7 +7,7 @@ import UIKit
 /// way, it bends back.
 ///
 /// It moves only on a page the person already sees, and unless the phone reduces motion; a page
-/// being built shows it open or closed at once.
+/// being built shows it open or closed at once, and one coming back moves it once it is at rest.
 @MainActor
 final class Fold: UIView {
     let content: UIView
@@ -21,6 +21,7 @@ final class Fold: UIView {
     var shown: CGFloat { CGFloat(max(share.value, 0)) }
 
     private let share: AnimatedValue
+    private var arrival: Arrival
 
     /// As high as the content with the room around it, whatever the share shown.
     private let whole = UILayoutGuide()
@@ -29,6 +30,7 @@ final class Fold: UIView {
     init(clock: FrameClock, content: UIView, above: Float = 0, below: Float = 0, open: Bool = true) {
         self.content = content
         isOpen = open
+        arrival = Arrival(nowNanos: clock.nowNanos)
         weak var fold: Fold?
         share = AnimatedValue(clock: clock, initial: open ? 1 : 0, threshold: 0.002) { fold?.take($0) }
         super.init(frame: .zero)
@@ -54,8 +56,14 @@ final class Fold: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Opens or closes it, at once when `still`; `onEnd` runs once it is wholly open or closed.
-    func show(_ open: Bool, still: Bool = false, onEnd: @escaping () -> Void = {}) {
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { arrival.arrived() }
+    }
+
+    /// Opens or closes it, at once when `still`, else after `wait` milliseconds, by itself once a
+    /// page coming back is at rest; `onEnd` runs once it is wholly open or closed.
+    func show(_ open: Bool, still: Bool = false, wait: Int64? = nil, onEnd: @escaping () -> Void = {}) {
         let moves = !still && superview?.window != nil && Entrance.moves
         if open == isOpen && (moves || !share.isAnimating) { return }
         isOpen = open
@@ -68,7 +76,12 @@ final class Fold: UIView {
             onEnd()
         }
         if moves {
-            share.animateTo(open ? 1 : 0, spring: Motion.move, onEnd: end)
+            let go: @MainActor () -> Void = { [weak self] in
+                guard let self, isOpen == open else { return }
+                share.animateTo(open ? 1 : 0, spring: Motion.move, onEnd: end)
+            }
+            let wait = wait ?? arrival.waitMs
+            if wait == 0 { go() } else { Later.run(afterMs: wait, go) }
         } else {
             share.snapTo(open ? 1 : 0)
             end()

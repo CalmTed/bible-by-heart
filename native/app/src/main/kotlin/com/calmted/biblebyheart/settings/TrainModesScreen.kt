@@ -12,6 +12,7 @@ import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.ui.art.ArtworkView
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.kit.BottomInset
+import com.calmted.biblebyheart.ui.kit.FoldingRows
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -48,8 +49,11 @@ class TrainModesScreen(
 
     private val scrollPosition = ScrollPosition(restoredScrollY)
 
-    /** Holds the group of modes; it is built again on each change. */
+    /** Holds the group of modes. */
     private var body: LinearLayout? = null
+
+    /** The card of modes; null until they are loaded. */
+    private var card: FoldingRows? = null
 
     /** The page as last loaded; null until it is loaded. */
     private var page: TrainModesPage? = null
@@ -75,6 +79,7 @@ class TrainModesScreen(
         val group = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         column.addView(group)
         body = group
+        card = null
         parts = (0 until column.childCount).map(column::getChildAt)
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
@@ -96,15 +101,18 @@ class TrainModesScreen(
         }
     }
 
-    /** Builds the group of [shown]: its modes, then the add row while there is room for one. */
+    /** Shows [shown]: its modes, a deleted one folding out, then the add row while there is room for one. */
     private fun render(shown: TrainModesPage) {
         val group = body ?: return
         val context = group.context
         val theme = theme()
-        group.removeAllViews()
-        val rows = shown.modes.map { modeRow(context, theme, it) }.toMutableList()
-        if (shown.canAdd) rows += addRow(context, theme)
-        RowGroup.addTo(group, theme, context.getString(R.string.settings_train_modes_heading), rows)
+        val card = card ?: FoldingRows(context, theme, clock).also {
+            RowGroup.addTo(group, theme, context.getString(R.string.settings_train_modes_heading), it)
+            card = it
+        }
+        val rows = shown.modes.map { it.id to modeRow(context, theme, it) }.toMutableList()
+        if (shown.canAdd) rows += ADD_ROW to addRow(context, theme)
+        card.show(rows)
         scrollPosition.restoreAfterRows()
     }
 
@@ -164,6 +172,9 @@ class TrainModesScreen(
 
     private companion object {
         const val CHECK = 20
+
+        /** The add row's id among the modes'. */
+        const val ADD_ROW = "add"
         const val LOG_TAG = "TrainModesScreen"
     }
 }

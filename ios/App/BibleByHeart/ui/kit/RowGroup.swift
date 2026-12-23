@@ -10,22 +10,32 @@ enum RowGroup {
     /// Adds `heading` and a card of `rows` to `column`, a hairline between the rows; returns the card.
     @discardableResult
     static func add(to column: UIStackView, theme: Theme, heading: String, rows: [UIView]) -> UIStackView {
+        let card = UIStackView()
+        card.axis = .vertical
+        asCard(card, theme: theme)
+        for (i, row) in rows.enumerated() {
+            if i > 0 { card.addArrangedSubview(hairline(theme)) }
+            card.addArrangedSubview(row)
+        }
+        add(to: column, theme: theme, heading: heading, card: card)
+        return card
+    }
+
+    /// Adds `heading` and the `card` of its rows to `column`.
+    static func add(to column: UIStackView, theme: Theme, heading: String, card: UIView) {
         let title = self.heading(theme: theme, text: heading)
         column.addArrangedSubview(title)
         if let before = column.arrangedSubviews.dropLast().last {
             column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: before)
         }
-        let card = UIStackView()
-        card.axis = .vertical
-        theme.rounded(card.layer, color: theme.palette.surface, radius: Metrics.corner)
-        card.clipsToBounds = true
-        for (i, row) in rows.enumerated() {
-            if i > 0 { card.addArrangedSubview(hairline(theme)) }
-            card.addArrangedSubview(row)
-        }
         column.addArrangedSubview(card)
         column.setCustomSpacing(CGFloat(Metrics.spaceS), after: title)
-        return card
+    }
+
+    /// Gives `view`, which holds a group's rows, the look of their card.
+    static func asCard(_ view: UIView, theme: Theme) {
+        theme.rounded(view.layer, color: theme.palette.surface, radius: Metrics.corner)
+        view.clipsToBounds = true
     }
 
     /// A group's heading, in the overline style, set in a little from the card's edge.
@@ -58,7 +68,7 @@ enum RowGroup {
     }
 
     /// The line between two rows, in the background color, starting under the rows' titles.
-    private static func hairline(_ theme: Theme) -> UIView {
+    static func hairline(_ theme: Theme) -> UIView {
         let frame = UIView()
         let line = UIView()
         line.backgroundColor = theme.color(theme.palette.background)

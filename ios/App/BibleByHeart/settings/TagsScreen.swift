@@ -19,8 +19,11 @@ final class TagsScreen: Screen {
 
     private var frame: SettingsFrame?
 
-    /// Holds the group of tags; it is built again on each load.
+    /// Holds the group of tags.
     private let body = UIStackView()
+
+    /// The card of tags; nil while there are none.
+    private var card: FoldingRows?
 
     init(
         kind: String,
@@ -48,6 +51,8 @@ final class TagsScreen: Screen {
             report: { [weak self] in self?.report() }, restoredScrollY: restoredScrollY)
         self.frame = frame
         body.axis = .vertical
+        clear()
+        card = nil
         frame.column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: frame.column.arrangedSubviews.last ?? body)
         frame.column.addArrangedSubview(body)
         frame.root.onShown = { [weak self] in self?.reload() }
@@ -67,22 +72,35 @@ final class TagsScreen: Screen {
         }
     }
 
-    /// Builds the group of `shown`: one row a tag, or a line saying there are none yet.
+    /// Shows `shown`: one row a tag, a tag no longer there folding out, or a line saying there are none yet.
     private func render(_ shown: TagsPage) {
         let theme = theme()
-        for view in body.arrangedSubviews { view.removeFromSuperview() }
         if shown.tags.isEmpty {
+            clear()
+            card = nil
             let empty = Label(theme: theme, style: .caption, text: strings("settings_tags_empty"), color: theme.palette.textSecond)
             empty.numberOfLines = 0
             body.addArrangedSubview(empty)
         } else {
-            let rows = shown.tags.map { line in
+            let rows = shown.tags.map { line -> (id: String, view: UIView) in
                 let row = ListRow(theme: theme, clock: clock, title: line.name) { [weak self] in self?.openTag(line.id) }
                 row.subtitle = strings.plural("tag_passages_count", line.passages)
-                return row
+                return (line.id, row)
             }
-            RowGroup.add(to: body, theme: theme, heading: strings("settings_tags_heading"), rows: rows)
+            (card ?? newCard(theme)).show(rows)
         }
         frame?.restoreScroll()
+    }
+
+    private func newCard(_ theme: Theme) -> FoldingRows {
+        clear()
+        let made = FoldingRows(theme: theme, clock: clock)
+        RowGroup.add(to: body, theme: theme, heading: strings("settings_tags_heading"), card: made)
+        card = made
+        return made
+    }
+
+    private func clear() {
+        for view in body.arrangedSubviews { view.removeFromSuperview() }
     }
 }

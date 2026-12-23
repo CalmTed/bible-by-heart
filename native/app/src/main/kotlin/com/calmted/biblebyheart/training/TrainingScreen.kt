@@ -697,7 +697,7 @@ class TrainingScreen(
             }
         }.apply {
             isVerticalScrollBarEnabled = false
-            val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S))
+            val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S), clock)
             bank.forEach { (_, chip) -> flow.addView(chip) }
             addView(flow)
         }

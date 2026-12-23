@@ -6,6 +6,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
+import com.calmted.biblebyheart.ui.motion.Arrival
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.theme.Motion
 import kotlin.math.roundToInt
@@ -16,7 +17,7 @@ import kotlin.math.roundToInt
  * follows. Closed, it takes no room and is hidden. Turned back on the way, it bends back.
  *
  * It moves only on a page the person already sees, and with the system's animations on; a page
- * being built shows it open or closed at once.
+ * being built shows it open or closed at once, and one coming back moves it once it is at rest.
  */
 @SuppressLint("ViewConstructor")
 class Fold(context: Context, clock: FrameClock, val content: View, gap: Int = 0, open: Boolean = true) : FrameLayout(context) {
@@ -25,6 +26,8 @@ class Fold(context: Context, clock: FrameClock, val content: View, gap: Int = 0,
         alpha = it.coerceIn(0f, 1f)
         requestLayout()
     }
+
+    private val arrival = Arrival(clock.nowNanos)
 
     /** Whether it is open or opening. */
     var isOpen = open
@@ -36,9 +39,18 @@ class Fold(context: Context, clock: FrameClock, val content: View, gap: Int = 0,
         visibility = if (open) VISIBLE else GONE
     }
 
-    /** Opens or closes it, at once when [still]; [onEnd] runs once it is wholly [open]ed or closed. */
-    fun show(open: Boolean, still: Boolean = false, onEnd: () -> Unit = {}) {
-        val seen = (parent as? View)?.let { it.isLaidOut && it.isAttachedToWindow } == true
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        arrival.arrived()
+    }
+
+    /**
+     * Opens or closes it, at once when [still], else after [wait] milliseconds; [onEnd] runs once it
+     * is wholly [open]ed or closed.
+     */
+    fun show(open: Boolean, still: Boolean = false, wait: Long = arrival.waitMs, onEnd: () -> Unit = {}) {
+        // Coming back, the page is not laid out yet, though it was seen before.
+        val seen = (parent as? View)?.let { it.isAttachedToWindow && (it.isLaidOut || wait > 0L) } == true
         val moves = !still && seen && Entrance.moves
         if (open == isOpen && (moves || !share.isAnimating)) return
         isOpen = open
@@ -51,7 +63,8 @@ class Fold(context: Context, clock: FrameClock, val content: View, gap: Int = 0,
             onEnd()
         }
         if (moves) {
-            share.animateTo(target, Motion.MOVE, onEnd = end)
+            val go = { if (isOpen == open) share.animateTo(target, Motion.MOVE, onEnd = end) }
+            if (wait == 0L) go() else postDelayed(go, wait)
         } else {
             share.snapTo(target)
             end()

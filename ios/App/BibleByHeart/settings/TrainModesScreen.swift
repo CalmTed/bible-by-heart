@@ -25,8 +25,11 @@ final class TrainModesScreen: Screen {
 
     private var frame: SettingsFrame?
 
-    /// Holds the group of modes; it is built again on each change.
-    private let body = UIStackView()
+    /// Holds the group of modes.
+    private var body = UIStackView()
+
+    /// The card of modes; nil until they are loaded.
+    private var card: FoldingRows?
 
     /// The page as last loaded; nil until it is loaded.
     private var page: TrainModesPage?
@@ -63,7 +66,9 @@ final class TrainModesScreen: Screen {
             screen: self, theme: theme(), clock: clock, strings: strings, title: strings("settings_train_modes"),
             report: { [weak self] in self?.report() }, restoredScrollY: restoredScrollY)
         self.frame = frame
+        body = UIStackView()
         body.axis = .vertical
+        card = nil
         frame.column.setCustomSpacing(CGFloat(Metrics.spaceXXL), after: frame.column.arrangedSubviews.last ?? body)
         frame.column.addArrangedSubview(body)
         frame.root.onShown = { [weak self] in self?.reload() }
@@ -85,14 +90,20 @@ final class TrainModesScreen: Screen {
         }
     }
 
-    /// Builds the group of `shown`: its modes, then the add row while there is room for one.
+    /// Shows `shown`: its modes, a deleted one folding out, then the add row while there is room for one.
     private func render(_ shown: TrainModesPage) {
         let theme = theme()
-        for view in body.arrangedSubviews { view.removeFromSuperview() }
-        var rows = shown.modes.map { modeRow(theme, $0) }
-        if shown.canAdd { rows.append(addRow(theme)) }
-        RowGroup.add(to: body, theme: theme, heading: strings("settings_train_modes_heading"), rows: rows)
+        var rows = shown.modes.map { (id: $0.id, view: modeRow(theme, $0)) }
+        if shown.canAdd { rows.append((id: Self.addRowId, view: addRow(theme))) }
+        (card ?? newCard(theme)).show(rows)
         frame?.restoreScroll()
+    }
+
+    private func newCard(_ theme: Theme) -> FoldingRows {
+        let made = FoldingRows(theme: theme, clock: clock)
+        RowGroup.add(to: body, theme: theme, heading: strings("settings_train_modes_heading"), card: made)
+        card = made
+        return made
     }
 
     /// A row for `line`: its name or a placeholder, how many passages it takes, a check when a
@@ -148,4 +159,7 @@ final class TrainModesScreen: Screen {
     }
 
     private static let check: Float = 20
+
+    /// The add row's id among the modes'.
+    private static let addRowId = "add"
 }

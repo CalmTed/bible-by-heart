@@ -17,22 +17,34 @@ object RowGroup {
     /** Adds [heading] and a card of [rows] to [column], a hairline between the rows; returns the card. */
     fun addTo(column: LinearLayout, theme: Theme, heading: CharSequence, rows: List<View>): LinearLayout {
         val context = column.context
-        column.addView(heading(context, theme, heading), spaced(theme, Metrics.SPACE_XXL))
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            background = theme.rounded(theme.palette.surface, Metrics.CORNER)
-            clipToOutline = true
-        }
+        val card = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        asCard(card, theme)
         rows.forEachIndexed { i, row ->
-            if (i > 0) {
-                card.addView(View(context).apply { setBackgroundColor(theme.palette.background) }, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(1),
-                ).apply { marginStart = theme.dp(Metrics.SCREEN_EDGE + ICON + Metrics.SPACE_L) })
-            }
+            if (i > 0) card.addView(hairline(context, theme))
             card.addView(row)
         }
-        column.addView(card, spaced(theme, Metrics.SPACE_S))
+        addTo(column, theme, heading, card)
         return card
+    }
+
+    /** Adds [heading] and the [card] of its rows to [column]. */
+    fun addTo(column: LinearLayout, theme: Theme, heading: CharSequence, card: View) {
+        column.addView(heading(column.context, theme, heading), spaced(theme, Metrics.SPACE_XXL))
+        column.addView(card, spaced(theme, Metrics.SPACE_S))
+    }
+
+    /** Gives [view], which holds a group's rows, the look of their card. */
+    fun asCard(view: View, theme: Theme) {
+        view.background = theme.rounded(theme.palette.surface, Metrics.CORNER)
+        view.clipToOutline = true
+    }
+
+    /** The line between two rows of a card, in the background color, starting under the rows' titles. */
+    fun hairline(context: Context, theme: Theme): View = View(context).apply {
+        setBackgroundColor(theme.palette.background)
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, theme.dp(1)).apply {
+            marginStart = theme.dp(Metrics.SCREEN_EDGE + ICON + Metrics.SPACE_L)
+        }
     }
 
     /** A group's heading, in the overline style, set in a little from the card's edge. */

@@ -9,6 +9,7 @@ import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.ui.kit.ActionColumn
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
@@ -57,7 +58,9 @@ class SyncScreen(
                 })
             }
         }
-        column.addContent(stopped, Metrics.SPACE_L)
+        // The room over it folds with it.
+        val stoppedFold = Fold(context, clock, stopped, theme.dp(Metrics.SPACE_L), open = false)
+        column.addContent(stoppedFold)
 
         val now = Button(context, theme, clock).apply {
             setText(R.string.sync_now)
@@ -80,9 +83,12 @@ class SyncScreen(
             val problem = shown.advice.takeIf { !shown.running }
             // With a reason below, the line over it only says when sync last worked.
             state.text = if (problem == null) SyncText.line(context, shown) else SyncText.last(context, shown)
-            stopped.visibility = if (problem == null) View.GONE else View.VISIBLE
-            problem?.let { advice.setText(SyncText.advice(it)) }
-            detail.text = shown.detail?.let { SyncText.detail(context, it) }
+            // What folds away keeps its words on the way.
+            if (problem != null) {
+                advice.setText(SyncText.advice(problem))
+                detail.text = shown.detail?.let { SyncText.detail(context, it) }
+            }
+            stoppedFold.show(problem != null)
             now.isEnabled = shown.agreed && !shown.running
         }
         parts = column.parts()

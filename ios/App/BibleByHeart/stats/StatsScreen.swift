@@ -276,12 +276,12 @@ final class StatsScreen: Screen {
         add(topRow, after: 0)
         // Until the first sync went to the end, what is counted here is not the account's whole history.
         let coming = Label(theme: theme, style: .body, text: strings("stats_history_coming"), color: p.textSecond)
-        coming.isHidden = !sync.state.historyComing
-        add(coming, after: 0)
-        syncFollowing = sync.news.follow { [weak self, weak coming] in
+        let comingFold = Fold(clock: clock, content: coming, open: sync.state.historyComing)
+        add(comingFold, after: 0)
+        syncFollowing = sync.news.follow { [weak self, weak comingFold] in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                coming?.isHidden = !self.sync.state.historyComing
+                comingFold?.show(self.sync.state.historyComing)
             }
         }
 

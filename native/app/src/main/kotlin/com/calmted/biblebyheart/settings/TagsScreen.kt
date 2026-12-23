@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.ui.kit.BottomInset
+import com.calmted.biblebyheart.ui.kit.FoldingRows
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.RowGroup
@@ -36,8 +37,11 @@ class TagsScreen(
     private var parts: List<View> = emptyList()
     private val scrollPosition = ScrollPosition(restoredScrollY)
 
-    /** Holds the group of tags; it is built again on each load. */
+    /** Holds the group of tags. */
     private var body: LinearLayout? = null
+
+    /** The card of tags; null while there are none. */
+    private var card: FoldingRows? = null
 
     override fun createView(context: Context): View {
         val theme = theme()
@@ -57,6 +61,7 @@ class TagsScreen(
         val group = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         column.addView(group)
         body = group
+        card = null
         parts = (0 until column.childCount).map(column::getChildAt)
 
         // The window reaches under the navigation bar from Android 15 on: the last rows scroll clear of it.
@@ -80,23 +85,29 @@ class TagsScreen(
         }
     }
 
-    /** Builds the group of [shown]: one row a tag, or a line saying there are none yet. */
+    /** Shows [shown]: one row a tag, a tag no longer there folding out, or a line saying there are none yet. */
     private fun render(shown: TagsPage) {
         val group = body ?: return
         val context = group.context
         val theme = theme()
-        group.removeAllViews()
         if (shown.tags.isEmpty()) {
+            group.removeAllViews()
+            card = null
             group.addView(Label(context, theme, TextStyle.CAPTION).apply { setText(R.string.settings_tags_empty) })
         } else {
             val rows = shown.tags.map { line ->
-                ListRow(context, theme).apply {
+                line.id to ListRow(context, theme).apply {
                     title = line.name
                     subtitle = context.resources.getQuantityString(R.plurals.tag_passages_count, line.passages, line.passages)
                     setOnClickListener { openTag(line.id) }
                 }
             }
-            RowGroup.addTo(group, theme, context.getString(R.string.settings_tags_heading), rows)
+            val card = card ?: FoldingRows(context, theme, clock).also {
+                group.removeAllViews()
+                RowGroup.addTo(group, theme, context.getString(R.string.settings_tags_heading), it)
+                card = it
+            }
+            card.show(rows)
         }
         scrollPosition.restoreAfterRows()
     }

@@ -16,7 +16,7 @@ final class SyncScreen: Screen {
     private var allParts: [UIView] = []
     private var following: News.Following?
     private var state: Label?
-    private var stopped: UIView?
+    private var stopped: Fold?
     private var advice: Label?
     private var detail: Label?
     private var now: Button?
@@ -57,7 +57,9 @@ final class SyncScreen: Screen {
         let pad = CGFloat(Metrics.spaceM)
         stopped.directionalLayoutMargins = NSDirectionalEdgeInsets(top: pad, leading: pad, bottom: pad, trailing: pad)
         theme.rounded(stopped.layer, color: p.surface, radius: Metrics.corner)
-        column.addContent(stopped, top: Metrics.spaceL)
+        // The room over it folds with it.
+        let stoppedFold = Fold(clock: clock, content: stopped, above: Metrics.spaceL, open: false)
+        column.addContent(stoppedFold)
 
         let now = Button(theme: theme, clock: clock, title: strings("sync_now")) { [weak self] in self?.sync.ask() }
         column.addAction(now, top: ActionColumn.firstActionSpace)
@@ -71,7 +73,7 @@ final class SyncScreen: Screen {
         }
         column.addAction(off, top: Metrics.spaceM)
         self.state = state
-        self.stopped = stopped
+        self.stopped = stoppedFold
         self.advice = advice
         self.detail = detail
         self.now = now
@@ -89,9 +91,12 @@ final class SyncScreen: Screen {
         let problem = shown.running ? nil : shown.advice
         // With a reason below, the line over it only says when sync last worked.
         state?.show(problem == nil ? SyncText.line(strings, shown) : SyncText.last(strings, shown))
-        stopped?.isHidden = problem == nil
-        if let problem { advice?.show(strings(SyncText.advice(problem))) }
-        detail?.show(shown.detail.map { SyncText.detail(strings, $0) } ?? "")
+        // What folds away keeps its words on the way.
+        if let problem {
+            advice?.show(strings(SyncText.advice(problem)))
+            detail?.show(shown.detail.map { SyncText.detail(strings, $0) } ?? "")
+        }
+        stopped?.show(problem != nil)
         now?.isEnabled = shown.agreed && !shown.running
     }
 }

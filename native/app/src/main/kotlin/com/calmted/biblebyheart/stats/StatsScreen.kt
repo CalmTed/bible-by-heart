@@ -19,6 +19,7 @@ import com.calmted.biblebyheart.ui.art.RowIcons
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.DayFollower
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
@@ -250,8 +251,9 @@ class StatsScreen(
         body.addView(top)
         // Until the first sync went to the end, what is counted here is not the account's whole history.
         val coming = Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.stats_history_coming) }
-        body.addView(coming)
-        sync.news.follow(coming) { coming.visibility = if (sync.state.historyComing) View.VISIBLE else View.GONE }
+        val comingFold = Fold(context, clock, coming, open = sync.state.historyComing)
+        body.addView(comingFold)
+        sync.news.follow(comingFold) { comingFold.show(sync.state.historyComing) }
 
         val score = Label(context, theme, TextStyle.DISPLAY).apply { textSize = SCORE_SIZE }
         val scoreChange = Label(context, theme, TextStyle.HEADING, p.textSecond).apply {

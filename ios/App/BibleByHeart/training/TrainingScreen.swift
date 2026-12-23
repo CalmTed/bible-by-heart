@@ -807,7 +807,7 @@ private final class TestPage: UIView {
 
     /// The bank's pieces, in its order: chips that put their piece into the next gap.
     private var bank: [(word: Int, chip: Chip)] = []
-    private let bankFlow = ChipFlow(gap: Metrics.spaceS)
+    private let bankFlow: ChipFlow
     private var bankScroll: UIView?
 
     /// Where each word of the card's text starts in it, while it shows gaps.
@@ -873,6 +873,7 @@ private final class TestPage: UIView {
         wrongPick = AnswerOption(theme: theme, clock: clock, text: "", style: answerStyle, alignment: answerAlignment)
         wrongPick.isEnabled = false
         line = Label(theme: theme, style: .body, text: strings("training_typed_only"), color: theme.palette.textSecond)
+        bankFlow = ChipFlow(gap: Metrics.spaceS, clock: clock)
         notFit = Label(theme: theme, style: .caption, text: strings("training_not_fit"), color: theme.palette.textSecond)
         typedOnly = Label(theme: theme, style: .caption, text: strings("training_typed_only"), color: theme.palette.textSecond)
         hintLine = Label(theme: theme, style: .caption, color: theme.palette.textSecond)

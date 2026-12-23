@@ -3,7 +3,8 @@ import XCTest
 /// Makes the parts that open, close and move do so, over sample use with sample messages
 /// (`SEED_MESSAGES`), and saves a few screenshots of each on its way into the folder named by
 /// `SHOT_DIR`: a message closed on home, another order, a search and a filter in the passage list,
-/// the repeat and a new tag in the editor. It checks where everything stands at the end.
+/// the repeat and a new tag in the editor; a train mode added and deleted, and words put back from
+/// the bank. It checks where everything stands at the end.
 final class MotionTour: XCTestCase {
     @MainActor
     func testPartsFoldAndRowsMoveToTheirPlaces() {
@@ -58,6 +59,88 @@ final class MotionTour: XCTestCase {
         XCTAssertTrue(newTag.waitForExistence(timeout: 3), "the chip is back once the tag is on")
         app.swipeUp()
         shot("editor-end")
+    }
+
+    @MainActor
+    func testADeletedModeFoldsOut() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launch()
+        expect(app.buttons["Settings"], "home")
+        app.buttons["Settings"].tap()
+        let modes = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Train modes'")).firstMatch
+        expect(modes, "the settings")
+        modes.tap()
+        let add = app.buttons["Add a mode"]
+        expect(add, "the train modes")
+        let edits = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Edit: '"))
+        let before = edits.count
+        burst("mode-added") { add.tap() }
+        XCTAssertEqual(before + 1, edits.count, "the mode is there")
+        edits.element(boundBy: 0).tap()
+        expect(app.textFields.firstMatch, "the mode's editor")
+        app.swipeUp()
+        app.buttons["Delete mode"].firstMatch.tap()
+        sleep(1)
+        burst("mode-deleted") {
+            app.buttons.matching(NSPredicate(format: "label == 'Delete mode'")).element(boundBy: 1).tap()
+        }
+        XCTAssertEqual(before, edits.count, "the deleted mode is gone")
+    }
+
+    @MainActor
+    func testAWordPutBackFreesItsPlaceInTheBank() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)"]
+        app.launch()
+        expect(app.buttons["Passages"], "home")
+        app.buttons["Passages"].tap()
+        let search = app.textFields["Search"]
+        expect(search, "passage list")
+        search.tap()
+        search.typeText("Psalm 23")
+        let card = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Psalm 23:1-3'")).firstMatch
+        expect(card, "the passage")
+        card.tap()
+        expect(app.buttons["Train this passage"], "the editor")
+        app.buttons["Train this passage"].tap()
+        let chip = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'change the level'")).firstMatch
+        expect(chip, "the test")
+        chip.tap()
+        expect(app.buttons["Level 3"], "the levels")
+        app.buttons["Level 3"].tap()
+        sleep(2)
+        for i in 0..<3 {
+            guard let word = missingWord(app) else { return XCTFail("no gap to fill") }
+            let piece = app.buttons[word].firstMatch
+            expect(piece, "\(word) in the bank")
+            let count = app.buttons.count
+            burst("bank-\(i)") { piece.tap() }
+            XCTAssertLessThan(app.buttons.count, count, "\(word) left the bank")
+        }
+    }
+
+    /// The first word of the passage the test's text lacks: where the two part.
+    @MainActor
+    private func missingWord(_ app: XCUIApplication) -> String? {
+        let sentences = [
+            "The LORD is my shepherd; I shall not want.",
+            "He maketh me to lie down in green pastures: he leadeth me beside the still waters.",
+            "He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.",
+        ]
+        let shown = app.staticTexts.allElementsBoundByIndex.map { $0.label.split(separator: " ").map { String($0) } }
+        let labels = shown.filter { $0.count > 5 }
+        var best: (same: Int, word: String)?
+        for first in sentences.indices {
+            let words = sentences[first...].joined(separator: " ").split(separator: " ").map { String($0) }
+            for label in labels {
+                let same = zip(words, label).prefix { $0 == $1 }.count
+                if same < words.count, same > best?.same ?? 0 { best = (same, words[same]) }
+            }
+        }
+        return best?.word
     }
 
     /// Waits for `element`; when it does not come, saves the screen and fails.
