@@ -366,6 +366,7 @@
 "settings_try_move_missed" = "Old data not moved";
 "settings_try_copy_moved" = "Old data from the daily copy";
 "settings_try_sync_question" = "The question before the first sync";
+"settings_try_sync_question_other" = "The question with another account's passages";
 "settings_try_season" = "Look on a date";
 "settings_try_season_hint" = "2027-03-26; empty for today";
 "settings_try_season_show" = "Show";
@@ -506,6 +507,11 @@
 "sync_question_delete" = "Deleting the account deletes it from the server. Without the account, everything stays on this phone.";
 "sync_question_keep" = "Keep them in my account";
 "sync_question_not_now" = "Not now";
+"sync_question_other_title" = "Whose passages are on this phone?";
+"sync_question_other_kept" = "They were kept in another account.";
+"sync_question_other_someone" = "Someone else's stay in their account, and this phone gets this account's. A copy of them is kept on the phone first.";
+"sync_question_other_mine" = "Mine: add them to this account";
+"sync_question_other_not_mine" = "Someone else's: take them off";
 "sync_stopped_title" = "Why it stopped";
 "sync_now" = "Sync now";
 "sync_turn_off" = "Turn off sync";
@@ -574,3 +580,5 @@
 "finish_level_why.other" = "%1$ld clean runs in a row. Level %2$ld asks more of it.";
 "tag_passages_count.one" = "%1$ld passage";
 "tag_passages_count.other" = "%1$ld passages";
+"sync_question_other_unsynced.one" = "%ld change made after that never reached it.";
+"sync_question_other_unsynced.other" = "%ld changes made after that never reached it.";

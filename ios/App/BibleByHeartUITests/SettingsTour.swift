@@ -59,6 +59,22 @@ final class SettingsTour: XCTestCase {
         app.swipeUp()
         shot("settings-developer")
 
+        // The question before the first sync, as tried from here: Not now only goes back.
+        row(app, "The question before the first sync").tap()
+        let question = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Keep your passages in your account?")).firstMatch
+        expect(question, "the question before the first sync")
+        shot("settings-sync-question")
+        app.buttons["Not now"].tap()
+        expect(resetAll, "the settings after the question")
+
+        // The same question on a phone that holds another account's passages, with a sample of three changes.
+        row(app, "The question with another account's passages").tap()
+        let whose = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Whose passages are on this phone?")).firstMatch
+        expect(whose, "the question about another account's passages")
+        shot("settings-sync-question-other")
+        app.buttons["Not now"].tap()
+        expect(resetAll, "the settings after the second question")
+
         // Good Friday set by hand builds the app again in red, with the crown of thorns on home.
         setSeason(app, "2027-03-26")
         expect(row(app, "Look on a date"), "the settings in Good Friday's look")
@@ -92,19 +108,13 @@ final class SettingsTour: XCTestCase {
         for _ in 0..<4 { app.swipeUp() }
         sleep(3)
         setSeason(app, "")
+        // The app is built again; a tap before it settles is lost.
+        sleep(3)
 
         // Sync now says how it ended: on the simulator no one is signed in.
         row(app, "Sync now").tap()
         expect(app.staticTexts["Sync stopped: not signed in"], "the end of the sync")
         shot("settings-sync-now")
-
-        // The question before the first sync, as tried from here: Not now only goes back.
-        row(app, "The question before the first sync").tap()
-        let question = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Keep your passages in your account?")).firstMatch
-        expect(question, "the question before the first sync")
-        shot("settings-sync-question")
-        app.buttons["Not now"].tap()
-        expect(resetAll, "the settings after the question")
 
         // A try row opens home celebrating a sample milestone, on top of the settings.
         row(app, "Celebration on home").tap()

@@ -72,8 +72,9 @@ public final class AccountFlows: Sendable {
             let client = AccountClient(api: api) { answered.session = $0 }
             let outcome = call(client)
             guard outcome.isDone, let session = answered.session else { return (outcome.asVoid, nil) }
-            // The name and email are kept with the tokens, so the screens can show them without a call.
-            var known = AccountSummary(userName: "", email: knownEmail)
+            // The id, name and email are kept with the tokens, so the screens and the question before
+            // the first sync know them without a call.
+            var known = AccountInfo(id: "", summary: AccountSummary(userName: "", email: knownEmail))
             if case .done(let info) = client.userInfo(session.accessToken) { known = info }
             return (.done(()), session.with(known))
         }) { [self] result in
@@ -172,16 +173,17 @@ public final class AccountFlows: Sendable {
         }
     }
 
-    /// Reads the signed-in account's name and email from the server when the phone does not
+    /// Reads the signed-in account's id, name and email from the server when the phone does not
     /// know them yet, as after the old app's session was moved or a sign-in whose details did not
     /// come, and keeps them with the tokens. Nothing changes when the server does not answer;
     /// tokens it takes no more sign the phone out.
     public func completeSummary() {
         let api = api
         storage.run({ [self] in try store($0).load() }) { [self] loaded in
-            guard case .success(let session?) = loaded, session.userName.isEmpty || session.email.isEmpty else { return }
+            guard case .success(let session?) = loaded, session.userName.isEmpty || session.email.isEmpty || session.accountId.isEmpty
+            else { return }
             let renewed = Answered()
-            executor.run({ () -> AccountResult<AccountSummary> in
+            executor.run({ () -> AccountResult<AccountInfo> in
                 let client = AccountClient(api: api) { renewed.session = $0 }
                 return client.renewing(session, client.userInfo)
             }) { [self] result in
@@ -214,10 +216,16 @@ public final class AccountFlows: Sendable {
                 return onResult(.unavailable(reason: AccountFlows.notSignedIn))
             }
             let renewed = Answered()
+            let learned = LearnedId()
             executor.run({ [storage] () throws -> AccountResult<Bool> in
                 let client = AccountClient(api: api) { renewed.session = $0 }
                 switch client.renewing(session, client.accountId) {
                 case .done(let account):
+                    learned.id = account
+                    // Nothing is sent while the phone holds another account's records: the question before the first sync asks whose they are.
+                    if try storage.runHere({ try SyncOwner.other($0, account: account) }) != nil {
+                        return .unavailable(reason: SyncOwner.otherAccount)
+                    }
                     let token = (renewed.session ?? session).accessToken
                     return try SyncRun(
                         phone: SyncStoredPhone(storage: storage, account: account),
@@ -241,7 +249,14 @@ public final class AccountFlows: Sendable {
                     // The type alone: a failure's text can hold a passage's text.
                     outcome = .unavailable(reason: String(describing: type(of: error)))
                 }
-                if let fresh = renewed.session {
+                var fresh = renewed.session
+                // The id is kept too, so the question before the first sync can tell whose records the phone holds.
+                if let id = learned.id, id != session.accountId {
+                    var known = fresh ?? session
+                    known.accountId = id
+                    fresh = known
+                }
+                if let fresh {
                     change({ try $0.replace(session, with: fresh) }) { _ in onResult(outcome) }
                 } else {
                     onResult(outcome)
@@ -250,10 +265,19 @@ public final class AccountFlows: Sendable {
         }
     }
 
+    /// The account's id a sync learned, handed from its worker to the main thread.
+    private final class LearnedId: @unchecked Sendable {
+        var id: String?
+    }
+
     private func finishDelete(
         _ wipePhone: Bool, _ afterWipe: @escaping @Sendable (Storage.Parts) throws -> Void, _ onResult: @escaping Done
     ) {
-        guard wipePhone else { return onResult(.done(())) }
+        guard wipePhone else {
+            // What stays was synced with an account that is no more: it is the phone's own again.
+            storage.runFor(Storage.syncTag, { try $0.sync.forget() }) { _ in onResult(.done(())) }
+            return
+        }
         storage.wipe(Storage.settingsTag) { [storage] wiped in
             guard case .success = wiped else { return onResult(.unavailable(reason: "phone data not deleted")) }
             storage.run({ try afterWipe($0) }) { made in

@@ -126,8 +126,9 @@ class AppScreensTest {
         resetPhone = { _, _ -> },
         joinPassages = { _, _, _ -> },
         sync = SyncDriver({ _, _, _ -> }, { _, _ -> }, { 0L }, { }),
-        chooseSync = { },
+        chooseSync = { _, _, _ -> },
         syncToAsk = { },
+        loadOtherAccount = { },
     )
 
     /** The days the day screen asked for, in order. */

@@ -42,6 +42,11 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
 
     fun setSelectedTagMadeAt(at: Long) = setTime(SELECTED_TAG_MADE_AT, at)
 
+    /** Forgets when «Selected» was made, so it is made again, as on a new phone. */
+    fun forgetSelectedTag() {
+        db.delete("device", "key = ?", arrayOf(SELECTED_TAG_MADE_AT))
+    }
+
     /** The time zone the history's day totals are counted in; null until they are first counted. */
     fun historyDaysZone(): String? = text(HISTORY_DAYS_ZONE)
 

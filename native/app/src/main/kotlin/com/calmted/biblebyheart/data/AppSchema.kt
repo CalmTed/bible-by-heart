@@ -358,6 +358,22 @@ object AppSchema {
         db.execSQL(neverDeleted("history"))
     }
 
+    /**
+     * Empties [db], a copy of the state about to replace it, of the person's own records: passages
+     * with their named translations, tags, train modes, the history with all that is counted from it,
+     * and what was synced of them, and every setting but [phoneSettings]. The device's facts, fetched
+     * texts, reports and the log stay. The guards against deleting are lifted for this alone and put
+     * back in the same transaction.
+     */
+    internal fun dropRecords(db: SQLiteDatabase, phoneSettings: Collection<String>) = db.inTransaction {
+        val guarded = listOf("history", "passages", "tags", "train_modes", "named_translations")
+        guarded.forEach { db.execSQL("DROP TRIGGER ${it}_never_deleted") }
+        (guarded + listOf("history_days", "history_day_sessions", "history_latest", "sync_logs", "sync_copies"))
+            .forEach { db.execSQL("DELETE FROM $it") }
+        guarded.forEach { db.execSQL(neverDeleted(it)) }
+        db.delete("settings", "key NOT IN (${phoneSettings.joinToString(",") { "?" }})", phoneSettings.toTypedArray())
+    }
+
     /** sqlite's message when a part's row is deleted instead of marked deleted. */
     const val NEVER_DELETED = "rows are marked deleted, never removed"
 

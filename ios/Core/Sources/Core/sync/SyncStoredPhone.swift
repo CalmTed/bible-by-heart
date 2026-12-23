@@ -15,7 +15,7 @@ public struct SyncStoredPhone: SyncPhone {
                 let copies = try parts.sync.read(log, account: account)
                 let waited = try waited(parts, copies)
                 try write(parts, waited)
-                return SyncSide(copies: copies, records: try records(parts, copies), wrote: !waited.isEmpty)
+                return SyncSide(copies: copies, records: try Self.records(parts, copies), wrote: !waited.isEmpty)
             }
         }
     }
@@ -34,7 +34,7 @@ public struct SyncStoredPhone: SyncPhone {
         return try storage.runHere { parts in
             try parts.inTransaction {
                 try checkUnmoved(parts, before)
-                guard let joined = before.joined(pages, records: try records(parts, before), now: now) else { return nil }
+                guard let joined = before.joined(pages, records: try Self.records(parts, before), now: now) else { return nil }
                 try write(parts, joined.written)
                 try parts.sync.write(account: account, before: before, after: joined.copies)
                 return SyncCopies.Joined(copies: joined.copies, written: joined.written.filter(SyncForm.readable))
@@ -79,7 +79,7 @@ public struct SyncStoredPhone: SyncPhone {
             let stored = Set(try parts.history.ids())
             return waiting.filter { !stored.contains($0.id) && SyncForm.readable($0) }
         }
-        let mine = Dictionary(try records(parts, copies).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        let mine = Dictionary(try Self.records(parts, copies).map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
         return copies.copies.values.map(\.record).filter { copy in
             let own = mine[copy.key]
             return (own.map { $0.updatedAt < copy.updatedAt && !$0.sameContent(copy) } ?? true) && SyncForm.readable(copy)
@@ -87,7 +87,7 @@ public struct SyncStoredPhone: SyncPhone {
     }
 
     /// The phone's records of the log of `copies`; a test the account has already as its id alone.
-    private func records(_ parts: Storage.Parts, _ copies: SyncCopies) throws -> [SyncRecord] {
+    static func records(_ parts: Storage.Parts, _ copies: SyncCopies) throws -> [SyncRecord] {
         func kept(_ part: SyncPart, _ id: String) -> SyncRecord? { copies.copies[SyncKey(part: part, id: id)]?.record }
         if copies.log == .history {
             let known = Set(copies.copies.keys.map(\.id))

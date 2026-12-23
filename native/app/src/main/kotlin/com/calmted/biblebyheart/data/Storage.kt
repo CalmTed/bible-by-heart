@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.calmted.biblebyheart.sync.SyncForm
 import com.calmted.biblebyheart.sync.SyncStore
 import java.io.File
 import java.io.IOException
@@ -106,10 +107,17 @@ class Storage(
      * Replaces the whole state with the one [fill] writes: [fill] gets a staging file path and
      * leaves a finished database there (a copy of a backup, or a new one written with the current
      * schema). The state is replaced only when [fill] returns; a failure leaves the state as it was, and reaches [onResult]. A failure is kept
-     * in the device log under [tag].
+     * in the device log under [tag]. [after] runs on the worker once the state is replaced.
      */
-    fun replaceState(tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
-        executor.run({ synchronized(lock) { replaceWith(fill) } }) { result ->
+    fun replaceState(
+        tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit, after: () -> Unit = {},
+    ): TaskExecutor.Task =
+        executor.run({
+            synchronized(lock) {
+                replaceWith(fill)
+                after()
+            }
+        }) { result ->
             result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
         }
@@ -125,7 +133,7 @@ class Storage(
             Database.open(staging, AppSchema.schema).use { db ->
                 oldAppMovedAt?.let { Parts(db, clock).device.setOldAppMovedAt(it) }
             }
-        }, onResult)
+        }, onResult, after = { otherAccountFile(file).delete() })
 
     /**
      * Removes every test from the history, with all that is counted from it, and keeps everything
@@ -135,6 +143,23 @@ class Storage(
         replaceState(HISTORY_TAG, { staging ->
             openParts().copyTo(staging)
             Database.open(staging, AppSchema.schema).use(AppSchema::dropHistory)
+        }, onResult)
+
+    /**
+     * Takes another account's records off this phone (see [AppSchema.dropRecords]): the state as it
+     * was is kept first, in a silent copy beside the database that the next such removal replaces;
+     * see [replaceState].
+     */
+    fun removeOtherAccount(onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        replaceState(SYNC_TAG, { staging ->
+            val parts = openParts()
+            parts.keepCopyTo(otherAccountFile(file))
+            parts.copyTo(staging)
+            Database.open(staging, AppSchema.schema).use { db ->
+                AppSchema.dropRecords(db, SyncForm.PHONE_SETTINGS.map { it.code })
+                // As on a new phone that signs in: «Selected» is made again at the next start.
+                Parts(db, clock).device.forgetSelectedTag()
+            }
         }, onResult)
 
     /** Deletes every passage as a person deletes one: their history stays and still counts. */
@@ -268,6 +293,9 @@ class Storage(
 
         /** The copy of the state kept beside [file] before a restore replaces it. */
         internal fun beforeRestoreFile(file: File): File = File(file.parentFile, file.name + BEFORE_RESTORE_SUFFIX)
+
+        /** The silent copy of the state kept beside [file] before another account's records leave it. */
+        internal fun otherAccountFile(file: File): File = File(file.parentFile, file.name + ".other-account")
 
         private val appExecutor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private var appStorage: Storage? = null

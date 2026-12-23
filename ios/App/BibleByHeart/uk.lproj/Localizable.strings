@@ -366,6 +366,7 @@
 "settings_try_move_missed" = "Старі дані не перенесено";
 "settings_try_copy_moved" = "Старі дані з денної копії";
 "settings_try_sync_question" = "Питання перед першою синхронізацією";
+"settings_try_sync_question_other" = "Питання з уривками іншого акаунта";
 "settings_try_season" = "Вигляд на дату";
 "settings_try_season_hint" = "2027-03-26; порожньо — сьогодні";
 "settings_try_season_show" = "Показати";
@@ -506,6 +507,11 @@
 "sync_question_delete" = "Видалення акаунта видаляє це із сервера. Без акаунта все лишається на цьому телефоні.";
 "sync_question_keep" = "Зберігати в акаунті";
 "sync_question_not_now" = "Не зараз";
+"sync_question_other_title" = "Чиї уривки на цьому телефоні?";
+"sync_question_other_kept" = "Вони зберігалися в іншому акаунті.";
+"sync_question_other_someone" = "Чужі лишаються у своєму акаунті, а на телефон приходять уривки цього. Перед тим на телефоні зберігається їхня копія.";
+"sync_question_other_mine" = "Мої: додати до цього акаунта";
+"sync_question_other_not_mine" = "Чужі: прибрати з телефона";
 "sync_stopped_title" = "Чому зупинено";
 "sync_now" = "Синхронізувати зараз";
 "sync_turn_off" = "Вимкнути синхронізацію";
@@ -628,3 +634,7 @@
 "tag_passages_count.few" = "%1$ld уривки";
 "tag_passages_count.many" = "%1$ld уривків";
 "tag_passages_count.other" = "%1$ld уривка";
+"sync_question_other_unsynced.one" = "%ld зміна, зроблена після того, туди не потрапила.";
+"sync_question_other_unsynced.few" = "%ld зміни, зроблені після того, туди не потрапили.";
+"sync_question_other_unsynced.many" = "%ld змін, зроблених після того, туди не потрапили.";
+"sync_question_other_unsynced.other" = "%ld зміни, зроблені після того, туди не потрапили.";

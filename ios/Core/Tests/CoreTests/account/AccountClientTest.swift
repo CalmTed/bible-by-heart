@@ -41,7 +41,8 @@ final class AccountClientTest: XCTestCase {
     func testUserInfoAsksWithTheAccessTokenAndReadsTheNameAndEmail() {
         server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u-1\",\"userName\":\"Anna\",\"email\":\"a@b.c\",\"passwordHash\":\"x\"}")
 
-        XCTAssertEqual(.done(AccountSummary(userName: "Anna", email: "a@b.c")), client.userInfo("access-1"))
+        XCTAssertEqual(
+            .done(AccountInfo(id: "u-1", summary: AccountSummary(userName: "Anna", email: "a@b.c"))), client.userInfo("access-1"))
         XCTAssertEqual("Bearer access-1", sentTo(.getUserData)?.headers["Authorization"])
     }
 

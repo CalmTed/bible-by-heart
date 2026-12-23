@@ -41,7 +41,8 @@ public final class SyncDriver: @unchecked Sendable {
     }
 
     public init(
-        run: @escaping (_ goesOn: @escaping GoesOn, _ onHistoryLeft: @escaping @Sendable (Int64) -> Void, _ onEnded: @escaping Ended) -> Void,
+        run:
+            @escaping (_ goesOn: @escaping GoesOn, _ onHistoryLeft: @escaping @Sendable (Int64) -> Void, _ onEnded: @escaping Ended) -> Void,
         later: @escaping (_ delayMs: Int64, _ work: @escaping @Sendable () -> Void) -> Void,
         clock: @escaping () -> Int64,
         keepSyncedAt: @escaping (Int64) -> Void
@@ -109,12 +110,15 @@ public final class SyncDriver: @unchecked Sendable {
         show(next)
         let mine = Run()
         current = mine
-        run({ mine.goesOn }, { [self] left in
-            guard state.running else { return }
-            var next = state
-            next.historyLeft = left
-            show(next)
-        }) { [self] outcome in ended(outcome, ending, wentOn: mine.goesOn) }
+        run(
+            { mine.goesOn },
+            { [self] left in
+                guard state.running else { return }
+                var next = state
+                next.historyLeft = left
+                show(next)
+            }
+        ) { [self] outcome in ended(outcome, ending, wentOn: mine.goesOn) }
     }
 
     private func ended(_ outcome: AccountResult<Bool>, _ ending: [Ended], wentOn: Bool) {

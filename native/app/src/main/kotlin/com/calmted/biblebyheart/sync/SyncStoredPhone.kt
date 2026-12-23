@@ -88,22 +88,6 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
         }
     }
 
-    /** The phone's records of the log of [copies]; a test the account has already as its id alone. */
-    private fun records(parts: Storage.Parts, copies: SyncCopies): Collection<SyncRecord> {
-        fun kept(part: SyncPart, id: String) = copies.copies[SyncKey(part, id)]?.record
-        if (copies.log == SyncLog.HISTORY) {
-            val known = copies.copies.keys.mapTo(HashSet()) { it.id }
-            val sent = parts.history.ids().filter { it in known }.map { id -> SyncRecord(SyncPart.HISTORY, JsonObject(mapOf("id" to JsonString(id)))) }
-            return parts.history.except(known).map(SyncForm::test) + sent
-        }
-        return parts.tags.allWithDeleted().map { SyncForm.tag(it, kept(SyncPart.TAGS, it.id)) } +
-            parts.passages.allWithDeleted().map { SyncForm.passage(it, kept(SyncPart.PASSAGES, it.id)) } +
-            parts.trainModes.allWithDeleted().map { SyncForm.trainMode(it, kept(SyncPart.TRAIN_MODES, it.id)) } +
-            parts.settings.rows().mapNotNull { (code, row) ->
-                SyncForm.setting(code, Json.decode(row.value), row.updatedAt, kept(SyncPart.SETTINGS, code))
-            }
-    }
-
     /**
      * Writes [records] on the phone. One this app cannot read waits as its copy: the phone's own
      * record stays, set just older than it, so the phone never sends it over the copy and an update
@@ -132,6 +116,24 @@ class SyncStoredPhone(private val storage: Storage, private val account: String)
             SyncPart.TRAIN_MODES -> parts.trainModes.allWithDeleted().find { it.id == record.id && it.updatedAt > at }?.let { parts.trainModes.putSynced(it.copy(updatedAt = at)) }
             SyncPart.SETTINGS -> parts.settings.rows()[record.id]?.takeIf { it.updatedAt > at }?.let { parts.settings.putSynced(record.id, it.value, at) }
             SyncPart.HISTORY -> Unit
+        }
+    }
+
+    companion object {
+        /** The phone's records of the log of [copies]; a test the account has already as its id alone. */
+        internal fun records(parts: Storage.Parts, copies: SyncCopies): Collection<SyncRecord> {
+            fun kept(part: SyncPart, id: String) = copies.copies[SyncKey(part, id)]?.record
+            if (copies.log == SyncLog.HISTORY) {
+                val known = copies.copies.keys.mapTo(HashSet()) { it.id }
+                val sent = parts.history.ids().filter { it in known }.map { id -> SyncRecord(SyncPart.HISTORY, JsonObject(mapOf("id" to JsonString(id)))) }
+                return parts.history.except(known).map(SyncForm::test) + sent
+            }
+            return parts.tags.allWithDeleted().map { SyncForm.tag(it, kept(SyncPart.TAGS, it.id)) } +
+                parts.passages.allWithDeleted().map { SyncForm.passage(it, kept(SyncPart.PASSAGES, it.id)) } +
+                parts.trainModes.allWithDeleted().map { SyncForm.trainMode(it, kept(SyncPart.TRAIN_MODES, it.id)) } +
+                parts.settings.rows().mapNotNull { (code, row) ->
+                    SyncForm.setting(code, Json.decode(row.value), row.updatedAt, kept(SyncPart.SETTINGS, code))
+                }
         }
     }
 }

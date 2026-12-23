@@ -155,7 +155,13 @@ class MainActivity : Activity() {
             data::loadSettings,
             ::changeSettings,
             // The activity that built the screens may have been replaced while the change was stored.
-            { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
+            {
+                // The look as stored now: a restore, a reset or records that left change it too, not only the settings page.
+                data.readSettings { read ->
+                    read.onSuccess { Companion.look = Look.of(it) }
+                    live?.get()?.takeUnless { it.isDestroyed }?.recreate()
+                }
+            },
             data::loadLog,
             data::clearLog,
             data::saveBackup,
@@ -178,6 +184,7 @@ class MainActivity : Activity() {
             data.sync,
             data::chooseSync,
             data::syncToAsk,
+            data::loadOtherAccount,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {

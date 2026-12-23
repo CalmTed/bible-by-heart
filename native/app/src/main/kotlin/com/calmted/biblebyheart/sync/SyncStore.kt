@@ -98,11 +98,19 @@ class SyncStore internal constructor(private val db: SQLiteDatabase) {
      * stay, each log asked from 0, and what the backup holds wins over the account.
      */
     fun restoredOver(accounts: Map<SyncLog, String>) = db.inTransaction {
-        db.delete("sync_copies", null, null)
-        db.delete("sync_logs", null, null)
+        forget()
         accounts.forEach { (log, account) ->
             write(account, SyncCopies(log), SyncCopies(log, start = SyncStart.RESTORED_BACKUP))
         }
+    }
+
+    /**
+     * Forgets every account the logs belonged to, with their copies: the phone's records are its own
+     * again, and the next sync joins them with the account signed in, as a phone that never synced.
+     */
+    fun forget() = db.inTransaction {
+        db.delete("sync_copies", null, null)
+        db.delete("sync_logs", null, null)
     }
 
     private fun copies(log: SyncLog): Map<SyncKey, SyncCopy> {

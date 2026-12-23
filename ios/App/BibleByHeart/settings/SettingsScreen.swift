@@ -583,7 +583,9 @@ final class SettingsScreen: Screen {
     private func syncGroup(_ column: UIStackView) {
         let box = UIStackView()
         box.axis = .vertical
-        let row = opens(RowIcons.sync, "settings_sync", subtitle: { [weak self] _ in self.map { SyncText.line($0.strings, $0.sync.state) } }) { [weak self] in
+        let row = opens(
+            RowIcons.sync, "settings_sync", subtitle: { [weak self] _ in self.map { SyncText.line($0.strings, $0.sync.state) } }
+        ) { [weak self] in
             guard let self else { return }
             if sync.state.agreed { openSync() } else { openSyncQuestion() }
         }

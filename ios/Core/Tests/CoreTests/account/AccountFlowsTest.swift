@@ -6,7 +6,7 @@
     /// The account calls as the screens make them, on real sqlite and a fake server.
     final class AccountFlowsTest: XCTestCase {
         private let server = FakeServer()
-        private let signedIn = Session(accessToken: "access-1", refreshToken: "refresh-1", userName: "Anna", email: "a@b.c")
+        private let signedIn = Session(accessToken: "access-1", refreshToken: "refresh-1", userName: "Anna", email: "a@b.c", accountId: "u")
 
         private func storage(_ name: String) throws -> Storage {
             Storage(file: try newDatabaseFile(name), executor: inlineExecutor, clock: { 1 }, open: openSqlite)
@@ -52,7 +52,7 @@
         func testASignInWithACodeKeepsTheTokensWithTheAccountsNameAndEmail() throws {
             let storage = try storage("flows-sign-in")
             server[.emailCodeLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
-            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
 
             let done = outcome { flows(storage).logInWithEmailCode("a@b.c", "123456", .english, onResult: $0) }
 
@@ -63,7 +63,7 @@
         func testAProviderSignInKeepsTheTokensWithTheAccountsNameAndEmail() throws {
             let storage = try storage("flows-provider")
             server[.oauthLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
-            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
 
             let request = OauthLoginRequest(provider: .google, idToken: "id-1")
             let done = outcome { flows(storage).logInWithProvider(request, onResult: $0) }
@@ -86,7 +86,7 @@
         func testGooglesCodeIsTradedForItsTokenWhichSignsIn() throws {
             let storage = try storage("flows-google")
             server[.oauthLogin] = ServerAnswer(200, "{\"token\":\"access-1\",\"refreshToken\":\"refresh-1\"}")
-            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
             let google = GoogleWebSignIn(clientId: "1-a.apps.googleusercontent.com", verifier: "v", state: "s")
             let asked = ResultBox<HttpRequest>()
             let http: HttpSend = { request in
@@ -197,11 +197,12 @@
 
             XCTAssertEqual(Session(accessToken: "access-2", refreshToken: "refresh-2"), try session(storage))
 
-            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
             flows(storage).completeSummary()
 
             XCTAssertEqual(
-                Session(accessToken: "access-2", refreshToken: "refresh-2", userName: "Anna", email: "a@b.c"), try session(storage))
+                Session(accessToken: "access-2", refreshToken: "refresh-2", userName: "Anna", email: "a@b.c", accountId: "u"),
+                try session(storage))
         }
 
         func testEveryChangeOfTheAccountIsToldBeforeItsCallEnds() throws {
@@ -232,7 +233,7 @@
             XCTAssertEqual(true, outcome { flows(storage).logInWithEmailCode("a@b.c", "123456", nil, onResult: $0) }?.isDone)
             XCTAssertEqual(AccountSummary(userName: "", email: "a@b.c"), try session(storage)?.summary)
 
-            server[.getUserData] = ServerAnswer(200, "{\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
             flows(storage).completeSummary()
             XCTAssertEqual(signedIn, try session(storage))
         }
@@ -247,6 +248,40 @@
             server[.editUserData] = ServerAnswer(400, "[]")
             XCTAssertEqual(false, outcome { flows(storage).rename("Anna Maria", onResult: $0) }?.isDone)
             XCTAssertEqual(signedIn, try session(storage))
+        }
+
+        func testASyncSendsNothingWhileThePhoneHoldsAnotherAccountsRecordsAndKeepsTheIdItLearned() throws {
+            let storage = try storage("flows-sync-other")
+            var unknown = signedIn
+            unknown.accountId = ""
+            try keep(unknown, in: storage)
+            try read(storage) {
+                try $0.tags.save(Tag(id: "t1", updatedAt: 1, name: "Church"))
+                try $0.sync.write(account: "other", before: SyncCopies(log: .records), after: SyncCopies(log: .records, after: 4))
+            }
+            server[.getUserData] = ServerAnswer(200, "{\"uuid\":\"u\",\"userName\":\"Anna\",\"email\":\"a@b.c\"}")
+
+            let ended = ResultBox<AccountResult<Bool>>()
+            flows(storage).sync { ended.result = .success($0) }
+
+            XCTAssertEqual(.unavailable(reason: SyncOwner.otherAccount), try ended.get())
+            XCTAssertNil(server.sent.first { $0.url.absoluteString.contains("sync") })
+            XCTAssertEqual("u", try session(storage)?.accountId)
+        }
+
+        func testWhatStaysOnThePhoneAfterItsAccountWasDeletedIsNoOtherAccounts() throws {
+            let storage = try storage("flows-delete-keep")
+            try keep(signedIn, in: storage)
+            server[.removeUser] = ServerAnswer(200, "User was removed if existed")
+            try read(storage) {
+                try $0.tags.save(Tag(id: "t1", updatedAt: 1, name: "Church"))
+                try $0.sync.write(account: "u", before: SyncCopies(log: .records), after: SyncCopies(log: .records, after: 4))
+            }
+
+            XCTAssertEqual(true, outcome { flows(storage).deleteAccount(wipePhone: false, onResult: $0) }?.isDone)
+
+            XCTAssertNil(try read(storage) { try SyncOwner.other($0, account: "new") })
+            XCTAssertEqual(["t1"], try read(storage) { try $0.tags.all().map(\.id) })
         }
 
         func testALateAnswerDoesNotUndoASignOutOrANewerSignIn() throws {

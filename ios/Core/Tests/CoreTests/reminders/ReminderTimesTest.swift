@@ -39,7 +39,8 @@ final class ReminderTimesTest: XCTestCase {
     }
 
     func testTheReminderIsBeforeATrainingAtTheStartOfAnHour() throws {
-        XCTAssertEqual(try LocalTime(hour: 18, minute: 50), ReminderTimes.usualTime([H.trainedAt("2026-12-01T19:01")], now: now, zone: kyiv))
+        XCTAssertEqual(
+            try LocalTime(hour: 18, minute: 50), ReminderTimes.usualTime([H.trainedAt("2026-12-01T19:01")], now: now, zone: kyiv))
     }
 
     func testNextIsLaterTodayWhenNotTrainedYet() throws {

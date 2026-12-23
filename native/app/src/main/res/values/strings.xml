@@ -473,6 +473,7 @@
     <string name="settings_try_move_missed">Old data not moved</string>
     <string name="settings_try_copy_moved">Old data from the daily copy</string>
     <string name="settings_try_sync_question">The question before the first sync</string>
+    <string name="settings_try_sync_question_other">The question with another account\'s passages</string>
     <string name="settings_try_season">Look on a date</string>
     <string name="settings_try_season_hint">2027-03-26; empty for today</string>
     <string name="settings_try_season_show">Show</string>
@@ -625,6 +626,15 @@
     <string name="sync_question_delete">Deleting the account deletes it from the server. Without the account, everything stays on this phone.</string>
     <string name="sync_question_keep">Keep them in my account</string>
     <string name="sync_question_not_now">Not now</string>
+    <string name="sync_question_other_title">Whose passages are on this phone?</string>
+    <string name="sync_question_other_kept">They were kept in another account.</string>
+    <plurals name="sync_question_other_unsynced">
+        <item quantity="one">%d change made after that never reached it.</item>
+        <item quantity="other">%d changes made after that never reached it.</item>
+    </plurals>
+    <string name="sync_question_other_someone">Someone else\'s stay in their account, and this phone gets this account\'s. A copy of them is kept on the phone first.</string>
+    <string name="sync_question_other_mine">Mine: add them to this account</string>
+    <string name="sync_question_other_not_mine">Someone else\'s: take them off</string>
     <string name="sync_stopped_title">Why it stopped</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_turn_off">Turn off sync</string>

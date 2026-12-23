@@ -55,7 +55,7 @@ final class WeekStrip: UIStackView {
         for (index, cell) in arrangedSubviews.enumerated() {
             if index == at { cell.accessibilityTraits.insert(.selected) } else { cell.accessibilityTraits.remove(.selected) }
         }
-        if ringAt.target != Float(at) { ringAt.animateTo(Float(at), Motion.move) }
+        if ringAt.target != Float(at) { ringAt.animateTo(Float(at), spring: Motion.move) }
         setNeedsLayout()
     }
 

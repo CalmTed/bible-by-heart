@@ -5,12 +5,15 @@ public struct Session: Equatable, Sendable, CustomStringConvertible {
     public let refreshToken: String
     public var userName: String
     public var email: String
+    /// The account's id on the server, what the synced copies belong to; empty while the phone has not learned it.
+    public var accountId: String
 
-    public init(accessToken: String, refreshToken: String, userName: String = "", email: String = "") {
+    public init(accessToken: String, refreshToken: String, userName: String = "", email: String = "", accountId: String = "") {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
         self.userName = userName
         self.email = email
+        self.accountId = accountId
     }
 
     public func toJson() -> JsonObject {
@@ -19,6 +22,7 @@ public struct Session: Equatable, Sendable, CustomStringConvertible {
             ("refreshToken", .string(refreshToken)),
             ("userName", .string(userName)),
             ("email", .string(email)),
+            ("accountId", .string(accountId)),
         ])
     }
 
@@ -27,7 +31,14 @@ public struct Session: Equatable, Sendable, CustomStringConvertible {
 
     /// This account with `known` as its name and email.
     func with(_ known: AccountSummary) -> Session {
-        Session(accessToken: accessToken, refreshToken: refreshToken, userName: known.userName, email: known.email)
+        Session(accessToken: accessToken, refreshToken: refreshToken, userName: known.userName, email: known.email, accountId: accountId)
+    }
+
+    /// This account with what the server keeps of it.
+    func with(_ known: AccountInfo) -> Session {
+        var session = with(known.summary)
+        session.accountId = known.id
+        return session
     }
 
     /// Keeps the tokens out of logs and crash reports.
@@ -49,8 +60,20 @@ public struct Session: Equatable, Sendable, CustomStringConvertible {
             refreshToken: try text("refreshToken"),
             // A session the old app kept had no name or email: they read as empty.
             userName: optionalText("userName"),
-            email: optionalText("email")
+            email: optionalText("email"),
+            accountId: optionalText("accountId")
         )
+    }
+}
+
+/// What the server keeps of an account: its `id` and what the screens show of it.
+public struct AccountInfo: Equatable, Sendable {
+    public let id: String
+    public let summary: AccountSummary
+
+    public init(id: String, summary: AccountSummary) {
+        self.id = id
+        self.summary = summary
     }
 }
 

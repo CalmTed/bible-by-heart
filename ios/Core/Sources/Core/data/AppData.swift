@@ -586,10 +586,48 @@ public final class AppData: Sendable {
     /// Syncs now, agreed or not, and says how it ended: the developer's row.
     public func syncNow(onEnded: @escaping @Sendable (AccountResult<Bool>) -> Void) { sync.now(onEnded) }
 
-    /// Stores the person's answer to the question before the first sync; agreeing syncs at once.
-    public func chooseSync(_ choice: SyncChoice) {
-        sync.choose(choice)
-        storage.run({ try $0.device.setSyncChoice(choice) }) { _ in }
+    /// Stores the person's answer to the question before the first sync; agreeing syncs at once. With
+    /// `other`, what was answered of another account's records on the phone, they join this account or
+    /// leave the phone first, and sync is on only once that is done. `onGone` hears that they left, with
+    /// the settings the screens were built in.
+    public func chooseSync(_ choice: SyncChoice, _ other: OtherRecords? = nil, onGone: @escaping @Sendable () -> Void = {}) {
+        let sync = sync
+        let storage = storage
+        let keep: @Sendable () -> Void = {
+            sync.choose(choice)
+            storage.run({ try $0.device.setSyncChoice(choice) }) { _ in }
+        }
+        let done: @Sendable (Result<Void, any Error>) -> Void = { result in
+            guard case .success = result else { return }
+            DataNews.shared.tell()
+            keep()
+        }
+        guard choice == .on, let other else { return keep() }
+        switch other {
+        case .add: storage.runFor(Storage.syncTag, { try $0.sync.forget() }, onResult: done)
+        case .remove:
+            let selectedTagName = selectedTagName
+            storage.removeOtherAccount { removed in
+                guard case .success = removed else { return }
+                let now = Storage.systemClock()
+                storage.run({ _ = try SelectedTag.ensure($0, name: selectedTagName, now: now) }) { made in
+                    done(made)
+                    onGone()
+                }
+            }
+        }
+    }
+
+    /// Another account's records on the phone, as the question before the first sync asks of them;
+    /// nil when there are none, or the phone does not know the id of the account signed in yet: then
+    /// the sync itself stops before sending and the question is asked again. On the main thread.
+    public func loadOtherAccount(_ onRead: @escaping @Sendable (OtherAccount?) -> Void) {
+        let vault = vault
+        let server = server
+        storage.run({ parts -> OtherAccount? in
+            let id = try SessionStore(parts.device, vault: vault, server: server).load()?.accountId ?? ""
+            return id.isEmpty ? nil : try SyncOwner.other(parts, account: id)
+        }) { read in onRead((try? read.get()) ?? nil) }
     }
 
     /// Whether the person signed in now is still to be asked about sync; on the main thread.
@@ -635,6 +673,12 @@ public final class AppData: Sendable {
                         case .unavailable(let reason): storage.logEvent(Storage.syncTag, "stopped: \(reason)")
                         }
                         onEnded(outcome)
+                        // Agreed before the phone knew whose records it holds: the question is asked again, from the sync row.
+                        if case .unavailable(SyncOwner.otherAccount) = outcome {
+                            storage.run({ try $0.device.forgetSync() }) { [self] forgot in
+                                if case .success = forgot { current?.load(nil, syncedAt: nil) }
+                            }
+                        }
                     }
                 },
                 later: { delayMs, work in DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(delayMs)), execute: work) },

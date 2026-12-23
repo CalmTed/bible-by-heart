@@ -84,11 +84,19 @@ public final class SyncStore {
     /// stay, each log asked from 0, and what the backup holds wins over the account.
     public func restored(over accounts: [SyncLog: String]) throws {
         try db.inTransaction {
-            try db.execute("DELETE FROM sync_copies")
-            try db.execute("DELETE FROM sync_logs")
+            try forget()
             for (log, account) in accounts {
                 try write(account: account, before: SyncCopies(log: log), after: SyncCopies(log: log, start: .restoredBackup))
             }
+        }
+    }
+
+    /// Forgets every account the logs belonged to, with their copies: the phone's records are its own
+    /// again, and the next sync joins them with the account signed in, as a phone that never synced.
+    public func forget() throws {
+        try db.inTransaction {
+            try db.execute("DELETE FROM sync_copies")
+            try db.execute("DELETE FROM sync_logs")
         }
     }
 

@@ -75,6 +75,8 @@ import com.calmted.biblebyheart.stats.StatsSummary
 import com.calmted.biblebyheart.sync.SyncChoice
 import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.sync.SyncQuestionScreen
+import com.calmted.biblebyheart.sync.OtherAccount
+import com.calmted.biblebyheart.sync.OtherRecords
 import com.calmted.biblebyheart.sync.SyncScreen
 import java.time.LocalDate
 import java.time.YearMonth
@@ -220,8 +222,9 @@ class AppScreens(
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     private val joinPassages: (firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) -> Unit,
     private val sync: SyncDriver,
-    private val chooseSync: (SyncChoice) -> Unit,
+    private val chooseSync: (SyncChoice, OtherRecords?, onGone: () -> Unit) -> Unit,
     private val syncToAsk: (onRead: (Boolean) -> Unit) -> Unit,
+    private val loadOtherAccount: (onRead: (OtherAccount?) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -641,7 +644,7 @@ class AppScreens(
             restoreBackup = restoreBackup,
             addSwipeTag = addSwipeTag,
             sync = sync,
-            openSyncQuestion = { navigator.push(syncQuestion()) },
+            openSyncQuestion = { openSyncQuestion() },
             openSync = { navigator.push(syncScreen()) },
             // Every screen shows the state as it is now: the app is built again, and after Reset all
             // it opens on the welcome as a new install does.
@@ -711,14 +714,25 @@ class AppScreens(
 
     /** After a sign-in: the question before the first sync, unless it was answered for this sign-in. */
     private fun askSync() {
-        syncToAsk { ask -> if (ask) navigator.push(syncQuestion()) }
+        syncToAsk { ask -> if (ask) openSyncQuestion() }
     }
 
-    /** The question before the first sync; either answer goes back to where it was opened from. */
-    fun syncQuestion(): Screen {
+    /** Opens the question before the first sync, once it is known whose records the phone holds. */
+    private fun openSyncQuestion() {
+        val from = navigator.top
+        loadOtherAccount { other -> if (navigator.top === from) navigator.push(syncQuestion(other)) }
+    }
+
+    /**
+     * The question before the first sync, with [other] when the phone holds another account's
+     * records; any answer goes back to where it was opened from. Restored, it asks as with none: a
+     * sync stops before sending such records, and the question is asked again.
+     */
+    fun syncQuestion(other: OtherAccount? = null): Screen {
         lateinit var question: Screen
-        question = SyncQuestionScreen(SYNC_QUESTION, theme, clock) { choice ->
-            chooseSync(choice)
+        question = SyncQuestionScreen(SYNC_QUESTION, theme, clock, other) { choice, records ->
+            // Someone else's language and look leave with their records, so the app is built again.
+            chooseSync(choice, records, relook)
             if (navigator.top === question) navigator.pop()
         }
         return question
@@ -730,7 +744,7 @@ class AppScreens(
         shown = SyncScreen(
             SYNC, theme, clock, sync,
             turnOff = {
-                chooseSync(SyncChoice.NOT_NOW)
+                chooseSync(SyncChoice.NOT_NOW, null) {}
                 if (navigator.top === shown) navigator.pop()
             },
             report = reportFrom(SYNC),
@@ -777,10 +791,12 @@ class AppScreens(
         Action(R.string.settings_try_move_missed) { navigator.push(tryMoveMissed()) },
         Action(R.string.settings_try_copy_moved) { navigator.push(tryCopyMoved()) },
         Action(R.string.settings_try_sync_question) { navigator.push(trySyncQuestion()) },
+        Action(R.string.settings_try_sync_question_other) { navigator.push(trySyncQuestion(SAMPLE_OTHER_ACCOUNT)) },
     )
 
-    /** The question before the first sync, as it is asked; either answer only goes back, nothing is stored. */
-    fun trySyncQuestion(): Screen = SyncQuestionScreen(TRY_SYNC_QUESTION, theme, clock) { navigator.back() }
+    /** The question before the first sync, as it is asked, with [other] as a sample; any answer only goes back, nothing is stored. */
+    fun trySyncQuestion(other: OtherAccount? = null): Screen =
+        SyncQuestionScreen(if (other == null) TRY_SYNC_QUESTION else TRY_SYNC_QUESTION_OTHER, theme, clock, other) { _, _ -> navigator.back() }
 
     /** The note about old data not moved, with a sample reason; its buttons only go back. */
     fun tryMoveMissed(): Screen = MoveMissedScreen(
@@ -862,6 +878,7 @@ class AppScreens(
         TRY_MOVE_MISSED -> tryMoveMissed()
         TRY_COPY_MOVED -> tryCopyMoved()
         TRY_SYNC_QUESTION -> trySyncQuestion()
+        TRY_SYNC_QUESTION_OTHER -> trySyncQuestion(SAMPLE_OTHER_ACCOUNT)
         SIGN_IN -> signIn()
         USER -> user()
         SYNC_QUESTION -> syncQuestion()
@@ -897,6 +914,7 @@ class AppScreens(
         const val TRY_MOVE_MISSED = "try_move_missed"
         const val TRY_COPY_MOVED = "try_copy_moved"
         const val TRY_SYNC_QUESTION = "try_sync_question"
+        const val TRY_SYNC_QUESTION_OTHER = "try_sync_question_other"
         const val SIGN_IN = "sign_in"
         const val EMAIL_CODE = "email_code"
         const val SYNC_QUESTION = "sync_question"
@@ -906,6 +924,9 @@ class AppScreens(
 
         /** A reason as a failed move gives one: technical, never translated. */
         private const val SAMPLE_REASON = "IllegalStateException: a sample reason, from the developer group"
+
+        /** The sample for the question with another account's passages: three changes that never reached it. */
+        private val SAMPLE_OTHER_ACCOUNT = OtherAccount(unsynced = 3)
 
         /** One milestone of each kind, short and long streaks. */
         private val SAMPLE_MILESTONES = listOf(

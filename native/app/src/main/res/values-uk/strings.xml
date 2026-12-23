@@ -522,6 +522,7 @@
     <string name="settings_try_move_missed">Старі дані не перенесено</string>
     <string name="settings_try_copy_moved">Старі дані з денної копії</string>
     <string name="settings_try_sync_question">Питання перед першою синхронізацією</string>
+    <string name="settings_try_sync_question_other">Питання з уривками іншого акаунта</string>
     <string name="settings_try_season">Вигляд на дату</string>
     <string name="settings_try_season_hint">2027-03-26; порожньо — сьогодні</string>
     <string name="settings_try_season_show">Показати</string>
@@ -675,6 +676,17 @@
     <string name="sync_question_delete">Видалення акаунта видаляє це із сервера. Без акаунта все лишається на цьому телефоні.</string>
     <string name="sync_question_keep">Зберігати в акаунті</string>
     <string name="sync_question_not_now">Не зараз</string>
+    <string name="sync_question_other_title">Чиї уривки на цьому телефоні?</string>
+    <string name="sync_question_other_kept">Вони зберігалися в іншому акаунті.</string>
+    <plurals name="sync_question_other_unsynced">
+        <item quantity="one">%d зміна, зроблена після того, туди не потрапила.</item>
+        <item quantity="few">%d зміни, зроблені після того, туди не потрапили.</item>
+        <item quantity="many">%d змін, зроблених після того, туди не потрапили.</item>
+        <item quantity="other">%d зміни, зроблені після того, туди не потрапили.</item>
+    </plurals>
+    <string name="sync_question_other_someone">Чужі лишаються у своєму акаунті, а на телефон приходять уривки цього. Перед тим на телефоні зберігається їхня копія.</string>
+    <string name="sync_question_other_mine">Мої: додати до цього акаунта</string>
+    <string name="sync_question_other_not_mine">Чужі: прибрати з телефона</string>
     <string name="sync_stopped_title">Чому зупинено</string>
     <string name="sync_now">Синхронізувати зараз</string>
     <string name="sync_turn_off">Вимкнути синхронізацію</string>

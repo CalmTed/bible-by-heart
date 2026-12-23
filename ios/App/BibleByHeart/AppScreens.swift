@@ -818,8 +818,7 @@ final class AppScreens {
             },
             sync: data.sync,
             openSyncQuestion: { [weak self] in
-                guard let self else { return }
-                self.navigator?.push(self.syncQuestion())
+                self?.openSyncQuestion()
             },
             openSync: { [weak self] in
                 guard let self else { return }
@@ -890,18 +889,32 @@ final class AppScreens {
     private func askSync() {
         data.syncToAsk { ask in
             MainActor.assumeIsolated { [weak self] in
-                guard ask, let self else { return }
-                self.navigator?.push(self.syncQuestion())
+                if ask { self?.openSyncQuestion() }
             }
         }
     }
 
-    /// The question before the first sync; either answer goes back to where it was opened from.
-    func syncQuestion() -> Screen {
+    /// Opens the question before the first sync, once it is known whose records the phone holds.
+    private func openSyncQuestion() {
+        let from = navigator?.top
+        let opened = OnMain<(OtherAccount?) -> Void> { [weak self, weak from] other in
+            guard let self, let navigator = self.navigator, navigator.top === from else { return }
+            navigator.push(self.syncQuestion(other))
+        }
+        data.loadOtherAccount { other in MainActor.assumeIsolated { opened.value(other) } }
+    }
+
+    /// The question before the first sync, with `other` when the phone holds another account's
+    /// records; any answer goes back to where it was opened from. Restored, it asks as with none: a
+    /// sync stops before sending such records, and the question is asked again.
+    func syncQuestion(_ other: OtherAccount? = nil) -> Screen {
         let data = data
         weak var question: Screen?
-        let screen = SyncQuestionScreen(kind: Self.syncQuestionKind, theme: theme, clock: clock, strings: strings) { [weak self] choice in
-            data.chooseSync(choice)
+        let screen = SyncQuestionScreen(
+            kind: Self.syncQuestionKind, theme: theme, clock: clock, strings: strings, other: other
+        ) { [weak self] choice, records in
+            // Someone else's language and look leave with their records, so the app is built again, its reminders too.
+            data.chooseSync(choice, records) { MainActor.assumeIsolated { self?.relook() } }
             guard let question, let navigator = self?.navigator, navigator.top === question else { return }
             _ = navigator.pop()
         }
@@ -1164,12 +1177,19 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.trySyncQuestion())
             },
+            Action(label: strings("settings_try_sync_question_other")) { [weak self] in
+                guard let self else { return }
+                self.navigator?.push(self.trySyncQuestion(Self.sampleOtherAccount))
+            },
         ]
     }
 
-    /// The question before the first sync, as it is asked; either answer only goes back, nothing is stored.
-    func trySyncQuestion() -> Screen {
-        SyncQuestionScreen(kind: Self.trySyncQuestionKind, theme: theme, clock: clock, strings: strings) { [weak self] _ in
+    /// The question before the first sync, as it is asked, with `other` as a sample; any answer only goes back, nothing is stored.
+    func trySyncQuestion(_ other: OtherAccount? = nil) -> Screen {
+        SyncQuestionScreen(
+            kind: other == nil ? Self.trySyncQuestionKind : Self.trySyncQuestionOtherKind, theme: theme, clock: clock, strings: strings,
+            other: other
+        ) { [weak self] _, _ in
             _ = self?.navigator?.back()
         }
     }
@@ -1231,6 +1251,7 @@ final class AppScreens {
         case Self.tryMoveMissedKind: tryMoveMissed()
         case Self.tryCopyMovedKind: tryCopyMoved()
         case Self.trySyncQuestionKind: trySyncQuestion()
+        case Self.trySyncQuestionOtherKind: trySyncQuestion(Self.sampleOtherAccount)
         case Self.welcomeKind: welcome()
         case Self.homeKind: home()
         case Self.reportKind:
@@ -1306,6 +1327,7 @@ final class AppScreens {
     static let tryMoveMissedKind = "try_move_missed"
     static let tryCopyMovedKind = "try_copy_moved"
     static let trySyncQuestionKind = "try_sync_question"
+    static let trySyncQuestionOtherKind = "try_sync_question_other"
     static let welcomeKind = "welcome"
     static let homeKind = "home"
     static let reportKind = "report"
@@ -1340,5 +1362,7 @@ final class AppScreens {
     ]
 
     private static let dayMs: Int64 = 24 * 60 * 60 * 1000
+    /// The sample for the question with another account's passages: three changes that never reached it.
+    private static let sampleOtherAccount = OtherAccount(unsynced: 3)
     private static let sampleReason = "IllegalStateException: a sample reason, from the developer group"
 }

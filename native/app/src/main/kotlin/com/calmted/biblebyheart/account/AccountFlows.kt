@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.sync.SyncAsk
+import com.calmted.biblebyheart.sync.SyncOwner
 import com.calmted.biblebyheart.sync.SyncRun
 import com.calmted.biblebyheart.sync.SyncStoredPhone
 import com.calmted.biblebyheart.data.TaskExecutor
@@ -44,8 +45,9 @@ class AccountFlows(
             val outcome = call(client)
             val session = answered
             if (outcome is AccountResult.Done && session != null) {
-                // The name and email are kept with the tokens, so the screens can show them without a call.
-                val known = (client.userInfo(session.accessToken) as? AccountResult.Done)?.value ?: AccountSummary("", knownEmail)
+                // The id, name and email are kept with the tokens, so the screens and the question before
+                // the first sync know them without a call.
+                val known = (client.userInfo(session.accessToken) as? AccountResult.Done)?.value ?: AccountInfo("", AccountSummary("", knownEmail))
                 answered = session.with(known)
             }
             outcome.asUnit()
@@ -107,12 +109,12 @@ class AccountFlows(
     }
 
     /**
-     * Reads the signed-in account's name and email from the server when the phone does not know
+     * Reads the signed-in account's id, name and email from the server when the phone does not know
      * them yet, as after a sign-in whose details did not come, and keeps them with the tokens.
      * Nothing changes when the server does not answer; tokens it takes no more sign the phone out.
      */
     fun completeSummary() = loaded { session ->
-        if (session == null || (session.userName.isNotEmpty() && session.email.isNotEmpty())) return@loaded
+        if (session == null || (session.userName.isNotEmpty() && session.email.isNotEmpty() && session.accountId.isNotEmpty())) return@loaded
         var renewed: Session? = null
         executor.run({
             val client = AccountClient(api) { renewed = it }
@@ -142,10 +144,14 @@ class AccountFlows(
             return@loaded
         }
         var renewed: Session? = null
+        var learnedId: String? = null
         executor.run({
             val client = AccountClient(api) { renewed = it }
             when (val account = client.renewing(session, client::accountId)) {
                 is AccountResult.Done -> {
+                    learnedId = account.value
+                    // Nothing is sent while the phone holds another account's records: the question before the first sync asks whose they are.
+                    if (storage.runHere { SyncOwner.other(it, account.value) } != null) return@run AccountResult.Unavailable(SyncOwner.OTHER_ACCOUNT)
                     val token = (renewed ?: session).accessToken
                     val stopped = AccountResult.Unavailable("sync was turned off")
                     val exchange = { ask: SyncAsk ->
@@ -160,7 +166,9 @@ class AccountFlows(
             result.exceptionOrNull()?.let { storage.logError(Storage.SYNC_TAG, it) }
             // The class alone: a failure's message can hold a passage's text.
             val outcome = result.getOrElse { AccountResult.Unavailable(it.javaClass.simpleName) }
-            val fresh = renewed
+            // The id is kept too, so the question before the first sync can tell whose records the phone holds.
+            val id = learnedId
+            val fresh = if (id != null && id != session.accountId) (renewed ?: session).copy(accountId = id) else renewed
             if (fresh == null) onResult(outcome) else change({ it.replace(session, fresh) }) { onResult(outcome) }
         }
     }
@@ -205,7 +213,8 @@ class AccountFlows(
 
     private fun finishDelete(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) {
         if (!wipePhone) {
-            onResult(AccountResult.Done(Unit))
+            // What stays was synced with an account that is no more: it is the phone's own again.
+            storage.runFor(Storage.SYNC_TAG, { it.sync.forget() }) { onResult(AccountResult.Done(Unit)) }
             return
         }
         storage.wipe(Storage.SETTINGS_TAG) { wiped ->

@@ -91,15 +91,16 @@ public final class AccountClient: Sendable {
         }
     }
 
-    /// The name and email the server keeps for the account of `accessToken`.
-    public func userInfo(_ accessToken: String) -> AccountResult<AccountSummary> {
+    /// The id, name and email the server keeps for the account of `accessToken`.
+    public func userInfo(_ accessToken: String) -> AccountResult<AccountInfo> {
         userData(accessToken) { members in
             // The title is null in an account made before people had one.
             var title = ""
             if case .string(let chosen) = members["userTitle"] { title = chosen }
-            return AccountSummary(
+            let summary = AccountSummary(
                 userName: AccountName.of(title: title, userName: try Self.text(members, "userName")),
                 email: try Self.text(members, "email"))
+            return AccountInfo(id: try Self.text(members, "uuid"), summary: summary)
         }
     }
 

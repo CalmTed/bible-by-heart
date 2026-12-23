@@ -15,8 +15,8 @@ class SessionTest {
     }
 
     @Test
-    fun aSessionKeepsTheNameAndEmailAndSaysNothingOfTheTokenInItsSummary() {
-        val session = Session("access-1", "refresh-1", userName = "Anna", email = "a@b.c")
+    fun aSessionKeepsTheIdNameAndEmailAndSaysNothingOfTheTokenInItsSummary() {
+        val session = Session("access-1", "refresh-1", userName = "Anna", email = "a@b.c", accountId = "u-1")
 
         assertEquals(session, Session.from(Json.decode(Json.encode(session.toJson()))))
         assertEquals(AccountSummary("Anna", "a@b.c"), session.summary())

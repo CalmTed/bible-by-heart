@@ -13,6 +13,8 @@ data class Session(
     val refreshToken: String,
     val userName: String = "",
     val email: String = "",
+    /** The account's id on the server, what the synced copies belong to; empty while the phone has not learned it. */
+    val accountId: String = "",
 ) {
     fun toJson(): JsonObject = JsonObject(
         mapOf(
@@ -20,6 +22,7 @@ data class Session(
             "refreshToken" to JsonString(refreshToken),
             "userName" to JsonString(userName),
             "email" to JsonString(email),
+            "accountId" to JsonString(accountId),
         ),
     )
 
@@ -28,6 +31,9 @@ data class Session(
 
     /** This account with [known] as its name and email. */
     fun with(known: AccountSummary): Session = copy(userName = known.userName, email = known.email)
+
+    /** This account with what the server keeps of it. */
+    fun with(known: AccountInfo): Session = with(known.summary).copy(accountId = known.id)
 
     /** Keeps the tokens out of logs and crash reports. */
     override fun toString(): String = "Session(accessToken=***, refreshToken=***)"
@@ -42,6 +48,7 @@ data class Session(
                 // Sessions sealed before the name and email were kept read as empty.
                 userName = members.optionalText("userName"),
                 email = members.optionalText("email"),
+                accountId = members.optionalText("accountId"),
             )
         }
 
@@ -52,6 +59,9 @@ data class Session(
             (this[key] as? JsonString)?.value.orEmpty()
     }
 }
+
+/** What the server keeps of an account: its [id] and what the screens show of it. */
+data class AccountInfo(val id: String, val summary: AccountSummary)
 
 /** The account as the screens show it. Either part is empty while the server has not told it. */
 data class AccountSummary(val userName: String, val email: String) {

@@ -27,14 +27,12 @@ works without an account, sync and reports.
 | Personal info › Email address | Yes | No | Yes | Account management, App functionality | The account's email; the sign-in code goes to it |
 | Personal info › Name | Yes | No | Yes | Account management | The name the person chose, else one the server made |
 | Personal info › User IDs | Yes | No | Yes | Account management | The account's id, and the Google account id when signing in with Google |
-| Personal info › Religious or philosophical beliefs | see below | No | Yes | App functionality | The synced passages and history tell of a person's faith |
 | App activity › Other user-generated content | Yes | No | Yes | App functionality, Analytics | With sync agreed: passages and their texts, tags, train modes, settings, the history of tests; the admin page counts, over all accounts, how many learn each day (totals only) |
 | Messages › Other in-app messages | Yes | No | Yes | App functionality | A report's text, and an email for the reply when given |
 | App info and performance › Diagnostics | Yes | No | Yes | App functionality | A report's screen name and the app and Android versions |
 
-**Religious or philosophical beliefs:** the question in `.claude/state/QUESTION.md`.
-Recommended: declare it. Play asks about data that reveals beliefs, and the app's whole
-content does; leaving it out is the reading a reviewer could call misleading.
+**Religious or philosophical beliefs:** not declared, Fedir's decision (2026-12-23): the app
+does not ask about beliefs or analyse them. The synced passages are user-generated content above.
 
 Not collected: location, contacts, photos, files, device ids, health, financial info (until
 the supporters' purchases exist: then "Financial info › Purchase history" is added), web

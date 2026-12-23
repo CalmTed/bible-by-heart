@@ -4,7 +4,11 @@ import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.ApiVersion
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.data.Tag
 import com.calmted.biblebyheart.data.TaskExecutor
+import com.calmted.biblebyheart.sync.SyncCopies
+import com.calmted.biblebyheart.sync.SyncLog
+import com.calmted.biblebyheart.sync.SyncOwner
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -69,7 +73,7 @@ class AccountFlowsDeviceTest {
 
         assertTrue(toldFirst)
         assertEquals(listOf<AccountSummary?>(anna.summary()), shown)
-        assertEquals(anna, kept())
+        assertEquals(anna.copy(accountId = "u"), kept())
     }
 
     @Test
@@ -134,6 +138,40 @@ class AccountFlowsDeviceTest {
 
         assertEquals(AccountResult.Done(Unit), outcome { flows.deleteAccount(wipePhone = false, it) })
         assertEquals(listOf<AccountSummary?>(null), shown)
+    }
+
+    @Test
+    fun aSyncSendsNothingWhileThePhoneHoldsAnotherAccountsRecordsAndKeepsTheIdItLearned() {
+        keep(anna)
+        storage.run({ parts ->
+            parts.tags.save(Tag("t1", 1, name = "Church"))
+            parts.sync.write("other", SyncCopies(SyncLog.RECORDS), SyncCopies(SyncLog.RECORDS, after = 4))
+        }) { it.getOrThrow() }
+        answers["api/user/get"] = listOf(200 to """{"uuid":"u","userName":"Anna","email":"a@b.c"}""")
+        // No answer for the sync call: asking it fails the test's server.
+
+        var ended: AccountResult<Boolean>? = null
+        flows.sync({ true }, {}, {}) { ended = it }
+
+        assertEquals(AccountResult.Unavailable(SyncOwner.OTHER_ACCOUNT), ended)
+        assertEquals("u", kept()?.accountId)
+    }
+
+    @Test
+    fun whatStaysOnThePhoneAfterItsAccountWasDeletedIsNoOtherAccounts() {
+        keep(anna)
+        answers["api/user/remove"] = listOf(200 to "User was removed if existed")
+        storage.run({ parts ->
+            parts.tags.save(Tag("t1", 1, name = "Church"))
+            parts.sync.write("u", SyncCopies(SyncLog.RECORDS), SyncCopies(SyncLog.RECORDS, after = 4))
+        }) { it.getOrThrow() }
+
+        assertEquals(AccountResult.Done(Unit), outcome { flows.deleteAccount(wipePhone = false, it) })
+
+        storage.run({ parts ->
+            assertNull(SyncOwner.other(parts, "new"))
+            assertEquals(listOf("t1"), parts.tags.all().map { it.id })
+        }) { it.getOrThrow() }
     }
 
     @Test

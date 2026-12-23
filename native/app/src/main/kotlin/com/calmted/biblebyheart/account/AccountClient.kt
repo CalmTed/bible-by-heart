@@ -99,11 +99,11 @@ class AccountClient(
         }
     }
 
-    /** The name and email the server keeps for the account of [accessToken]. */
-    fun userInfo(accessToken: String): AccountResult<AccountSummary> = userData(accessToken) { members ->
+    /** The id, name and email the server keeps for the account of [accessToken]. */
+    fun userInfo(accessToken: String): AccountResult<AccountInfo> = userData(accessToken) { members ->
         // The title is null in an account made before people had one.
         val title = (members["userTitle"] as? JsonString)?.value.orEmpty()
-        AccountSummary(userName = AccountName.of(title, members.text("userName")), email = members.text("email"))
+        AccountInfo(members.text("uuid"), AccountSummary(userName = AccountName.of(title, members.text("userName")), email = members.text("email")))
     }
 
     /** The id the server keeps for the account of [accessToken]: what the synced copies belong to. */

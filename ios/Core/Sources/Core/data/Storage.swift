@@ -66,6 +66,9 @@ public final class Storage: @unchecked Sendable {
     /// The copy of the state kept beside `file` before a restore replaces it.
     public static func beforeRestoreFile(_ file: URL) -> URL { sibling(file, beforeRestoreSuffix) }
 
+    /// The silent copy of the state kept beside `file` before another account's records leave it.
+    static func otherAccountFile(_ file: URL) -> URL { sibling(file, ".other-account") }
+
     /// Runs `work` with the stores on a worker thread; its result arrives on the main thread. A
     /// failed work also leaves an error in the device log.
     @discardableResult
@@ -164,14 +167,21 @@ public final class Storage: @unchecked Sendable {
     /// Replaces the whole state with the one `fill` writes: `fill` gets a staging file and leaves a
     /// finished database there (a copy of a backup, or a new one written with the current schema).
     /// The state is replaced only when `fill` returns; a failure leaves the state as it was, and
-    /// reaches `onResult`. A failure is kept in the device log under `tag`.
+    /// reaches `onResult`. A failure is kept in the device log under `tag`. `after` runs on the worker
+    /// once the state is replaced.
     @discardableResult
     public func replaceState(
         _ tag: String,
         _ fill: @escaping @Sendable (_ staging: URL) throws -> Void,
+        after: @escaping @Sendable () -> Void = {},
         onResult: @escaping @Sendable (Result<Void, any Error>) -> Void
     ) -> TaskExecutor.Task {
-        executor.run({ try self.locked { try self.replace(with: fill) } }) { result in
+        executor.run({
+            try self.locked {
+                try self.replace(with: fill)
+                after()
+            }
+        }) { result in
             if case .failure(let error) = result { self.logError(tag, error) }
             onResult(result)
         }
@@ -189,7 +199,7 @@ public final class Storage: @unchecked Sendable {
                 let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
                 defer { db.close() }
                 if let oldAppMovedAt { try Parts(db, clock: self.clock).device.setOldAppMovedAt(oldAppMovedAt) }
-            }, onResult: onResult)
+            }, after: { try? FileManager.default.removeItem(at: Self.otherAccountFile(self.file)) }, onResult: onResult)
     }
 
     /// Removes every test from the history, with all that is counted from it, and keeps everything
@@ -203,6 +213,25 @@ public final class Storage: @unchecked Sendable {
                 let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
                 defer { db.close() }
                 try AppSchema.dropHistory(db)
+            }, onResult: onResult)
+    }
+
+    /// Takes another account's records off this phone (see `AppSchema.dropRecords`): the state as it
+    /// was is kept first, in a silent copy beside the database that the next such removal replaces;
+    /// see `replaceState`.
+    @discardableResult
+    public func removeOtherAccount(onResult: @escaping @Sendable (Result<Void, any Error>) -> Void) -> TaskExecutor.Task {
+        replaceState(
+            Self.syncTag,
+            { staging in
+                let parts = try self.openParts()
+                try parts.keepCopy(at: Self.otherAccountFile(self.file))
+                try parts.copy(to: staging)
+                let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
+                defer { db.close() }
+                try AppSchema.dropRecords(db, phoneSettings: SyncForm.phoneSettings.map(\.rawValue))
+                // As on a new phone that signs in: «Selected» is made again.
+                try Parts(db, clock: self.clock).device.forgetSelectedTag()
             }, onResult: onResult)
     }
 

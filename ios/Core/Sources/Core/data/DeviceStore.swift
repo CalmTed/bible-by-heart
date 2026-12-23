@@ -36,6 +36,11 @@ public final class DeviceStore {
 
     public func setSelectedTagMadeAt(_ at: Int64) throws { try setTime(Self.selectedTagMadeAt, at) }
 
+    /// Forgets when «Selected» was made, so it is made again, as on a new phone.
+    func forgetSelectedTag() throws {
+        try db.execute("DELETE FROM device WHERE key = ?", [.text(Self.selectedTagMadeAt)])
+    }
+
     /// The time zone the history's day totals are counted in; nil until they are first counted.
     public func historyDaysZone() throws -> String? { try text(Self.historyDaysZone) }
 

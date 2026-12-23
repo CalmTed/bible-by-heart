@@ -58,8 +58,11 @@ import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.SuggestionTexts
 import com.calmted.biblebyheart.suggestions.SuggestionList
 import com.calmted.biblebyheart.suggestions.Suggestions
+import com.calmted.biblebyheart.sync.OtherAccount
+import com.calmted.biblebyheart.sync.OtherRecords
 import com.calmted.biblebyheart.sync.SyncChoice
 import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncOwner
 import com.calmted.biblebyheart.training.FinishSummary
 import com.calmted.biblebyheart.training.LevelRise
 import com.calmted.biblebyheart.training.SavedTraining
@@ -355,12 +358,38 @@ class AppData(context: Context) {
     /** Syncs now, agreed or not, and says how it ended: the developer's row. */
     fun syncNow(onEnded: (AccountResult<Boolean>) -> Unit) = sync.now(onEnded)
 
-    /** Stores the person's answer to the question before the first sync; agreeing syncs at once. */
-    fun chooseSync(choice: SyncChoice) {
-        val driver = sync
-        driver.choose(choice)
-        storage.run({ it.device.setSyncChoice(choice) }) { stored ->
-            stored.onFailure { Log.w(LOG_TAG, "Sync choice not stored", it) }
+    /**
+     * Stores the person's answer to the question before the first sync; agreeing syncs at once. With
+     * [other], what was answered of another account's records on the phone, they join this account or
+     * leave the phone first, and sync is on only once that is done. [onGone] hears that they left, with
+     * the settings the screens were built in.
+     */
+    fun chooseSync(choice: SyncChoice, other: OtherRecords?, onGone: () -> Unit) {
+        val keep = {
+            sync.choose(choice)
+            storage.run({ it.device.setSyncChoice(choice) }) { stored ->
+                stored.onFailure { Log.w(LOG_TAG, "Sync choice not stored", it) }
+            }
+        }
+        val done = { result: Result<Unit> ->
+            result.onFailure { Log.w(LOG_TAG, "Another account's records not handled", it) }
+            if (result.isSuccess) {
+                DataNews.tell()
+                keep()
+            }
+        }
+        when (other.takeIf { choice == SyncChoice.ON }) {
+            null -> keep()
+            OtherRecords.ADD -> storage.runFor(Storage.SYNC_TAG, { it.sync.forget() }, done)
+            OtherRecords.REMOVE -> storage.removeOtherAccount { removed ->
+                if (removed.isFailure) return@removeOtherAccount done(removed)
+                val now = System.currentTimeMillis()
+                storage.run({ SelectedTag.ensure(it, selectedTagName, now) }) { made ->
+                    armReminders()
+                    done(made.map { })
+                    onGone()
+                }
+            }
         }
     }
 
@@ -369,6 +398,18 @@ class AppData(context: Context) {
         storage.run({ SessionStore(it.device).load() != null && it.device.syncChoice() == null }) { read ->
             onRead(read.getOrDefault(false))
         }
+    }
+
+    /**
+     * Another account's records on the phone, as the question before the first sync asks of them;
+     * null when there are none, or the phone does not know the id of the account signed in yet: then
+     * the sync itself stops before sending and the question is asked again. On the main thread.
+     */
+    fun loadOtherAccount(onRead: (OtherAccount?) -> Unit) {
+        storage.run({ parts ->
+            val id = SessionStore(parts.device).load()?.accountId.orEmpty()
+            if (id.isEmpty()) null else SyncOwner.other(parts, id)
+        }) { read -> onRead(read.getOrNull()) }
     }
 
     /** Sets the next reminder alarm; a failed write is only logged. */
@@ -729,6 +770,10 @@ class AppData(context: Context) {
                             is AccountResult.Unavailable -> storage.logEvent(Storage.SYNC_TAG, "stopped: ${outcome.reason}")
                         }
                         onEnded(outcome)
+                        // Agreed before the phone knew whose records it holds: the question is asked again, from the sync row.
+                        if (outcome == AccountResult.Unavailable(SyncOwner.OTHER_ACCOUNT)) {
+                            storage.run({ it.device.forgetSync() }) { forgot -> if (forgot.isSuccess) syncDriver?.load(null, null) }
+                        }
                     }
                 },
                 later = { delayMs, work -> main.postDelayed(work, delayMs) },

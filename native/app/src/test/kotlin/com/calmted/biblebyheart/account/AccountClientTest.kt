@@ -37,12 +37,12 @@ class AccountClientTest {
     }
 
     @Test
-    fun userInfoAsksWithTheAccessTokenAndReadsTheNameAndEmail() {
+    fun userInfoAsksWithTheAccessTokenAndReadsTheIdNameAndEmail() {
         server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, """{"uuid":"u-1","userName":"Anna","email":"a@b.c","passwordHash":"x"}""")
 
         val result = client.userInfo("access-1")
 
-        assertEquals(AccountResult.Done(AccountSummary("Anna", "a@b.c")), result)
+        assertEquals(AccountResult.Done(AccountInfo("u-1", AccountSummary("Anna", "a@b.c"))), result)
         assertEquals("Bearer access-1", server.opened.last().headers["Authorization"])
     }
 
@@ -50,7 +50,7 @@ class AccountClientTest {
     fun theTitleAPersonChoseIsTheNameShown() {
         server.answers[ApiEndpoint.GET_USER_DATA.path] = Answer(200, """{"uuid":"u-1","userName":"Anna","userTitle":"Анна Марія","email":"a@b.c"}""")
 
-        assertEquals(AccountResult.Done(AccountSummary("Анна Марія", "a@b.c")), client.userInfo("access-1"))
+        assertEquals(AccountResult.Done(AccountInfo("u-1", AccountSummary("Анна Марія", "a@b.c"))), client.userInfo("access-1"))
     }
 
     @Test
@@ -59,7 +59,7 @@ class AccountClientTest {
             server.answers[ApiEndpoint.GET_USER_DATA.path] =
                 Answer(200, """{"uuid":"u-1","userName":"Anna","userTitle":$title,"email":"a@b.c"}""")
 
-            assertEquals(AccountResult.Done(AccountSummary("Anna", "a@b.c")), client.userInfo("access-1"))
+            assertEquals(AccountResult.Done(AccountInfo("u-1", AccountSummary("Anna", "a@b.c"))), client.userInfo("access-1"))
         }
     }
 
