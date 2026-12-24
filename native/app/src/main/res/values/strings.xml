@@ -464,6 +464,10 @@
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_privacy_url">https://biblebyheart.app/static/bible-by-heart-privacy-policy.html</string>
     <string name="settings_terms">Terms of use</string>
+    <string name="settings_esv">Copyright of the ESV</string>
+    <!-- The ESV's credit and notice stay in English, as its owner words them. -->
+    <string name="esv_credit">ESV® · esv.org</string>
+    <string name="esv_notice">Scripture quotations marked “ESV” are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated into any other language.\n\nUsers may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.</string>
     <string name="settings_developer_mode">Developer mode</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_try">Try</string>

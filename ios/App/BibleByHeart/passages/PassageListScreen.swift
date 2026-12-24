@@ -180,11 +180,12 @@ final class PassageListScreen: Screen {
                 guard let row = cell.row, let id = cell.card?.passage?.id else { return nil }
                 return (id, row)
             }
-            return (Self.underCards, cell.contentView)
+            return (cell is EsvCell ? Self.esvUnderCards : Self.underCards, cell.contentView)
         }
         table.dataSource = cards
         table.register(PassageCell.self, forCellReuseIdentifier: PassageCell.id)
         table.register(HiddenCell.self, forCellReuseIdentifier: HiddenCell.id)
+        table.register(EsvCell.self, forCellReuseIdentifier: EsvCell.id)
         table.backgroundColor = .clear
         table.separatorStyle = .none
         table.showsVerticalScrollIndicator = false
@@ -387,8 +388,10 @@ final class PassageListScreen: Screen {
         guard let all, let cards, let table, let empty, let emptyRoom else { return }
         let query = search?.text ?? ""
         let found = PassageList.show(all, filter, query)
-        rows?.changing(found.shown.map(\.id) + [Self.underCards], still: cards.isOpening)
-        cards.show(found.shown, hiddenLine: found.hidden > 0 ? hiddenLine(found) : nil)
+        rows?.changing(found.shown.map(\.id) + [Self.underCards, Self.esvUnderCards], still: cards.isOpening)
+        cards.show(
+            found.shown, hiddenLine: found.hidden > 0 ? hiddenLine(found) : nil,
+            namesEsv: EsvCredit.due(found.shown.filter { !$0.text.isEmpty }.map(\.translationId)))
         empty.show(strings(all.isEmpty ? "passage_list_empty" : "passage_list_nothing_found"))
         // With no search typed, the line under the cards says why the list is empty.
         emptyRoom.isHidden = !found.shown.isEmpty || (!all.isEmpty && query.isEmpty)
@@ -402,6 +405,7 @@ final class PassageListScreen: Screen {
 
     /// What the line under the cards goes by among the rows that move.
     private static let underCards = "under-cards"
+    private static let esvUnderCards = "esv-under-cards"
 
     /// The cards in sight rise in, at once or when the list first has some.
     override func opened() {
@@ -567,7 +571,7 @@ final class PassageListScreen: Screen {
 }
 
 /// The cards of the passages found, reusing the ones that scroll out of sight, and under them the
-/// line naming how many are hidden and why. Each time the list opens the cards in sight rise in one
+/// line naming how many are hidden and why, and the ESV's owner when a card shows its text. Each time the list opens the cards in sight rise in one
 /// after another, as the suggestions do (see `open`); a change made while it is open, or on the
 /// filters over it, slides them to their new places (`MovingRows`).
 @MainActor
@@ -577,6 +581,7 @@ private final class CardSource: NSObject, UITableViewDataSource {
     private let strings: Strings
     private var shown: [ListedPassage] = []
     private var hiddenLine: String?
+    private var namesEsv = false
 
     /// Fills a card's cell with its passage; set by the screen.
     var fill: (PassageCell, ListedPassage) -> Void = { _, _ in }
@@ -600,9 +605,10 @@ private final class CardSource: NSObject, UITableViewDataSource {
         self.strings = strings
     }
 
-    func show(_ passages: [ListedPassage], hiddenLine: String?) {
+    func show(_ passages: [ListedPassage], hiddenLine: String?, namesEsv: Bool) {
         shown = passages
         self.hiddenLine = hiddenLine
+        self.namesEsv = namesEsv
         if opens && !passages.isEmpty { arrive() }
     }
 
@@ -629,13 +635,22 @@ private final class CardSource: NSObject, UITableViewDataSource {
         risen.removeAll()
     }
 
-    func numberOfSections(in tableView: UITableView) -> Int { 2 }
+    func numberOfSections(in tableView: UITableView) -> Int { 3 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == 0 ? shown.count : (hiddenLine == nil ? 0 : 1)
+        switch section {
+        case 0: shown.count
+        case 1: hiddenLine == nil ? 0 : 1
+        default: namesEsv ? 1 : 0
+        }
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        if indexPath.section == 2 {
+            let cell = tableView.dequeueReusableCell(withIdentifier: EsvCell.id, for: indexPath)
+            (cell as? EsvCell)?.build(theme: theme, clock: clock, strings: strings)
+            return cell
+        }
         if indexPath.section == 1 {
             let cell = tableView.dequeueReusableCell(withIdentifier: HiddenCell.id, for: indexPath)
             (cell as? HiddenCell)?.show(hiddenLine ?? "", theme: theme)
@@ -739,6 +754,34 @@ private final class HiddenCell: UITableViewCell {
         ])
         self.label = label
         return label
+    }
+}
+
+/// The line under the cards naming the ESV's owner.
+@MainActor
+private final class EsvCell: UITableViewCell {
+    static let id = "esv"
+    private var link: TextLink?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        backgroundColor = .clear
+        selectionStyle = .none
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func build(theme: Theme, clock: FrameClock, strings: Strings) {
+        guard link == nil else { return }
+        let link = esvCreditLink(theme: theme, clock: clock, strings: strings)
+        self.link = link
+        link.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(link)
+        NSLayoutConstraint.activate([
+            link.topAnchor.constraint(equalTo: contentView.topAnchor),
+            link.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            link.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+        ])
     }
 }
 

@@ -34,6 +34,8 @@ public struct AskedTest: Hashable, Sendable {
     public var firstWords: FirstWords?
     public var gaps: Gaps?
     public var typing: Typing?
+    /// Some text it shows is the ESV's, whose owner the screen names.
+    public var showsEsv: Bool
 
     public init(
         planned: PlannedTest,
@@ -45,7 +47,8 @@ public struct AskedTest: Hashable, Sendable {
         place: Place? = nil,
         firstWords: FirstWords? = nil,
         gaps: Gaps? = nil,
-        typing: Typing? = nil
+        typing: Typing? = nil,
+        showsEsv: Bool = false
     ) {
         self.planned = planned
         self.prompt = prompt
@@ -57,6 +60,7 @@ public struct AskedTest: Hashable, Sendable {
         self.firstWords = firstWords
         self.gaps = gaps
         self.typing = typing
+        self.showsEsv = showsEsv
     }
 
     public var rightOption: String { options[right] }
@@ -136,7 +140,8 @@ public struct AskedTest: Hashable, Sendable {
             options: addresses.map { $0.format(language) },
             right: right,
             standing: standing,
-            whole: WholeText.of(text, planned.question.sentences)
+            whole: WholeText.of(text, planned.question.sentences),
+            showsEsv: EsvCredit.due([passage.translationId])
         )
     }
 
@@ -152,7 +157,8 @@ public struct AskedTest: Hashable, Sendable {
             right: 0,
             standing: standing,
             whole: WholeText.of(text, planned.question.sentences),
-            place: Place(address: passage.address, translationId: passage.translationId ?? OwnText.id, language: language)
+            place: Place(address: passage.address, translationId: passage.translationId ?? OwnText.id, language: language),
+            showsEsv: EsvCredit.due([passage.translationId])
         )
     }
 
@@ -227,7 +233,8 @@ public struct AskedTest: Hashable, Sendable {
             right: 0,
             standing: standing,
             whole: WholeText.of(right.text, planned.question.sentences),
-            firstWords: FirstWords(found)
+            firstWords: FirstWords(found),
+            showsEsv: EsvCredit.due([passage.translationId])
         )
     }
 
@@ -253,7 +260,8 @@ public struct AskedTest: Hashable, Sendable {
         }
         return AskedTest(
             planned: planned, prompt: passage.address.format(language), options: options, right: right, standing: standing,
-            whole: WholeText.of(textOf(passage), optionRange(textOf(passage), planned.question.sentences))
+            whole: WholeText.of(textOf(passage), optionRange(textOf(passage), planned.question.sentences)),
+            showsEsv: EsvCredit.due(ids.map { byId[$0]?.translationId })
         )
     }
 

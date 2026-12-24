@@ -117,6 +117,9 @@ final class OnboardingScreen: Screen {
     /// Whether a look for cards in sight is already on its way.
     private var askQueued = false
 
+    /// Names the ESV's owner while some passage here shows its text.
+    private var esvFold: Fold?
+
     /// The chosen passages are being saved: the start button waits, so they are saved once.
     private var saving = false
 
@@ -173,10 +176,13 @@ final class OnboardingScreen: Screen {
         guard let translation = translations.first(where: { $0.id == id }) else { return }
         translationId = id
         for (chipId, chip) in chips { chip.isSelected = chipId == id }
+        esvFold?.show(showsEsv)
         guard let picker else { return }
         picker.switchTo(translation)
         layOut()
     }
+
+    private var showsEsv: Bool { EsvCredit.due(added.map(\.translationId) + [translationId]) }
 
     override func createView() -> UIView {
         let theme = theme()
@@ -195,11 +201,16 @@ final class OnboardingScreen: Screen {
             open: { [weak self] in self?.report() },
             back: makeBackButton(theme: theme, clock: clock, strings: strings))
         let translationRow = translationRow(theme)
+        let credit = UIStackView(arrangedSubviews: [esvCreditLink(theme: theme, clock: clock, strings: strings)])
+        credit.axis = .vertical
+        credit.alignment = .leading
+        let esvFold = Fold(clock: clock, content: credit, open: showsEsv)
+        self.esvFold = esvFold
         let pages = Pages(clock: clock, first: min(max(page, Self.forYou), Self.all))
         self.pages = pages
         let names = [strings("onboarding_for_you"), strings("onboarding_topics"), strings("onboarding_all")]
         let pageSwitch = PageSwitch(theme: theme, names: names, pages: pages)
-        allParts = [titleRow, translationRow, pageSwitch, pages]
+        allParts = [titleRow, translationRow, esvFold, pageSwitch, pages]
         for part in allParts {
             part.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(part)
@@ -212,7 +223,10 @@ final class OnboardingScreen: Screen {
             translationRow.topAnchor.constraint(equalTo: titleRow.bottomAnchor, constant: CGFloat(Metrics.spaceL)),
             translationRow.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             translationRow.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            pageSwitch.topAnchor.constraint(equalTo: translationRow.bottomAnchor, constant: CGFloat(Metrics.spaceL)),
+            esvFold.topAnchor.constraint(equalTo: translationRow.bottomAnchor),
+            esvFold.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: edge),
+            esvFold.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -edge),
+            pageSwitch.topAnchor.constraint(equalTo: esvFold.bottomAnchor, constant: CGFloat(Metrics.spaceL)),
             pageSwitch.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: edge),
             pageSwitch.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -edge),
             pages.topAnchor.constraint(equalTo: pageSwitch.bottomAnchor, constant: CGFloat(Metrics.spaceS)),
@@ -664,6 +678,7 @@ final class OnboardingScreen: Screen {
     /// rises in at the top of For you, which comes into sight.
     func add(_ passage: AddedPassage) {
         added.append(passage)
+        esvFold?.show(showsEsv)
         guard let forYou = columns.first, let pages else { return }
         let card = addedCard(added.count - 1)
         forYou.insert(card, at: added.count - 1, top: Metrics.spaceM)
@@ -679,7 +694,8 @@ final class OnboardingScreen: Screen {
         weak var shown: SuggestionCard?
         let card = SuggestionCard(
             theme: theme(), clock: clock, strings: strings,
-            address: TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage),
+            address: EsvCredit.named(
+                TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage), passage.translationId),
             text: passage.passage.text.map(SuggestionText.plain)
         ) { [weak self] in
             guard let self, self.added.indices.contains(index) else { return }

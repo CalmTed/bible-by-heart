@@ -1015,6 +1015,16 @@ private final class TestPage: UIView {
         let row = UIStackView(arrangedSubviews: [chip])
         row.axis = .vertical
         row.alignment = .leading
+        guard test.showsEsv else { return row }
+        // The credit stands beside the chip and never makes its row taller, so every test lines up; the largest letters shrink it.
+        let credit = esvCreditLink(theme: theme, clock: clock, strings: strings)
+        credit.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(credit)
+        NSLayoutConstraint.activate([
+            credit.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            credit.leadingAnchor.constraint(greaterThanOrEqualTo: chip.trailingAnchor, constant: CGFloat(Metrics.spaceM)),
+            credit.centerYAnchor.constraint(equalTo: chip.centerYAnchor),
+        ])
         return row
     }
 

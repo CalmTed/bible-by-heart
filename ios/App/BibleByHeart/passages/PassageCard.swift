@@ -84,13 +84,14 @@ final class PassageCard: PressControl {
     func show(_ passage: ListedPassage, order: PassageOrder) {
         let shown = self.passage
         self.passage = passage
-        title.show(passage.title)
+        let named = EsvCredit.named(passage.title, passage.translationId)
+        title.show(named)
         let value = sortValueOf(passage, order)
         sortValue.show(value ?? "")
         sortValue.isHidden = value == nil
         text.show(passage.text)
         text.isHidden = passage.text.isEmpty
-        accessibilityLabel = [passage.title, value, passage.text.isEmpty ? nil : passage.text].compactMap { $0 }.joined(separator: ". ")
+        accessibilityLabel = [named, value, passage.text.isEmpty ? nil : passage.text].compactMap { $0 }.joined(separator: ". ")
         let same = shown?.id == passage.id
         if same && shown?.wholeText != passage.wholeText && window != nil && bounds.height > 0 {
             resize(whole: passage.wholeText)

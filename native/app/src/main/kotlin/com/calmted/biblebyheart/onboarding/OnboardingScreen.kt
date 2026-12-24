@@ -17,6 +17,7 @@ import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionKey
 import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.Suggestions
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
@@ -27,7 +28,9 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Entrance
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
 import com.calmted.biblebyheart.ui.kit.PageSwitch
 import com.calmted.biblebyheart.ui.kit.Pages
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
@@ -153,6 +156,9 @@ class OnboardingScreen(
     }
     private var buildingAdded = false
 
+    /** Names the ESV's owner while some passage here shows its text. */
+    private var esvFold: Fold? = null
+
     /** The chosen passages are being saved: the start button waits, so they are saved once. */
     private var saving = false
 
@@ -161,10 +167,13 @@ class OnboardingScreen(
         val translation = translations.firstOrNull { it.id == id } ?: return
         translationId = id
         chips.forEach { (chipId, chip) -> chip.isSelected = chipId == id }
+        esvFold?.show(showsEsv())
         val picker = picker ?: return
         picker.switchTo(translation)
         layOut()
     }
+
+    private fun showsEsv(): Boolean = EsvCredit.due(added.map { it.translationId } + translationId)
 
     override fun createView(context: Context): View {
         val theme = theme()
@@ -179,6 +188,13 @@ class OnboardingScreen(
         column.addView(translationRow(context, theme), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_L) })
+
+        val credit = FrameLayout(context).apply {
+            addView(esvCreditLink(context, theme, clock), FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        val esvFold = Fold(context, clock, credit, open = showsEsv())
+        this.esvFold = esvFold
+        column.addView(esvFold, edged(theme, 0))
 
         val pages = Pages(context, clock, page.coerceIn(FOR_YOU, ALL))
         this.pages = pages
@@ -598,6 +614,7 @@ class OnboardingScreen(
      */
     fun add(passage: AddedPassage) {
         added = added + passage
+        esvFold?.show(showsEsv())
         val forYou = columns.getOrNull(FOR_YOU) ?: return
         val card = addedCard(added.lastIndex)
         forYou.addView(card, added.lastIndex, spaced(theme(), Metrics.SPACE_M))
@@ -612,7 +629,8 @@ class OnboardingScreen(
         val passage = added[index]
         lateinit var card: SuggestionCard
         card = SuggestionCard(
-            columns[FOR_YOU].context, theme(), clock, TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage),
+            columns[FOR_YOU].context, theme(), clock, 
+            EsvCredit.named(TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage), passage.translationId),
             passage.passage.text?.let(SuggestionText::plain),
         ) {
             added = added.mapIndexed { i, other -> if (i == index) other.copy(chosen = !other.chosen) else other }

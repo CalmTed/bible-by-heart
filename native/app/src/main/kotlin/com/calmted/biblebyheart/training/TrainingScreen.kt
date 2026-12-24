@@ -45,6 +45,7 @@ import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
 import com.calmted.biblebyheart.ui.kit.Sheet
 import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
@@ -829,7 +830,7 @@ class TrainingScreen(
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, 0, edge, 0)
 
-            addView(Chip(context, theme, clock).apply {
+            val levelChip = Chip(context, theme, clock).apply {
                 theme.style(this, TextStyle.OVERLINE, theme.palette.accent)
                 background = theme.gradientOutline(Metrics.CORNER_PILL)
                 minHeight = 0
@@ -840,7 +841,20 @@ class TrainingScreen(
                 setOnClickListener { if (this@TrainingScreen.run?.pickedRight != true) showLevels(test) }
                 // A done test is not asked again from here: its place stays, so the page lines up with the others.
                 if (lookingBack) visibility = View.INVISIBLE
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
+            }
+            // The credit takes the room beside the chip and is no taller, so every test lines up; the largest letters wrap it.
+            addView(LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(levelChip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                addView(View(context), LayoutParams(0, 0, 1f))
+                if (test.showsEsv) {
+                    addView(esvCreditLink(context, theme, clock).apply {
+                        setPadding(theme.dp(Metrics.SPACE_M), theme.dp(CHIP_PADDING), 0, theme.dp(CHIP_PADDING))
+                        gravity = Gravity.END
+                    }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                }
+            }, below(Metrics.SPACE_M))
             caption.setText(
                 when {
                     passageTyping != null && place == null -> R.string.training_type_passage

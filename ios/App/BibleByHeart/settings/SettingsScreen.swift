@@ -356,6 +356,7 @@ final class SettingsScreen: Screen {
             plain(RowIcons.info, "app_name", subtitle: AppVersion.line(strings)),
             opens(RowIcons.shield, "settings_privacy") { [strings] in openWebLink(LegalLinks.privacy(strings)) },
             opens(RowIcons.doc, "settings_terms") { openWebLink(LegalLinks.terms) },
+            opens(RowIcons.book, "settings_esv") { [weak self] in self?.showEsvNotice() },
             toggle(
                 RowIcons.code, "settings_developer_mode", isOn: { $0.developerMode },
                 onTurnOn: { [weak self] in self?.askDeveloperPassword() }
@@ -633,6 +634,14 @@ final class SettingsScreen: Screen {
                 self.toast(self.strings(what == .all && signedIn ? "settings_reset_failed" : "settings_remove_failed"))
             }
         }.show(in: root)
+    }
+
+    /// The ESV's notice, in its owner's words.
+    private func showEsvNotice() {
+        guard let root else { return }
+        NoteDialog(
+            theme: theme(), clock: clock, strings: strings, title: strings("settings_esv"), text: strings("esv_notice")
+        ).show(in: root)
     }
 
     /// Asks the number puzzle before developer mode turns on. A right answer turns it on; a wrong

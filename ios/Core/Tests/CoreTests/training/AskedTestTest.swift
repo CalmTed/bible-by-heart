@@ -114,6 +114,31 @@ final class AskedTestTest: XCTestCase {
             "...That whosoever believeth in him should not perish, but have everlasting life....", try addressTest(1...1).prompt
         )
     }
+
+    func testATestThatShowsEsvTextSaysSoAtEveryLevel() throws {
+        let at = try john316()
+        let esv = try F.passage("john", at, translationId: TranslationText.esv, text: "")
+        let isaiah = try F.passage("isaiah", try addr(22, 53, 5))
+        let textOf = { (p: Passage) in p.text.isEmpty ? F.longText : p.text }
+        func everyLevel(_ passage: Passage) throws -> [AskedTest] {
+            let standing = try standing()
+            return [
+                try AskedTest.addressOf(try planned(), passage, F.longText, .english, standing),
+                AskedTest.placeOf(plannedPlace(), passage, F.longText, .english, standing),
+                try AskedTest.firstWordsOf(plannedPlace(), passage, [passage], textOf: textOf, .english, standing),
+                AskedTest.gapsOf(plannedPlace(), passage, F.longText, .english, standing),
+                AskedTest.typingOf(plannedPlace(), passage, F.longText, .english, standing),
+                try AskedTest.textFor(plannedText(), passage, [try short(), passage, isaiah], textOf: textOf, .english, standing),
+            ]
+        }
+        XCTAssertTrue(try everyLevel(esv).allSatisfy(\.showsEsv))
+        XCTAssertFalse(try everyLevel(try john()).contains(where: \.showsEsv))
+        // An option to choose from may be the ESV's while the passage asked is not.
+        let option = try F.passage("romans", try addr(44, 5, 8), translationId: TranslationText.esv, text: "")
+        let mixed = try AskedTest.textFor(
+            plannedText(), try john(), [option, try john(), isaiah], textOf: textOf, .english, try standing())
+        XCTAssertTrue(mixed.showsEsv)
+    }
 }
 
 final class AskedFirstWordsTest: XCTestCase {

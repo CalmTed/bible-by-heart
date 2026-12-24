@@ -139,6 +139,7 @@ final class PassageEditorScreen: Screen {
     private var untypeableFold: Fold?
     private var mixedUpNote: Label?
     private var mixedUpFold: Fold?
+    private var esvFold: Fold?
     private var putBackDialog: ConfirmDialog?
     private var dropDialog: ConfirmDialog?
     private var discardDialog: ConfirmDialog?
@@ -287,6 +288,8 @@ final class PassageEditorScreen: Screen {
         self.mixedUpNote = mixedUpNote
         let mixedUpFold = fold(mixedUpNote, above: Metrics.spaceS)
         self.mixedUpFold = mixedUpFold
+        let esvFold = fold(Self.leading(esvCreditLink(theme: theme, clock: clock, strings: strings)), above: 0)
+        self.esvFold = esvFold
         let fieldBlock = fieldBlockView(theme)
         self.fieldBlock = fieldBlock
         let tagsBlock = fold(tagsBlockView(theme), above: Metrics.spaceXXL)
@@ -306,6 +309,7 @@ final class PassageEditorScreen: Screen {
         add(Inset.frame(titleRow, leading: 0, trailing: -ReportButton.reach), to: column, gap: 0)
         add(Self.leading(chip), to: column, gap: Metrics.spaceL)
         add(card, to: column, gap: Metrics.spaceXL)
+        add(esvFold, to: column, gap: 0)
         add(mixedUpFold, to: column, gap: 0)
         add(fieldBlock, to: column, gap: Metrics.spaceXL)
         for block in [tagsBlock, repeatBlock, levelBlock, aboutFold, archiveBlock] { add(block, to: column, gap: 0) }
@@ -1178,6 +1182,7 @@ final class PassageEditorScreen: Screen {
         }
         let editing = address != nil && edited.editing
         card?.isHidden = address == nil || editing
+        turn(esvFold, text != nil && !editing && EsvCredit.due([translationId]))
         turn(tagsBlock, address != nil)
         fieldBlock?.isHidden = !editing
         editLink?.isHidden = !(editable && (edited.fetched != nil || missing || typed))

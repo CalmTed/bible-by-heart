@@ -357,6 +357,9 @@
 "settings_privacy" = "Privacy policy";
 "settings_privacy_url" = "https://biblebyheart.app/static/bible-by-heart-privacy-policy.html";
 "settings_terms" = "Terms of use";
+"settings_esv" = "Copyright of the ESV";
+"esv_credit" = "ESV® · esv.org";
+"esv_notice" = "Scripture quotations marked “ESV” are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated into any other language.\n\nUsers may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.";
 "settings_developer_mode" = "Developer mode";
 "settings_developer" = "Developer";
 "settings_try" = "Try";

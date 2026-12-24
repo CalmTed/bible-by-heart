@@ -46,6 +46,7 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.NoteDialog
 import com.calmted.biblebyheart.ui.kit.LegalLinks
 import com.calmted.biblebyheart.ui.kit.ListRow
 import com.calmted.biblebyheart.ui.kit.Fold
@@ -292,6 +293,7 @@ class SettingsScreen(
             plain(context, RowIcons.INFO, R.string.app_name, AppVersion.line(context)),
             opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, LegalLinks.privacy(context)) },
             opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, LegalLinks.TERMS) },
+            opens(context, RowIcons.of(RowIcons.BOOK, theme().palette.accent), R.string.settings_esv) { showEsvNotice() },
             toggle(
                 context, RowIcons.CODE, R.string.settings_developer_mode,
                 isOn = { it.developerMode },
@@ -301,6 +303,12 @@ class SettingsScreen(
         developerGroup(column, loaded.settings.developerMode)
         parts = (0 until column.childCount).map(column::getChildAt)
         scrollPosition.restoreAfterRows()
+    }
+
+    /** The ESV's notice, in its owner's words. */
+    private fun showEsvNotice() {
+        val host = root ?: return
+        NoteDialog(host.context, theme(), clock, R.string.settings_esv, R.string.esv_notice).showIn(host)
     }
 
     /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */

@@ -6,6 +6,7 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.text.PassageText
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.translations.OwnText
 
 /**
@@ -29,6 +30,8 @@ data class AskedTest(
     val firstWords: FirstWords? = null,
     val gaps: Gaps? = null,
     val typing: Typing? = null,
+    /** Some text it shows is the ESV's, whose owner the screen names. */
+    val showsEsv: Boolean = false,
 ) {
     /**
      * Where the passage is written, for a test answered in the address picker: its [address], the
@@ -127,6 +130,7 @@ data class AskedTest(
                 right = addresses.indexOf(passage.address),
                 standing = standing,
                 whole = WholeText.of(text, planned.question.sentences),
+                showsEsv = EsvCredit.due(listOf(passage.translationId)),
             )
         }
 
@@ -143,6 +147,7 @@ data class AskedTest(
                 standing = standing,
                 whole = WholeText.of(text, planned.question.sentences),
                 place = Place(passage.address, passage.translationId ?: OwnText.ID, language),
+                showsEsv = EsvCredit.due(listOf(passage.translationId)),
             )
 
         /**
@@ -217,6 +222,7 @@ data class AskedTest(
                 standing = standing,
                 whole = WholeText.of(right.text, planned.question.sentences),
                 firstWords = FirstWords(found),
+                showsEsv = EsvCredit.due(listOf(passage.translationId)),
             )
         }
 
@@ -246,6 +252,7 @@ data class AskedTest(
                 right = ids.indexOf(passage.id),
                 standing = standing,
                 whole = WholeText.of(textOf(passage), optionRange(textOf(passage), planned.question.sentences)),
+                showsEsv = EsvCredit.due(ids.map { byId[it]?.translationId }),
             )
         }
 

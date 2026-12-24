@@ -28,10 +28,12 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
 import com.calmted.biblebyheart.ui.kit.MovingRows
 import com.calmted.biblebyheart.ui.kit.RoundButton
 import com.calmted.biblebyheart.ui.kit.SwipeRow
@@ -105,6 +107,7 @@ class PassageListScreen(
     private var search: Input? = null
     private var empty: Label? = null
     private var hidden: Label? = null
+    private var esvCredit: View? = null
     private var adapter: CardAdapter? = null
     private var rows: MovingRows? = null
 
@@ -186,10 +189,18 @@ class PassageListScreen(
             visibility = View.GONE
         }
         this.hidden = hidden
+        val esvCredit = esvCreditLink(context, theme, clock).apply { visibility = View.GONE }
+        this.esvCredit = esvCredit
         val list = ListView(context).apply {
             id = LIST
-            // A plain view in a frame, so hiding the line leaves no room behind.
-            addFooterView(FrameLayout(context).apply { addView(hidden, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)) }, null, false)
+            // Plain views in a column, so hiding a line leaves no room behind.
+            addFooterView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(hidden, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(esvCredit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                })
+            }, null, false)
             this.adapter = adapter
             divider = ColorDrawable(Color.TRANSPARENT)
             dividerHeight = theme.dp(Metrics.SPACE_M)
@@ -314,6 +325,7 @@ class PassageListScreen(
             // With no search typed, the line under the cards says why the list is empty.
             if (all.isNotEmpty() && search?.text.isNullOrEmpty()) visibility = View.GONE
         }
+        esvCredit?.visibility = if (EsvCredit.due(shown.shown.filter { it.text.isNotEmpty() }.map { it.translationId })) View.VISIBLE else View.GONE
         hidden?.apply {
             visibility = if (shown.hidden > 0) View.VISIBLE else View.GONE
             if (shown.hidden > 0) text = hiddenLine(context, shown)

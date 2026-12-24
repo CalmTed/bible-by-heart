@@ -34,6 +34,7 @@ import com.calmted.biblebyheart.stats.duration
 import com.calmted.biblebyheart.text.PassageText
 import com.calmted.biblebyheart.text.Typeable
 import com.calmted.biblebyheart.training.RepeatEvery
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.translations.TextRequests
@@ -53,6 +54,7 @@ import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
 import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
@@ -220,6 +222,7 @@ class PassageEditorScreen(
     private var tagFieldFold: Fold? = null
     private var mixedUpNote: Label? = null
     private var mixedUpFold: Fold? = null
+    private var esvFold: Fold? = null
     private var repeatBlock: Fold? = null
     private var repeatShown: Label? = null
     private var repeatNext: Label? = null
@@ -314,6 +317,8 @@ class PassageEditorScreen(
         this.mixedUpNote = mixedUpNote
         val mixedUpFold = fold(mixedUpNote, Metrics.SPACE_S)
         this.mixedUpFold = mixedUpFold
+        val esvFold = fold(inline(esvCreditLink(context, theme, clock)), 0)
+        this.esvFold = esvFold
         val fieldBlock = fieldBlock(context, theme)
         this.fieldBlock = fieldBlock
         // A screen built again with its field open shows the text it had; own text is typed at once.
@@ -333,6 +338,7 @@ class PassageEditorScreen(
             addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = theme.dp(Metrics.SPACE_XL) })
+            addView(esvFold)
             addView(mixedUpFold)
             addView(fieldBlock, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -349,7 +355,7 @@ class PassageEditorScreen(
         levelBlock = blocks[2]
         aboutFold = blocks[3]
         archiveBlock = blocks[4]
-        parts = listOf(titleRow, chip, card, mixedUpFold, fieldBlock) + blocks
+        parts = listOf(titleRow, chip, card, esvFold, mixedUpFold, fieldBlock) + blocks
         val scroll = ScrollView(context).apply {
             id = SCROLL_ID
             clipToPadding = false
@@ -425,6 +431,11 @@ class PassageEditorScreen(
 
     /** [content] as a part of the page that opens and closes, closed at first, [gapDp] under what is above it. */
     private fun fold(content: View, gapDp: Int) = Fold(content.context, clock, content, theme().dp(gapDp), open = false)
+
+    /** [link] as wide as its words, so a tap beside them does nothing. */
+    private fun inline(link: View) = FrameLayout(link.context).apply {
+        addView(link, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+    }
 
     /** Opens or closes a part of the page; one that comes with the passage itself stands there at once. */
     private fun Fold.turn(open: Boolean) = show(open, still = !filled)
@@ -1242,6 +1253,7 @@ class PassageEditorScreen(
         scripture?.let { label -> label.post { refreshCut(label) } }
         val editing = address != null && edited.editing
         card?.visibility = if (address != null && !editing) View.VISIBLE else View.GONE
+        esvFold?.turn(text != null && !editing && EsvCredit.due(listOf(translationId)))
         tagsBlock?.turn(address != null)
         fieldBlock?.visibility = if (editing) View.VISIBLE else View.GONE
         editLink?.visibility = if (editable && (edited.fetched != null || missing || typed)) View.VISIBLE else View.GONE

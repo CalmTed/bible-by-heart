@@ -2,12 +2,14 @@ package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.BookNameLanguage
+import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.training.GeneratorFixtures.LONG_TEXT
 import com.calmted.biblebyheart.training.GeneratorFixtures.passage
 import com.calmted.biblebyheart.translations.OwnText
 import com.calmted.biblebyheart.translations.ShippedTranslations
+import com.calmted.biblebyheart.translations.TranslationText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -123,6 +125,27 @@ class AskedTestTest {
         assertEquals(LONG_TEXT, AskedTest.addressOf(planned(), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing).prompt)
         val part = AskedTest.addressOf(planned(1..1), john, LONG_TEXT, BookNameLanguage.ENGLISH, standing).prompt
         assertEquals("...That whosoever believeth in him should not perish, but have everlasting life....", part)
+    }
+
+    @Test
+    fun aTestThatShowsEsvTextSaysSoAtEveryLevel() {
+        val esv = passage("john", john316, translationId = TranslationText.ESV, text = "")
+        val other = passage("romans", Address(44, 5, 8))
+        val isaiah = passage("isaiah", Address(22, 53, 5))
+        val textOf = { p: Passage -> p.text.ifEmpty { LONG_TEXT } }
+        fun places(passage: Passage) = listOf(
+            AskedTest.addressOf(planned(), passage, LONG_TEXT, BookNameLanguage.ENGLISH, standing),
+            AskedTest.placeOf(plannedPlace(), passage, LONG_TEXT, BookNameLanguage.ENGLISH, standing),
+            AskedTest.firstWordsOf(plannedPlace(), passage, listOf(passage), textOf, BookNameLanguage.ENGLISH, standing),
+            AskedTest.gapsOf(plannedPlace(), passage, LONG_TEXT, BookNameLanguage.ENGLISH, standing),
+            AskedTest.typingOf(plannedPlace(), passage, LONG_TEXT, BookNameLanguage.ENGLISH, standing),
+            AskedTest.textFor(plannedText(), passage, listOf(other, passage, isaiah), textOf, BookNameLanguage.ENGLISH, standing),
+        )
+        assertTrue(places(esv).all { it.showsEsv })
+        assertTrue(places(john).none { it.showsEsv })
+        // An option to choose from may be the ESV's while the passage asked is not.
+        val option = passage("romans", Address(44, 5, 8), translationId = TranslationText.ESV, text = "")
+        assertTrue(AskedTest.textFor(plannedText(), john, listOf(option, john, isaiah), textOf, BookNameLanguage.ENGLISH, standing).showsEsv)
     }
 }
 

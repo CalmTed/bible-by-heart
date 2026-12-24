@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.data.PassageOrder
 import com.calmted.biblebyheart.stats.startOf
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.PressScale
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
@@ -68,7 +69,7 @@ class PassageCard(context: Context, theme: Theme, private val clock: FrameClock)
     fun show(passage: ListedPassage, order: PassageOrder) {
         val shown = this.passage
         this.passage = passage
-        title.text = passage.title
+        title.text = EsvCredit.named(passage.title, passage.translationId)
         val value = sortValueOf(passage, order)
         sortValue.text = value
         sortValue.visibility = if (value == null) GONE else VISIBLE
