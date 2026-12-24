@@ -17,7 +17,8 @@ import UIKit
 ///
 /// Signed in, the sync row under the account follows `sync`: off, it opens the question before the
 /// first sync (`openSyncQuestion`); agreed, a tap opens the
-/// sync screen (`openSync`).
+/// sync screen (`openSync`). Under it, while the phone does not sync, the switch of anonymous
+/// statistics, stored by `turnStatistics`.
 @MainActor
 final class SettingsScreen: Screen {
     typealias Load = (@escaping (Result<SettingsPage, any Error>) -> Void) -> Void
@@ -45,6 +46,7 @@ final class SettingsScreen: Screen {
     private let sync: SyncDriver
     private let openSyncQuestion: () -> Void
     private let openSync: () -> Void
+    private let turnStatistics: (Bool, @escaping (Bool) -> Void) -> Void
     private let reset: (PhoneReset, @escaping (Bool) -> Void) -> Void
     let report: () -> Void
 
@@ -103,6 +105,7 @@ final class SettingsScreen: Screen {
         sync: SyncDriver,
         openSyncQuestion: @escaping () -> Void,
         openSync: @escaping () -> Void,
+        turnStatistics: @escaping (Bool, @escaping (Bool) -> Void) -> Void,
         reset: @escaping (PhoneReset, @escaping (Bool) -> Void) -> Void,
         report: @escaping () -> Void,
         restoredScrollY: CGFloat? = nil
@@ -129,6 +132,7 @@ final class SettingsScreen: Screen {
         self.sync = sync
         self.openSyncQuestion = openSyncQuestion
         self.openSync = openSync
+        self.turnStatistics = turnStatistics
         self.reset = reset
         self.report = report
         self.restoredScrollY = restoredScrollY
@@ -227,8 +231,8 @@ final class SettingsScreen: Screen {
 
     override func parts() -> [UIView] { allParts }
 
-    /// The sync row's group, which brings the room under it itself.
-    private var syncFold: Fold?
+    /// The sync row's group and the statistics' card, which bring the room under them themselves.
+    private var accountFolds: [Fold] = []
 
     // MARK: The groups
 
@@ -239,6 +243,7 @@ final class SettingsScreen: Screen {
         let accent = theme.palette.accent
         accountBlock(column, loaded.account)
         syncGroup(column)
+        statisticsCard(column)
         group(
             column, "settings_training",
             opens(RowIcons.sessions, "settings_train_modes") { [weak self] in self?.openTrainModes() },
@@ -366,7 +371,7 @@ final class SettingsScreen: Screen {
                 return next
             }
         )
-        if let syncFold { column.setCustomSpacing(0, after: syncFold) }
+        for fold in accountFolds { column.setCustomSpacing(0, after: fold) }
         developerGroup(column)
         allParts = column.arrangedSubviews
     }
@@ -450,13 +455,25 @@ final class SettingsScreen: Screen {
         onTurnOn: (() -> Void)? = nil,
         set: @escaping @Sendable (Settings, Bool) -> Settings
     ) -> UIView {
-        let theme = theme()
-        let toggle = Toggle(theme: theme, clock: clock, on: page.map { isOn($0.settings) } ?? false)
-        let row = iconRow(RowIcons.of(icon, theme.palette.accent), title) { [weak self] in
-            guard let self, let settings = self.page?.settings else { return }
-            let next = !isOn(settings)
+        switchRow(icon, title, line: line, isOn: { isOn($0.settings) }) { [weak self] next in
             if next, let onTurnOn { return onTurnOn() }
-            self.change(Pending(change: { set($0, next) }, relooks: false))
+            self?.change(Pending(change: { set($0, next) }, relooks: false))
+        }
+    }
+
+    /// A row with a switch that shows what `isOn` reads; a tap anywhere on the row hands `turn` what it turns to.
+    private func switchRow(
+        _ icon: String,
+        _ title: String,
+        line: String?,
+        isOn: @escaping (SettingsPage) -> Bool,
+        turn: @escaping (Bool) -> Void
+    ) -> UIView {
+        let theme = theme()
+        let toggle = Toggle(theme: theme, clock: clock, on: page.map(isOn) ?? false)
+        let row = iconRow(RowIcons.of(icon, theme.palette.accent), title) { [weak self] in
+            guard let page = self?.page else { return }
+            turn(!isOn(page))
         }
         row.setTrailing(toggle)
         if let line { row.subtitle = strings(line) }
@@ -466,7 +483,7 @@ final class SettingsScreen: Screen {
         }
         mark(toggle.isOn)
         shows.append { [weak toggle] page in
-            let on = isOn(page.settings)
+            let on = isOn(page)
             toggle?.isOn = on
             mark(on)
         }
@@ -600,7 +617,34 @@ final class SettingsScreen: Screen {
         let fold = Fold(clock: clock, content: box, below: Metrics.spaceXXL, open: page?.account != nil)
         column.addArrangedSubview(fold)
         shows.append { [weak fold] page in fold?.show(page.account != nil) }
-        syncFold = fold
+        accountFolds.append(fold)
+    }
+
+    /// The switch of anonymous statistics, in a card of its own under the sync row. It goes while the
+    /// phone syncs, as nothing is sent then.
+    private func statisticsCard(_ column: UIStackView) {
+        let card = UIStackView()
+        card.axis = .vertical
+        RowGroup.asCard(card, theme: theme())
+        card.addArrangedSubview(
+            switchRow(RowIcons.bars, "settings_statistics", line: "settings_statistics_line", isOn: { $0.statistics }) { [weak self] on in
+                self?.switchStatistics(on)
+            })
+        // The room under the card folds with it.
+        let fold = Fold(clock: clock, content: card, below: Metrics.spaceXXL, open: page.map(syncing) == false)
+        column.addArrangedSubview(fold)
+        shows.append { [weak self, weak fold] page in fold?.show(self?.syncing(page) == false) }
+        accountFolds.append(fold)
+    }
+
+    /// Shows the statistics switched at once and stores it; the page is read again when that fails.
+    private func switchStatistics(_ on: Bool) {
+        guard var next = page else { return }
+        next.statistics = on
+        showPage(next)
+        turnStatistics(on) { [weak self] stored in
+            if !stored { self?.readPage() }
+        }
     }
 
     // MARK: The choices

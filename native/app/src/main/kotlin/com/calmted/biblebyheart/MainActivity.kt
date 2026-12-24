@@ -185,6 +185,7 @@ class MainActivity : Activity() {
             data::chooseSync,
             data::syncToAsk,
             data::loadSyncQuestion,
+            data::turnStatistics,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
@@ -372,10 +373,11 @@ class MainActivity : Activity() {
         return intent.getStringExtra(Intent.EXTRA_TEXT)
     }
 
-    /** Opening the app, and coming back to it, syncs once the person agreed. */
+    /** Opening the app, and coming back to it, syncs once the person agreed, or sends the statistics they turned on. */
     override fun onStart() {
         super.onStart()
         data.sync.ask()
+        data.sendStatistics()
     }
 
     override fun onDestroy() {

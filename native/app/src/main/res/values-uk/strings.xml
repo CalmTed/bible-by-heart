@@ -674,6 +674,8 @@
     <string name="settings_sync_refused">Сервер не прийняв синхронізацію. Вона спробує знову пізніше; звіт допоможе</string>
     <string name="settings_sync_never">Ще не синхронізовано</string>
     <string name="settings_sync_last">Остання синхронізація: %1$s</string>
+    <string name="settings_statistics">Анонімна статистика</string>
+    <string name="settings_statistics_line">Раз на день: скільки тестів, тренувань і уривків, що досягли свого рівня. Без імені, без тексту.</string>
     <string name="settings_remove_history_syncing">Спершу вимкни синхронізацію: акаунт повернув би її</string>
     <string name="sync_question_title">Зберігати уривки в акаунті?</string>
     <string name="sync_question_what">Уривки, категорії, режими тренування, налаштування й історія зберігаються в акаунті, тож на кожному телефоні, де ти ввійдеш, буде те саме.</string>

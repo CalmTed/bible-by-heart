@@ -477,6 +477,32 @@ public final class AppData: Sendable {
             }, onResult: onLoaded)
     }
 
+    /// Turns anonymous statistics `on` or off, then calls `onStored` on the main thread with whether that is stored.
+    public func turnStatistics(_ on: Bool, onStored: @escaping @Sendable (Bool) -> Void) {
+        let now = Storage.systemClock()
+        let storage = storage
+        storage.runFor(Storage.settingsTag, { try AnonymousStatistics.turn($0, on: on, now: now) }) { stored in
+            guard case .success = stored else { return onStored(false) }
+            storage.logEvent(Storage.settingsTag, on ? "statistics on" : "statistics off")
+            onStored(true)
+        }
+    }
+
+    /// Sends the days of anonymous statistics that are due, when they are on (see
+    /// `AnonymousStatistics`), on a worker; those that could not go wait for the next try.
+    public func sendStatistics() { Self.sendStatistics(api: api, executor: executor, storage: storage) }
+
+    private static func sendStatistics(api: ApiClient, executor: TaskExecutor, storage: Storage) {
+        let now = Storage.systemClock()
+        storage.run({ try AnonymousStatistics.take($0, now: now) }) { taken in
+            guard case .success(let due?) = taken else { return }
+            executor.run({ AnonymousStatistics.send(api, due.days) }) { sent in
+                if case .success(true) = sent { return }
+                storage.run({ try AnonymousStatistics.giveBack($0, due) }) { _ in }
+            }
+        }
+    }
+
     /// Reads the signed-in account, nil when there is none, then calls `onLoaded` on the main thread.
     public func loadAccount(_ onLoaded: @escaping @Sendable (Result<AccountSummary?, any Error>) -> Void) {
         let vault = vault
@@ -580,7 +606,14 @@ public final class AppData: Sendable {
     /// of it. Made on first use, on the main thread: it follows the sign-in and the person's choice,
     /// syncs a few seconds after a change made here, and after a sync that wrote anything tells the
     /// open screens through `DataNews` and calls `syncWrote`.
-    public var sync: SyncDriver { Self.syncHolder.driver(storage: storage, accounts: accounts, news: accountNews) }
+    public var sync: SyncDriver {
+        let api = api
+        let executor = executor
+        let storage = storage
+        return Self.syncHolder.driver(storage: storage, accounts: accounts, news: accountNews) {
+            Self.sendStatistics(api: api, executor: executor, storage: storage)
+        }
+    }
 
     /// Called on the main thread after a sync wrote records: the app sets the reminders again. Set by the app.
     public var syncWrote: @Sendable () -> Void {
@@ -658,7 +691,7 @@ public final class AppData: Sendable {
 
         private var current: SyncDriver? { lock.withLock { made } }
 
-        func driver(storage: Storage, accounts: AccountFlows, news: AccountNews) -> SyncDriver {
+        func driver(storage: Storage, accounts: AccountFlows, news: AccountNews, synced: @escaping @Sendable () -> Void) -> SyncDriver {
             if let made = lock.withLock({ made }) { return made }
             let driver = SyncDriver(
                 run: { [self] goesOn, onHistoryLeft, onEnded in
@@ -688,7 +721,11 @@ public final class AppData: Sendable {
                 },
                 later: { delayMs, work in DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(delayMs)), execute: work) },
                 clock: Storage.systemClock,
-                keepSyncedAt: { at in storage.run({ try $0.device.setSyncedAt(at) }) { _ in } }
+                keepSyncedAt: { at in
+                    storage.run({ try $0.device.setSyncedAt(at) }) { _ in }
+                    // The account has today's tests now, so the statistics leave today out.
+                    synced()
+                }
             )
             lock.withLock { made = driver }
             storage.onLocalWrite = { [self] in current?.soon() }

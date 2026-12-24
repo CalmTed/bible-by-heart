@@ -50,6 +50,7 @@ import com.calmted.biblebyheart.settings.TagDetail
 import com.calmted.biblebyheart.settings.TagsPage
 import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
+import com.calmted.biblebyheart.stats.AnonymousStatistics
 import com.calmted.biblebyheart.stats.CalendarDays
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
@@ -159,6 +160,18 @@ class AppData(context: Context) {
             SettingsPage.load(it, selectedTagName, Instant.now(), ZoneId.systemDefault()).copy(account = SessionStore(it.device).load()?.summary())
         }, onLoaded)
     }
+
+    /** Turns anonymous statistics [on] or off, then calls [onStored] on the main thread with whether that is stored. */
+    fun turnStatistics(on: Boolean, onStored: (Boolean) -> Unit) {
+        val now = System.currentTimeMillis()
+        storage.runFor(Storage.SETTINGS_TAG, { AnonymousStatistics.turn(it, on, now) }) { stored ->
+            stored.onSuccess { storage.logEvent(Storage.SETTINGS_TAG, if (on) "statistics on" else "statistics off") }
+            onStored(stored.isSuccess)
+        }
+    }
+
+    /** Sends the days of anonymous statistics that are due, when they are on (see [AnonymousStatistics]). */
+    fun sendStatistics() = sendStatistics(storage)
 
     /** Reads the signed-in account, null when there is none, then calls [onLoaded] on the main thread. */
     fun loadAccount(onLoaded: (Result<AccountSummary?>) -> Unit) {
@@ -724,6 +737,7 @@ class AppData(context: Context) {
                         // A sign-in whose name and email did not come learns them now.
                         AccountFlows(api, executor, storage, sharedNews).completeSummary()
                         syncDriver?.ask()
+                        sendStatistics(storage)
                     }
                     online = now
                 }
@@ -781,7 +795,11 @@ class AppData(context: Context) {
                 },
                 later = { delayMs, work -> main.postDelayed(work, delayMs) },
                 clock = System::currentTimeMillis,
-                keepSyncedAt = { at -> storage.run({ it.device.setSyncedAt(at) }) {} },
+                keepSyncedAt = { at ->
+                    storage.run({ it.device.setSyncedAt(at) }) {}
+                    // The account has today's tests now, so the statistics leave today out.
+                    sendStatistics(storage)
+                },
             )
             syncDriver = driver
             storage.onLocalWrite = driver::soon
@@ -799,6 +817,20 @@ class AppData(context: Context) {
         private var suggestions: SuggestionList? = null
         private var texts: TextRequests? = null
         private var suggestionTexts: Requests<SuggestionKey, SuggestionText>? = null
+
+        /** Sends the days of anonymous statistics due in [storage], on a worker; those that could not go wait for the next try. */
+        private fun sendStatistics(storage: Storage) {
+            val now = System.currentTimeMillis()
+            storage.run({ AnonymousStatistics.take(it, now) }) { taken ->
+                val days = taken.getOrNull() ?: return@run
+                executor.run({ AnonymousStatistics.send(api, days.days) }) { sent ->
+                    if (sent.getOrDefault(false)) return@run
+                    storage.run({ AnonymousStatistics.giveBack(it, days) }) { back ->
+                        back.onFailure { Log.w(LOG_TAG, "Statistics not kept for the next try", it) }
+                    }
+                }
+            }
+        }
 
         /**
          * Sends the reports waiting in [storage] on a worker; one that cannot go now waits for the

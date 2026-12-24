@@ -128,6 +128,7 @@ class AppScreensTest {
         sync = SyncDriver({ _, _, _ -> }, { _, _ -> }, { 0L }, { }),
         chooseSync = { _, _, _ -> },
         syncToAsk = { },
+        turnStatistics = { _, _ -> },
         loadSyncQuestion = { },
     )
 

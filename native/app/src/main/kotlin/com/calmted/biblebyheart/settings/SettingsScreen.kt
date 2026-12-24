@@ -79,7 +79,8 @@ import kotlin.random.Random
  * The feedback row and the bug both run [report].
  *
  * Signed in, the sync row under the account follows [sync]: off, it opens the question before the
- * first sync ([openSyncQuestion]); agreed, a tap opens the sync screen ([openSync]).
+ * first sync ([openSyncQuestion]); agreed, a tap opens the sync screen ([openSync]). Under it, while
+ * the phone does not sync, the switch of anonymous statistics, stored by [turnStatistics].
  */
 class SettingsScreen(
     override val kind: String,
@@ -104,6 +105,7 @@ class SettingsScreen(
     private val sync: SyncDriver,
     private val openSyncQuestion: () -> Unit,
     private val openSync: () -> Unit,
+    private val turnStatistics: (on: Boolean, onStored: (Boolean) -> Unit) -> Unit,
     private val reset: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
@@ -208,6 +210,7 @@ class SettingsScreen(
             },
         )
         syncGroup(column)
+        statisticsCard(column)
         group(
             column, R.string.settings_training,
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
@@ -467,6 +470,36 @@ class SettingsScreen(
     }
 
     /**
+     * The switch of anonymous statistics, in a card of its own under the sync row. It goes while the
+     * phone syncs, as nothing is sent then.
+     */
+    private fun statisticsCard(column: LinearLayout) {
+        val context = column.context
+        val theme = theme()
+        val card = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        RowGroup.asCard(card, theme)
+        card.addView(
+            switchRow(context, RowIcons.BARS, R.string.settings_statistics, R.string.settings_statistics_line, { it.statistics }, ::switchStatistics),
+        )
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(card, spaced(theme, Metrics.SPACE_XXL))
+        val fold = Fold(context, clock, box, open = page?.let(::syncing) == false)
+        column.addView(fold)
+        shows += { page -> fold.show(!syncing(page)) }
+    }
+
+    /** Shows the statistics switched at once and stores it; the page is read again when that fails. */
+    private fun switchStatistics(on: Boolean) {
+        val shown = page ?: return
+        val next = shown.copy(statistics = on)
+        page = next
+        shows.forEach { it(next) }
+        turnStatistics(on) { stored ->
+            if (!stored) loadSettings { loaded -> loaded.onSuccess(::pageChanged) }
+        }
+    }
+
+    /**
      * Asks once before [what] is removed: none of it can be undone. Reset all names the account
      * when one is signed in, as it is deleted from the server too. A failure says so, and nothing
      * changed; a success builds the app again through [reset]'s caller.
@@ -535,21 +568,26 @@ class SettingsScreen(
         onTurnOn: (() -> Unit)? = null,
         line: Int? = null,
         set: (Settings, Boolean) -> Settings,
+    ): View = switchRow(context, icon, title, line, { isOn(it.settings) }) { next ->
+        if (next && onTurnOn != null) onTurnOn() else change(Change({ set(it, next) }, relooks = false))
+    }
+
+    /** A row with a switch that shows what [isOn] reads; a tap anywhere on the row hands [turn] what it turns to. */
+    private fun switchRow(
+        context: Context,
+        icon: String,
+        title: Int,
+        line: Int?,
+        isOn: (SettingsPage) -> Boolean,
+        turn: (Boolean) -> Unit,
     ): View {
-        val on = page?.settings?.let(isOn) ?: false
+        val on = page?.let(isOn) ?: false
         val toggle = Toggle(context, theme(), clock, on)
         val row = row(context, RowIcons.of(icon, theme().palette.accent), title).apply {
             setTrailing(toggle)
             line?.let { this.subtitle = context.getString(it) }
             setOnClickListener {
-                val settings = page?.settings ?: return@setOnClickListener
-                val next = !isOn(settings)
-                val turnOn = onTurnOn
-                if (next && turnOn != null) {
-                    turnOn()
-                } else {
-                    change(Change({ set(it, next) }, relooks = false))
-                }
+                page?.let { shown -> turn(!isOn(shown)) }
             }
             // The row is the touch target, so it tells screen readers it is a switch and whether it is on.
             accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -561,7 +599,7 @@ class SettingsScreen(
                 }
             }
         }
-        shows += { page -> toggle.isOn = isOn(page.settings) }
+        shows += { page -> toggle.isOn = isOn(page) }
         return row
     }
 

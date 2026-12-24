@@ -624,6 +624,8 @@
     <string name="settings_sync_refused">The server did not take the sync. It tries again later; a report helps</string>
     <string name="settings_sync_never">Not synced yet</string>
     <string name="settings_sync_last">Last synced: %1$s</string>
+    <string name="settings_statistics">Anonymous statistics</string>
+    <string name="settings_statistics_line">Once a day: how many tests, trainings and passages that reached their level. No name, no text.</string>
     <string name="settings_remove_history_syncing">Turn off sync first: the account would bring it back</string>
     <string name="sync_question_title">Keep your passages in your account?</string>
     <string name="sync_question_what">Your passages, tags, train modes, settings and history are kept in your account, so every phone you sign in on has the same.</string>

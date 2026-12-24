@@ -2,20 +2,24 @@ import Foundation
 
 /// What the settings page shows: the stored `settings`, the `swipeTags` a swipe on a passage
 /// can put, in the order they were made, the signed-in `account`, nil when signed out, and the
-/// `usualTime` reminders come at while the time is found automatically.
+/// `usualTime` reminders come at while the time is found automatically, and whether anonymous
+/// `statistics` are on.
 public struct SettingsPage: Hashable, Sendable {
     public var settings: Settings
     public let swipeTags: [Tag]
     public var account: AccountSummary?
     public var usualTime: LocalTime
+    public var statistics: Bool
 
     public init(
-        settings: Settings, swipeTags: [Tag], account: AccountSummary? = nil, usualTime: LocalTime = ReminderTimes.fallback
+        settings: Settings, swipeTags: [Tag], account: AccountSummary? = nil, usualTime: LocalTime = ReminderTimes.fallback,
+        statistics: Bool = false
     ) {
         self.settings = settings
         self.swipeTags = swipeTags
         self.account = account
         self.usualTime = usualTime
+        self.statistics = statistics
     }
 
     /// The time reminders come at now.
@@ -33,6 +37,7 @@ public struct SettingsPage: Hashable, Sendable {
     public static func load(_ parts: Storage.Parts, selectedName: String, now: Int64, zone: TimeZone) throws -> SettingsPage {
         var page = of(try parts.settings.read(), try LiveTags.of(parts, selectedName: selectedName))
         page.usualTime = try ReminderPlan.usualTime(parts, now: now, zone: zone)
+        page.statistics = try AnonymousStatistics.isOn(parts)
         return page
     }
 

@@ -226,6 +226,7 @@ class AppScreens(
     private val chooseSync: (SyncChoice, OtherRecords?, onGone: () -> Unit) -> Unit,
     private val syncToAsk: (onRead: (Boolean) -> Unit) -> Unit,
     private val loadSyncQuestion: (onRead: (SyncQuestion) -> Unit) -> Unit,
+    private val turnStatistics: (on: Boolean, onStored: (Boolean) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -647,6 +648,7 @@ class AppScreens(
             sync = sync,
             openSyncQuestion = { openSyncQuestion() },
             openSync = { navigator.push(syncScreen()) },
+            turnStatistics = turnStatistics,
             // Every screen shows the state as it is now: the app is built again, and after Reset all
             // it opens on the welcome as a new install does.
             reset = { what, onDone ->

@@ -56,6 +56,7 @@ class SharedFixturesTest {
         "days-forms" to DaysFormFixtures.cases(),
         "easter" to EasterFixtures.cases(),
         "home-messages" to HomeMessageFixtures.cases(),
+        "statistics-days" to StatisticsFixtures.cases(),
         "sync-sum" to SyncSumFixtures.cases(),
         "sync-join" to SyncJoinFixtures.cases(),
         "sync-wire" to SyncWireFixtures.cases(),

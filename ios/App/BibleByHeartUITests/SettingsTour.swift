@@ -17,6 +17,16 @@ final class SettingsTour: XCTestCase {
         open.tap()
         expect(title(app, "Settings"), "settings")
         shot("settings-1")
+
+        // Anonymous statistics are off until turned on, and a tap turns them off again.
+        let statistics = row(app, "Anonymous statistics")
+        expect(statistics, "the switch of anonymous statistics")
+        XCTAssertFalse(statistics.isSelected, "statistics are off at first")
+        statistics.tap()
+        XCTAssertTrue(statistics.isSelected, "statistics turned on")
+        shot("settings-statistics")
+        statistics.tap()
+        XCTAssertFalse(statistics.isSelected, "statistics turned off")
         app.swipeUp()
         shot("settings-2")
         app.swipeUp()

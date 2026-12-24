@@ -39,8 +39,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         data?.sendWaitingReports()
-        // Coming back to the app syncs once the person agreed.
+        // Coming back to the app syncs once the person agreed, or sends the statistics they turned on.
         data?.sync.ask()
+        data?.sendStatistics()
         // A day may have been trained or passed while away: the reminders are set again.
         if let data, let strings { Reminders.arm(data, strings: strings) }
     }
@@ -103,11 +104,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
         }
         data.sync.ask()
+        data.sendStatistics()
         if onlineWatch == nil {
             onlineWatch = OnlineWatch { [weak self] in
                 self?.data?.sendWaitingReports()
                 self?.sources?.retry()
                 self?.data?.sync.ask()
+                self?.data?.sendStatistics()
             }
         }
         let screens = AppScreens(

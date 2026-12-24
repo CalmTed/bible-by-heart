@@ -134,8 +134,9 @@ public final class Storage: @unchecked Sendable {
         restoreState(Self.backupTag, { staging in try self.copyBackup(source, to: staging) }, onResult: onResult)
     }
 
-    /// As `replaceState`, for a restored backup: it never brings a sign-in nor what was synced. The
-    /// phone keeps its own sign-in, and its sync starts over from the backup, which wins.
+    /// As `replaceState`, for a restored backup: it never brings a sign-in, what was synced, nor a yes
+    /// to anonymous statistics. The phone keeps its own, and its sync starts over from the backup,
+    /// which wins.
     @discardableResult
     public func restoreState(
         _ tag: String,
@@ -150,6 +151,7 @@ public final class Storage: @unchecked Sendable {
                 let session = (try? own?.device.accountSession()) ?? nil
                 let syncChoice = (try? own?.device.syncChoice()) ?? nil
                 let syncedAt = (try? own?.device.syncedAt()) ?? nil
+                let statisticsFrom = (try? own?.device.statisticsFrom()) ?? nil
                 let accounts = (try? own?.sync.accounts()) ?? [:]
                 let db = try Database.open(staging, schema: AppSchema.schema, with: self.openFile)
                 defer { db.close() }
@@ -159,6 +161,7 @@ public final class Storage: @unchecked Sendable {
                     try restored.device.forgetSync()
                     if let syncChoice { try restored.device.setSyncChoice(syncChoice) }
                     if let syncedAt { try restored.device.setSyncedAt(syncedAt) }
+                    try restored.device.setStatisticsFrom(statisticsFrom)
                     try restored.sync.restored(over: accounts)
                 }
             }, onResult: onResult)

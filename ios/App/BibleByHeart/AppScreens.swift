@@ -824,6 +824,10 @@ final class AppScreens {
                 guard let self else { return }
                 self.navigator?.push(self.syncScreen())
             },
+            turnStatistics: { on, onStored in
+                let stored = OnMain(onStored)
+                data.turnStatistics(on) { done in MainActor.assumeIsolated { stored.value(done) } }
+            },
             reset: { [weak self] what, onDone in
                 let done = OnMain { [weak self] (removed: Bool) in
                     if removed { if what == .all { self?.startAgain() } else { self?.relook() } }

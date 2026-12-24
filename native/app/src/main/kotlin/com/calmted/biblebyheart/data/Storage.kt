@@ -81,8 +81,9 @@ class Storage(
         restoreState(BACKUP_TAG, { staging -> copyBackup(source, staging) }, onResult)
 
     /**
-     * As [replaceState], for a restored backup: it never brings a sign-in nor what was synced. The
-     * phone keeps its own sign-in, and its sync starts over from the backup, which wins.
+     * As [replaceState], for a restored backup: it never brings a sign-in, what was synced, nor a yes
+     * to anonymous statistics. The phone keeps its own, and its sync starts over from the backup,
+     * which wins.
      */
     fun restoreState(tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
         replaceState(tag, { staging ->
@@ -91,6 +92,7 @@ class Storage(
             val session = own?.device?.accountSession()
             val syncChoice = own?.device?.syncChoice()
             val syncedAt = own?.device?.syncedAt()
+            val statisticsFrom = own?.device?.statisticsFrom()
             val accounts = own?.sync?.accounts().orEmpty()
             Database.open(staging, AppSchema.schema).use { db ->
                 val restored = Parts(db, clock)
@@ -99,6 +101,7 @@ class Storage(
                     restored.device.forgetSync()
                     syncChoice?.let(restored.device::setSyncChoice)
                     syncedAt?.let(restored.device::setSyncedAt)
+                    restored.device.setStatisticsFrom(statisticsFrom)
                     restored.sync.restoredOver(accounts)
                 }
             }

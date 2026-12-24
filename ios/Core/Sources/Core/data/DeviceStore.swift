@@ -96,6 +96,17 @@ public final class DeviceStore {
         try db.execute("DELETE FROM device WHERE key IN (?, ?)", [.text(Self.syncChoice), .text(Self.syncedAt)])
     }
 
+    /// The first UTC day whose anonymous statistics are not sent yet; nil while they are off, as at first.
+    public func statisticsFrom() throws -> LocalDate? { try time(Self.statisticsFrom).map(LocalDate.init(epochDay:)) }
+
+    public func setStatisticsFrom(_ day: LocalDate?) throws {
+        if let day {
+            try setTime(Self.statisticsFrom, day.epochDay)
+        } else {
+            try db.execute("DELETE FROM device WHERE key = ?", [.text(Self.statisticsFrom)])
+        }
+    }
+
     private func time(_ key: String) throws -> Int64? {
         guard let text = try text(key) else { return nil }
         return try stored(Int64(text), "\(key): \(text)")
@@ -124,4 +135,5 @@ public final class DeviceStore {
     private static let closedMessages = "closed-messages"
     private static let syncChoice = "sync-choice"
     private static let syncedAt = "synced-at"
+    private static let statisticsFrom = "statistics-from"
 }

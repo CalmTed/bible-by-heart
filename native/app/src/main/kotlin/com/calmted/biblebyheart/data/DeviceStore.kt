@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.data
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.calmted.biblebyheart.sync.SyncChoice
+import java.time.LocalDate
 
 /**
  * What this device knows about its own copy of the state, never synced: one row per fact. Disk
@@ -101,6 +102,17 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         db.delete("device", "key IN (?, ?)", arrayOf(SYNC_CHOICE, SYNCED_AT))
     }
 
+    /** The first UTC day whose anonymous statistics are not sent yet; null while they are off, as at first. */
+    fun statisticsFrom(): LocalDate? = time(STATISTICS_FROM)?.let(LocalDate::ofEpochDay)
+
+    fun setStatisticsFrom(day: LocalDate?) {
+        if (day == null) {
+            db.delete("device", "key = ?", arrayOf(STATISTICS_FROM))
+        } else {
+            setTime(STATISTICS_FROM, day.toEpochDay())
+        }
+    }
+
     private fun time(key: String): Long? {
         val text = text(key) ?: return null
         return text.toLongOrNull() ?: throw StoredDataException("unreadable $key: $text")
@@ -135,5 +147,6 @@ class DeviceStore internal constructor(private val db: SQLiteDatabase) {
         const val CLOSED_MESSAGES = "closed-messages"
         const val SYNC_CHOICE = "sync-choice"
         const val SYNCED_AT = "synced-at"
+        const val STATISTICS_FROM = "statistics-from"
     }
 }
