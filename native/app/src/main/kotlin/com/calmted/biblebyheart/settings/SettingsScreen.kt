@@ -79,8 +79,9 @@ import kotlin.random.Random
  * The feedback row and the bug both run [report].
  *
  * Signed in, the sync row under the account follows [sync]: off, it opens the question before the
- * first sync ([openSyncQuestion]); agreed, a tap opens the sync screen ([openSync]). Under it, while
- * the phone does not sync, the switch of anonymous statistics, stored by [turnStatistics].
+ * first sync ([openSyncQuestion]); agreed, a tap opens the sync screen ([openSync]). Last among
+ * the training settings, while the phone does not sync, stands the switch of anonymous statistics,
+ * stored by [turnStatistics].
  */
 class SettingsScreen(
     override val kind: String,
@@ -210,8 +211,7 @@ class SettingsScreen(
             },
         )
         syncGroup(column)
-        statisticsCard(column)
-        group(
+        val training = group(
             column, R.string.settings_training,
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
             opens(context, RowIcons.of(RowIcons.TAG, theme().palette.accent), R.string.settings_tags) { openTags() },
@@ -230,6 +230,7 @@ class SettingsScreen(
                 sizes = SIZES.map { it.first.sp },
             ) { s, i -> s.copy(scriptureSize = SIZES[i].first) },
         )
+        statisticsRow(training)
         group(
             column, R.string.settings_reminders,
             toggle(
@@ -470,21 +471,18 @@ class SettingsScreen(
     }
 
     /**
-     * The switch of anonymous statistics, in a card of its own under the sync row. It goes while the
-     * phone syncs, as nothing is sent then.
+     * The switch of anonymous statistics, the last row of [card]. It goes, with the line over it, while
+     * the phone syncs, as nothing is sent then.
      */
-    private fun statisticsCard(column: LinearLayout) {
-        val context = column.context
-        val theme = theme()
-        val card = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        RowGroup.asCard(card, theme)
-        card.addView(
+    private fun statisticsRow(card: LinearLayout) {
+        val context = card.context
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(RowGroup.hairline(context, theme()))
+        box.addView(
             switchRow(context, RowIcons.BARS, R.string.settings_statistics, R.string.settings_statistics_line, { it.statistics }, ::switchStatistics),
         )
-        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(card, spaced(theme, Metrics.SPACE_XXL))
         val fold = Fold(context, clock, box, open = page?.let(::syncing) == false)
-        column.addView(fold)
+        card.addView(fold)
         shows += { page -> fold.show(!syncing(page)) }
     }
 
@@ -546,10 +544,9 @@ class SettingsScreen(
         }.showIn(host)
     }
 
-    /** A group: its heading and a card of [rows] with a hairline between them. */
-    private fun group(column: LinearLayout, heading: Int, vararg rows: View) {
+    /** A group: its heading and a card of [rows] with a hairline between them; returns the card. */
+    private fun group(column: LinearLayout, heading: Int, vararg rows: View): LinearLayout =
         RowGroup.addTo(column, theme(), column.context.getString(heading), rows.toList())
-    }
 
     /** A row with [icon] at its start. */
     private fun row(context: Context, icon: Artwork, title: Int): ListRow =

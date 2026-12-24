@@ -17,8 +17,8 @@ import UIKit
 ///
 /// Signed in, the sync row under the account follows `sync`: off, it opens the question before the
 /// first sync (`openSyncQuestion`); agreed, a tap opens the
-/// sync screen (`openSync`). Under it, while the phone does not sync, the switch of anonymous
-/// statistics, stored by `turnStatistics`.
+/// sync screen (`openSync`). Last among the training settings, while the phone does not sync, stands
+/// the switch of anonymous statistics, stored by `turnStatistics`.
 @MainActor
 final class SettingsScreen: Screen {
     typealias Load = (@escaping (Result<SettingsPage, any Error>) -> Void) -> Void
@@ -231,8 +231,8 @@ final class SettingsScreen: Screen {
 
     override func parts() -> [UIView] { allParts }
 
-    /// The sync row's group and the statistics' card, which bring the room under them themselves.
-    private var accountFolds: [Fold] = []
+    /// The sync row's group, which brings the room under it itself.
+    private var syncFold: Fold?
 
     // MARK: The groups
 
@@ -243,8 +243,7 @@ final class SettingsScreen: Screen {
         let accent = theme.palette.accent
         accountBlock(column, loaded.account)
         syncGroup(column)
-        statisticsCard(column)
-        group(
+        let training = group(
             column, "settings_training",
             opens(RowIcons.sessions, "settings_train_modes") { [weak self] in self?.openTrainModes() },
             opens(RowIcons.tag, "settings_tags") { [weak self] in self?.openTags() },
@@ -276,6 +275,7 @@ final class SettingsScreen: Screen {
                 return next
             }
         )
+        statisticsRow(training)
         group(
             column, "settings_reminders",
             toggle(RowIcons.bell, "settings_remind_me", isOn: { $0.reminders }, line: "settings_remind_me_line") { s, on in
@@ -371,7 +371,7 @@ final class SettingsScreen: Screen {
                 return next
             }
         )
-        for fold in accountFolds { column.setCustomSpacing(0, after: fold) }
+        if let syncFold { column.setCustomSpacing(0, after: syncFold) }
         developerGroup(column)
         allParts = column.arrangedSubviews
     }
@@ -426,8 +426,9 @@ final class SettingsScreen: Screen {
         shows.append { [weak fold] page in fold?.show(page.settings.developerMode) }
     }
 
-    /// A group: its heading and a card of `rows` with a hairline between them.
-    private func group(_ column: UIStackView, _ heading: String, _ rows: UIView...) {
+    /// A group: its heading and a card of `rows` with a hairline between them; returns the card.
+    @discardableResult
+    private func group(_ column: UIStackView, _ heading: String, _ rows: UIView...) -> UIStackView {
         RowGroup.add(to: column, theme: theme(), heading: strings(heading), rows: rows)
     }
 
@@ -617,24 +618,22 @@ final class SettingsScreen: Screen {
         let fold = Fold(clock: clock, content: box, below: Metrics.spaceXXL, open: page?.account != nil)
         column.addArrangedSubview(fold)
         shows.append { [weak fold] page in fold?.show(page.account != nil) }
-        accountFolds.append(fold)
+        syncFold = fold
     }
 
-    /// The switch of anonymous statistics, in a card of its own under the sync row. It goes while the
-    /// phone syncs, as nothing is sent then.
-    private func statisticsCard(_ column: UIStackView) {
-        let card = UIStackView()
-        card.axis = .vertical
-        RowGroup.asCard(card, theme: theme())
-        card.addArrangedSubview(
+    /// The switch of anonymous statistics, the last row of `card`. It goes, with the line over it, while
+    /// the phone syncs, as nothing is sent then.
+    private func statisticsRow(_ card: UIStackView) {
+        let box = UIStackView()
+        box.axis = .vertical
+        box.addArrangedSubview(RowGroup.hairline(theme()))
+        box.addArrangedSubview(
             switchRow(RowIcons.bars, "settings_statistics", line: "settings_statistics_line", isOn: { $0.statistics }) { [weak self] on in
                 self?.switchStatistics(on)
             })
-        // The room under the card folds with it.
-        let fold = Fold(clock: clock, content: card, below: Metrics.spaceXXL, open: page.map(syncing) == false)
-        column.addArrangedSubview(fold)
+        let fold = Fold(clock: clock, content: box, open: page.map(syncing) == false)
+        card.addArrangedSubview(fold)
         shows.append { [weak self, weak fold] page in fold?.show(self?.syncing(page) == false) }
-        accountFolds.append(fold)
     }
 
     /// Shows the statistics switched at once and stores it; the page is read again when that fails.
