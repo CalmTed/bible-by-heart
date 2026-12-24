@@ -27,7 +27,7 @@ works without an account, sync and reports.
 | Personal info › Email address | Yes | No | Yes | Account management, App functionality | The account's email; the sign-in code goes to it |
 | Personal info › Name | Yes | No | Yes | Account management | The name the person chose, else one the server made |
 | Personal info › User IDs | Yes | No | Yes | Account management | The account's id, and the Google account id when signing in with Google |
-| App activity › Other user-generated content | Yes | No | Yes | App functionality, Analytics | With sync agreed: passages and their texts, tags, train modes, settings, the history of tests; the admin page counts, over all accounts, how many learn each day (totals only) |
+| App activity › Other user-generated content | Yes | No | Yes | App functionality, Analytics | With sync agreed: passages and their texts, tags, train modes, settings, the history of tests; the admin page counts, over all accounts, how many learn each day (totals only), and which passages at least three accounts saved, to recommend them |
 | Messages › Other in-app messages | Yes | No | Yes | App functionality | A report's text, and an email for the reply when given |
 | App info and performance › Diagnostics | Yes | No | Yes | App functionality | A report's screen name and the app and Android versions |
 
