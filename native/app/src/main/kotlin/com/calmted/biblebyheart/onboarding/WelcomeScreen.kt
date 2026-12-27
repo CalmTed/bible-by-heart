@@ -101,7 +101,7 @@ class WelcomeScreen(
         val words = parts.drop(1).dropLast(actions.size + 1)
         if (!opened) {
             opened = true
-            open(sword, words, buttons, theme)
+            if (Entrance.moves) open(sword, words, buttons, theme)
         }
         return ScreenScroll(context).apply {
             setBackgroundColor(p.background)

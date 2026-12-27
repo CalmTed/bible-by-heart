@@ -1,30 +1,44 @@
-node_modules/
-.expo/
-dist/
-npm-debug.*
+# Secrets: keys, keystores, certificates, environment files. Never in git.
 *.jks
+*.keystore
+keystore.properties
 *.p8
 *.p12
 *.key
 *.mobileprovision
-*.orig.*
-web-build/
-*.log
+.env
+.env.*
+.agent_key.json
+
+# Node (scripts/)
+node_modules/
+npm-debug.*
 yarn.lock
+*.log
+coverage/
+
+# Android app: see native/.gitignore
+
+# iPhone app builds
+ios/build/
+ios/**/.build/
+ios/**/DerivedData/
+ios/**/xcuserdata/
+
+# Local working files, never in git: the AI sessions' instructions, hooks, queue state and
+# commit script, and the project documents (docs/store/ stays: the release workflows upload its
+# "What's new" texts and screenshots), editor workspaces
+CLAUDE.md
+.claude/
+docs/*
+!docs/store/
+docs/store/APP_STORE.md
+scripts/commit-task.ps1
+*.code-workspace
+*.orig.*
 
 # macOS
 .DS_Store
 
-# Temporary files created by Metro to check the health of the file watcher
-.metro-health-check*
-*.code-workspace
-.env
-.env.*
-.agent_key.json
-android/
-coverage/
-assets/coverage/
-*.keystore
-keystore.properties
-.claude/state/
-.claude/settings.local.json
+# Fedir's own diary: kept on the PC only
+projectdiary.md

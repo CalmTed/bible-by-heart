@@ -68,15 +68,21 @@ sealed interface Milestone {
             allOf(history, passages, streak, now, zone).firstOrNull()
 
         /**
-         * Every milestone reached today, as [of] reads them, in this order: the first training, the
+         * Every milestone reached on [today], the day of [now] unless another is given, as [of] reads them, in this order: the first training, the
          * days in a row, the verses, the passages, the hours, the repetitions; at most one of each
          * kind, the largest step passed today. The passages' levels count as far as they were
          * reached by [now].
          */
-        fun allOf(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Milestone> {
-            val today = dateOf(now, zone)
-            val before = Totals.of(history, passages, today, today.atStartOfDay(zone).toInstant().toEpochMilli())
-            val after = Totals.of(history, passages, today.plusDays(1), now + 1)
+        fun allOf(
+            history: HistoryDays,
+            passages: List<Passage>,
+            streak: Streak,
+            now: Long,
+            zone: ZoneId,
+            today: LocalDate = dateOf(now, zone),
+        ): List<Milestone> {
+            val before = Totals.of(history, passages, today, now, zone)
+            val after = Totals.of(history, passages, today.plusDays(1), now, zone)
             return listOfNotNull(
                 FirstTraining.takeIf { history.first == today },
                 streakReached(streak, today),
@@ -93,7 +99,7 @@ sealed interface Milestone {
          */
         fun progress(history: HistoryDays, passages: List<Passage>, streak: Streak, now: Long, zone: ZoneId): List<Progress> {
             val today = dateOf(now, zone)
-            val totals = Totals.of(history, passages, today.plusDays(1), now + 1)
+            val totals = Totals.of(history, passages, today.plusDays(1), now, zone)
             val lastDay = if (streak.today) today else today.minusDays(1)
             val first = lastDay.minusDays(streak.days - 1L)
             return listOfNotNull(
@@ -143,11 +149,13 @@ private data class Totals(val verses: Long, val passages: Long, val timeMs: Long
     companion object {
         /**
          * The totals of the days of [history] before [until] and of the passages, not deleted,
-         * that had reached level 5 before [at].
+         * that had reached level 5 on one of them in [zone], by [now].
          */
-        fun of(history: HistoryDays, passages: List<Passage>, until: LocalDate, at: Long): Totals {
+        fun of(history: HistoryDays, passages: List<Passage>, until: LocalDate, now: Long, zone: ZoneId): Totals {
             val learned = passages.filter { passage ->
-                !passage.deleted && passage.level == PassageLevel.FIVE && passage.levelReachedAt[PassageLevel.FIVE]?.let { it < at } == true
+                val reachedAt = passage.levelReachedAt[PassageLevel.FIVE]
+                !passage.deleted && passage.level == PassageLevel.FIVE && reachedAt != null &&
+                    reachedAt <= now && history.dayOf(reachedAt, zone).isBefore(until)
             }
             return Totals(
                 verses = learned.sumOf { it.address.verseCount(Numbering.of(it.translationId)).toLong() },

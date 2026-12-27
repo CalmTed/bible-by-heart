@@ -25,12 +25,15 @@ class TextWait internal constructor(private val onCancel: () -> Unit) {
  * one call, so a server that answers many keys at once is asked once. [fetch] works on a worker
  * and answers each key it was handed on the main thread.
  *
- * A key whose value cannot come now is fetched again on [retry], while still waited for; a key
- * found to have no value is never asked for again. Used on the main thread only.
+ * A key whose value cannot come now is fetched again on [retry] and, by itself, each time the
+ * block handed to [afterPause] runs, while still waited for: a server that refused for now is not
+ * asked at once, and not forgotten either. A key found to have no value is never asked for again.
+ * Used on the main thread only.
  */
 class Requests<K, V>(
     private val fetch: (keys: List<K>, onAnswer: (K, Fetched<V>) -> Unit) -> Unit,
     private val later: (block: () -> Unit) -> Unit = { it() },
+    private val afterPause: (block: () -> Unit) -> Unit = {},
 ) {
     private class Wait<V>(val onValue: (V) -> Unit, val onMissing: () -> Unit)
 
@@ -44,6 +47,9 @@ class Requests<K, V>(
 
     /** Keys whose fetch was under way when [retry] was asked: fetched again if it ends without a value. */
     private val retryAfter = HashSet<K>()
+
+    /** Whether a block handed to [afterPause] has not run yet. */
+    private var pausing = false
 
     /** The value of [key] when it has arrived, else null. */
     fun value(key: K): V? = arrived[key]
@@ -101,7 +107,23 @@ class Requests<K, V>(
                 notFound += key
                 waiting.remove(key)?.forEach { it.onMissing() }
             }
-            is Fetched.Unavailable -> if (again && key in waiting) start(key)
+            is Fetched.Unavailable -> if (key in waiting) {
+                if (again) start(key) else retryAfterPause()
+            }
         }
+    }
+
+    private fun retryAfterPause() {
+        if (pausing) return
+        pausing = true
+        afterPause {
+            pausing = false
+            retry()
+        }
+    }
+
+    companion object {
+        /** How long the pause is: long enough to spare a server that refuses, and nobody waits for hours. */
+        const val PAUSE_MS = 60_000L
     }
 }

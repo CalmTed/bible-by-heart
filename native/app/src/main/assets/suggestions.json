@@ -1,4 +1,21 @@
 {
+  "topics": [
+    {"code": "sharing", "en": "Foundations of faith", "uk": "Основи віри"},
+    {"code": "forgiveness", "en": "Forgiveness", "uk": "Прощення"},
+    {"code": "identity", "en": "Who I am in Christ", "uk": "Хто я у Христі"},
+    {"code": "fear", "en": "Fear and worry", "uk": "Страх і тривога"},
+    {"code": "suffering", "en": "Suffering", "uk": "Страждання"},
+    {"code": "purity", "en": "Purity", "uk": "Чистота"},
+    {"code": "devotion", "en": "Devotion", "uk": "Посвята"},
+    {"code": "prayer", "en": "Prayer", "uk": "Молитва"},
+    {"code": "praise", "en": "Worship", "uk": "Поклоніння"},
+    {"code": "word", "en": "The Word in my heart", "uk": "Слово в серці"},
+    {"code": "others", "en": "Love for others", "uk": "Любов до інших"},
+    {"code": "wisdom", "en": "Wisdom", "uk": "Мудрість"},
+    {"code": "work", "en": "Work", "uk": "Робота"},
+    {"code": "feasts", "en": "Christmas and Easter", "uk": "Різдво і Великдень"},
+    {"code": "heaven", "en": "A future with Christ", "uk": "Майбутнє з Христом"}
+  ],
   "passages": [
     {"id": "john-3-16", "theme": "sharing", "address": "John 3:16", "with": ["romans-5-8", "romans-6-23", "ephesians-2-8-9", "1-john-4-7-11", "john-4-1-30", "romans-10-9-10"]},
     {"id": "romans-3-23", "theme": "sharing", "address": "Romans 3:23", "with": ["romans-6-23", "romans-5-8", "1-john-1-9"]},

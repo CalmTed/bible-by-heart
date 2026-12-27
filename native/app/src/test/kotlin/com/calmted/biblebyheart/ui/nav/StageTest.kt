@@ -25,12 +25,18 @@ class StageTest {
     /** The screens on the display, bottom to top. */
     private val attached = mutableListOf<Screen>()
     private val focused = mutableListOf<Screen>()
+    private val opened = mutableListOf<Screen>()
     private var placed: Placed? = null
 
     private val stage = Stage(clock, object : Stage.Host {
         override fun attach(screen: Screen, below: Boolean) {
             check(screen !in attached) { "$screen attached twice" }
             if (below) attached.add(0, screen) else attached.add(screen)
+        }
+
+        override fun opened(screen: Screen) {
+            check(screen in attached) { "$screen opened but not attached" }
+            opened.add(screen)
         }
 
         override fun detach(screen: Screen) {
@@ -207,6 +213,51 @@ class StageTest {
         assertAtRest(c)
         runToRest()
         assertAtRest(c)
+    }
+
+    @Test
+    fun aScreenOpensEachTimeItComesOnTheDisplay() {
+        stage.show(a)
+        stage.push(b)
+        runToRest()
+        stage.pop(a)
+        runToRest()
+        stage.push(b)
+        runToRest()
+        assertEquals(listOf<Screen>(a, b, a, b), opened)
+    }
+
+    @Test
+    fun aScreenBuiltAgainWhereItStoodDoesNotOpenButTheOneBelowItDoes() {
+        stage.show(b, opens = false)
+        assertEquals(emptyList<Screen>(), opened)
+        stage.pop(a)
+        assertEquals(listOf<Screen>(a), opened)
+    }
+
+    @Test
+    fun aScreenStillOnTheDisplayDoesNotOpenAgain() {
+        stage.show(a)
+        stage.push(b)
+        frames(4)
+        // Turned around both ways, neither screen ever left.
+        stage.pop(a)
+        frames(2)
+        stage.push(b)
+        runToRest()
+        assertEquals(listOf<Screen>(a, b), opened)
+    }
+
+    @Test
+    fun theBackGestureOpensTheScreenItUncoversAndNotTheOneItBringsBack() {
+        restingOn(a, b)
+        opened.clear()
+        dragTo(a, 0.2f)
+        dragTo(a, 0.3f)
+        assertEquals(listOf<Screen>(a), opened)
+        stage.cancelDrag()
+        runToRest()
+        assertEquals(listOf<Screen>(a), opened)
     }
 
     /** The back gesture's finger moves on, one frame later. */

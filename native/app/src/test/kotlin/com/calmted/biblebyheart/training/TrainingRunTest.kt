@@ -15,7 +15,7 @@ import kotlin.random.Random
 
 class TrainingRunTest {
     private fun asked(id: String, right: Int = 1) =
-        AskedTest(PlannedTest(id, TestLevel.L10, TestQuestion()), "text of $id", listOf("A", "B", "C", "D"), right, LevelStanding(GeneratorFixtures.passage(id, Address(43, 3, 16)), perfectRun = 0))
+        AskedTest(PlannedTest(id, TestLevel.L10, TestQuestion()), "text of $id", listOf("A", "B", "C", "D"), right, LevelStanding(GeneratorFixtures.passage(id, Address(43, 3, 16)), perfectRun = 0), WholeText.of("text of $id", null))
 
     private val run = TrainingRun(listOf(asked("first"), asked("second")))
 
@@ -26,6 +26,19 @@ class TrainingRunTest {
         val next = picked.next()
         assertEquals("second", next.test?.planned?.passageId)
         assertNull(next.picked)
+    }
+
+    @Test
+    fun aTestIsDoneOnceItIsAnsweredRightAndStaysSo() {
+        assertFalse(run.isDone(0))
+        assertFalse(run.pick(0).isDone(0))
+        val right = run.pick(1)
+        assertTrue(right.isDone(0))
+        assertFalse(right.isDone(1))
+        val next = right.next()
+        assertTrue(next.isDone(0))
+        assertTrue(next.lookAt(0).isDone(0))
+        assertFalse(next.lookAt(0).isDone(1))
     }
 
     private fun ids(run: TrainingRun) = run.tests.map { it.planned.passageId }
@@ -112,7 +125,7 @@ class TrainingRunTest {
     @Test
     fun aReorderedTestPlansItsQuestionInTheSameOrder() {
         val addresses = listOf(Address(43, 3, 16), Address(1, 1, 1), Address(19, 23, 1))
-        val test = AskedTest(PlannedTest("a", TestLevel.L10, TestQuestion(addressOptions = addresses)), "", listOf("J", "G", "P"), 0, LevelStanding(GeneratorFixtures.passage("a", addresses[0]), perfectRun = 0))
+        val test = AskedTest(PlannedTest("a", TestLevel.L10, TestQuestion(addressOptions = addresses)), "", listOf("J", "G", "P"), 0, LevelStanding(GeneratorFixtures.passage("a", addresses[0]), perfectRun = 0), WholeText.of("", null))
         val reordered = test.reordered(listOf(2, 0, 1))
         assertEquals(listOf("P", "J", "G"), reordered.options)
         assertEquals(1, reordered.right)
@@ -230,6 +243,44 @@ class TrainingRunTest {
     fun aTestAnsweredByAnAddressTakesNoOptionAndTheOtherWayRound() {
         assertEquals(place, place.pick(0))
         assertEquals(run, run.pick(Answer.At(john316)))
+    }
+
+    private fun partAsked(id: String) = asked(id).copy(whole = WholeText("One is here.", "Two follows.", ""))
+
+    @Test
+    fun aRightAnswerToAPartWaitsForContinueAndOneToTheWholeTextMovesOn() {
+        val part = TrainingRun(listOf(partAsked("a"), asked("b")))
+        assertFalse(part.waits)
+        val missed = part.pick(if (part.tests[0].right == 0) 1 else 0)
+        assertFalse(missed.waits || missed.movesOn)
+        val waiting = part.pick(part.tests[0].right)
+        assertTrue(waiting.waits)
+        assertFalse(waiting.movesOn)
+        val next = waiting.next()
+        assertEquals(1, next.current)
+        val whole = next.pick(next.tests[1].right)
+        assertTrue(whole.movesOn)
+        assertFalse(whole.waits)
+    }
+
+    @Test
+    fun leavingWhileAPartWaitsCountsItsPassageAsTrained() {
+        val run = TrainingRun(listOf(asked("a"), partAsked("b"), asked("c")))
+        assertEquals(emptySet<String>(), run.trained)
+        val second = run.pick(1).next()
+        assertEquals(setOf("a"), second.trained)
+        assertEquals(setOf("a"), second.pick(0).trained)
+        assertEquals(setOf("a", "b"), second.pick(1).trained)
+    }
+
+    @Test
+    fun whileAPartWaitsTheTestsBeforeItCanBeLookedBackAt() {
+        val run = TrainingRun(listOf(asked("a"), partAsked("b"))).pick(1).next()
+        val waiting = run.pick(run.tests[1].right)
+        val looking = waiting.lookAt(0)
+        assertEquals(0, looking.shown)
+        assertEquals(looking, looking.next())
+        assertEquals(waiting, looking.lookAt(1))
     }
 
     @Test

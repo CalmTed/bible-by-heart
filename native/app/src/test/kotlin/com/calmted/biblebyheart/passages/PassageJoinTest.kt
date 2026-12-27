@@ -12,7 +12,7 @@ class PassageJoinTest {
     private fun listed(id: String, address: Address, archived: Boolean = false, translationId: String? = "eng-kjv", text: String = id) = ListedPassage(
         id = id, address = address, title = id, interfaceTitle = id, text = text, tagNames = emptyList(), tagIds = emptyList(),
         archived = archived, translationId = translationId, wholeText = false, level = PassageLevel.ONE, maxLevel = PassageLevel.ONE,
-        createdAt = 1L, trainedAt = null,
+        createdAt = 1L, trained = null,
     )
 
     private val john = listed("john", Address(42, 3, 16, 3, 18))
@@ -62,6 +62,18 @@ class PassageJoinTest {
         id = id, updatedAt = 5, createdAt = 5, translationId = translationId, address = address, text = text, tagIds = tagIds,
         level = level, maxLevel = maxLevel, levelReachedAt = reached, repeatEveryDays = every,
     )
+
+    @Test
+    fun aLevelThatWaitedStillWaitsOnTheJoinedPassage() {
+        fun at(verse: Int, level: PassageLevel, waits: Boolean) =
+            passage("v$verse", Address(42, 3, verse), level, PassageLevel.THREE, emptyList(), emptyMap(), null).copy(levelUpAvailable = waits)
+        fun waits(first: Passage, other: Passage) = PassageJoin.joined(first, other, emptySet(), "new", 1L).levelUpAvailable
+
+        assertEquals(true, waits(at(16, PassageLevel.TWO, waits = true), at(17, PassageLevel.TWO, waits = true)))
+        assertEquals(true, waits(at(16, PassageLevel.TWO, waits = true), at(17, PassageLevel.THREE, waits = false)))
+        assertEquals("stepped below by hand", false, waits(at(16, PassageLevel.TWO, waits = false), at(17, PassageLevel.TWO, waits = true)))
+        assertEquals(false, waits(at(16, PassageLevel.THREE, waits = false), at(17, PassageLevel.THREE, waits = false)))
+    }
 
     @Test
     fun theJoinedPassageHasBothTextsInBibleOrderTheTagsOfBothAndTheLowerLevel() {

@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.api
 
+import com.calmted.biblebyheart.BuildConfig
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonException
 import com.calmted.biblebyheart.json.JsonObject
@@ -14,14 +15,14 @@ import java.net.URLEncoder
 import javax.net.ssl.HttpsURLConnection
 
 /**
- * Calls bbh-api over HTTPS. Every call blocks, so it runs on the task executor, never on the
+ * Calls bbh-api over HTTPS (plain HTTP only to the developer's own, [ApiHost.Server.LOCAL]). Every call blocks, so it runs on the task executor, never on the
  * main thread; calls from several workers at once are safe.
  *
  * Before a call it makes sure the server speaks a contract this app knows ([ApiVersion]). The
  * server's version is remembered for [VERSION_CHECK_INTERVAL_MS], so a burst of calls asks once,
  * and a server updated meanwhile is noticed soon after. An incompatible server is not called.
  *
- * [host] is the API's root, `https://` and ending in `/`. [open] and [nowMillis] are replaced
+ * [host] is the API's root, `https://` or the local server's, and ending in `/`. [open] and [nowMillis] are replaced
  * only by tests; [nowMillis] has to be a clock that never goes back.
  */
 class ApiClient(
@@ -30,7 +31,7 @@ class ApiClient(
     private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     init {
-        require(host.startsWith("https://") && host.endsWith("/")) { "not an https root: $host" }
+        require((host.startsWith("https://") || ApiHost.isLocal(host)) && host.endsWith("/")) { "not an https root: $host" }
     }
 
     enum class Method { GET, POST, DELETE }
@@ -98,6 +99,7 @@ class ApiClient(
             // A redirect could lead away from the API's host; the API never sends one.
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", USER_AGENT)
             if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer $accessToken")
             if (body != null) {
                 val bytes = Json.encode(body).toByteArray(Charsets.UTF_8)
@@ -137,6 +139,9 @@ class ApiClient(
 
     companion object {
         const val VERSION_CHECK_INTERVAL_MS = 60_000L
+
+        /** How the app names itself, so the server counts requests by app and version; nothing about the person. */
+        val USER_AGENT = "BibleByHeart/${BuildConfig.VERSION_NAME} (Android)"
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 20_000
         private const val BUFFER_BYTES = 8 * 1024
@@ -148,6 +153,10 @@ class ApiClient(
         private const val MAX_BODY_BYTES = 4 * 1024 * 1024
 
         private fun openHttps(url: URL): HttpURLConnection =
-            url.openConnection() as? HttpsURLConnection ?: throw IOException("not an https connection: $url")
+            url.openConnection().let { opened ->
+                if (opened is HttpsURLConnection) opened
+                else if (opened is HttpURLConnection && ApiHost.isLocal(url.toString())) opened
+                else throw IOException("not an https connection: $url")
+            }
     }
 }

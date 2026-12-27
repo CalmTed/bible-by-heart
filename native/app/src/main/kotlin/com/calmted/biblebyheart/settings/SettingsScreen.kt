@@ -14,18 +14,26 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.account.AccountHero
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountResult
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.backup.BackupShare
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.ScriptureSize
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.WeeklyMetric
 import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.ReportButton
 import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.ReminderTimeDialog
+import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncText
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.Action
+import com.calmted.biblebyheart.training.LevelRise
+import com.calmted.biblebyheart.training.LevelTargetText
 import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.Artwork
 import com.calmted.biblebyheart.ui.art.ArtworkView
@@ -38,8 +46,10 @@ import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.NoteDialog
 import com.calmted.biblebyheart.ui.kit.LegalLinks
 import com.calmted.biblebyheart.ui.kit.ListRow
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.RowGroup
 import com.calmted.biblebyheart.ui.kit.ScreenScroll
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
@@ -49,6 +59,7 @@ import com.calmted.biblebyheart.ui.kit.openWebLink
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.SeasonDay
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 import kotlin.random.Random
@@ -62,7 +73,15 @@ import kotlin.random.Random
  * thread. A changed language or theme is applied by [relook] once it is stored, which builds the
  * app again in it.
  *
+ * The account under the title and what Reset all says of it follow [accountNews]: each change is
+ * read again through [loadAccount].
+ *
  * The feedback row and the bug both run [report].
+ *
+ * Signed in, the sync row under the account follows [sync]: off, it opens the question before the
+ * first sync ([openSyncQuestion]); agreed, a tap opens the sync screen ([openSync]). Last among
+ * the training settings, while the phone does not sync, stands the switch of anonymous statistics,
+ * stored by [turnStatistics].
  */
 class SettingsScreen(
     override val kind: String,
@@ -75,13 +94,19 @@ class SettingsScreen(
     private val openTags: () -> Unit,
     private val openTranslation: () -> Unit,
     private val openSignIn: () -> Unit,
-    private val openUser: (AccountSummary) -> Unit,
+    private val openUser: () -> Unit,
+    private val accountNews: AccountNews,
+    private val loadAccount: (onLoaded: (Result<AccountSummary?>) -> Unit) -> Unit,
     private val tries: List<Action>,
     private val openLog: () -> Unit,
     private val saveBackup: (onReady: (Result<Uri>) -> Unit) -> Unit,
     private val pickBackup: (onPicked: (Uri?) -> Unit) -> Unit,
     private val restoreBackup: (uri: Uri, onRestored: (Result<Unit>) -> Unit) -> Unit,
     private val addSwipeTag: (name: String, onStored: () -> Unit) -> Unit,
+    private val sync: SyncDriver,
+    private val openSyncQuestion: () -> Unit,
+    private val openSync: () -> Unit,
+    private val turnStatistics: (on: Boolean, onStored: (Boolean) -> Unit) -> Unit,
     private val reset: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     val report: () -> Unit,
     private val restoredScrollY: Int = 0,
@@ -145,26 +170,57 @@ class SettingsScreen(
                 },
             )
         }
+        accountNews.follow(root) {
+            loadAccount { loaded -> loaded.fold(::accountChanged) { Log.e(LOG_TAG, "Account not loaded", it) } }
+        }
+        // The sync row and what waits for a sync to be off follow each step of a sync.
+        sync.news.follow(root) { page?.let { shown -> shows.forEach { it(shown) } } }
+        // Settings a sync brought, or changed on a screen opened from here, show once the page is shown.
+        DataNews.follow(root) {
+            if (page != null) loadSettings { loaded -> loaded.fold(::pageChanged) { Log.e(LOG_TAG, "Settings not loaded", it) } }
+        }
         return root
     }
 
     override fun parts(): List<View> = parts
+
+    /** Shows [next], the page read again. */
+    private fun pageChanged(next: SettingsPage) {
+        if (page == null || page == next) return
+        page = next
+        shows.forEach { it(next) }
+    }
+
+    /** Shows the page with [account], the one signed in now; a page not loaded yet reads it itself. */
+    private fun accountChanged(account: AccountSummary?) {
+        val shown = page ?: return
+        if (shown.account == account) return
+        val next = shown.copy(account = account)
+        page = next
+        shows.forEach { it(next) }
+    }
 
     /** Builds the groups for [loaded]. */
     private fun show(column: LinearLayout, loaded: SettingsPage) {
         page = loaded
         val context = column.context
         column.addView(
-            accountChip(context, loaded.account),
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            accountBlock(context, loaded.account),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = theme().dp(Metrics.SPACE_M)
             },
         )
-        group(
+        syncGroup(column)
+        val training = group(
             column, R.string.settings_training,
             opens(context, RowIcons.of(RowIcons.SESSIONS, theme().palette.accent), R.string.settings_train_modes) { openTrainModes() },
             opens(context, RowIcons.of(RowIcons.TAG, theme().palette.accent), R.string.settings_tags) { openTags() },
             toggle(context, RowIcons.LEVEL, R.string.settings_auto_level_up, { it.autoLevelUp }) { s, on -> s.copy(autoLevelUp = on) },
+            opens(
+                context, RowIcons.of(RowIcons.LEVEL, theme().palette.accent), R.string.settings_level_target,
+                enabled = { it.settings.autoLevelUp },
+                value = { context.getString(R.string.settings_level_target_value, LevelRise.of(it.settings).target.number) },
+            ) { chooseLevelTarget() },
             toggle(context, RowIcons.VIBRATION, R.string.settings_vibration, { it.haptics }) { s, on -> s.copy(haptics = on) },
             chips(
                 context, RowIcons.TEXT_SIZE, R.string.settings_scripture_size,
@@ -174,6 +230,7 @@ class SettingsScreen(
                 sizes = SIZES.map { it.first.sp },
             ) { s, i -> s.copy(scriptureSize = SIZES[i].first) },
         )
+        statisticsRow(training)
         group(
             column, R.string.settings_reminders,
             toggle(
@@ -187,7 +244,7 @@ class SettingsScreen(
             opens(
                 context, RowIcons.of(RowIcons.CLOCK, theme().palette.accent), R.string.settings_reminder_time,
                 enabled = { !it.settings.smartReminderTime },
-                value = { page -> "%02d:%02d".format(page.settings.reminderTime.hour, page.settings.reminderTime.minute) },
+                value = { page -> "%02d:%02d".format(page.reminderTime.hour, page.reminderTime.minute) },
             ) { chooseReminderTime() },
         )
         group(
@@ -237,9 +294,10 @@ class SettingsScreen(
             opens(context, BugIcon.of(theme().palette.accent), R.string.settings_feedback, subtitle = {
                 context.getString(R.string.settings_feedback_line)
             }) { report() },
-            plain(context, RowIcons.INFO, R.string.app_name, context.getString(R.string.settings_version, AppVersion.of(context))),
+            plain(context, RowIcons.INFO, R.string.app_name, AppVersion.line(context)),
             opens(context, RowIcons.of(RowIcons.SHIELD, theme().palette.accent), R.string.settings_privacy) { openLink(context, LegalLinks.privacy(context)) },
             opens(context, RowIcons.of(RowIcons.DOC, theme().palette.accent), R.string.settings_terms) { openLink(context, LegalLinks.TERMS) },
+            opens(context, RowIcons.of(RowIcons.BOOK, theme().palette.accent), R.string.settings_esv) { showEsvNotice() },
             toggle(
                 context, RowIcons.CODE, R.string.settings_developer_mode,
                 isOn = { it.developerMode },
@@ -249,6 +307,12 @@ class SettingsScreen(
         developerGroup(column, loaded.settings.developerMode)
         parts = (0 until column.childCount).map(column::getChildAt)
         scrollPosition.restoreAfterRows()
+    }
+
+    /** The ESV's notice, in its owner's words. */
+    private fun showEsvNotice() {
+        val host = root ?: return
+        NoteDialog(host.context, theme(), clock, R.string.settings_esv, R.string.esv_notice).showIn(host)
     }
 
     /** Keeps the scroll position for the screen built again, such as after a change of language or theme. */
@@ -318,13 +382,31 @@ class SettingsScreen(
         }
     }
 
+    /** Syncs with the account now, agreed or not, and says how it ended. */
+    private fun trySync(context: Context) {
+        sync.now { outcome ->
+            val text = when (outcome) {
+                is AccountResult.Done -> context.getString(if (outcome.value) R.string.settings_try_sync_wrote else R.string.settings_try_sync_done)
+                is AccountResult.Refused -> context.getString(R.string.settings_try_sync_stopped, "${outcome.status} ${outcome.message}")
+                is AccountResult.Unavailable -> context.getString(R.string.settings_try_sync_stopped, outcome.reason)
+            }
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Asks a day and builds the app again in the look of its season. */
+    private fun trySeason() {
+        val host = root ?: return
+        SeasonDayDialog(host.context, theme(), clock) { day ->
+            SeasonDay.tried = day
+            relook()
+        }.showIn(host)
+    }
+
     /** The developer rows, shown only while developer mode is on. */
     private fun developerGroup(column: LinearLayout, on: Boolean) {
         val context = column.context
-        val box = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = if (on) View.VISIBLE else View.GONE
-        }
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         RowGroup.addTo(
             box, theme(), context.getString(R.string.settings_developer),
             listOf(
@@ -333,9 +415,14 @@ class SettingsScreen(
                     context, R.string.settings_remove_passages, { context.getString(R.string.settings_remove_passages_line) },
                     PhoneReset.PASSAGES,
                 ),
+                // The account would bring the history back with the next sync.
                 resetRow(
-                    context, R.string.settings_remove_history, { context.getString(R.string.settings_remove_history_line) },
+                    context, R.string.settings_remove_history,
+                    { page ->
+                        context.getString(if (syncing(page)) R.string.settings_remove_history_syncing else R.string.settings_remove_history_line)
+                    },
                     PhoneReset.HISTORY,
+                    enabled = { page -> !syncing(page) },
                 ),
                 resetRow(context, R.string.settings_reset_all, { page ->
                     context.getString(if (page.account != null) R.string.settings_reset_all_line_account else R.string.settings_reset_all_line)
@@ -344,15 +431,71 @@ class SettingsScreen(
         )
         RowGroup.addTo(
             box, theme(), context.getString(R.string.settings_try),
-            tries.map { tryRow(context, it.label, it.run) } + tryRow(context, R.string.settings_try_reminder) { tryReminder(context) },
+            tries.map { tryRow(context, it.label, it.run) } +
+                opens(
+                    context, RowIcons.of(RowIcons.CODE, theme().palette.accent), R.string.settings_try_season,
+                    value = { SeasonDay.tried?.toString() },
+                ) { trySeason() } +
+                tryRow(context, R.string.settings_try_reminder) { tryReminder(context) } +
+                tryRow(context, R.string.settings_try_sync) { trySync(context) },
         )
-        column.addView(box)
-        shows += { page -> box.visibility = if (page.settings.developerMode) View.VISIBLE else View.GONE }
+        val fold = Fold(context, clock, box, open = on)
+        column.addView(fold)
+        shows += { page -> fold.show(page.settings.developerMode) }
     }
 
-    /** A developer row that removes [what] once asked. */
-    private fun resetRow(context: Context, title: Int, subtitle: (SettingsPage) -> String, what: PhoneReset) =
-        opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), title, subtitle = subtitle) { confirmReset(what) }
+    /** A developer row that removes [what] once asked, while [enabled]. */
+    private fun resetRow(
+        context: Context,
+        title: Int,
+        subtitle: (SettingsPage) -> String,
+        what: PhoneReset,
+        enabled: (SettingsPage) -> Boolean = { true },
+    ) = opens(context, RowIcons.of(RowIcons.CODE, theme().palette.accent), title, subtitle = subtitle, enabled = enabled) { confirmReset(what) }
+
+    /** Whether the phone syncs with the account signed in on [page]. */
+    private fun syncing(page: SettingsPage): Boolean = page.account != null && sync.state.agreed
+
+    /** The sync row in a group of its own under the account, shown while signed in. */
+    private fun syncGroup(column: LinearLayout) {
+        val context = column.context
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val row = opens(
+            context, RowIcons.of(RowIcons.SYNC, theme().palette.accent), R.string.settings_sync,
+            subtitle = { SyncText.line(context, sync.state) },
+        ) { if (sync.state.agreed) openSync() else openSyncQuestion() }
+        RowGroup.addTo(box, theme(), context.getString(R.string.settings_account), listOf(row))
+        val fold = Fold(context, clock, box, open = page?.account != null)
+        column.addView(fold)
+        shows += { page -> fold.show(page.account != null) }
+    }
+
+    /**
+     * The switch of anonymous statistics, the last row of [card]. It goes, with the line over it, while
+     * the phone syncs, as nothing is sent then.
+     */
+    private fun statisticsRow(card: LinearLayout) {
+        val context = card.context
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(RowGroup.hairline(context, theme()))
+        box.addView(
+            switchRow(context, RowIcons.BARS, R.string.settings_statistics, R.string.settings_statistics_line, { it.statistics }, ::switchStatistics),
+        )
+        val fold = Fold(context, clock, box, open = page?.let(::syncing) == false)
+        card.addView(fold)
+        shows += { page -> fold.show(!syncing(page)) }
+    }
+
+    /** Shows the statistics switched at once and stores it; the page is read again when that fails. */
+    private fun switchStatistics(on: Boolean) {
+        val shown = page ?: return
+        val next = shown.copy(statistics = on)
+        page = next
+        shows.forEach { it(next) }
+        turnStatistics(on) { stored ->
+            if (!stored) loadSettings { loaded -> loaded.onSuccess(::pageChanged) }
+        }
+    }
 
     /**
      * Asks once before [what] is removed: none of it can be undone. Reset all names the account
@@ -364,7 +507,11 @@ class SettingsScreen(
         val signedIn = page?.account != null
         val (title, text, confirm) = when (what) {
             PhoneReset.PASSAGES -> Triple(R.string.settings_remove_passages_title, R.string.settings_remove_passages_text, R.string.settings_remove_confirm)
-            PhoneReset.HISTORY -> Triple(R.string.settings_remove_history_title, R.string.settings_remove_history_text, R.string.settings_remove_confirm)
+            PhoneReset.HISTORY -> Triple(
+                R.string.settings_remove_history_title,
+                if (signedIn) R.string.settings_remove_history_text_account else R.string.settings_remove_history_text,
+                R.string.settings_remove_confirm,
+            )
             PhoneReset.ALL -> Triple(
                 R.string.settings_reset_all_title,
                 if (signedIn) R.string.settings_reset_all_text_account else R.string.settings_reset_all_text,
@@ -397,10 +544,9 @@ class SettingsScreen(
         }.showIn(host)
     }
 
-    /** A group: its heading and a card of [rows] with a hairline between them. */
-    private fun group(column: LinearLayout, heading: Int, vararg rows: View) {
+    /** A group: its heading and a card of [rows] with a hairline between them; returns the card. */
+    private fun group(column: LinearLayout, heading: Int, vararg rows: View): LinearLayout =
         RowGroup.addTo(column, theme(), column.context.getString(heading), rows.toList())
-    }
 
     /** A row with [icon] at its start. */
     private fun row(context: Context, icon: Artwork, title: Int): ListRow =
@@ -419,21 +565,26 @@ class SettingsScreen(
         onTurnOn: (() -> Unit)? = null,
         line: Int? = null,
         set: (Settings, Boolean) -> Settings,
+    ): View = switchRow(context, icon, title, line, { isOn(it.settings) }) { next ->
+        if (next && onTurnOn != null) onTurnOn() else change(Change({ set(it, next) }, relooks = false))
+    }
+
+    /** A row with a switch that shows what [isOn] reads; a tap anywhere on the row hands [turn] what it turns to. */
+    private fun switchRow(
+        context: Context,
+        icon: String,
+        title: Int,
+        line: Int?,
+        isOn: (SettingsPage) -> Boolean,
+        turn: (Boolean) -> Unit,
     ): View {
-        val on = page?.settings?.let(isOn) ?: false
+        val on = page?.let(isOn) ?: false
         val toggle = Toggle(context, theme(), clock, on)
         val row = row(context, RowIcons.of(icon, theme().palette.accent), title).apply {
             setTrailing(toggle)
             line?.let { this.subtitle = context.getString(it) }
             setOnClickListener {
-                val settings = page?.settings ?: return@setOnClickListener
-                val next = !isOn(settings)
-                val turnOn = onTurnOn
-                if (next && turnOn != null) {
-                    turnOn()
-                } else {
-                    change(Change({ set(it, next) }, relooks = false))
-                }
+                page?.let { shown -> turn(!isOn(shown)) }
             }
             // The row is the touch target, so it tells screen readers it is a switch and whether it is on.
             accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -445,7 +596,7 @@ class SettingsScreen(
                 }
             }
         }
-        shows += { page -> toggle.isOn = isOn(page.settings) }
+        shows += { page -> toggle.isOn = isOn(page) }
         return row
     }
 
@@ -602,6 +753,18 @@ class SettingsScreen(
         }
     }
 
+    /** How far levels rise by themselves, the same choice the finish screen asks for after the first rise. */
+    fun chooseLevelTarget() {
+        val shown = page ?: return
+        val host = root ?: return
+        val context = host.context
+        val options = LevelTarget.entries.map { LevelTargetText.choice(context.resources, it) }
+        val chosen = shown.settings.levelTarget ?: LevelTarget.UNCHOSEN
+        ChoiceDialog(context, theme(), clock, R.string.level_target_title, options, chosen.ordinal) { i ->
+            change(Change({ it.copy(levelTarget = LevelTarget.entries[i]) }, relooks = false))
+        }.showIn(host)
+    }
+
     /** The phone's language, and each of the two the app speaks, in its own name. */
     fun chooseLanguage() {
         val shown = page ?: return
@@ -645,10 +808,41 @@ class SettingsScreen(
 
     private fun openLink(context: Context, url: String) = openWebLink(context, url)
 
-    /** The button under the title: the signed-in name, which opens the account, or a way to log in. */
-    private fun accountChip(context: Context, account: AccountSummary?): View = Chip(context, theme(), clock).apply {
-        text = account?.userName ?: context.getString(R.string.settings_account_login)
-        setOnClickListener { if (account == null) openSignIn() else openUser(account) }
+    /**
+     * What stands under the title: the signed-in account, which opens its screen, or a way to log
+     * in. It changes with the page's account, [first] shown until then.
+     */
+    private fun accountBlock(context: Context, first: AccountSummary?): View {
+        val holder = FrameLayout(context)
+        var shown = first
+        fun fill() {
+            val account = shown
+            holder.removeAllViews()
+            if (account == null) {
+                holder.addView(
+                    Chip(context, theme(), clock).apply {
+                        setText(R.string.settings_account_login)
+                        setOnClickListener { openSignIn() }
+                    },
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT),
+                )
+            } else {
+                holder.addView(
+                    AccountHero(context, theme(), clock, account, account.hiddenEmail) { openUser() },
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL,
+                    ),
+                )
+            }
+        }
+        fill()
+        shows += { page ->
+            if (page.account != shown) {
+                shown = page.account
+                fill()
+            }
+        }
+        return holder
     }
 
     private fun spaced(theme: Theme, topDp: Int) = LinearLayout.LayoutParams(

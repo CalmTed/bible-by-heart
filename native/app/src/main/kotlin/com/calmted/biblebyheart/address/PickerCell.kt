@@ -33,7 +33,6 @@ class PickerCell(
         TypedValue.COMPLEX_UNIT_SP, theme.textSp(TextStyle.BODY), resources.displayMetrics,
     )
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = theme.palette.text
         textAlign = Paint.Align.CENTER
     }
     private var fill: Drawable? = null
@@ -71,6 +70,7 @@ class PickerCell(
             it.setBounds(inset.toInt(), inset.toInt(), (width - inset).toInt(), (height - inset).toInt())
             it.draw(canvas)
         }
+        paint.color = if (mark == Mark.END) theme.palette.onAccent else theme.palette.text
         paint.typeface = theme.typeface(if (mark == Mark.END) TextStyle.Font.SANS_BOLD else TextStyle.Font.SANS)
         paint.textSize = minOf(bodySize, height * TEXT_SHARE)
         val room = width * LABEL_WIDTH

@@ -21,15 +21,18 @@ import org.junit.Test
  * screens that show history can be looked at with data. It lives only in the test APK, so no
  * release build carries it.
  *
- * Run by `scripts/emulator.ps1 seed <months> [translation]`, which runs it on the emulator
- * only. Arguments, given to the runner with `-e`: `months` (default 3) and `translation`
- * (default `ukr-turk`, any shipped translation but the ESV).
+ * Run by `scripts/emulator.ps1 seed <months> [translation] [percent]`, which runs it on the emulator
+ * only. Arguments, given to the runner with `-e`: `months` (default 3), `translation`
+ * (default `ukr-turk`, any shipped translation but the ESV) and `percent`, the share of days
+ * trained (default 80).
  */
 class SampleSeed {
     @Test
     fun seed() {
         val months = DeviceTestRunner.argument("months")?.toIntOrNull() ?: 3
         require(months in 1..120) { "months must be from 1 to 120" }
+        val percent = DeviceTestRunner.argument("percent")?.toIntOrNull() ?: 80
+        require(percent in 1..100) { "percent must be from 1 to 100" }
         val translationId = DeviceTestRunner.argument("translation") ?: "ukr-turk"
         require(ShippedTranslations.of(translationId) != null && translationId != TranslationText.ESV) {
             "translation must be a shipped one but the ESV"
@@ -52,7 +55,7 @@ class SampleSeed {
             // No old app's data is moved over the sample.
             parts.device.setOldAppMovedAt(now)
             val life = SampleHistory(
-                parts, SampleHistory.Profile(1..2, testsPerSession = 10, trainChance = 0.8, newPassageEveryDays = NEW_PASSAGE_EVERY_DAYS, maxPassages = samples.size),
+                parts, SampleHistory.Profile(1..2, testsPerSession = 10, trainChance = percent / 100.0, newPassageEveryDays = NEW_PASSAGE_EVERY_DAYS, maxPassages = samples.size),
                 zone, Random(now), translationId, { i -> samples[i] }, { clock = it },
             )
             var day = 0

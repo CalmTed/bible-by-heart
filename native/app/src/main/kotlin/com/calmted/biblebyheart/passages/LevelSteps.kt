@@ -47,7 +47,13 @@ class LevelSteps(
                 level == ready -> theme.gradientOutline(Metrics.CORNER_PILL)
                 else -> theme.rounded(plate, Metrics.CORNER_PILL)
             }
-            step.setTextColor(if (earned) theme.palette.text else theme.palette.textSecond)
+            step.setTextColor(
+                when {
+                    level == chosen -> theme.palette.onAccent
+                    earned -> theme.palette.text
+                    else -> theme.palette.textSecond
+                },
+            )
             step.alpha = if (earned) 1f else Metrics.DISABLED_ALPHA
             step.contentDescription = context.getString(
                 when {

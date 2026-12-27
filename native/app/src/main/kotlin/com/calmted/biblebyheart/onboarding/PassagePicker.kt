@@ -68,7 +68,7 @@ class PassagePicker(
         private set
 
     /** The topics opened to all their passages; they stay open in every translation. */
-    var opened: Set<SuggestionTheme> = openedCodes.mapNotNullTo(LinkedHashSet(), SuggestionTheme::of)
+    var opened: Set<SuggestionTheme> = suggestions.themes.filterTo(LinkedHashSet()) { it.code in openedCodes }
         private set
 
     init {
@@ -177,7 +177,7 @@ class PassagePicker(
     /** [passages], in the order of popularity [offered] keeps, grouped by topic. */
     private fun topicsOf(passages: Collection<SuggestedPassage>): List<Topic> {
         val byTheme = passages.groupBy { it.theme }
-        return SuggestionTheme.entries.mapNotNull { theme -> byTheme[theme]?.let { Topic(theme, it) } }
+        return suggestions.themes.mapNotNull { theme -> byTheme[theme]?.let { Topic(theme, it) } }
     }
 
     private fun inBibleOrderOf(passages: Collection<SuggestedPassage>): List<SuggestedPassage> {

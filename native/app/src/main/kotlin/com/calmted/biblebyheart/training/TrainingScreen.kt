@@ -45,6 +45,7 @@ import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
 import com.calmted.biblebyheart.ui.kit.Sheet
 import com.calmted.biblebyheart.ui.kit.SystemBars
 import com.calmted.biblebyheart.ui.kit.TextLink
@@ -119,6 +120,10 @@ class TrainingScreen(
     private var message: Label? = null
     private var page: TestPage? = null
     private var leaving: View? = null
+
+    /** The screen opened and no test was there yet to let its answers arrive. */
+    private var opens = false
+
     /** The sheet open over the session, if any: the leave question or the levels. */
     private var sheet: Sheet? = null
     private val moveOn = Runnable { advance() }
@@ -230,7 +235,7 @@ class TrainingScreen(
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
                 // A right answer left in sight when the person went to another screen moves on once they are back.
-                if (this@TrainingScreen.run?.pickedRight == true) view.postDelayed(moveOn, RIGHT_PAUSE_MS)
+                if (this@TrainingScreen.run?.movesOn == true) view.postDelayed(moveOn, RIGHT_PAUSE_MS)
             }
 
             // The session moves on only in sight, so its end never replaces a screen opened over it.
@@ -285,19 +290,29 @@ class TrainingScreen(
                     showMessage(R.string.training_nothing)
                 } else {
                     show(run, slideFrom = 0)
-                    // The session's first test is read before it is answered: its answers arrive a moment after it.
-                    if (saved == null) page?.let { Entrance.inTurn(it.answering(), clock, theme(), Motion.ANSWERS_AFTER_MS) }
+                    if (opens) answersArrive()
                 }
                 if (saved != null) {
                     page?.takeIf { it.index == run.current }?.firstWordsTyped = saved.firstWords
                     // A right answer saved on its way to the next test moves on, as it would have.
-                    if (run.pickedRight) root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
+                    if (run.movesOn) root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
                 }
             }.onFailure { error ->
                 Log.w(LOG_TAG, "Training not planned", error)
                 showMessage(R.string.training_not_planned)
             }
         }
+    }
+
+    override fun opened() {
+        if (page == null) opens = true else answersArrive()
+    }
+
+    /** The test in sight is read before it is answered: its answers arrive a moment after it. */
+    private fun answersArrive() {
+        opens = false
+        val page = page ?: return
+        if (run?.pickedRight != true) Entrance.inTurn(page.answering(), clock, theme(), Motion.ANSWERS_AFTER_MS)
     }
 
     private fun showMessage(text: Int) {
@@ -359,7 +374,7 @@ class TrainingScreen(
         val gesture = swipeGesture ?: return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             val run = run
-            swipeTouch = run != null && !run.finished && !run.pickedRight && !slide.isAnimating &&
+            swipeTouch = run != null && !run.finished && !run.movesOn && !slide.isAnimating &&
                 page?.scrollsSideways(event.rawX, event.rawY) != true
         }
         if (!swipeTouch) return false
@@ -466,8 +481,10 @@ class TrainingScreen(
             page?.performHapticFeedback(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY,
             )
+        }
+        if (picked.movesOn) {
             root?.postDelayed(moveOn, RIGHT_PAUSE_MS)
-        } else if (picked.pickedWrong) {
+        } else if (picked.pickedWrong || picked.waits) {
             // The keyboard stays through a right answer's pause, as the next test may want it too.
             hideKeyboard()
         }
@@ -537,8 +554,7 @@ class TrainingScreen(
         val run = run ?: return
         if (ended) return
         ended = true
-        val trained = run.tests.take(run.current).mapTo(HashSet()) { it.planned.passageId }
-        if (trained.isNotEmpty()) store(TrainingResults.Ended(trained))
+        if (run.trained.isNotEmpty()) store(TrainingResults.Ended(run.trained))
     }
 
     /**
@@ -610,6 +626,8 @@ class TrainingScreen(
      * rising over it, the typed part in bold amber. Once answered, the right answer shows where the
      * answers would, and a wrong one stands crossed out under it. A done test [lookingBack] at shows
      * its right answer and a button back to the test being asked, and nothing in it can be picked.
+     * Once it is done, the whole text of its passage stands above the answers, whatever part was asked
+     * (see [WholeText]), the rest of it quiet beside that part; a long text scrolls there.
      * A test answered by typing the passage has its address large on top, unless the address is
      * asked after the text, and the field under it, the row of words to take at the bottom; a
      * wrong word taken shows the text up to it in the card, the right word ringed.
@@ -648,6 +666,21 @@ class TrainingScreen(
         private val promptText = Label(context, theme, if (test.choosesText) TextStyle.HEADING else TextStyle.SCRIPTURE)
         private val promptScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
 
+        /** Under an address that asks for the text: the whole text in a card, once the test is done. */
+        private val textUnderAddress: Label? = if (scriptureAnswers) Label(context, theme, TextStyle.SCRIPTURE) else null
+        private val underAddress: Card? = textUnderAddress?.let { label ->
+            Card(context, theme).apply {
+                addView(label)
+                visibility = View.GONE
+            }
+        }
+
+        private var wholeShown = false
+
+        /** The label that shows the whole text once the test is done. */
+        private val wholeLabel: Label
+            get() = textUnderAddress ?: promptText
+
         /** The bank's words, in its order: chips that put their word into the next gap. */
         private val bank: List<Pair<Int, Chip>> = gaps?.missing.orEmpty().map { word ->
             word to Chip(context, theme, clock).apply {
@@ -665,7 +698,7 @@ class TrainingScreen(
             }
         }.apply {
             isVerticalScrollBarEnabled = false
-            val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S))
+            val flow = ChipFlow(context, theme.dp(Metrics.SPACE_S), clock)
             bank.forEach { (_, chip) -> flow.addView(chip) }
             addView(flow)
         }
@@ -797,7 +830,7 @@ class TrainingScreen(
             val edge = theme.dp(Metrics.SCREEN_EDGE)
             setPadding(edge, 0, edge, 0)
 
-            addView(Chip(context, theme, clock).apply {
+            val levelChip = Chip(context, theme, clock).apply {
                 theme.style(this, TextStyle.OVERLINE, theme.palette.accent)
                 background = theme.gradientOutline(Metrics.CORNER_PILL)
                 minHeight = 0
@@ -808,7 +841,20 @@ class TrainingScreen(
                 setOnClickListener { if (this@TrainingScreen.run?.pickedRight != true) showLevels(test) }
                 // A done test is not asked again from here: its place stays, so the page lines up with the others.
                 if (lookingBack) visibility = View.INVISIBLE
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = theme.dp(Metrics.SPACE_M) })
+            }
+            // The credit takes the room beside the chip and is no taller, so every test lines up; the largest letters wrap it.
+            addView(LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(levelChip, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                addView(View(context), LayoutParams(0, 0, 1f))
+                if (test.showsEsv) {
+                    addView(esvCreditLink(context, theme, clock).apply {
+                        setPadding(theme.dp(Metrics.SPACE_M), theme.dp(CHIP_PADDING), 0, theme.dp(CHIP_PADDING))
+                        gravity = Gravity.END
+                    }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+                }
+            }, below(Metrics.SPACE_M))
             caption.setText(
                 when {
                     passageTyping != null && place == null -> R.string.training_type_passage
@@ -890,12 +936,14 @@ class TrainingScreen(
 
         /** The prompt in a card, or the address large, with the passages found by first words rising over it. */
         private fun addRoom() {
-            val prompt = if (firstWords != null) {
-                Label(context, pageTheme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt }
+            val prompt = LinearLayout(context).apply { orientation = VERTICAL }
+            if (firstWords != null) {
+                prompt.addView(Label(context, pageTheme, TextStyle.ADDRESS_LARGE).apply { text = test.prompt })
             } else {
                 promptText.text = test.prompt
-                Card(context, pageTheme).apply { addView(promptText) }
+                prompt.addView(Card(context, pageTheme).apply { addView(promptText) })
             }
+            underAddress?.let { prompt.addView(it, below(Metrics.SPACE_M)) }
             promptScroll.addView(prompt)
             // The passages found rise into the room under the address and scroll there when it is short, so the field stays in sight.
             val room = FrameLayout(context).apply {
@@ -988,13 +1036,31 @@ class TrainingScreen(
                 }
             }
             line.visibility = if (wrong && shown is Answer.Pasted) View.VISIBLE else View.GONE
-            next.visibility = if (wrong || lookingBack) View.VISIBLE else View.GONE
+            next.visibility = if (wrong || lookingBack || run.waits) View.VISIBLE else View.GONE
             val lower = if (lookingBack) null else run.stepBack(spent())
             stepBack.visibility = if (lower == null) View.GONE else View.VISIBLE
             if (lower != null) {
                 stepBack.text = context.getString(R.string.training_step_back, lower.number)
                 stepBack.setOnClickListener { stepBackTo(lower) }
             }
+            if (run.isDone(index)) showWhole()
+        }
+
+        /** Shows the passage's whole text, the part that was asked in sight and the rest quiet around it. */
+        private fun showWhole() {
+            val whole = test.whole
+            val label = wholeLabel
+            val text = SpannableString(whole.text)
+            for ((from, until) in listOf(0 to whole.askedFrom, whole.askedUntil to text.length)) {
+                if (from < until) text.setSpan(ForegroundColorSpan(pageTheme.palette.textSecond), from, until, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            label.text = text
+            underAddress?.visibility = View.VISIBLE
+            // The sentences around a typed part stand in the whole text now.
+            listOf(surroundingBefore, surroundingAfter, cardAfter).forEach { it?.visibility = View.GONE }
+            // Once: shown again, the text stays where the person has scrolled it.
+            if (!wholeShown) bringIntoSight(whole.askedFrom, label)
+            wholeShown = true
         }
 
         /**
@@ -1101,7 +1167,13 @@ class TrainingScreen(
             promptText.post {
                 if (settle.value != 0f || settle.isAnimating) return@post
                 val cardText = positionOf(promptText)
-                settleShift = PointF(textAt.x - cardText.x - promptText.totalPaddingLeft, textAt.y - cardText.y - promptText.totalPaddingTop)
+                // What was typed stands below the sentences before it, once the card shows the whole text.
+                val typedLine = promptText.layout?.takeIf { run?.isDone(index) == true }
+                    ?.let { it.getLineTop(it.getLineForOffset(test.whole.askedFrom)) } ?: 0
+                settleShift = PointF(
+                    textAt.x - cardText.x - promptText.totalPaddingLeft,
+                    textAt.y - cardText.y - promptText.totalPaddingTop - typedLine,
+                )
                 applySettle()
                 settle.animateTo(1f, Motion.MOVE)
             }
@@ -1144,11 +1216,11 @@ class TrainingScreen(
             pick(Answer.Taken(run.typedText, word))
         }
 
-        /** Scrolls the text, once it is laid out, so the character at [offset] stands in sight. */
-        private fun bringIntoSight(offset: Int) = promptText.post {
-            val layout = promptText.layout ?: return@post
+        /** Scrolls [label]'s text, once it is laid out, so the character at [offset] stands in sight. */
+        private fun bringIntoSight(offset: Int, label: Label = promptText) = label.post {
+            val layout = label.layout ?: return@post
             val line = layout.getLineForOffset(offset)
-            val top = promptText.top + promptText.totalPaddingTop + layout.getLineTop(line) + (promptText.parent as View).top
+            val top = label.top + label.totalPaddingTop + layout.getLineTop(line) + (label.parent as View).top
             val bottom = top + layout.getLineBottom(line) - layout.getLineTop(line)
             val seen = promptScroll.scrollY until promptScroll.scrollY + promptScroll.height
             if (top !in seen || bottom !in seen) promptScroll.smoothScrollTo(0, top - promptScroll.height / 3)

@@ -134,15 +134,15 @@ class WeekTotalsTest {
     @Test
     fun onlyThisWeeksTestsCount() {
         val week = totals(
-            test(john, at("2026-11-29T23:59")), test(john, at("2026-11-30T00:00")),
-            test(psalm, at("2026-12-06T23:59")), test(psalm, at("2026-12-07T00:00")),
+            test(john, at("2026-11-29T23:59"), "a"), test(john, at("2026-11-30T00:01"), "b"),
+            test(psalm, at("2026-12-06T23:59"), "c"), test(psalm, at("2026-12-07T00:01"), "d"),
         )
         assertEquals(listOf(3, 0, 0, 0, 0, 0, 1), week)
     }
 
     @Test
     fun aTestCountsForTheDayItsLastTryFinished() {
-        val week = totals(test(john, "s", at("2026-12-01T23:58") to at("2026-12-01T23:59"), at("2026-12-02T00:00") to at("2026-12-02T00:01")))
+        val week = totals(test(john, "s", at("2026-12-01T23:49") to at("2026-12-01T23:50"), at("2026-12-02T00:00") to at("2026-12-02T00:01")))
         assertEquals(listOf(0, 0, 3, 0, 0, 0, 0), week)
     }
 

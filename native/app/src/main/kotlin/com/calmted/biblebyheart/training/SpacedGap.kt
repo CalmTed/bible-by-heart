@@ -1,9 +1,7 @@
 package com.calmted.biblebyheart.training
 
 import com.calmted.biblebyheart.data.TestOutcome
-import com.calmted.biblebyheart.stats.dateOf
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -47,9 +45,9 @@ object SpacedGap {
         private fun share(from: LocalDate, today: LocalDate): Double = ChronoUnit.DAYS.between(from, today).coerceAtLeast(0L).toDouble() / days
     }
 
-    /** The standing after the tests [outcomes] of one passage, in [zone]; null when it has none. */
-    fun of(outcomes: List<TestOutcome>, zone: ZoneId): Standing? =
-        outcomes.groupBy { dateOf(it.at, zone) }.toSortedMap().entries.fold(null as Standing?) { standing, (day, tests) ->
+    /** The standing after the tests [outcomes] of one passage; null when it has none. */
+    fun of(outcomes: List<TestOutcome>): Standing? =
+        outcomes.groupBy { it.day }.toSortedMap().entries.fold(null as Standing?) { standing, (day, tests) ->
             after(standing, day, slipped = tests.any { it.slipped })
         }
 
@@ -64,12 +62,12 @@ object SpacedGap {
     }
 
     /**
-     * The rest in days a passage's tests [outcomes] in [zone] lengthened to in the session from
+     * The rest in days a passage's tests [outcomes] lengthened to in the session from
      * [sessionStart] to [sessionEnd]: null when the session did not lengthen it.
      */
-    fun grewTo(outcomes: List<TestOutcome>, sessionStart: Long, sessionEnd: Long, zone: ZoneId): Int? {
-        val before = of(outcomes.filter { it.at < sessionStart }, zone)
-        val after = of(outcomes.filter { it.at <= sessionEnd }, zone) ?: return null
+    fun grewTo(outcomes: List<TestOutcome>, sessionStart: Long, sessionEnd: Long): Int? {
+        val before = of(outcomes.filter { it.at < sessionStart })
+        val after = of(outcomes.filter { it.at <= sessionEnd }) ?: return null
         return after.days.takeIf { before != null && after.step > before.step }
     }
 }

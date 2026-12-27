@@ -36,14 +36,13 @@ class HomeToolbar(
     train: () -> Unit,
     stats: () -> Unit,
 ) : LinearLayout(context) {
-    private val trainLabel = Label(context, theme, TextStyle.BUTTON).apply { setText(R.string.home_train) }
+    private val trainLabel = Label(context, theme, TextStyle.BUTTON, theme.palette.onAccent).apply { setText(R.string.home_train) }
 
     /** The wide gradient Train button in the middle. */
     val trainButton: LinearLayout
 
     /** How far down it still is, as a share of the way from below the edge to its place. */
-    private val rise = AnimatedValue(clock, 1f, threshold = 0.001f) { applyRise() }
-    private var risen = false
+    private val rise = AnimatedValue(clock, 0f, threshold = 0.001f) { applyRise() }
 
     init {
         orientation = HORIZONTAL
@@ -57,7 +56,7 @@ class HomeToolbar(
             gravity = Gravity.CENTER
             background = theme.gradient(Metrics.CORNER_PILL)
             val icon = theme.dp(PLAY)
-            addView(ArtworkView(context, PlayIcon.of(theme.palette.text), icon), LayoutParams(icon, icon))
+            addView(ArtworkView(context, PlayIcon.of(theme.palette.onAccent), icon), LayoutParams(icon, icon))
             addView(trainLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
                 marginStart = theme.dp(Metrics.SPACE_S)
             })
@@ -71,10 +70,9 @@ class HomeToolbar(
         trainLabel.setText(if (hasPassages) R.string.home_train else R.string.home_add_passages)
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (risen) return
-        risen = true
+    /** Rises into its place from below the screen's edge. */
+    fun riseIn() {
+        rise.snapTo(1f)
         rise.animateTo(0f, Motion.MOVE)
     }
 

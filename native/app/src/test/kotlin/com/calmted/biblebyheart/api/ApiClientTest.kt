@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.api
 
+import com.calmted.biblebyheart.BuildConfig
 import com.calmted.biblebyheart.json.Json
 import com.calmted.biblebyheart.json.JsonObject
 import com.calmted.biblebyheart.json.JsonString
@@ -82,11 +83,11 @@ class ApiClientTest {
     @Test
     fun aStatusOutside2xxIsRefusedWithTheServersText() {
         serverVersion(ApiVersion.CURRENT)
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(401, "Invalid email or password")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(401, "Wrong or expired code")
 
         assertEquals(
-            ApiResult.Refused(401, "Invalid email or password"),
-            client.call(ApiClient.Method.POST, ApiEndpoint.LOGIN, JsonObject(emptyMap())),
+            ApiResult.Refused(401, "Wrong or expired code"),
+            client.call(ApiClient.Method.POST, ApiEndpoint.EMAIL_CODE_LOGIN, JsonObject(emptyMap())),
         )
     }
 
@@ -128,6 +129,7 @@ class ApiClientTest {
         assertEquals("POST", sent.requestMethod)
         assertEquals("application/json; charset=utf-8", sent.getRequestProperty("Content-Type"))
         assertEquals("application/json", sent.getRequestProperty("Accept"))
+        assertEquals("BibleByHeart/${BuildConfig.VERSION_NAME} (Android)", sent.getRequestProperty("User-Agent"))
         assertEquals(false, sent.instanceFollowRedirects)
         assertEquals(body, Json.decode(sent.sent.toString(Charsets.UTF_8.name())))
     }
@@ -152,9 +154,9 @@ class ApiClientTest {
     @Test
     fun everyConnectionIsClosed() {
         serverVersion(ApiVersion.CURRENT)
-        server.answers[ApiEndpoint.LOGIN.path] = Answer(401, "no")
+        server.answers[ApiEndpoint.EMAIL_CODE_LOGIN.path] = Answer(401, "no")
 
-        client.call(ApiClient.Method.POST, ApiEndpoint.LOGIN, JsonObject(emptyMap()))
+        client.call(ApiClient.Method.POST, ApiEndpoint.EMAIL_CODE_LOGIN, JsonObject(emptyMap()))
 
         assertEquals(2, server.opened.size)
         assertTrue(server.opened.all { it.disconnected })
@@ -163,5 +165,13 @@ class ApiClientTest {
     @Test(expected = IllegalArgumentException::class)
     fun aPlainHttpHostIsRefused() {
         ApiClient("http://api.test/")
+    }
+
+    @Test
+    fun onlyTheLocalServerIsCalledByPlainHttp() {
+        ApiClient(ApiHost.Server.LOCAL.url)
+        for (lookalike in listOf("http://localhost:3901.api.test/", "http://localhost:39010/", "http://localhost/")) {
+            assertTrue(lookalike, runCatching { ApiClient(lookalike) }.isFailure)
+        }
     }
 }

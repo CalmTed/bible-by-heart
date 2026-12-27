@@ -117,7 +117,7 @@ class PassagePickerTest {
         val picker = PassagePicker(shipped, turkoniak)
         val popular = SuggestionOrder(shipped, BookNameLanguage.UKRAINIAN, turkoniak.id).after(emptyList())
         val themes = picker.topics.map { it.theme }
-        assertEquals(SuggestionTheme.entries.filter { it in themes }, themes)
+        assertEquals(shipped.themes.filter { it in themes }, themes)
         picker.topics.forEach { topic ->
             assertTrue(topic.passages.isNotEmpty())
             assertTrue(topic.passages.all { it.theme == topic.theme })

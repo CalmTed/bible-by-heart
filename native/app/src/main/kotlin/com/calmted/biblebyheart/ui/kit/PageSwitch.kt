@@ -59,7 +59,7 @@ class PageSwitch(
         val p = theme.palette
         labels.forEachIndexed { i, label ->
             val near = (1f - abs(position - i)).coerceIn(0f, 1f)
-            label.setTextColor(blend(p.textSecond, p.text, near))
+            label.setTextColor(blend(p.textSecond, p.onAccent, near))
         }
     }
 

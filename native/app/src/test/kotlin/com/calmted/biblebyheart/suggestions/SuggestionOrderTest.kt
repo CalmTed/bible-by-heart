@@ -105,6 +105,7 @@ class SuggestionOrderTest {
             """{"id": "p$i", "theme": "$theme", "address": "John 1:${i + 1}", "with": [$with]}"""
         }
         val ids = themes.indices.joinToString(",") { "\"p$it\"" }
-        return Suggestions.read("""{"passages": [${rows.joinToString(",")}], "popular": {"en": [$ids]}}""")
+        val topics = themes.distinct().joinToString(",") { """{"code": "$it", "en": "$it", "uk": "$it"}""" }
+        return Suggestions.read("""{"topics": [$topics], "passages": [${rows.joinToString(",")}], "popular": {"en": [$ids]}}""")
     }
 }

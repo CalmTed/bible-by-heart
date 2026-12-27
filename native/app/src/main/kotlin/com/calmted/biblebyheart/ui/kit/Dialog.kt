@@ -63,6 +63,8 @@ abstract class Dialog(
         addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
             setMargins(edge, edge, edge, edge)
         })
+        // A dialog that is typed in stands in the middle of the room above the keyboard.
+        BottomInset.follow(this) { _, keyboard -> setPadding(0, 0, 0, keyboard) }
     }
 
     /** Shows the dialog over [host], which fills the screen. */

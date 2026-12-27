@@ -5,6 +5,7 @@ import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.stats.TrainedDays
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 
 /**
@@ -21,6 +22,14 @@ object ReminderPlan {
         val recent = parts.history.since(ReminderTimes.lookbackStart(now).toEpochMilli())
         return next(settings, TrainedDays.of(parts.history.days(zone, testsFrom = null), zone), recent, now, zone)
     }
+
+    /** The time a reminder at the usual time comes at as of [now] in [zone]. Disk work: run it through [Storage]. */
+    fun usualTime(parts: Storage.Parts, now: Instant, zone: ZoneId): LocalTime =
+        ReminderTimes.usualTime(parts.history.since(ReminderTimes.lookbackStart(now).toEpochMilli()), now, zone)
+
+    /** Whether the day of [now] in [zone] is trained already, so nothing reminds of it. Disk work: run it through [Storage]. */
+    fun trainedToday(parts: Storage.Parts, now: Instant, zone: ZoneId): Boolean =
+        now.atZone(zone).toLocalDate() in TrainedDays.of(parts.history.days(zone, testsFrom = null), zone)
 
     /**
      * The next reminder as of [now] in [zone]; [trained] are the days trained, [recent] the history

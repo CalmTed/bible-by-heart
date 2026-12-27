@@ -8,6 +8,8 @@ import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.data.WrongWord
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,11 +29,14 @@ class PassageAboutTest {
             wrongWords = wrongWords.map { WrongWord(it, "x") }, wrongAddresses = wrongAddresses,
         )
 
+    private fun about(passage: Passage, history: List<HistoryEntry>, passages: List<Passage>) =
+        PassageAbout.of(passage, history, passages, ZoneOffset.UTC) { id -> history.filter { it.sessionId == id } }
+
     @Test
     fun aPassageNeverTrainedTellsOnlyWhenItWasAddedAndItsLevels() {
-        val about = PassageAbout.of(john, emptyList(), emptyList())
+        val about = about(john, emptyList(), emptyList())
         assertEquals(100L, about.addedAt)
-        assertNull(about.lastTrainedAt)
+        assertNull(about.lastTrainedDay)
         assertEquals(0, about.sessions)
         assertEquals(0L, about.timeMs)
         assertEquals(emptySet<Int>(), about.slipping)
@@ -41,16 +46,25 @@ class PassageAboutTest {
     @Test
     fun itCountsSessionsNotTestsAndAddsUpTheTime() {
         val history = listOf(test(10 * minute, "a"), test(11 * minute, "a"), test(50 * minute, "b"), test(60 * minute, "c", passageId = "other"))
-        val about = PassageAbout.of(john, history, listOf(john))
+        val about = about(john, history, listOf(john))
         assertEquals(2, about.sessions)
         assertEquals(3 * minute, about.timeMs)
-        assertEquals(50 * minute, about.lastTrainedAt)
+        assertEquals(LocalDate.of(1970, 1, 1), about.lastTrainedDay)
     }
 
     @Test
     fun theLevelsReachedComeLowestFirst() {
-        val about = PassageAbout.of(john, emptyList(), emptyList())
-        assertEquals(listOf(PassageLevel.ONE to 100L, PassageLevel.TWO to 2_000L, PassageLevel.THREE to 3_000L), about.levelsReached)
+        val about = about(john, emptyList(), emptyList())
+        assertEquals(listOf(PassageLevel.ONE, PassageLevel.TWO, PassageLevel.THREE), about.levelsReached.map { it.first })
+    }
+
+    @Test
+    fun aTrainingBegunJustBeforeMidnightIsTheLastDayTrainedAndTheDayItsLevelWasReached() {
+        val midnight = LocalDate.of(2026, 12, 8).toEpochDay() * 24 * 60 * minute
+        val history = listOf(test(midnight - minute, "late", passageId = "other"), test(midnight + 2 * minute, "late"))
+        val about = about(john.copy(levelReachedAt = mapOf(PassageLevel.TWO to midnight + 2 * minute)), history, emptyList())
+        assertEquals(LocalDate.of(2026, 12, 7), about.lastTrainedDay)
+        assertEquals(listOf(PassageLevel.TWO to LocalDate.of(2026, 12, 7)), about.levelsReached)
     }
 
     @Test
@@ -59,7 +73,7 @@ class PassageAboutTest {
             test(10 * minute, "a", wrongWords = listOf(2), wrongAddresses = listOf(john318)),
             test(20 * minute, "b", wrongWords = listOf(2), wrongAddresses = listOf(john318)),
         )
-        val about = PassageAbout.of(john, history, listOf(john))
+        val about = about(john, history, listOf(john))
         assertEquals(setOf(2), about.slipping)
         assertEquals(john318, about.oftenMixedUpWith)
     }

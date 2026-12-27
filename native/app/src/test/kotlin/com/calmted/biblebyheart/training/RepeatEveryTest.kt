@@ -10,7 +10,7 @@ import org.junit.Test
 import java.time.LocalDate
 
 class RepeatEveryTest {
-    private val day = 24 * 60 * 60 * 1000L
+    private val trained = LocalDate.of(2026, 12, 10)
 
     private fun passage(every: Int?, reminderOn: Boolean = every != null) = Passage(
         id = "p", updatedAt = 1L, createdAt = 1L, translationId = "kjv", address = Address(42, 3, 16), text = "For God",
@@ -20,11 +20,11 @@ class RepeatEveryTest {
     @Test
     fun aPassageIsDueOnceItsDayHasBegunAndOnlyWhileItIsRepeated() {
         val every = passage(3)
-        assertFalse(RepeatEvery.due(every, 0L, 3 * day))
-        assertTrue(RepeatEvery.due(every, 0L, 3 * day + 1))
-        assertTrue(RepeatEvery.due(every, null, 4 * day))
-        assertFalse(RepeatEvery.due(passage(3, reminderOn = false), 0L, 10 * day))
-        assertFalse(RepeatEvery.due(passage(null), 0L, 10 * day))
+        assertFalse(RepeatEvery.due(every, trained, trained.plusDays(2)))
+        assertTrue(RepeatEvery.due(every, trained, trained.plusDays(3)))
+        assertTrue(RepeatEvery.due(every, null, trained))
+        assertFalse(RepeatEvery.due(passage(3, reminderOn = false), trained, trained.plusDays(10)))
+        assertFalse(RepeatEvery.due(passage(null), trained, trained.plusDays(10)))
     }
 
     @Test
@@ -35,21 +35,12 @@ class RepeatEveryTest {
 
     @Test
     fun theNextDayIsTheDayItIsDueOnAndTodayOnceThatHasCome() {
-        val trained = LocalDate.of(2026, 12, 10).toEpochDay() * day + 15 * 60 * 60 * 1000L
-        val today = LocalDate.of(2026, 12, 10)
+        val today = trained
         assertEquals(LocalDate.of(2026, 12, 17), RepeatEvery.nextDay(7, trained, today))
         assertEquals(LocalDate.of(2026, 12, 11), RepeatEvery.nextDay(1, trained, today))
         val later = LocalDate.of(2026, 12, 20)
         assertEquals(later, RepeatEvery.nextDay(7, trained, later))
         assertEquals(today, RepeatEvery.nextDay(7, null, today))
-    }
-
-    @Test
-    fun theNextDayAgreesWithWhenItIsDue() {
-        val trained = 20_000 * day + 5
-        val next = RepeatEvery.nextDay(3, trained, LocalDate.ofEpochDay(20_000))
-        assertFalse(RepeatEvery.due(passage(3), trained, next.toEpochDay() * day))
-        assertTrue(RepeatEvery.due(passage(3), trained, next.toEpochDay() * day + 1))
     }
 
     @Test

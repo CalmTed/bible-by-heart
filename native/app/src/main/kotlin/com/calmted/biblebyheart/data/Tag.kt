@@ -8,6 +8,8 @@ data class Tag(
     val id: String,
     val updatedAt: Long,
     val deleted: Boolean = false,
+    /** The record this one was joined into, when a sync found the two were one; its tests count there. */
+    val joinedInto: String? = null,
     val name: String,
 ) {
     companion object {

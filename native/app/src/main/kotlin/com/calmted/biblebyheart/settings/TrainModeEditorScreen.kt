@@ -50,7 +50,8 @@ class TrainModeEditorScreen(
     private val modeId: String,
     private val translations: List<ShippedTranslation>,
     private val loadMode: (id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) -> Unit,
-    private val saveMode: (TrainMode, onStored: () -> Unit) -> Unit,
+    /** Stores what changed from the first mode to the second. */
+    private val saveMode: (opened: TrainMode, edited: TrainMode, onStored: () -> Unit) -> Unit,
     private val deleteMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val changed: () -> Unit,
     private val leave: () -> Unit,
@@ -268,7 +269,7 @@ class TrainModeEditorScreen(
         if (next == current) return
         mode = next
         show(next)
-        saveMode(next) { changed() }
+        saveMode(current, next) { changed() }
     }
 
     /** Opens the session lengths; the chosen one is stored at once. */

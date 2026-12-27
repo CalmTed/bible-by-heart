@@ -2,6 +2,9 @@ package com.calmted.biblebyheart.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import com.calmted.biblebyheart.sync.SyncForm
+import com.calmted.biblebyheart.sync.SyncLog
+import com.calmted.biblebyheart.sync.SyncStore
 import java.io.File
 import java.io.IOException
 
@@ -34,11 +37,38 @@ class Storage(
      * As [run], for the work of a feature: a failed work is kept in the device log under [tag],
      * the feature's tag, instead of the storage's.
      */
-    fun <T> runFor(tag: String, work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task =
-        executor.run({ synchronized(lock) { work(openParts()) } }) { result ->
+    fun <T> runFor(tag: String, work: (Parts) -> T, onResult: (Result<T>) -> Unit): TaskExecutor.Task {
+        var wrote = false
+        return executor.run({
+            synchronized(lock) {
+                val parts = openParts()
+                val before = parts.writes.count
+                try {
+                    work(parts)
+                } finally {
+                    wrote = parts.writes.count != before
+                }
+            }
+        }) { result ->
             result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
+            if (wrote) onLocalWrite()
         }
+    }
+
+    /**
+     * Called on the main thread after a work of [run] wrote a record that a sync sends (see
+     * [LocalWrites]); a sync's own writes, through [runHere], never call it. Set once for the process.
+     */
+    @Volatile
+    var onLocalWrite: () -> Unit = {}
+
+    /**
+     * Runs [work] with the stores on this thread, which is a worker already, and returns its result:
+     * for work that waits on the network between pieces of disk work, as a sync does, so the lock is
+     * never held while it waits.
+     */
+    fun <T> runHere(work: (Parts) -> T): T = synchronized(lock) { work(openParts()) }
 
     /**
      * Replaces the whole state with the database file [source], which may be an older version of
@@ -48,16 +78,50 @@ class Storage(
      * [onResult].
      */
     fun restore(source: File, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
-        replaceState(BACKUP_TAG, { staging -> copyBackup(source, staging) }, onResult)
+        restoreState(BACKUP_TAG, { staging -> copyBackup(source, staging) }, onResult)
+
+    /**
+     * As [replaceState], for a restored backup: it never brings a sign-in, what was synced, nor a yes
+     * to anonymous statistics. The phone keeps its own, and its sync starts over from the backup,
+     * which wins.
+     */
+    fun restoreState(tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        replaceState(tag, { staging ->
+            fill(staging)
+            val own = runCatching { openParts() }.getOrNull()
+            val session = own?.device?.accountSession()
+            val syncChoice = own?.device?.syncChoice()
+            val syncedAt = own?.device?.syncedAt()
+            val statisticsFrom = own?.device?.statisticsFrom()
+            val accounts = own?.sync?.accounts().orEmpty()
+            Database.open(staging, AppSchema.schema).use { db ->
+                val restored = Parts(db, clock)
+                restored.inTransaction {
+                    restored.device.setAccountSession(session)
+                    restored.device.forgetSync()
+                    syncChoice?.let(restored.device::setSyncChoice)
+                    syncedAt?.let(restored.device::setSyncedAt)
+                    restored.device.setStatisticsFrom(statisticsFrom)
+                    restored.sync.restoredOver(accounts)
+                }
+            }
+        }, onResult)
 
     /**
      * Replaces the whole state with the one [fill] writes: [fill] gets a staging file path and
      * leaves a finished database there (a copy of a backup, or a new one written with the current
      * schema). The state is replaced only when [fill] returns; a failure leaves the state as it was, and reaches [onResult]. A failure is kept
-     * in the device log under [tag].
+     * in the device log under [tag]. [after] runs on the worker once the state is replaced.
      */
-    fun replaceState(tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
-        executor.run({ synchronized(lock) { replaceWith(fill) } }) { result ->
+    fun replaceState(
+        tag: String, fill: (staging: File) -> Unit, onResult: (Result<Unit>) -> Unit, after: () -> Unit = {},
+    ): TaskExecutor.Task =
+        executor.run({
+            synchronized(lock) {
+                replaceWith(fill)
+                after()
+            }
+        }) { result ->
             result.exceptionOrNull()?.let { logError(tag, it) }
             onResult(result)
         }
@@ -73,16 +137,39 @@ class Storage(
             Database.open(staging, AppSchema.schema).use { db ->
                 oldAppMovedAt?.let { Parts(db, clock).device.setOldAppMovedAt(it) }
             }
-        }, onResult)
+        }, onResult, after = { otherAccountFile(file).delete() })
 
     /**
      * Removes every test from the history, with all that is counted from it, and keeps everything
-     * else: the state is replaced by a copy without them; see [replaceState].
+     * else: the state is replaced by a copy without them; see [replaceState]. What was synced of it is
+     * forgotten, so a phone that syncs again gets the account's history back.
      */
     fun removeHistory(onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
         replaceState(HISTORY_TAG, { staging ->
             openParts().copyTo(staging)
-            Database.open(staging, AppSchema.schema).use(AppSchema::dropHistory)
+            Database.open(staging, AppSchema.schema).use { db ->
+                AppSchema.dropHistory(db)
+                val parts = Parts(db, clock)
+                parts.sync.forget(SyncLog.HISTORY)
+                parts.device.forgetSyncedAt()
+            }
+        }, onResult)
+
+    /**
+     * Takes another account's records off this phone (see [AppSchema.dropRecords]): the state as it
+     * was is kept first, in a silent copy beside the database that the next such removal replaces;
+     * see [replaceState].
+     */
+    fun removeOtherAccount(onResult: (Result<Unit>) -> Unit): TaskExecutor.Task =
+        replaceState(SYNC_TAG, { staging ->
+            val parts = openParts()
+            parts.keepCopyTo(otherAccountFile(file))
+            parts.copyTo(staging)
+            Database.open(staging, AppSchema.schema).use { db ->
+                AppSchema.dropRecords(db, SyncForm.PHONE_SETTINGS.map { it.code })
+                // As on a new phone that signs in: «Selected» is made again at the next start.
+                Parts(db, clock).device.forgetSelectedTag()
+            }
         }, onResult)
 
     /** Deletes every passage as a person deletes one: their history stays and still counts. */
@@ -171,15 +258,18 @@ class Storage(
      * spans parts runs in [inTransaction] so it is stored whole or not at all.
      */
     class Parts internal constructor(private val db: SQLiteDatabase, clock: () -> Long) {
-        val settings = SettingsStore(db, clock)
-        val passages = PartStore(db, clock, "passages", PartRowShapes.passages)
-        val tags = PartStore(db, clock, "tags", PartRowShapes.tags)
-        val trainModes = PartStore(db, clock, "train_modes", PartRowShapes.trainModes)
+        /** The records written here that a sync sends; see [Storage.onLocalWrite]. */
+        val writes = LocalWrites()
+        val settings = SettingsStore(db, clock, writes)
+        val passages = PartStore(db, clock, "passages", PartRowShapes.passages, writes)
+        val tags = PartStore(db, clock, "tags", PartRowShapes.tags, writes)
+        val trainModes = PartStore(db, clock, "train_modes", PartRowShapes.trainModes, writes)
         val device = DeviceStore(db)
         val history = HistoryStore(db, device)
         val passageTexts = PassageTextStore(db, clock)
         val reports = ReportStore(db)
         val log = LogStore(db)
+        val sync = SyncStore(db)
 
         /**
          * Runs [work] in one transaction: if it throws, none of its writes are kept. Each store
@@ -214,6 +304,9 @@ class Storage(
         /** The copy of the state kept beside [file] before a restore replaces it. */
         internal fun beforeRestoreFile(file: File): File = File(file.parentFile, file.name + BEFORE_RESTORE_SUFFIX)
 
+        /** The silent copy of the state kept beside [file] before another account's records leave it. */
+        internal fun otherAccountFile(file: File): File = File(file.parentFile, file.name + ".other-account")
+
         private val appExecutor: TaskExecutor by lazy { TaskExecutor.forApp() }
         private var appStorage: Storage? = null
 
@@ -230,6 +323,9 @@ class Storage(
 
         /** The log tag of the passages feature, for [runFor] and [logEvent]. */
         const val PASSAGES_TAG = "passages"
+
+        /** The log tag of sync with the account: each run's end. */
+        const val SYNC_TAG = "sync"
 
         /** The log tag of the training history: each test and step back kept in it. */
         const val HISTORY_TAG = "history"

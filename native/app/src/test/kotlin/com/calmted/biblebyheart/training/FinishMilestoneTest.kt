@@ -10,7 +10,7 @@ import com.calmted.biblebyheart.data.TestTry
 import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
-import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -37,21 +37,18 @@ class FinishMilestoneTest {
 
     private var count = 0
 
-    private fun test(session: String, finishedAt: Long) = HistoryEntry(
+    private fun test(session: String, finishedAt: Long, seconds: Long = 1) = HistoryEntry(
         id = "h${count++}", createdAt = finishedAt, sessionId = session, passageId = "p", level = TestLevel.L10,
-        tries = listOf(TestTry(finishedAt - 1000, finishedAt)), question = TestQuestion(), errorCount = 0,
+        tries = listOf(TestTry(finishedAt - seconds * 1000, finishedAt)), question = TestQuestion(), errorCount = 0,
     )
 
     /** Days in a row that close a month on the day trained: thirty, from the 8th of November, once today is trained. */
-    private val streakAt = { days: HistoryDays, time: Long ->
-        val today = Instant.ofEpochMilli(time).atZone(kyiv).toLocalDate() in days.days
-        Streak(if (today) 30 else 29, today)
-    }
+    private val streakOn = { days: HistoryDays, day: LocalDate -> Streak(if (day in days.days) 30 else 29, day in days.days) }
 
-    private fun milestone(history: List<HistoryEntry>, passages: List<Passage>, session: String = "evening") =
+    private fun milestone(history: List<HistoryEntry>, passages: List<Passage>, session: String = "evening", now: Long = this.now) =
         FinishSummary.milestoneOf(
             HistoryDays.of(history, kyiv), history.filter { it.sessionId == session }, history,
-            { id -> history.filter { it.sessionId == id } }, passages, streakAt, now, kyiv,
+            { id -> history.filter { it.sessionId == id } }, passages, streakOn, now, kyiv,
         )
 
     @Test
@@ -85,6 +82,38 @@ class FinishMilestoneTest {
         val history = listOf(test("morning", morning), test("evening", evening))
         assertEquals(Milestone.FirstTraining, milestone(history, emptyList(), session = "morning"))
         assertNull(milestone(history, emptyList(), session = "evening"))
+    }
+
+    /** A training begun three minutes before midnight, its second test finished two minutes after it. */
+    private val late = listOf(
+        test("last week", lastWeek), test("late", at("2026-12-07T23:58"), seconds = 60), test("late", at("2026-12-08T00:02")),
+    )
+
+    @Test
+    fun aTrainingBegunJustBeforeMidnightCelebratesTheDayItBegan() {
+        val soonAfter = at("2026-12-08T00:03")
+        assertEquals(Milestone.StreakMonths(1), milestone(late, emptyList(), session = "late", now = soonAfter))
+        assertEquals(LocalDate.of(2026, 12, 7), FinishSummary.shownDay(late.drop(1), soonAfter, kyiv))
+        // The level its last test earned is reached on that day too.
+        val learned = listOf(passage("p", reachedFive = at("2026-12-08T00:02")))
+        assertEquals(Milestone.VersesLearned(5), milestone(late + test("evening", evening), learned, "late", soonAfter))
+    }
+
+    @Test
+    fun whatTheDayReachedBeforeALateTrainingIsNotCelebratedAgain() {
+        val history = late + test("evening", evening)
+        assertNull(milestone(history, emptyList(), session = "late", now = at("2026-12-08T00:03")))
+    }
+
+    @Test
+    fun aFinishScreenSeenAgainTheNextMorningShowsThatDay() {
+        assertEquals(LocalDate.of(2026, 12, 8), FinishSummary.shownDay(late.drop(1), at("2026-12-08T08:00"), kyiv))
+    }
+
+    @Test
+    fun aTrainingThatEndedJustBeforeMidnightIsStillShownOnItsDay() {
+        val session = listOf(test("evening", at("2026-12-07T23:59")))
+        assertEquals(LocalDate.of(2026, 12, 7), FinishSummary.shownDay(session, at("2026-12-08T00:01"), kyiv))
     }
 
     @Test

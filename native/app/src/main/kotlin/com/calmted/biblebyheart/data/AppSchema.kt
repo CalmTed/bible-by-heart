@@ -262,6 +262,63 @@ object AppSchema {
             "SELECT h.passage_id, h.session_id, h.created_at FROM (SELECT DISTINCT passage_id FROM history) p " +
             "JOIN history h ON h.rowid = (SELECT rowid FROM history WHERE passage_id = p.passage_id ORDER BY created_at DESC, rowid DESC LIMIT 1)"
 
+    /**
+     * How far levels rise by themselves, for a person whose passages earned levels past the second
+     * before there was a choice: the lowest target that reaches the highest of them, as
+     * [LevelTarget.reaching] says. Stamped with no time, so any choice made is newer.
+     */
+    private val levelTargetReached = Migration(
+        """
+        INSERT INTO settings (key, value, updated_at)
+        SELECT 'level-target', CASE WHEN earned > 4 THEN '"whole"' ELSE '"words"' END, 0
+        FROM (SELECT max(max_level) AS earned FROM passages WHERE deleted = 0) WHERE earned > 2
+        """,
+    )
+
+    /**
+     * A training begun just before midnight counts for the day it began: each session of a day keeps
+     * when its last test of that day past midnight finished, none when there is none. The totals are
+     * counted anew from every entry.
+     */
+    private val lateTrainings = Migration(
+        "ALTER TABLE history_day_sessions ADD COLUMN late_until INTEGER",
+        "DELETE FROM device WHERE key = 'history-days-zone'",
+    )
+
+    /**
+     * Sync with the account. A deleted passage, tag or train mode names the record it was joined
+     * into. Per log, the account it belongs to, up to which number the phone has seen it and why it
+     * may lack copies; per record, the account's copy as last synced with its mark (a test's copy
+     * is its id alone). Tests moved from the old app get ids made from what they hold, so one old
+     * history moved on two phones is one history: see [OLD_TEST_ID].
+     */
+    private val syncCopies = Migration(
+        "ALTER TABLE passages ADD COLUMN joined_into TEXT",
+        "ALTER TABLE tags ADD COLUMN joined_into TEXT",
+        "ALTER TABLE train_modes ADD COLUMN joined_into TEXT",
+        """
+        CREATE TABLE sync_logs (
+            log TEXT PRIMARY KEY NOT NULL CHECK (log IN ('records', 'history')),
+            account TEXT NOT NULL,
+            seen_number INTEGER NOT NULL,
+            start TEXT NOT NULL CHECK (start IN ('first-sync', 'restored-backup', 'again'))
+        )
+        """,
+        """
+        CREATE TABLE sync_copies (
+            part TEXT NOT NULL,
+            id TEXT NOT NULL,
+            mark TEXT NOT NULL,
+            record TEXT,
+            PRIMARY KEY (part, id)
+        ) WITHOUT ROWID
+        """,
+        "DROP TRIGGER history_append_only",
+        "UPDATE history SET id = $OLD_TEST_ID " +
+            "WHERE created_at <= (SELECT CAST(value AS INTEGER) FROM device WHERE key = 'old-app-moved-at')",
+        appendOnly("history"),
+    )
+
     val schema = Schema(
         listOf(
             parts,
@@ -276,8 +333,19 @@ object AppSchema {
             historyDayTotals,
             historyBySession,
             historyLatest,
+            levelTargetReached,
+            lateTrainings,
+            syncCopies,
         ),
     )
+
+    /**
+     * The id of a test of `history` moved from the old app, as `OldTestIds` makes it: "old-", when
+     * it finished, "-" and its level, and "-n" for the n-th earlier test that shares both.
+     */
+    private const val OLD_TEST_ID =
+        "'old-' || created_at || '-' || level || IFNULL(NULLIF('-' || (SELECT count(*) FROM history e " +
+            "WHERE e.created_at = history.created_at AND e.level = history.level AND e.rowid < history.rowid), '-0'), '')"
 
     /**
      * Empties the history of [db], a copy of the state about to replace it, with the day totals
@@ -288,6 +356,22 @@ object AppSchema {
         db.execSQL("DROP TRIGGER history_never_deleted")
         listOf("history", "history_days", "history_day_sessions", "history_latest").forEach { db.execSQL("DELETE FROM $it") }
         db.execSQL(neverDeleted("history"))
+    }
+
+    /**
+     * Empties [db], a copy of the state about to replace it, of the person's own records: passages
+     * with their named translations, tags, train modes, the history with all that is counted from it,
+     * and what was synced of them, and every setting but [phoneSettings]. The device's facts, fetched
+     * texts, reports and the log stay. The guards against deleting are lifted for this alone and put
+     * back in the same transaction.
+     */
+    internal fun dropRecords(db: SQLiteDatabase, phoneSettings: Collection<String>) = db.inTransaction {
+        val guarded = listOf("history", "passages", "tags", "train_modes", "named_translations")
+        guarded.forEach { db.execSQL("DROP TRIGGER ${it}_never_deleted") }
+        (guarded + listOf("history_days", "history_day_sessions", "history_latest", "sync_logs", "sync_copies"))
+            .forEach { db.execSQL("DELETE FROM $it") }
+        guarded.forEach { db.execSQL(neverDeleted(it)) }
+        db.delete("settings", "key NOT IN (${phoneSettings.joinToString(",") { "?" }})", phoneSettings.toTypedArray())
     }
 
     /** sqlite's message when a part's row is deleted instead of marked deleted. */

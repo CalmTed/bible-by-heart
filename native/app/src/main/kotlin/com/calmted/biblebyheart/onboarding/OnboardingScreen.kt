@@ -17,6 +17,7 @@ import com.calmted.biblebyheart.suggestions.SuggestedPassage
 import com.calmted.biblebyheart.suggestions.SuggestionKey
 import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.Suggestions
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.translations.Requests
 import com.calmted.biblebyheart.translations.ShippedTranslation
 import com.calmted.biblebyheart.translations.TextRequests
@@ -27,7 +28,9 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.Chip
 import com.calmted.biblebyheart.ui.kit.Entrance
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
 import com.calmted.biblebyheart.ui.kit.PageSwitch
 import com.calmted.biblebyheart.ui.kit.Pages
 import com.calmted.biblebyheart.ui.kit.ScrollPosition
@@ -123,6 +126,9 @@ class OnboardingScreen(
     private var startButton: Button? = null
     private var startShown: AnimatedValue? = null
 
+    /** The picker opened and its first cards have not risen in yet. */
+    private var opens = false
+
     /** Every card in sight on any page, by passage id: a passage has a card on more than one page. */
     private val cards = HashMap<String, MutableList<SuggestionCard>>()
 
@@ -150,6 +156,9 @@ class OnboardingScreen(
     }
     private var buildingAdded = false
 
+    /** Names the ESV's owner while some passage here shows its text. */
+    private var esvFold: Fold? = null
+
     /** The chosen passages are being saved: the start button waits, so they are saved once. */
     private var saving = false
 
@@ -158,10 +167,13 @@ class OnboardingScreen(
         val translation = translations.firstOrNull { it.id == id } ?: return
         translationId = id
         chips.forEach { (chipId, chip) -> chip.isSelected = chipId == id }
+        esvFold?.show(showsEsv())
         val picker = picker ?: return
         picker.switchTo(translation)
         layOut()
     }
+
+    private fun showsEsv(): Boolean = EsvCredit.due(added.map { it.translationId } + translationId)
 
     override fun createView(context: Context): View {
         val theme = theme()
@@ -176,6 +188,13 @@ class OnboardingScreen(
         column.addView(translationRow(context, theme), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = theme.dp(Metrics.SPACE_L) })
+
+        val credit = FrameLayout(context).apply {
+            addView(esvCreditLink(context, theme, clock), FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        }
+        val esvFold = Fold(context, clock, credit, open = showsEsv())
+        this.esvFold = esvFold
+        column.addView(esvFold, edged(theme, 0))
 
         val pages = Pages(context, clock, page.coerceIn(FOR_YOU, ALL))
         this.pages = pages
@@ -297,7 +316,23 @@ class OnboardingScreen(
     private fun showSuggestions(suggestions: Suggestions, held: List<PassagePicker.Held>) {
         val translation = translations.firstOrNull { it.id == translationId } ?: return
         picker = PassagePicker(suggestions, translation, shownIds, chosenIds, openedTopics, held)
-        layOut()
+        layOut(rise = opens)
+        opens = false
+    }
+
+    /** The cards in sight rise in, at once or when the suggestions are there. */
+    override fun opened() {
+        if (picker == null) {
+            opens = true
+            return
+        }
+        val page = pages?.current ?: return
+        val scroll = scrolls.getOrNull(page) ?: return
+        val column = columns.getOrNull(page) ?: return
+        val inSight = scroll.scrollY..(scroll.scrollY + scroll.height)
+        (0 until column.childCount).map(column::getChildAt)
+            .filter { it.visibility == View.VISIBLE && it.bottom > inSight.first && it.top < inSight.last }
+            .forEachIndexed { i, view -> riseIn(view, i) }
     }
 
     /** The suggestions could not be read: a calm line in their place, and nothing to choose. */
@@ -310,9 +345,9 @@ class OnboardingScreen(
 
     /**
      * Lays out every page again for the picker's translation: the recommendations at once, Topics
-     * and All a few cards a frame after them.
+     * and All a few cards a frame after them. The recommendations rise in with [rise].
      */
-    private fun layOut() {
+    private fun layOut(rise: Boolean = true) {
         val picker = picker ?: return
         steps.clear()
         cards.clear()
@@ -325,7 +360,7 @@ class OnboardingScreen(
         while (forYou.childCount > firstSuggested + 2) forYou.removeViewAt(firstSuggested)
         columns[TOPICS].removeAllViews()
         columns[ALL].removeAllViews()
-        addRecommendations(picker.shown)
+        addRecommendations(picker.shown, rise)
 
         val theme = theme()
         picker.topics.forEach { topic ->
@@ -368,7 +403,7 @@ class OnboardingScreen(
             gravity = Gravity.CENTER_VERTICAL
             addView(
                 Label(context, theme, TextStyle.OVERLINE, theme.palette.accent).apply {
-                    text = heading.topic.theme.titleIn(context, picker.translation.language)
+                    text = heading.topic.theme.name(interfaceLanguage)
                     setPadding(0, room, 0, room)
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
@@ -433,10 +468,10 @@ class OnboardingScreen(
     }
 
     /**
-     * Puts cards for [passages] at the end of the recommendations. They rise in on the move
-     * spring, each from a little further down than the one above, so they arrive one after another.
+     * Puts cards for [passages] at the end of the recommendations. With [rise] they rise in on the
+     * move spring, each from a little further down than the one above, so they arrive one after another.
      */
-    private fun addRecommendations(passages: List<SuggestedPassage>) {
+    private fun addRecommendations(passages: List<SuggestedPassage>, rise: Boolean = true) {
         val picker = picker ?: return
         val theme = theme()
         val forYou = columns[FOR_YOU]
@@ -444,7 +479,7 @@ class OnboardingScreen(
             val card = card(passage, FOR_YOU)
             // Before the more and add-own buttons.
             forYou.addView(card, forYou.childCount - 2, spaced(theme, Metrics.SPACE_M))
-            riseIn(card, i)
+            if (rise) riseIn(card, i)
         }
         more?.visibility = if (picker.hasMore) View.VISIBLE else View.GONE
         followChoices()
@@ -579,6 +614,7 @@ class OnboardingScreen(
      */
     fun add(passage: AddedPassage) {
         added = added + passage
+        esvFold?.show(showsEsv())
         val forYou = columns.getOrNull(FOR_YOU) ?: return
         val card = addedCard(added.lastIndex)
         forYou.addView(card, added.lastIndex, spaced(theme(), Metrics.SPACE_M))
@@ -593,7 +629,8 @@ class OnboardingScreen(
         val passage = added[index]
         lateinit var card: SuggestionCard
         card = SuggestionCard(
-            columns[FOR_YOU].context, theme(), clock, TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage),
+            columns[FOR_YOU].context, theme(), clock, 
+            EsvCredit.named(TranslationNames.title(passage.passage.address, passage.translationId, interfaceLanguage), passage.translationId),
             passage.passage.text?.let(SuggestionText::plain),
         ) {
             added = added.mapIndexed { i, other -> if (i == index) other.copy(chosen = !other.chosen) else other }

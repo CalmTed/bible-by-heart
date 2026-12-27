@@ -72,8 +72,8 @@ class ErrorCountsNeverShownTest {
         val ERROR_FIELDS = Regex("""\b(errorCount|errorKinds|wrongAddresses|wrongPassageIds|wrongWords)\b""")
 
         /**
-         * The files that may read a test's errors: storing them, moving them over from the old
-         * app, and turning them into guidance (what to repeat, hard words, decoys, level-ups).
+         * The files that may read a test's errors: storing them, syncing them, moving them over from
+         * the old app, and turning them into guidance (what to repeat, hard words, decoys, level-ups).
          * A screen that needs them gets the guidance, never the errors.
          */
         val ERROR_READERS = setOf(
@@ -86,6 +86,7 @@ class ErrorCountsNeverShownTest {
             "stats/DaySummary.kt",
             "stats/PassageTotals.kt",
             "stats/StatsRepeat.kt",
+            "sync/SyncForm.kt",
             "training/ErrorWords.kt",
             "training/FinishSummary.kt",
             "training/Level10Generator.kt",

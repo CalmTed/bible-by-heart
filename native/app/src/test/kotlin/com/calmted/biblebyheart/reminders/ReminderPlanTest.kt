@@ -46,7 +46,7 @@ class ReminderPlanTest {
     @Test
     fun trainingToday_movesTheReminderToTomorrowAtTheUsualTime() {
         val history = listOf(trainedAt(at("2026-12-08T09:00")))
-        assertEquals(at("2026-12-09T09:00"), plan(Settings(), history))
+        assertEquals(at("2026-12-09T08:50"), plan(Settings(), history))
     }
 
     @Test

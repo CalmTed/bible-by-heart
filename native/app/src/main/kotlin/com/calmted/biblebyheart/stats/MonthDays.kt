@@ -116,6 +116,7 @@ class MonthDays(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val month = month ?: return
+        val time = time ?: return
         val gap = theme.dp(Metrics.SPACE_XS)
         val column = (width - paddingLeft - paddingRight) / WEEK.toFloat()
         val dayHeight = theme.dp(DAY_HEIGHT)
@@ -126,7 +127,7 @@ class MonthDays(
             val cell = offset + day.date.dayOfMonth - 1
             val centerX = paddingLeft + column * (cell % WEEK + 0.5f)
             val centerY = paddingTop + (cell / WEEK) * (dayHeight + gap) + dayHeight / 2f
-            numberPaint.color = if (day.trained) theme.palette.text else theme.palette.textSecond
+            numberPaint.color = if (day.trained) theme.palette.onAccent(time.shade(day.date)) else theme.palette.textSecond
             canvas.drawText(day.date.dayOfMonth.toString(), centerX, centerY - (metrics.ascent + metrics.descent) / 2, numberPaint)
         }
     }

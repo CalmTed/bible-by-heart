@@ -1,7 +1,7 @@
 name: Submit production to Play Store
 
 # A push to production builds the native app, signs it with the upload key and releases it on
-# the Play production track. It replaces the Expo workflow. Secrets: BBH_UPLOAD_KEYSTORE_BASE64
+# the Play production track. Secrets: BBH_UPLOAD_KEYSTORE_BASE64
 # (the .jks file, base64), BBH_UPLOAD_STORE_PASSWORD, BBH_UPLOAD_KEY_ALIAS, BBH_UPLOAD_KEY_PASSWORD
 # and PLAY_SERVICE_ACCOUNT_JSON (a service account with release rights in the Play Console).
 

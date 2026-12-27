@@ -4,7 +4,6 @@ import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.TestLevel
 import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.text.PassageText
-import java.text.Collator
 
 /**
  * Level 3's "in order" kind: the passage cut into [Phrases], every phrase missing, put back in
@@ -24,12 +23,11 @@ object Level32Generator {
         val range = if (Phrases.of(words).size <= MOST_PHRASES) null else sentenceRun(input, passage, text, words)
         val asked = Phrases.wordsOf(text, range)
         val phrases = Phrases.within(words, asked.first, asked.last + 1)
-        val collator = Collator.getInstance()
         return PlannedTest(
             passageId = passage.id,
             level = TestLevel.L32,
             question = TestQuestion(
-                missingWords = phrases.sortedWith(compareBy(collator) { phraseText(words, it) }).map { it.first },
+                missingWords = BankOrder.sorted(phrases, passage) { phraseText(words, it) }.map { it.first },
                 sentences = range,
             ),
         )

@@ -43,31 +43,31 @@ class HomeSummaryDeviceTest {
     )
 
     @Test
-    fun theWeekCountsTheVersesOfDeletedPassagesToo() {
-        val (db, parts) = open("home-week")
+    fun theDaysCountTheVersesOfDeletedPassagesToo() {
+        val (db, parts) = open("home-days")
         db.use {
             parts.passages.save(passage("kept", Address(42, 3, 16, 3, 18)))
             parts.passages.save(passage("gone", Address(19, 23, 1)))
             parts.history.append(test("kept", now - 60_000))
             parts.history.append(test("gone", now - 50_000))
             assertTrue(parts.passages.delete("gone"))
-            val week = HomeSummary.load(parts, now, kyiv).week
-            assertEquals(WeeklyMetric.VERSES, week?.metric)
-            assertEquals(LocalDate.of(2026, 12, 7), week?.today)
-            assertEquals(listOf(4, 0, 0, 0, 0, 0, 0), week?.days?.map { it.total })
+            val days = HomeSummary.load(parts, now, kyiv).days
+            assertEquals(WeeklyMetric.VERSES, days?.metric)
+            assertEquals(LocalDate.of(2026, 12, 7), days?.today)
+            assertEquals(listOf(4, 0, 0, 0, 0, 0, 0), days?.days?.map { it.total })
         }
     }
 
     @Test
-    fun anUnreadablePassageLeavesOutOnlyTheWeek() {
-        val (db, parts) = open("home-week-damaged")
+    fun anUnreadablePassageLeavesOutOnlyTheDays() {
+        val (db, parts) = open("home-days-damaged")
         db.use {
             parts.passages.save(passage("p1", Address(42, 3, 16)))
             parts.history.append(test("p1", now - 60_000))
             db.execSQL("UPDATE passages SET level = 9")
             assertTrue("a damaged record can still be deleted", parts.passages.delete("p1"))
             val home = HomeSummary.load(parts, now, kyiv)
-            assertNull(home.week)
+            assertNull(home.days)
             assertTrue(home.streak.today)
         }
     }

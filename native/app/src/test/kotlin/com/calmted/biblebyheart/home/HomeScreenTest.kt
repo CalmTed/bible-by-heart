@@ -29,22 +29,22 @@ class HomeScreenTest {
 
     @Test
     fun barsWithRoomEnoughLeaveThePictureAsItIs() {
-        assertEquals(240, HomeScreen.shrunkLogo(logo = 240, bars = 200, least = 120, gone = 96))
+        assertEquals(240, HomeScreen.shrunkLogo(logo = 240, chart = 200, least = 120, gone = 96))
     }
 
     @Test
     fun barsShortOfRoomTakeItFromThePicture() {
         // The bars lack 70 pixels: the picture gives them up.
-        assertEquals(170, HomeScreen.shrunkLogo(logo = 240, bars = 50, least = 120, gone = 96))
+        assertEquals(170, HomeScreen.shrunkLogo(logo = 240, chart = 50, least = 120, gone = 96))
     }
 
     @Test
     fun aPictureThatWouldBeAStampIsLeftOut() {
-        assertEquals(0, HomeScreen.shrunkLogo(logo = 140, bars = 50, least = 120, gone = 96))
+        assertEquals(0, HomeScreen.shrunkLogo(logo = 140, chart = 50, least = 120, gone = 96))
     }
 
     @Test
     fun aPictureLeftOutStaysOut() {
-        assertEquals(0, HomeScreen.shrunkLogo(logo = 0, bars = 10, least = 120, gone = 96))
+        assertEquals(0, HomeScreen.shrunkLogo(logo = 0, chart = 10, least = 120, gone = 96))
     }
 }

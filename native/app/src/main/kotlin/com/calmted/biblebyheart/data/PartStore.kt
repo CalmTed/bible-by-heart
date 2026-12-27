@@ -17,6 +17,7 @@ class PartStore<T : Any> internal constructor(
     private val clock: () -> Long,
     private val table: String,
     private val rows: PartRows<T>,
+    private val writes: LocalWrites = LocalWrites(),
 ) {
     /** Every record that is not deleted, in the order they were first saved. */
     fun all(): List<T> = query("SELECT * FROM $table WHERE deleted = 0 ORDER BY rowid")
@@ -43,7 +44,17 @@ class PartStore<T : Any> internal constructor(
         val saved = rows.live(record, nextUpdatedAt(id))
         val values = rows.write(saved)
         if (db.update(table, values, "id = ?", arrayOf(id)) == 0) db.insertOrThrow(table, null, values)
+        writes.add()
         saved
+    }
+
+    /**
+     * Stores [record] as it came from the account, with its own `updatedAt`, deletion and the record
+     * it was joined into, new or replacing the one with its id.
+     */
+    fun putSynced(record: T) = db.inTransaction {
+        val values = rows.write(record)
+        if (db.update(table, values, "id = ?", arrayOf(rows.id(record))) == 0) db.insertOrThrow(table, null, values)
     }
 
     /** Marks the record with [id] deleted. False when there is no live record with that id. */
@@ -57,6 +68,7 @@ class PartStore<T : Any> internal constructor(
             put("deleted", 1)
             put("updated_at", nextUpdatedAt(id))
         }
+        writes.add()
         db.update(table, values, "id = ?", arrayOf(id)) == 1
     }
 

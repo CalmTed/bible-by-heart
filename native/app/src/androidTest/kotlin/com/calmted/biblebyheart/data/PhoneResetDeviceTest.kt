@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import java.time.ZoneOffset
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.Executor
@@ -72,12 +73,12 @@ class PhoneResetDeviceTest {
     @Test
     fun removingHistoryEmptiesItAndWhatIsCountedFromItAndKeepsTheRest() {
         val (file, storage) = filled("reset-history")
-        assertFalse(read(storage) { it.history.lastTrainedAt() }.isEmpty())
+        assertFalse(read(storage) { it.history.lastTrained(ZoneOffset.UTC) }.isEmpty())
 
         assertTrue(done(storage::removeHistory).isSuccess)
 
         assertTrue(read(storage) { it.history.all() }.isEmpty())
-        assertTrue(read(storage) { it.history.lastTrainedAt() }.isEmpty())
+        assertTrue(read(storage) { it.history.lastTrained(ZoneOffset.UTC) }.isEmpty())
         assertEquals(listOf("p1", "p2"), read(storage) { it.passages.all().map { p -> p.id } })
         assertTrue(read(storage) { it.settings.read().developerMode })
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->

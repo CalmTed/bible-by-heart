@@ -1,13 +1,16 @@
 package com.calmted.biblebyheart
 
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.address.AddressPickerScreen
 import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.LevelRange
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
@@ -27,6 +30,7 @@ import com.calmted.biblebyheart.stats.DayScreen
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.Streak
+import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.training.FinishScreen
 import com.calmted.biblebyheart.training.TrainingScreen
 import com.calmted.biblebyheart.translations.OwnText
@@ -69,22 +73,26 @@ class AppScreensTest {
         loadTags = {},
         saveNewPassage = { id, _, _, onSaved -> savedIn += id; onSaved(Result.success(Unit)) },
         loadPassage = { _, _ -> },
-        saveChangedPassage = { _, _, _, _, _, _, _ -> },
+        saveChangedPassage = { _, _, _, _, _, _, _, _ -> },
         loadPassageAbout = { _, _ -> },
         saveLevel = { _, _, _ -> },
         keepReport = { text, email, screen, onKept -> reports += text to screen; reportEmails += email; keeping = onKept },
-        loadAccountEmail = { onLoaded -> onLoaded(Result.success("")) },
+        accountNews = AccountNews(),
+        loadAccount = { onLoaded -> onLoaded(Result.success(null)) },
+        renameAccount = { _, _ -> },
         loadPassages = {},
         chooseOrder = { _, _ -> },
         showWholeText = { _, _, _ -> },
         chooseFilter = { _, _ -> },
         changePassage = { _, _, _ -> },
         loadHome = {},
+        loadHomeMessages = {},
+        closeHomeMessage = {},
         chooseTrainMode = { id, onStored -> chosenModes += id; modeStored = onStored },
         loadTrainModes = {},
         addTrainMode = { _, _ -> },
         loadTrainMode = { _, _ -> },
-        saveTrainMode = { _, _ -> },
+        saveTrainMode = { _, _, _ -> },
         deleteTrainMode = { _, _ -> },
         planTraining = { _, _, _ -> },
         storeTraining = {},
@@ -96,7 +104,10 @@ class AppScreensTest {
         loadDay = { day, _ -> dayLoads += day },
         today = { LocalDate.of(2026, 12, 7) },
         loadSettings = {},
-        changeSettings = { _, _ -> },
+        changeSettings = { change, onStored ->
+            settings = change(settings)
+            onStored(Result.success(settings))
+        },
         relook = {},
         loadLog = { onLoaded -> onLoaded(Result.success(emptyList())) },
         clearLog = {},
@@ -107,15 +118,18 @@ class AppScreensTest {
         loadTagPage = { _ -> },
         loadTagDetail = { _, _ -> },
         setPassageTagged = { _, _, _, _ -> },
-        logIn = { _, _, _ -> },
-        createAccount = { _, _, _, _ -> },
+        requestCode = { _, _ -> },
+        logInWithCode = { _, _, _ -> },
         logInWithGoogle = { },
-        requestPasswordReset = { _, _ -> },
-        confirmPasswordReset = { _, _, _ -> },
         logOut = { _ -> },
         deleteAccount = { _, _ -> },
         resetPhone = { _, _ -> },
         joinPassages = { _, _, _ -> },
+        sync = SyncDriver({ _, _, _ -> }, { _, _ -> }, { 0L }, { }),
+        chooseSync = { _, _, _ -> },
+        syncToAsk = { },
+        turnStatistics = { _, _ -> },
+        loadSyncQuestion = { },
     )
 
     /** The days the day screen asked for, in order. */
@@ -160,7 +174,7 @@ class AppScreensTest {
     }
 
     private val display = object : Navigator.Display {
-        override fun show(screen: Screen) {}
+        override fun show(screen: Screen, opens: Boolean) {}
         override fun push(screen: Screen) {}
         override fun pop(to: Screen) {}
         override fun drag(to: Screen, share: Float) {}
@@ -552,6 +566,9 @@ class AppScreensTest {
         assertEquals(AddressPick(), (screens.addressPicker(ShippedTranslations.KJV, beyond) as AddressPickerScreen).pick)
     }
 
+    /** The settings as [AppScreens] last stored them. */
+    private var settings = Settings()
+
     @Test
     fun aSessionFromHomeEndsInItsSummaryAndContinuesHome() {
         val navigator = start(screens.home())
@@ -569,6 +586,10 @@ class AppScreensTest {
         assertEquals(listOf("p1", "p2"), takenLevels)
         assertTrue(stored)
         assertFalse(finish.declined)
+        var chosen = false
+        finish.chooseTarget(LevelTarget.WORDS) { chosen = true }
+        assertEquals(LevelTarget.WORDS, settings.levelTarget)
+        assertTrue(chosen)
         finish.continueOn()
         assertEquals(listOf(AppScreens.HOME), navigator.kinds())
     }
@@ -771,7 +792,7 @@ class AppScreensTest {
     fun everyKindIsBuiltAgainAsItselfAndAnUnknownKindIsNot() {
         val kinds = listOf(
             AppScreens.MOVE_MISSED, AppScreens.COPY_MOVED, AppScreens.WELCOME, AppScreens.ONBOARDING, AppScreens.SUGGESTED, AppScreens.HOME, AppScreens.PASSAGE_LIST, AppScreens.ADDRESS_PICKER, AppScreens.PASSAGE_EDITOR,
-            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.LOG, AppScreens.REPORT, AppScreens.TRY_MOVE_MISSED, AppScreens.TRY_COPY_MOVED,
+            AppScreens.PASSAGE_FILTERS, AppScreens.TRAINING, AppScreens.FINISH, AppScreens.STATS, AppScreens.CALENDAR, AppScreens.CALENDAR_DAY, AppScreens.SETTINGS, AppScreens.LOG, AppScreens.REPORT, AppScreens.TRY_MOVE_MISSED, AppScreens.TRY_COPY_MOVED, AppScreens.SYNC_QUESTION, AppScreens.SYNC, AppScreens.TRY_SYNC_QUESTION,
         )
         assertEquals(kinds, kinds.map { screens.screen(it)?.kind })
         assertNull(screens.screen("unknown"))

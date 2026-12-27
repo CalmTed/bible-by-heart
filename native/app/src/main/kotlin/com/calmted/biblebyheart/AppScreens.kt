@@ -7,11 +7,10 @@ import com.calmted.biblebyheart.StartRoute.Route
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.address.AddressPick
 import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.account.GoogleOutcome
-import com.calmted.biblebyheart.account.PasswordResetConfirmScreen
-import com.calmted.biblebyheart.account.PasswordResetRequestScreen
-import com.calmted.biblebyheart.account.RegisterScreen
+import com.calmted.biblebyheart.account.EmailCodeScreen
 import com.calmted.biblebyheart.account.SignInScreen
 import com.calmted.biblebyheart.settings.UserScreen
 import com.calmted.biblebyheart.address.AddressPickerScreen
@@ -29,6 +28,7 @@ import com.calmted.biblebyheart.data.TrainMode
 import com.calmted.biblebyheart.feedback.ReportScreen
 import com.calmted.biblebyheart.home.HomeScreen
 import com.calmted.biblebyheart.home.HomeSummary
+import com.calmted.biblebyheart.home.KeptMessages
 import com.calmted.biblebyheart.oldapp.CopyMovedScreen
 import com.calmted.biblebyheart.oldapp.MoveMissedScreen
 import com.calmted.biblebyheart.onboarding.AddedPassage
@@ -38,6 +38,7 @@ import com.calmted.biblebyheart.onboarding.PassagePicker
 import com.calmted.biblebyheart.onboarding.WelcomePoint
 import com.calmted.biblebyheart.onboarding.WelcomeSection
 import com.calmted.biblebyheart.onboarding.WelcomeScreen
+import com.calmted.biblebyheart.ui.AppLanguage
 import com.calmted.biblebyheart.ui.art.CheckIcon
 import com.calmted.biblebyheart.ui.art.CloseIcon
 import com.calmted.biblebyheart.passages.EditedText
@@ -71,6 +72,13 @@ import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.StatsScreen
 import com.calmted.biblebyheart.stats.StatsSummary
+import com.calmted.biblebyheart.sync.SyncChoice
+import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncQuestion
+import com.calmted.biblebyheart.sync.SyncQuestionScreen
+import com.calmted.biblebyheart.sync.OtherAccount
+import com.calmted.biblebyheart.sync.OtherRecords
+import com.calmted.biblebyheart.sync.SyncScreen
 import java.time.LocalDate
 import java.time.YearMonth
 import com.calmted.biblebyheart.suggestions.SuggestionKey
@@ -126,7 +134,8 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * to a passage. All four call back on the main thread once stored. A filter chosen reaches the passage list below at once.
  * The bug on almost every screen opens the report form; [keepReport] keeps a report written there,
  * named by the screen it was opened from, and calls back on the main thread once it is kept.
- * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight; a
+ * Home shows what [loadHome] hands over, on the main thread, each time it comes into sight, and
+ * Fedir's messages [loadHomeMessages] hands over, a closed one kept by [closeHomeMessage]; a
  * train mode chosen there is stored by [chooseTrainMode], which calls back on the main thread
  * once stored, and training opens after it. Training asks the tests [planTraining] hands over, on
  * the main thread, of one passage when it is given one, the saved session again when it is given
@@ -141,7 +150,7 @@ import com.calmted.biblebyheart.ui.theme.Theme
  * The translation new passages start in is chosen on a page of its own, which stores it through the same two.
  * The developer group of settings opens what a person seldom reaches, to try it: home and a finished
  * session celebrating a sample milestone, the welcome, and the notes about the old app's data.
- * The sign-in and register forms make their calls through [logIn], [createAccount] and [logInWithGoogle], which call back on the main thread.
+ * The sign-in forms make their calls through [requestCode], [logInWithCode] and [logInWithGoogle], which call back on the main thread.
  * [theme] is asked only when a screen builds its view. [navigator] is set once, right after the navigator is made with one of these screens.
  */
 class AppScreens(
@@ -163,23 +172,24 @@ class AppScreens(
     private val loadPassage: (id: String, onLoaded: (Result<Passage?>) -> Unit) -> Unit,
     private val loadPassageAbout: (id: String, onLoaded: (Result<PassageAbout?>) -> Unit) -> Unit,
     private val saveChangedPassage: (
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
+        id: String, opened: Passage, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) -> Unit,
     private val saveLevel: (id: String, level: PassageLevel, onSaved: (Result<Unit>) -> Unit) -> Unit,
     private val keepReport: (text: String, email: String?, screen: String, onKept: (Result<Unit>) -> Unit) -> Unit,
-    private val loadAccountEmail: (onLoaded: (Result<String>) -> Unit) -> Unit,
     private val loadPassages: (onLoaded: (Result<SavedPassages>) -> Unit) -> Unit,
     private val chooseOrder: (order: PassageOrder, onStored: () -> Unit) -> Unit,
     private val showWholeText: (id: String, whole: Boolean, onStored: () -> Unit) -> Unit,
     private val chooseFilter: (filter: PassageFilter, onStored: () -> Unit) -> Unit,
     private val changePassage: (id: String, change: PassageChange, onStored: () -> Unit) -> Unit,
     private val loadHome: (onLoaded: (Result<HomeSummary>) -> Unit) -> Unit,
+    private val loadHomeMessages: (onLoaded: (KeptMessages) -> Unit) -> Unit,
+    private val closeHomeMessage: (id: String) -> Unit,
     private val chooseTrainMode: (id: String, onStored: () -> Unit) -> Unit,
     private val loadTrainModes: (onLoaded: (Result<TrainModesPage>) -> Unit) -> Unit,
     private val addTrainMode: (name: String, onStored: () -> Unit) -> Unit,
     private val loadTrainMode: (id: String, onLoaded: (Result<TrainModeEdit.Loaded?>) -> Unit) -> Unit,
-    private val saveTrainMode: (TrainMode, onStored: () -> Unit) -> Unit,
+    private val saveTrainMode: (opened: TrainMode, edited: TrainMode, onStored: () -> Unit) -> Unit,
     private val deleteTrainMode: (TrainMode, onDeleted: (Boolean) -> Unit) -> Unit,
     private val planTraining: (passageIds: List<String>, saved: SavedTraining?, onPlanned: (Result<TrainingPlan.Session>) -> Unit) -> Unit,
     private val storeTraining: (TrainingResults) -> Unit,
@@ -202,15 +212,21 @@ class AppScreens(
     private val loadTagPage: (onLoaded: (Result<TagsPage>) -> Unit) -> Unit,
     private val loadTagDetail: (id: String, onLoaded: (Result<TagDetail?>) -> Unit) -> Unit,
     private val setPassageTagged: (tagId: String, passageId: String, on: Boolean, onStored: () -> Unit) -> Unit,
-    private val logIn: (email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
-    private val createAccount: (userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val requestCode: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val logInWithCode: (email: String, code: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logInWithGoogle: (onEnded: (GoogleOutcome) -> Unit) -> Unit,
-    private val requestPasswordReset: (email: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
-    private val confirmPasswordReset: (code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
+    private val accountNews: AccountNews,
+    private val loadAccount: (onLoaded: (Result<AccountSummary?>) -> Unit) -> Unit,
+    private val renameAccount: (name: String, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val logOut: (onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val deleteAccount: (wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) -> Unit,
     private val resetPhone: (what: PhoneReset, onDone: (done: Boolean) -> Unit) -> Unit,
     private val joinPassages: (firstId: String, otherId: String, onJoined: (Result<Passage?>) -> Unit) -> Unit,
+    private val sync: SyncDriver,
+    private val chooseSync: (SyncChoice, OtherRecords?, onGone: () -> Unit) -> Unit,
+    private val syncToAsk: (onRead: (Boolean) -> Unit) -> Unit,
+    private val loadSyncQuestion: (onRead: (SyncQuestion) -> Unit) -> Unit,
+    private val turnStatistics: (on: Boolean, onStored: (Boolean) -> Unit) -> Unit,
 ) : SavedStack.Factory {
     lateinit var navigator: Navigator
 
@@ -344,6 +360,9 @@ class AppScreens(
     fun home(milestone: Milestone? = null): Screen = HomeScreen(
         HOME, theme, clock,
         if (milestone == null) loadHome else { onLoaded -> loadHome { onLoaded(it.map { s -> s.copy(milestone = milestone) }) } },
+        AppLanguage.of(interfaceLanguage.code) ?: AppLanguage.ENGLISH,
+        loadHomeMessages,
+        closeHomeMessage,
         train = { modeId ->
             if (modeId == null) {
                 navigator.push(training())
@@ -423,7 +442,7 @@ class AppScreens(
             loadTags,
             changeAddress = { id, at -> navigator.push(addressPicker(id, at?.let(AddressPick::of) ?: AddressPick())) },
             save = if (passageId == null) {
-                { id, chosen, chosenTags, _, _, onSaved ->
+                { _, id, chosen, chosenTags, _, _, onSaved ->
                     // Asked when saving, as the stack is only there once it is restored.
                     val below = navigator.screens.let { it.getOrNull(it.indexOf(editor) - 1) } as? OnboardingScreen
                     if (below != null) {
@@ -434,7 +453,10 @@ class AppScreens(
                     }
                 }
             } else {
-                { id, chosen, chosenTags, picked, repeat, onSaved -> saveChangedPassage(passageId, id, chosen, chosenTags, picked, repeat, onSaved) }
+                { opened, id, chosen, chosenTags, picked, repeat, onSaved ->
+                    if (opened == null) onSaved(Result.failure(IllegalStateException("the passage is not read yet")))
+                    else saveChangedPassage(passageId, opened, id, chosen, chosenTags, picked, repeat, onSaved)
+                }
             },
             // Saving or deleting takes a moment; the editor closes only if it is still where the person is.
             done = {
@@ -548,6 +570,7 @@ class AppScreens(
             repeat = { ids -> if (navigator.top === finish) navigator.replace(navigator.screens.dropLast(1) + training(ids)) },
             open = { id -> navigator.push(passageEditor(passageId = id)) },
             takeLevels = takeLevels,
+            chooseTarget = { target, onStored -> changeSettings({ it.copy(levelTarget = target) }) { onStored() } },
             notifications = notifications,
             report = reportFrom(FINISH),
             restoredScrollY = restoredScrollY,
@@ -561,6 +584,7 @@ class AppScreens(
         openLevel = { level -> navigator.push(passageList(LevelRange(level, level))) },
         repeat = { ids -> navigator.push(training(ids)) },
         report = reportFrom(STATS),
+        sync = sync,
         restoredScrollY = restoredScrollY,
     )
 
@@ -586,10 +610,23 @@ class AppScreens(
         restoredScrollY = restoredScrollY,
     )
 
-    /** The signed-in account, with sign-out and delete. */
-    fun user(account: AccountSummary): Screen = UserScreen(
-        USER, theme, clock, account, logOut, deleteAccount, relook,
-    )
+    /** The signed-in account, with its name to change, sign-out and delete; signed out, it goes back to where it was opened from. */
+    fun user(): Screen {
+        lateinit var user: Screen
+        user = UserScreen(
+            USER, theme, clock, accountNews, loadAccount, renameAccount, logOut, deleteAccount,
+            left = { phoneWiped ->
+                if (phoneWiped) startAgain() else if (navigator.top === user) navigator.pop()
+            },
+        )
+        return user
+    }
+
+    /** Opens the app as a new install does, every screen built again, after the phone's data is gone. */
+    private fun startAgain() {
+        navigator.replace(listOf(welcome(opening = true)))
+        relook()
+    }
 
     fun settings(restoredScrollY: Int = 0): Screen {
         lateinit var screen: SettingsScreen
@@ -599,19 +636,24 @@ class AppScreens(
             openTags = { navigator.push(tags()) },
             openTranslation = { navigator.push(translationDefault { screen.translationChosen(it) }) },
             openSignIn = { navigator.push(signIn()) },
-            openUser = { navigator.push(user(it)) },
+            openUser = { navigator.push(user()) },
+            accountNews = accountNews,
+            loadAccount = loadAccount,
             tries = tries(),
             openLog = { navigator.push(log()) },
             saveBackup = saveBackup,
             pickBackup = pickBackup,
             restoreBackup = restoreBackup,
             addSwipeTag = addSwipeTag,
+            sync = sync,
+            openSyncQuestion = { openSyncQuestion() },
+            openSync = { navigator.push(syncScreen()) },
+            turnStatistics = turnStatistics,
             // Every screen shows the state as it is now: the app is built again, and after Reset all
             // it opens on the welcome as a new install does.
             reset = { what, onDone ->
                 resetPhone(what) { done ->
-                    if (done && what == PhoneReset.ALL) navigator.replace(listOf(welcome(opening = true)))
-                    if (done) relook()
+                    if (done) if (what == PhoneReset.ALL) startAgain() else relook()
                     onDone(done)
                 }
             },
@@ -661,49 +703,64 @@ class AppScreens(
         TRANSLATION_DEFAULT, theme, clock, translations, loadSettings, changeSettings, chosen, restoredScrollY,
     )
 
-    /**
-     * The sign-in form; a sign-in that works goes back to settings, Create account opens the register
-     * form and Forgot your password opens the reset request.
-     */
+    /** The sign-in form: a code that went out opens its form; a sign-in with Google goes back to where it was opened from. */
     fun signIn(): Screen {
         lateinit var form: Screen
         form = SignInScreen(
-            SIGN_IN, theme, clock, logIn, logInWithGoogle,
-            openRegister = { navigator.push(register()) },
-            openReset = { navigator.push(passwordReset()) },
+            SIGN_IN, theme, clock, requestCode, logInWithGoogle,
             // The answer takes a moment; the person may have gone elsewhere meanwhile.
-            done = { if (navigator.top === form) navigator.pop() },
+            openCode = { email -> if (navigator.top === form) navigator.push(emailCode(email)) },
+            done = { if (navigator.top === form && navigator.pop()) askSync() },
         )
         return form
     }
 
-    /** The reset request: an email gets the link; its next step opens the form for the code. */
-    fun passwordReset(): Screen = PasswordResetRequestScreen(
-        PASSWORD_RESET, theme, clock, requestPasswordReset,
-        openConfirm = { navigator.push(passwordResetConfirm()) },
-    )
+    /** After a sign-in: the question before the first sync, unless it was answered for this sign-in. */
+    private fun askSync() {
+        syncToAsk { ask -> if (ask) openSyncQuestion() }
+    }
+
+    /** Opens the question before the first sync, once it is known whose records the phone holds. */
+    private fun openSyncQuestion() {
+        val from = navigator.top
+        loadSyncQuestion { asked -> if (navigator.top === from) navigator.push(syncQuestion(asked)) }
+    }
 
     /**
-     * The form for the code from the email and a new password, with [code] filled in when the app
-     * was opened from the email's link; its Sign in button goes back to the sign-in form.
+     * The question before the first sync, as [asked] on this phone; any answer goes back to where it
+     * was opened from. Restored, it is the plain one, also with another account's records: a
+     * sync stops before sending such records, and the question is asked again.
      */
-    fun passwordResetConfirm(code: String = ""): Screen = PasswordResetConfirmScreen(
-        PASSWORD_RESET_CONFIRM, theme, clock, confirmPasswordReset,
-        signIn = { navigator.pop() && navigator.pop() },
-        prefilled = code,
-    )
+    fun syncQuestion(asked: SyncQuestion = SyncQuestion()): Screen {
+        lateinit var question: Screen
+        question = SyncQuestionScreen(SYNC_QUESTION, theme, clock, asked) { choice, records ->
+            // Someone else's language and look leave with their records, so the app is built again.
+            chooseSync(choice, records, relook)
+            if (navigator.top === question) navigator.pop()
+        }
+        return question
+    }
 
-    /**
-     * The form for a new account, opened from the sign-in form: its Sign in button goes back there,
-     * and a sign-in with Google goes back to where that form was opened from.
-     */
-    fun register(): Screen {
+    /** How sync with the account stands; turning it off goes back to the settings. */
+    fun syncScreen(): Screen {
+        lateinit var shown: Screen
+        shown = SyncScreen(
+            SYNC, theme, clock, sync,
+            turnOff = {
+                chooseSync(SyncChoice.NOT_NOW, null) {}
+                if (navigator.top === shown) navigator.pop()
+            },
+            report = reportFrom(SYNC),
+        )
+        return shown
+    }
+
+    /** The form for the code sent to [email]; a sign-in that works goes back past the sign-in form too. */
+    fun emailCode(email: String): Screen {
         lateinit var form: Screen
-        form = RegisterScreen(
-            REGISTER, theme, clock, createAccount, logInWithGoogle,
-            signIn = { navigator.back() },
-            // The answer takes a moment; the person may have gone elsewhere meanwhile.
-            done = { if (navigator.top === form) navigator.pop() && navigator.pop() },
+        form = EmailCodeScreen(
+            EMAIL_CODE, theme, clock, email, logInWithCode, requestCode,
+            done = { if (navigator.top === form && navigator.pop() && navigator.pop()) askSync() },
         )
         return form
     }
@@ -713,7 +770,7 @@ class AppScreens(
      * [withAccount] with the account's email ticked for a reply.
      */
     fun report(from: String, sent: Boolean = false, withAccount: Boolean = false, restoredScrollY: Int = 0): Screen = ReportScreen(
-        REPORT, theme, clock, from, sent, withAccount, keepReport, loadAccountEmail,
+        REPORT, theme, clock, from, sent, withAccount, keepReport, accountNews, loadAccount,
         close = { navigator.back() },
         restoredScrollY = restoredScrollY,
     )
@@ -736,7 +793,13 @@ class AppScreens(
         Action(R.string.settings_try_welcome) { navigator.push(welcome(opening = true)) },
         Action(R.string.settings_try_move_missed) { navigator.push(tryMoveMissed()) },
         Action(R.string.settings_try_copy_moved) { navigator.push(tryCopyMoved()) },
+        Action(R.string.settings_try_sync_question) { navigator.push(trySyncQuestion()) },
+        Action(R.string.settings_try_sync_question_other) { navigator.push(trySyncQuestion(SAMPLE_OTHER_ACCOUNT)) },
     )
+
+    /** The question before the first sync, as it is asked, with [other] as a sample; any answer only goes back, nothing is stored. */
+    fun trySyncQuestion(other: OtherAccount? = null): Screen =
+        SyncQuestionScreen(if (other == null) TRY_SYNC_QUESTION else TRY_SYNC_QUESTION_OTHER, theme, clock, SyncQuestion(other)) { _, _ -> navigator.back() }
 
     /** The note about old data not moved, with a sample reason; its buttons only go back. */
     fun tryMoveMissed(): Screen = MoveMissedScreen(
@@ -788,6 +851,7 @@ class AppScreens(
         TAGS -> tags(ScrollPosition.savedY(state))
         TAG -> TagScreen.tagIdOf(state)?.let { tag(it, ScrollPosition.savedY(state)) }
         LOG -> log(ScrollPosition.savedY(state))
+        EMAIL_CODE -> EmailCodeScreen.emailOf(state)?.let(::emailCode)
         else -> screen(kind)
     }
 
@@ -816,10 +880,12 @@ class AppScreens(
         REPORT -> report(HOME)
         TRY_MOVE_MISSED -> tryMoveMissed()
         TRY_COPY_MOVED -> tryCopyMoved()
+        TRY_SYNC_QUESTION -> trySyncQuestion()
+        TRY_SYNC_QUESTION_OTHER -> trySyncQuestion(SAMPLE_OTHER_ACCOUNT)
         SIGN_IN -> signIn()
-        REGISTER -> register()
-        PASSWORD_RESET -> passwordReset()
-        PASSWORD_RESET_CONFIRM -> passwordResetConfirm()
+        USER -> user()
+        SYNC_QUESTION -> syncQuestion()
+        SYNC -> syncScreen()
         else -> null
     }
 
@@ -850,15 +916,20 @@ class AppScreens(
         const val REPORT = "report"
         const val TRY_MOVE_MISSED = "try_move_missed"
         const val TRY_COPY_MOVED = "try_copy_moved"
+        const val TRY_SYNC_QUESTION = "try_sync_question"
+        const val TRY_SYNC_QUESTION_OTHER = "try_sync_question_other"
         const val SIGN_IN = "sign_in"
-        const val REGISTER = "register"
-        const val PASSWORD_RESET = "password_reset"
-        const val PASSWORD_RESET_CONFIRM = "password_reset_confirm"
+        const val EMAIL_CODE = "email_code"
+        const val SYNC_QUESTION = "sync_question"
+        const val SYNC = "sync"
         private const val LOG_TAG = "AppScreens"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 
         /** A reason as a failed move gives one: technical, never translated. */
         private const val SAMPLE_REASON = "IllegalStateException: a sample reason, from the developer group"
+
+        /** The sample for the question with another account's passages: three changes that never reached it. */
+        private val SAMPLE_OTHER_ACCOUNT = OtherAccount(unsynced = 3)
 
         /** One milestone of each kind, short and long streaks. */
         private val SAMPLE_MILESTONES = listOf(

@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.data.AppSchema
 import com.calmted.biblebyheart.data.Database
 import com.calmted.biblebyheart.data.DeviceStore
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
+import com.calmted.biblebyheart.sync.SyncChoice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +28,29 @@ class SessionStoreDeviceTest {
 
             store.clear()
             assertNull(store.load())
+        }
+    }
+
+    @Test
+    fun theChoiceAboutSyncGoesWithTheSignInAndANewSignInIsAskedAgain() {
+        Database.open(newFile("session-store-sync"), AppSchema.schema).use { db ->
+            val device = DeviceStore(db)
+            val store = SessionStore(device)
+            store.save(Session("a1", "r1"))
+            device.setSyncChoice(SyncChoice.ON)
+            device.setSyncedAt(42L)
+
+            store.save(Session("a2", "r2"))
+            assertEquals(SyncChoice.ON, device.syncChoice())
+            assertEquals(42L, device.syncedAt())
+
+            store.clear()
+            assertNull(device.syncChoice())
+            assertNull(device.syncedAt())
+
+            device.setSyncChoice(SyncChoice.NOT_NOW)
+            store.save(Session("a3", "r3"))
+            assertNull(device.syncChoice())
         }
     }
 

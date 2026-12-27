@@ -7,10 +7,10 @@ import com.calmted.biblebyheart.address.Address
 internal object PartRowShapes {
     val passages = PartRows<Passage>(
         id = { it.id },
-        live = { passage, updatedAt -> passage.copy(updatedAt = updatedAt, deleted = false) },
+        live = { passage, updatedAt -> passage.copy(updatedAt = updatedAt, deleted = false, joinedInto = null) },
         write = { passage ->
             ContentValues().apply {
-                putRecord(passage.id, passage.updatedAt, passage.deleted)
+                putRecord(passage.id, passage.updatedAt, passage.deleted, passage.joinedInto)
                 put("created_at", passage.createdAt)
                 put("translation_id", passage.translationId)
                 put("book", passage.address.book)
@@ -36,6 +36,7 @@ internal object PartRowShapes {
                 id = id,
                 updatedAt = row.long("updated_at"),
                 deleted = row.boolean("deleted"),
+                joinedInto = row.stringOrNull("joined_into"),
                 createdAt = row.long("created_at"),
                 translationId = row.stringOrNull("translation_id"),
                 address = try {
@@ -67,10 +68,10 @@ internal object PartRowShapes {
 
     val tags = PartRows<Tag>(
         id = { it.id },
-        live = { tag, updatedAt -> tag.copy(updatedAt = updatedAt, deleted = false) },
+        live = { tag, updatedAt -> tag.copy(updatedAt = updatedAt, deleted = false, joinedInto = null) },
         write = { tag ->
             ContentValues().apply {
-                putRecord(tag.id, tag.updatedAt, tag.deleted)
+                putRecord(tag.id, tag.updatedAt, tag.deleted, tag.joinedInto)
                 put("name", tag.name)
             }
         },
@@ -79,6 +80,7 @@ internal object PartRowShapes {
                 id = row.string("id"),
                 updatedAt = row.long("updated_at"),
                 deleted = row.boolean("deleted"),
+                joinedInto = row.stringOrNull("joined_into"),
                 name = row.string("name"),
             )
         },
@@ -86,10 +88,10 @@ internal object PartRowShapes {
 
     val trainModes = PartRows<TrainMode>(
         id = { it.id },
-        live = { mode, updatedAt -> mode.copy(updatedAt = updatedAt, deleted = false) },
+        live = { mode, updatedAt -> mode.copy(updatedAt = updatedAt, deleted = false, joinedInto = null) },
         write = { mode ->
             ContentValues().apply {
-                putRecord(mode.id, mode.updatedAt, mode.deleted)
+                putRecord(mode.id, mode.updatedAt, mode.deleted, mode.joinedInto)
                 put("name", mode.name)
                 put("built_in", mode.builtIn)
                 put("enabled", mode.enabled)
@@ -107,6 +109,7 @@ internal object PartRowShapes {
                 id = id,
                 updatedAt = row.long("updated_at"),
                 deleted = row.boolean("deleted"),
+                joinedInto = row.stringOrNull("joined_into"),
                 name = row.string("name"),
                 builtIn = row.boolean("built_in"),
                 enabled = row.boolean("enabled"),
@@ -124,9 +127,10 @@ internal object PartRowShapes {
 
     private fun level(number: Int, what: String) = stored(PassageLevel.of(number), what)
 
-    private fun ContentValues.putRecord(id: String, updatedAt: Long, deleted: Boolean) {
+    private fun ContentValues.putRecord(id: String, updatedAt: Long, deleted: Boolean, joinedInto: String?) {
         put("id", id)
         put("updated_at", updatedAt)
         put("deleted", deleted)
+        put("joined_into", joinedInto)
     }
 }

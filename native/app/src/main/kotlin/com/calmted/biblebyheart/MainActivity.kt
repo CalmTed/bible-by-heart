@@ -11,13 +11,13 @@ import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowInsetsController
 import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import com.calmted.biblebyheart.account.AccountForm
 import com.calmted.biblebyheart.account.GoogleOutcome
 import com.calmted.biblebyheart.account.GoogleSignIn
 import com.calmted.biblebyheart.data.AppData
@@ -28,11 +28,14 @@ import com.calmted.biblebyheart.share.KnownTranslation
 import com.calmted.biblebyheart.share.parseSharedPassage
 import com.calmted.biblebyheart.translations.ShippedTranslations
 import com.calmted.biblebyheart.ui.AppLanguage
+import com.calmted.biblebyheart.ui.kit.DayFollower
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Navigator
 import com.calmted.biblebyheart.ui.nav.NavigatorView
 import com.calmted.biblebyheart.ui.nav.SavedStack
 import com.calmted.biblebyheart.ui.nav.Screen
+import com.calmted.biblebyheart.ui.theme.Palette
+import com.calmted.biblebyheart.ui.theme.SeasonDay
 import com.calmted.biblebyheart.ui.theme.Theme
 import java.lang.ref.WeakReference
 import java.time.LocalDate
@@ -83,6 +86,8 @@ class MainActivity : Activity() {
         val clock = FrameClock.forApp()
         val root = NavigatorView(this, clock)
         setContentView(root)
+        // Easter's red comes and goes with the day, also while the app stays open.
+        addContentView(DayFollower(this, ::followSeason), ViewGroup.LayoutParams(0, 0))
         val stack = savedInstanceState?.getBundle(STACK)
         look?.let { return open(root, clock, it, stack) }
         savedStack = stack
@@ -106,6 +111,7 @@ class MainActivity : Activity() {
     /** Builds the screens in [look] and puts [stack] on [root], or the start's own route when there is none. */
     private fun open(root: NavigatorView, clock: FrameClock, look: Look, stack: Bundle?) {
         val theme = Theme.of(this, look.appearance, look.scriptureSize)
+        shownTheme = theme
         val data = data
         val screens = AppScreens(
             { theme }, clock, ::findRoute, data::copyNoteSeen,
@@ -123,13 +129,14 @@ class MainActivity : Activity() {
             data::saveChangedPassage,
             data::saveLevel,
             data::keepReport,
-            data::loadAccountEmail,
             data::loadPassages,
             data::chooseOrder,
             data::showWholeText,
             data::chooseFilter,
             data::changePassage,
             data::loadHome,
+            data::loadHomeMessages,
+            data::closeHomeMessage,
             data::chooseTrainMode,
             data::loadTrainModes,
             data::addTrainMode,
@@ -148,7 +155,13 @@ class MainActivity : Activity() {
             data::loadSettings,
             ::changeSettings,
             // The activity that built the screens may have been replaced while the change was stored.
-            { live?.get()?.takeUnless { it.isDestroyed }?.recreate() },
+            {
+                // The look as stored now: a restore, a reset or records that left change it too, not only the settings page.
+                data.readSettings { read ->
+                    read.onSuccess { Companion.look = Look.of(it) }
+                    live?.get()?.takeUnless { it.isDestroyed }?.recreate()
+                }
+            },
             data::loadLog,
             data::clearLog,
             data::saveBackup,
@@ -158,23 +171,38 @@ class MainActivity : Activity() {
             data::loadTagPage,
             data::loadTagDetail,
             data::setPassageTagged,
-            data::logIn,
-            data::createAccount,
+            data::requestEmailCode,
+            data::logInWithEmailCode,
             ::logInWithGoogle,
-            data::requestPasswordReset,
-            data::confirmPasswordReset,
+            data.accountNews,
+            data::loadAccount,
+            data::renameAccount,
             data::logOut,
             data::deleteAccount,
             data::resetPhone,
             data::joinPassages,
+            data.sync,
+            data::chooseSync,
+            data::syncToAsk,
+            data::loadSyncQuestion,
+            data::turnStatistics,
         )
         val restored = stack?.let { SavedStack.restore(it, screens) }
         if (restored != null) {
-            start(root, screens, restored)
+            start(root, screens, restored, opens = false)
         } else {
             route(root, screens, look)
         }
         barsFor(theme)
+    }
+
+    /** The theme the screens were built in; null until they are. */
+    private var shownTheme: Theme? = null
+
+    /** On a new day, builds the app again when its colors are no longer the day's. */
+    private fun followSeason() {
+        val shown = shownTheme ?: return
+        if (shown.palette != Palette.of(shown.isDark, SeasonDay.get())) recreate()
     }
 
     /**
@@ -291,9 +319,9 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Puts [stack] on the display and lets back follow it. */
-    private fun start(root: NavigatorView, screens: AppScreens, stack: List<Screen>) {
-        navigator = Navigator(stack, root)
+    /** Puts [stack] on the display, its top opened anew when [opens], and lets back follow it. */
+    private fun start(root: NavigatorView, screens: AppScreens, stack: List<Screen>, opens: Boolean = true) {
+        navigator = Navigator(stack, root, opens)
         screens.navigator = navigator
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Registered only while there is a screen to go back to. At the root screen the
@@ -328,18 +356,12 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Opens what another app sent once: a password reset link opens the new password form with its
-     * code; shared text opens the passage editor with the address and verse. The intent is replaced
-     * by an empty one, so a recreate does not open it again. Anything else is ignored.
+     * Opens what another app sent once: shared text opens the passage editor with the address and
+     * verse. The intent is replaced by an empty one, so a recreate does not open it again. Anything
+     * else is ignored: a link to the site only brings the app to the front as it is.
      */
     private fun openIncoming() {
         val screens = appScreens ?: return
-        resetCodeOf(intent)?.let { code ->
-            setIntent(Intent())
-            navigator.push(screens.passwordReset())
-            navigator.push(screens.passwordResetConfirm(code))
-            return
-        }
         val text = sharedTextOf(intent) ?: return
         setIntent(Intent())
         val known = ShippedTranslations.ALL.map { KnownTranslation(it.id, it.name, it.language) }
@@ -351,10 +373,11 @@ class MainActivity : Activity() {
         return intent.getStringExtra(Intent.EXTRA_TEXT)
     }
 
-    private fun resetCodeOf(intent: Intent): String? {
-        if (intent.action != Intent.ACTION_VIEW) return null
-        val uri = intent.data ?: return null
-        return AccountForm.resetLinkCode(uri.path, uri.getQueryParameter("code"))
+    /** Opening the app, and coming back to it, syncs once the person agreed, or sends the statistics they turned on. */
+    override fun onStart() {
+        super.onStart()
+        data.sync.ask()
+        data.sendStatistics()
     }
 
     override fun onDestroy() {

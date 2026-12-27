@@ -7,7 +7,7 @@ import org.junit.Test
 
 class SuggestionListTest {
     private fun list(id: String) = Suggestions.read(
-        """{"version": 3, "passages": [{"id": "$id", "theme": "word", "address": "John 3:16"}], "popular": {"en": ["$id"]}}""",
+        """{"version": 3, "topics": [{"code": "word", "en": "The Word", "uk": "Слово"}], "passages": [{"id": "$id", "theme": "word", "address": "John 3:16"}], "popular": {"en": ["$id"]}}""",
     )
 
     private val served = list("served")

@@ -1,17 +1,33 @@
 package com.calmted.biblebyheart.ui.kit
 
+import android.animation.ValueAnimator
 import android.view.View
 import com.calmted.biblebyheart.ui.motion.AnimatedValue
 import com.calmted.biblebyheart.ui.motion.FrameClock
+import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
 import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.Theme
 
 /**
- * How the parts of a screen arrive when it first shows them: each fades in and rises into its
- * place on the move spring, one after another, so the order of things is seen.
+ * How the parts of a screen arrive each time it is opened: each fades in and rises into its
+ * place on the move spring, one after another, so the order of things is seen. Nothing waits for
+ * it: what is arriving can be tapped already. With the system's animations off nothing arrives,
+ * everything stands in its place.
  */
 object Entrance {
+    /** Whether anything arrives: false while the system's animations are off. */
+    val moves: Boolean
+        get() = ValueAnimator.areAnimatorsEnabled()
+
+    /**
+     * Lets [screen], opened or come back to, play its opening. The one place that decides it: the
+     * navigator asks for every screen it puts on the display (see [Screen.opened]).
+     */
+    fun open(screen: Screen) {
+        if (moves) screen.opened()
+    }
+
     /**
      * Lets [view], the [order]th of the views arriving together, rise in from a little further down
      * than the one before it, so they arrive one after another although they start together.
@@ -24,6 +40,7 @@ object Entrance {
      * [Motion.STEP_MS] later, each from [Motion.RISE] below its place. They are hidden until their turn.
      */
     fun inTurn(views: List<View>, clock: FrameClock, theme: Theme, delayMs: Long = 0L) {
+        if (!moves) return
         val from = theme.dp(Motion.RISE)
         views.forEachIndexed { i, view ->
             view.alpha = 0f
@@ -43,6 +60,10 @@ object Entrance {
     }
 
     private fun rise(view: View, clock: FrameClock, from: Float) {
+        if (!moves) {
+            view.alpha = 1f
+            return
+        }
         view.alpha = 0f
         view.translationY = from
         AnimatedValue(clock, 0f, threshold = 0.001f) { arrived ->

@@ -208,8 +208,35 @@ class TrainingPlanTest {
             ids.toList(), listOf(john, romans, psalm), { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0),
         ).tests.map { it.planned.passageId }
         assertEquals(listOf("romans", "john", "romans", "john"), asked("romans", "john"))
-        assertEquals(listOf("psalm", "john", "romans"), asked("psalm", "john", "romans"))
+        val typed = listOf(john, romans, psalm).map { it.copy(level = PassageLevel.FOUR, maxLevel = PassageLevel.FOUR) }
+        val asked = TrainingPlan.these(
+            listOf("psalm", "john", "romans"), typed, { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(0),
+        ).tests.map { it.planned.passageId }
+        assertEquals(listOf("psalm", "john", "romans"), asked)
         assertEquals(listOf("john", "john", "john"), asked("gone", "john", "john"))
+    }
+
+    @Test
+    fun repeatingPassagesAsksEachOneInBothKinds() {
+        for ((level, kinds) in listOf(PassageLevel.ONE to setOf(TestLevel.L10, TestLevel.L11), PassageLevel.TWO to setOf(TestLevel.L20, TestLevel.L21))) {
+            val library = (1..6).map { passage("p$it", Address(0, 1, it), maxLevel = level) }
+            for (seed in GeneratorFixtures.seeds.take(20)) for (count in 1..4) {
+                val asked = TrainingPlan.these(
+                    library.take(count).map { it.id }, library, { emptyList() }, { it.text }, { BookNameLanguage.ENGLISH }, Random(seed),
+                ).tests.groupBy({ it.planned.passageId }) { it.planned.level }
+                assertEquals(List(count) { kinds }, asked.values.map { it.toSet() })
+            }
+        }
+    }
+
+    @Test
+    fun aSessionAsksTheTwoKindsEvenlyAndNeverThreeOfOneInARow() {
+        val library = (1..10).map { passage("p$it", Address(0, 1, it)) }
+        for (seed in GeneratorFixtures.seeds.take(20)) {
+            val levels = tests(library, seed = seed).map { it.planned.level }
+            assertEquals(levels.size / 2, levels.count { it == TestLevel.L10 })
+            assertTrue(levels.windowed(3).none { it.toSet().size == 1 })
+        }
     }
 
     @Test

@@ -14,6 +14,7 @@ import com.calmted.biblebyheart.data.TestQuestion
 import com.calmted.biblebyheart.data.TestTry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import java.time.ZoneOffset
 import org.junit.Test
 
 /** Joining two passages in the phone's own sqlite. */
@@ -61,8 +62,8 @@ class PassageJoinDeviceTest {
             assertEquals(PassageLevel.THREE, first.level)
             assertEquals(listOf("love", "hope", archive.id), other.tagIds)
             assertEquals("For God sent not", other.text)
-            assertEquals(500L, parts.history.lastTrainedAt()["other"])
-            assertNull(parts.history.lastTrainedAt()["new"])
+            assertEquals(500L, parts.history.lastTrained(ZoneOffset.UTC)["other"]?.at)
+            assertNull(parts.history.lastTrained(ZoneOffset.UTC)["new"])
             // Archived by the join, the two join nothing again.
             assertNull(PassageJoin.join(parts, "first", "other", now))
         }

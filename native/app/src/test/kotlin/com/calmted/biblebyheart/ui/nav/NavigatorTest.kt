@@ -21,9 +21,9 @@ class NavigatorTest {
     private val moves = mutableListOf<String>()
     private val canGoBackChanges = mutableListOf<Boolean>()
     private val display = object : Navigator.Display {
-        override fun show(screen: Screen) {
+        override fun show(screen: Screen, opens: Boolean) {
             shown.add(screen)
-            moves.add("show")
+            moves.add(if (opens) "show" else "show again")
         }
 
         override fun push(screen: Screen) {
@@ -172,7 +172,7 @@ class NavigatorTest {
         val second = Plain()
         shown.clear()
         moves.clear()
-        val restored = Navigator(listOf(root, first, second), display)
+        val restored = Navigator(listOf(root, first, second), display, opens = false)
         assertEquals(listOf<Screen>(second), shown)
         assertSame(second, restored.top)
         assertTrue(restored.canGoBack)
@@ -181,7 +181,7 @@ class NavigatorTest {
         assertTrue(restored.back())
         assertSame(root, restored.top)
         assertFalse(restored.back())
-        assertEquals(listOf("show", "pop", "pop"), moves)
+        assertEquals(listOf("show again", "pop", "pop"), moves)
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.calmted.biblebyheart.passages
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.SystemClock
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
@@ -14,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.LevelRange
 import com.calmted.biblebyheart.data.PassageFilter
 import com.calmted.biblebyheart.data.PassageOrder
@@ -26,10 +28,13 @@ import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
 import com.calmted.biblebyheart.ui.kit.ChoiceDialog
 import com.calmted.biblebyheart.ui.kit.ConfirmDialog
+import com.calmted.biblebyheart.translations.EsvCredit
 import com.calmted.biblebyheart.ui.kit.Entrance
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Input
 import com.calmted.biblebyheart.ui.kit.Label
+import com.calmted.biblebyheart.ui.kit.esvCreditLink
+import com.calmted.biblebyheart.ui.kit.MovingRows
 import com.calmted.biblebyheart.ui.kit.RoundButton
 import com.calmted.biblebyheart.ui.kit.SwipeRow
 import com.calmted.biblebyheart.ui.kit.SystemBars
@@ -37,6 +42,7 @@ import com.calmted.biblebyheart.ui.kit.TopInset
 import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.ui.nav.Screen
 import com.calmted.biblebyheart.ui.theme.Metrics
+import com.calmted.biblebyheart.ui.theme.Motion
 import com.calmted.biblebyheart.ui.theme.TextStyle
 import com.calmted.biblebyheart.ui.theme.Theme
 
@@ -101,7 +107,9 @@ class PassageListScreen(
     private var search: Input? = null
     private var empty: Label? = null
     private var hidden: Label? = null
+    private var esvCredit: View? = null
     private var adapter: CardAdapter? = null
+    private var rows: MovingRows? = null
 
     /** Passages whose whole-text choice is being stored; one write each at a time, so they land in order. */
     private val storing = mutableSetOf<String>()
@@ -169,7 +177,7 @@ class PassageListScreen(
         this.adapter = adapter
         // The list scrolls under the add button, so its last card stays clear of the button.
         val bottom = theme.dp(Metrics.SPACE_XXXL + RoundButton.SIZE + BottomInset.GAP)
-        val add = RoundButton(context, theme, clock, PlusIcon.of(p.text), R.string.passage_list_add) { openAdd(root) }
+        val add = RoundButton(context, theme, clock, PlusIcon.of(p.onAccent), R.string.passage_list_add) { openAdd(root) }
         root.addView(add, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.BOTTOM or Gravity.END
             marginEnd = edge
@@ -181,10 +189,18 @@ class PassageListScreen(
             visibility = View.GONE
         }
         this.hidden = hidden
+        val esvCredit = esvCreditLink(context, theme, clock).apply { visibility = View.GONE }
+        this.esvCredit = esvCredit
         val list = ListView(context).apply {
             id = LIST
-            // A plain view in a frame, so hiding the line leaves no room behind.
-            addFooterView(FrameLayout(context).apply { addView(hidden, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)) }, null, false)
+            // Plain views in a column, so hiding a line leaves no room behind.
+            addFooterView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(hidden, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(esvCredit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                })
+            }, null, false)
             this.adapter = adapter
             divider = ColorDrawable(Color.TRANSPARENT)
             dividerHeight = theme.dp(Metrics.SPACE_M)
@@ -195,6 +211,7 @@ class PassageListScreen(
             clipChildren = false
             setPadding(edge, theme.dp(Metrics.SPACE_L), edge, bottom)
         }
+        rows = MovingRows(list, clock) { row -> ((row as? SwipeRow)?.content as? PassageCard)?.passage?.id ?: UNDER_CARDS }
         column.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         parts = listOf(titleRow, searchRow, list)
 
@@ -209,10 +226,7 @@ class PassageListScreen(
 
         // Read each time the list comes back into view, the first time too, so a passage trained or
         // changed on another screen shows its new level and last training.
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        DataNews.follow(root, ::reload)
         return root
     }
 
@@ -311,6 +325,7 @@ class PassageListScreen(
             // With no search typed, the line under the cards says why the list is empty.
             if (all.isNotEmpty() && search?.text.isNullOrEmpty()) visibility = View.GONE
         }
+        esvCredit?.visibility = if (EsvCredit.due(shown.shown.filter { it.text.isNotEmpty() }.map { it.translationId })) View.VISIBLE else View.GONE
         hidden?.apply {
             visibility = if (shown.hidden > 0) View.VISIBLE else View.GONE
             if (shown.hidden > 0) text = hiddenLine(context, shown)
@@ -397,36 +412,57 @@ class PassageListScreen(
 
     override fun parts(): List<View> = parts
 
+    override fun opened() {
+        adapter?.open()
+    }
+
     private fun edged(edge: Int, top: Int) = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
     ).apply { setMargins(edge, top, edge, 0) }
 
     /**
-     * The cards of the passages found, reusing the ones that scroll out of sight. The first cards
-     * the list shows rise in one after another, as the suggestions do.
+     * The cards of the passages found, reusing the ones that scroll out of sight. Each time the
+     * list opens the cards in sight rise in one after another, as the suggestions do (see [open]);
+     * a change made while it is open, or on the filters over it, slides them to their new places.
      */
     private inner class CardAdapter(private val theme: Theme) : BaseAdapter() {
         private var shown: List<ListedPassage> = emptyList()
 
-        /** Whether cards have been shown; while the first ones are laid out, [arriving]. */
-        private var filled = false
+        /** The list opened and no card has risen in yet; while they are laid out to, [arriving]. */
+        private var opens = false
         private var arriving = false
 
         /** The rows that rose in while arriving: a row handed out again in the same layout rises once. */
         private val risen = HashSet<View>()
 
+        /** Until when the cards are still rising in, in uptime milliseconds. */
+        private var risingUntil = 0L
+
         fun show(passages: List<ListedPassage>) {
             shown = passages
-            if (!filled && passages.isNotEmpty()) {
-                filled = true
-                arriving = true
-                // Posted after the layout the change asks for, which builds the cards in sight.
-                root?.post {
-                    arriving = false
-                    risen.clear()
-                }
-            }
+            rows?.changing(passages.map { it.id } + UNDER_CARDS, still = opens || SystemClock.uptimeMillis() < risingUntil)
+            if (opens && passages.isNotEmpty()) arrive()
             notifyDataSetChanged()
+        }
+
+        /** Lets the cards in sight rise in, at once or when the list first has some. */
+        fun open() {
+            if (rows?.takeAway() == true) return
+            opens = true
+            if (shown.isEmpty()) return
+            arrive()
+            notifyDataSetChanged()
+        }
+
+        private fun arrive() {
+            opens = false
+            arriving = true
+            risingUntil = SystemClock.uptimeMillis() + Motion.AFTER_ENTER_MS
+            // Posted after the layout the change asks for, which hands out the cards in sight.
+            root?.post {
+                arriving = false
+                risen.clear()
+            }
         }
 
         override fun getCount(): Int = shown.size
@@ -444,8 +480,12 @@ class PassageListScreen(
                 }
             }
             val item = shown[position]
-            if (arriving && risen.add(row)) Entrance.riseIn(row, position, clock, theme)
-            if (card.passage?.id != item.id) row.closeNow()
+            // Handed out from the top one in sight down, so the list scrolled far rises as one at its top.
+            if (card.passage?.id != item.id) {
+                row.closeNow()
+                rows?.placed(row)
+            }
+            if (arriving && risen.add(row)) Entrance.riseIn(row, risen.size - 1, clock, theme)
             card.show(item, order)
             val left = leftChange(item)
             row.setLeftAction(label(row.context, left), if (left is PassageChange.Tagged) Button.Kind.SECONDARY else Button.Kind.PRIMARY) {
@@ -482,6 +522,9 @@ class PassageListScreen(
         )
         const val SEARCH = 1
         const val LIST = 2
+
+        /** What the line under the cards goes by among the rows that move. */
+        const val UNDER_CARDS = "under-cards"
 
         /** A choice with no option marked. */
         const val NONE_CHOSEN = -1

@@ -1,5 +1,6 @@
 package com.calmted.biblebyheart.stats
 
+import com.calmted.biblebyheart.ui.motion.FrameClock
 import com.calmted.biblebyheart.DeviceTestRunner
 import com.calmted.biblebyheart.ui.theme.Theme
 import org.junit.Assert.assertEquals
@@ -15,7 +16,7 @@ class WeekStripDeviceTest {
     @Test
     fun onlyATrainedDayOpensOnATap() {
         val tapped = mutableListOf<LocalDate>()
-        val strip = WeekStrip(context, { theme }) { tapped += it }
+        val strip = WeekStrip(context, { theme }, FrameClock({}, { 0L })) { tapped += it }
         val monday = LocalDate.of(2026, 12, 7)
         val wednesday = monday.plusDays(2)
         strip.show(monday, setOf(monday, wednesday))

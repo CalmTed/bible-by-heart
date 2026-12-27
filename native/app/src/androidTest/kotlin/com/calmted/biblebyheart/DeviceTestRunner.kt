@@ -32,6 +32,7 @@ class DeviceTestRunner : Instrumentation() {
     override fun onStart() {
         super.onStart()
         appContext = targetContext
+        testContext = context
         runArguments = given
         val output = ByteArrayOutputStream()
         val report = PrintStream(output, true, "UTF-8")
@@ -73,6 +74,10 @@ class DeviceTestRunner : Instrumentation() {
     companion object {
         /** The app's context, for the files a test creates. Set before any test runs. */
         lateinit var appContext: Context
+            private set
+
+        /** The test APK's own context, for its assets. Set before any test runs. */
+        lateinit var testContext: Context
             private set
 
         private var runArguments = Bundle()

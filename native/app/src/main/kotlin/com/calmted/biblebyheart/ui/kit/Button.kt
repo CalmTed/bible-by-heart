@@ -31,7 +31,7 @@ class Button(
             fun of(kind: Kind, enabled: Boolean, palette: Palette): Colors = when {
                 !enabled -> Colors(palette.emptyMark, palette.emptyMark, false, palette.textSecond)
                 kind == Kind.PRIMARY ->
-                    Colors(palette.gradientTop, palette.gradientBottom, false, palette.text)
+                    Colors(palette.gradientTop, palette.gradientBottom, false, palette.onAccent)
                 kind == Kind.SECONDARY ->
                     Colors(palette.gradientTop, palette.gradientBottom, true, palette.text)
                 else -> Colors(palette.dangerTop, palette.dangerBottom, false, palette.text)

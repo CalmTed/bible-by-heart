@@ -7,6 +7,8 @@ import com.calmted.biblebyheart.data.MigrationHarness.rows
 import com.calmted.biblebyheart.data.MigrationHarness.tables
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Test
 
 /** The app's real migrations run on the phone's own sqlite. */
@@ -18,7 +20,7 @@ class AppSchemaTest {
         val schema = AppSchema.schema
         fresh("app-fresh").use { db ->
             assertEquals(schema.version, db.version)
-            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "history_latest", "named_translations", "passage_texts", "passages", "reports", "settings", "tags", "train_modes"), tables(db))
+            assertEquals(listOf("app_log", "device", "history", "history_day_sessions", "history_days", "history_latest", "named_translations", "passage_texts", "passages", "reports", "settings", "sync_copies", "sync_logs", "tags", "train_modes"), tables(db))
         }
     }
 
@@ -115,6 +117,82 @@ class AppSchemaTest {
                 rows(db, "SELECT passage_id, session_id, created_at FROM history_latest ORDER BY passage_id"),
             )
         }
+    }
+
+    @Test
+    fun levelsEarnedBeforeTheThirteenthVersionKeepRisingAsFarAsTheyHad() {
+        fun targetAt(highest: Int, deleted: Int = 0) =
+            MigrationHarness.migrateOneStep(newFile("app-v12-to-v13-$highest-$deleted"), AppSchema.schema, from = 12) { db ->
+                insertEveryPart(db)
+                db.execSQL(
+                    "INSERT INTO passages (id, updated_at, deleted, created_at, book, start_chapter, " +
+                        "start_verse, text, level, max_level, level_up_available, repeat_reminder_on, collapsed) " +
+                        "VALUES ('p2', 1, $deleted, 1, 19, 23, 1, 'The Lord is my shepherd', 1, $highest, 0, 0, 0)",
+                )
+            }.use { db ->
+                assertEquals(13, db.version)
+                assertEquals(listOf(listOf("p1", "1", "1"), listOf("p2", "1", "$highest")), rows(db, "SELECT id, level, max_level FROM passages ORDER BY id"))
+                SettingsStore(db, { 1L }).read().levelTarget
+            }
+        // The same as the rule gives a person moved from the old app.
+        for (highest in PassageLevel.entries) assertEquals(LevelTarget.reaching(highest), targetAt(highest.number))
+        assertEquals(null, targetAt(5, deleted = 1))
+    }
+
+    @Test
+    fun theDayTotalsAreCountedAnewFromTheFourteenthVersionOn() {
+        MigrationHarness.migrateOneStep(newFile("app-v13-to-v14"), AppSchema.schema, from = 13) { db ->
+            insertEveryPart(db)
+            db.execSQL("INSERT INTO history_days VALUES (5, 'p1', 1, 0)")
+            db.execSQL("INSERT INTO history_day_sessions VALUES (5, 's1')")
+            db.execSQL("INSERT INTO device VALUES ('history-days-zone', 'UTC')")
+            db.execSQL("INSERT INTO device VALUES ('old-app-moved-at', '42')")
+        }.use { db ->
+            assertEquals(14, db.version)
+            assertEquals(listOf(listOf("old-app-moved-at", "42")), rows(db, "SELECT key, value FROM device"))
+            assertEquals(listOf(listOf("h1", "p1")), rows(db, "SELECT id, passage_id FROM history"))
+            val device = DeviceStore(db)
+            val days = HistoryStore(db, device).days(ZoneId.of("UTC"), testsFrom = null)
+            // The test was made in the first millisecond of 1970, not on the fifth day the old totals told.
+            assertEquals(setOf(LocalDate.EPOCH), days.days)
+            assertEquals(mapOf(LocalDate.EPOCH to 1), days.sessionsByDay)
+            assertEquals("UTC", device.historyDaysZone())
+        }
+    }
+
+    @Test
+    fun atTheFifteenthVersionMovedTestsTakeTheIdsTheirContentsMakeAndSyncComesInEmpty() {
+        MigrationHarness.migrateOneStep(newFile("app-v14-to-v15"), AppSchema.schema, from = 14) { db ->
+            insertEveryPart(db)
+            fun test(id: String, at: Long, level: Int) = db.execSQL(
+                "INSERT INTO history VALUES ('$id', $at, 's1', 'p1', $level, '[]', '{}', 0, '[]', '[]', '[]', '[]')",
+            )
+            test("r1", 5, 10)
+            test("r2", 5, 10)
+            test("r3", 5, 20)
+            test("r4", 5, 10)
+            test("r5", 50, 10)
+            db.execSQL("INSERT INTO device VALUES ('old-app-moved-at', '42')")
+        }.use { db ->
+            assertEquals(15, db.version)
+            // Finished before the move: moved from the old app, given the ids OldTestIds gives (its unit test holds the
+            // same list). r5 was trained after the move and keeps its own.
+            assertEquals(
+                listOf(listOf("old-1-10"), listOf("old-5-10"), listOf("old-5-10-1"), listOf("old-5-20"), listOf("old-5-10-2"), listOf("r5")),
+                rows(db, "SELECT id FROM history ORDER BY rowid"),
+            )
+            assertRefused(AppSchema.APPEND_ONLY) { db.execSQL("UPDATE history SET error_count = 0") }
+            assertEquals(listOf(listOf("p1", null)), rows(db, "SELECT id, joined_into FROM passages"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM sync_logs"))
+            assertEquals(emptyList<List<String?>>(), rows(db, "SELECT * FROM sync_copies"))
+        }
+    }
+
+    @Test
+    fun withNoMoveRecordedNoTestChangesItsIdAtTheFifteenthVersion() {
+        MigrationHarness.migrateOneStep(newFile("app-v14-to-v15-none"), AppSchema.schema, from = 14) { db ->
+            insertEveryPart(db)
+        }.use { db -> assertEquals(listOf(listOf("h1")), rows(db, "SELECT id FROM history")) }
     }
 
     @Test

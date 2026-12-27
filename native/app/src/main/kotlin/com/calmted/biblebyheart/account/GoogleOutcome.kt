@@ -25,7 +25,7 @@ enum class GoogleOutcome(val notice: Int?) {
     REFUSED(R.string.google_refused),
 
     /** The server has limited the tries. */
-    LIMITED(R.string.sign_in_limited),
+    LIMITED(R.string.sign_in_wait),
 
     /** The server did not answer. */
     NO_ANSWER(R.string.account_no_answer);
@@ -35,7 +35,7 @@ enum class GoogleOutcome(val notice: Int?) {
         fun of(result: AccountResult<Unit>): GoogleOutcome = when (result) {
             is AccountResult.Done -> SIGNED_IN
             is AccountResult.Refused ->
-                if (AccountForm.signInRefusal(result.status) == SignInRefusal.LIMITED) LIMITED else REFUSED
+                if (AccountForm.limited(result.status)) LIMITED else REFUSED
             is AccountResult.Unavailable -> NO_ANSWER
         }
     }

@@ -240,6 +240,7 @@ class StorageTest {
                 haptics = false,
                 scriptureSize = ScriptureSize.LARGE,
                 autoLevelUp = false,
+                levelTarget = LevelTarget.WORDS,
                 swipeTagId = "t1",
                 defaultTranslationId = "esv",
                 reminders = false,
@@ -480,6 +481,7 @@ class StorageTest {
             Settings.Key.APPEARANCE -> defaults.copy(appearance = settings.appearance)
             Settings.Key.HAPTICS -> defaults.copy(haptics = settings.haptics)
             Settings.Key.AUTO_LEVEL_UP -> defaults.copy(autoLevelUp = settings.autoLevelUp)
+            Settings.Key.LEVEL_TARGET -> defaults.copy(levelTarget = settings.levelTarget)
             Settings.Key.SWIPE_TAG_ID -> defaults.copy(swipeTagId = settings.swipeTagId)
             Settings.Key.REMINDERS -> defaults.copy(reminders = settings.reminders)
             Settings.Key.SMART_REMINDER_TIME -> defaults.copy(smartReminderTime = settings.smartReminderTime)

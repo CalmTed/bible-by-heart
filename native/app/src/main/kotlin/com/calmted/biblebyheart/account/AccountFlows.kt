@@ -3,47 +3,64 @@ package com.calmted.biblebyheart.account
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.LoginResponse
 import com.calmted.biblebyheart.data.Storage
+import com.calmted.biblebyheart.sync.SyncAsk
+import com.calmted.biblebyheart.sync.SyncOwner
+import com.calmted.biblebyheart.sync.SyncRun
+import com.calmted.biblebyheart.sync.SyncStoredPhone
 import com.calmted.biblebyheart.data.TaskExecutor
 import com.calmted.biblebyheart.ui.AppLanguage
 
 /**
  * The account calls as the screens make them. The call runs on [executor] and its answer reaches
  * [onResult] on the main thread. A sign-in keeps its session in [storage] before it reports Done,
- * so Done always means the session is on the phone.
+ * so Done always means the session is on the phone. Every change of the session kept here is told
+ * through [news] before the call reports back, so each place that shows the account shows it as it is.
  */
 class AccountFlows(
     private val api: ApiClient,
     private val executor: TaskExecutor,
     private val storage: Storage,
+    private val news: AccountNews,
 ) {
-    /** Signs in with [email] (or a user name) and [password]. */
-    fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        signIn(onResult) { it.logIn(email, password) }
+    /** Asks for a sign-in code to be sent to [email], written in [language]. */
+    fun requestEmailCode(email: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) {
+        executor.run({ AccountClient(api) { }.requestEmailCode(email, language) }) { onResult(it.orNotRun()) }
+    }
+
+    /** Signs in with the [code] sent to [email], making the account, with mails in [language], when there is none. */
+    fun logInWithEmailCode(email: String, code: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) =
+        signIn(onResult, email) { it.logInWithEmailCode(email, code, language) }
 
     /** Signs in with the [idToken] Google made for this app, making the account, with mails in [language], when there is none. */
     fun logInWithGoogle(idToken: String, language: AppLanguage?, onResult: (AccountResult<Unit>) -> Unit) =
         signIn(onResult) { it.logInWithGoogle(idToken, language) }
 
-    private fun signIn(onResult: (AccountResult<Unit>) -> Unit, call: (AccountClient) -> AccountResult<LoginResponse>) {
+    /** Runs the sign-in [call] and keeps its session with the account's name and email, or with [knownEmail] when they do not come. */
+    private fun signIn(
+        onResult: (AccountResult<Unit>) -> Unit, knownEmail: String = "", call: (AccountClient) -> AccountResult<LoginResponse>,
+    ) {
         var answered: Session? = null
         executor.run({
             val client = AccountClient(api) { answered = it }
             val outcome = call(client)
             val session = answered
             if (outcome is AccountResult.Done && session != null) {
-                // The name and email are kept with the tokens, so the settings can show them without a call.
-                (client.userInfo(session.accessToken) as? AccountResult.Done)?.let { info ->
-                    answered = session.copy(userName = info.value.userName, email = info.value.email)
+                // The id, name and email are kept with the tokens, so the screens and the question before
+                // the first sync know them without a call.
+                val known = (client.userInfo(session.accessToken) as? AccountResult.Done)?.value ?: AccountInfo("", AccountSummary("", knownEmail))
+                answered = session.with(known)
+            }
+            outcome.asUnit()
+        }) { result ->
+            val outcome = result.orNotRun()
+            val session = answered
+            when {
+                outcome !is AccountResult.Done -> onResult(outcome)
+                session == null -> onResult(AccountResult.Unavailable("no session came back"))
+                else -> change({ it.save(session) }) { kept ->
+                    onResult(if (kept) AccountResult.Done(Unit) else AccountResult.Unavailable("session not kept"))
                 }
             }
-            outcome
-        }) { result ->
-            result.fold(
-                onSuccess = { outcome ->
-                    if (outcome is AccountResult.Done) keep(answered, onResult) else onResult(outcome.asUnit())
-                },
-                onFailure = { onResult(AccountResult.Unavailable("sign-in did not run")) },
-            )
         }
     }
 
@@ -51,55 +68,30 @@ class AccountFlows(
      * Ends the session on this phone and, when the server can be reached, on the server. The phone
      * forgets the tokens either way.
      */
-    fun logOut(onResult: (AccountResult<Unit>) -> Unit) {
-        storage.run({ SessionStore(it.device).load() }) { loaded ->
-            val session = loaded.getOrNull()
-            if (session == null) {
-                onResult(AccountResult.Done(Unit))
-                return@run
-            }
-            executor.run({ AccountClient(api) { }.logOut(session.accessToken) }) {
-                storage.run({ SessionStore(it.device).clear() }) { onResult(AccountResult.Done(Unit)) }
-            }
+    fun logOut(onResult: (AccountResult<Unit>) -> Unit) = loaded { session ->
+        if (session == null) {
+            onResult(AccountResult.Done(Unit))
+            return@loaded
+        }
+        executor.run({ AccountClient(api) { }.logOut(session.accessToken) }) {
+            change({ it.clear() }) { onResult(AccountResult.Done(Unit)) }
         }
     }
 
+    /** Gives the signed-in account the name [name], one [AccountName.clean] made; the old name stays when the server does not take it. */
+    fun rename(name: String, onResult: (AccountResult<Unit>) -> Unit) =
+        signedInCall({ client, token -> client.rename(token, name) }, onResult) { session ->
+            change({ it.replace(session, session.copy(userName = name)) }) { onResult(AccountResult.Done(Unit)) }
+        }
+
     /**
      * Removes the signed-in account from the server and signs the phone out. With [wipePhone] the
-     * phone's own data is replaced by an empty state as well, and that is not undone. A refreshed
-     * session is kept even when the removal is refused, so the next try does not need a sign-in.
+     * phone's own data is replaced by an empty state as well, and that is not undone.
      */
-    fun deleteAccount(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) {
-        storage.run({ SessionStore(it.device).load() }) { loaded ->
-            val session = loaded.getOrNull()
-            if (session == null) {
-                onResult(AccountResult.Unavailable("not signed in"))
-                return@run
-            }
-            var renewed: Session? = null
-            executor.run({
-                val client = AccountClient(api) { renewed = it }
-                val first = client.remove(session.accessToken)
-                if (first is AccountResult.Refused && first.status == UNAUTHORIZED) {
-                    when (val refreshed = client.refresh(session)) {
-                        is AccountResult.Done -> client.remove(refreshed.value.accessToken)
-                        is AccountResult.Refused -> refreshed.asUnit()
-                        is AccountResult.Unavailable -> refreshed.asUnit()
-                    }
-                } else {
-                    first
-                }
-            }) { result ->
-                val outcome = result.getOrNull() ?: AccountResult.Unavailable("account call did not run")
-                if (outcome is AccountResult.Done) {
-                    storage.run({ SessionStore(it.device).clear() }) { finishDelete(wipePhone, onResult) }
-                } else {
-                    renewed?.let { fresh -> storage.run({ SessionStore(it.device).save(fresh) }) { } }
-                    onResult(outcome)
-                }
-            }
+    fun deleteAccount(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) =
+        signedInCall({ client, token -> client.remove(token) }, onResult) {
+            change({ it.clear() }) { finishDelete(wipePhone, onResult) }
         }
-    }
 
     /**
      * Starts this phone again from nothing: signed in, the account is removed from the server
@@ -116,9 +108,113 @@ class AccountFlows(
         }
     }
 
+    /**
+     * Reads the signed-in account's id, name and email from the server when the phone does not know
+     * them yet, as after a sign-in whose details did not come, and keeps them with the tokens.
+     * Nothing changes when the server does not answer; tokens it takes no more sign the phone out.
+     */
+    fun completeSummary() = loaded { session ->
+        if (session == null || (session.userName.isNotEmpty() && session.email.isNotEmpty() && session.accountId.isNotEmpty())) return@loaded
+        var renewed: Session? = null
+        executor.run({
+            val client = AccountClient(api) { renewed = it }
+            client.renewing(session, client::userInfo)
+        }) { result ->
+            val outcome = result.getOrNull()
+            val fresh = renewed
+            when {
+                outcome is AccountResult.Done -> change({ it.replace(session, (fresh ?: session).with(outcome.value)) })
+                fresh != null -> change({ it.replace(session, fresh) })
+                outcome is AccountResult.Refused && outcome.status == AccountClient.UNAUTHORIZED -> change({ it.replace(session, null) })
+            }
+        }
+    }
+
+    /**
+     * One sync of the phone with the signed-in account (see [SyncRun]): Done with whether any record
+     * was written on the phone. Tokens renewed on the way are kept, whatever the outcome. As the
+     * history's pages are written, [onHistoryLeft] hears on the worker how many of its changes are left;
+     * [onWritten] hears there of what the run wrote before its end (see [SyncRun]). It stops around the
+     * next call to the server once [goesOn], asked on the worker, says no; what was sent then and not
+     * heard of comes back at the next sync.
+     */
+    fun sync(goesOn: () -> Boolean, onHistoryLeft: (Long) -> Unit, onWritten: () -> Unit, onResult: (AccountResult<Boolean>) -> Unit) = loaded { session ->
+        if (session == null) {
+            onResult(AccountResult.Unavailable(AccountResult.NOT_SIGNED_IN))
+            return@loaded
+        }
+        var renewed: Session? = null
+        var learnedId: String? = null
+        executor.run({
+            val client = AccountClient(api) { renewed = it }
+            when (val account = client.renewing(session, client::accountId)) {
+                is AccountResult.Done -> {
+                    learnedId = account.value
+                    // Nothing is sent while the phone holds another account's records: the question before the first sync asks whose they are.
+                    if (storage.runHere { SyncOwner.other(it, account.value) } != null) return@run AccountResult.Unavailable(SyncOwner.OTHER_ACCOUNT)
+                    val token = (renewed ?: session).accessToken
+                    val stopped = AccountResult.Unavailable("sync was turned off")
+                    val exchange = { ask: SyncAsk ->
+                        if (!goesOn()) stopped else client.sync(token, ask).let { if (goesOn()) it else stopped }
+                    }
+                    SyncRun(SyncStoredPhone(storage, account.value), exchange, onHistoryLeft = onHistoryLeft, onWritten = onWritten).run()
+                }
+                is AccountResult.Refused -> account
+                is AccountResult.Unavailable -> account
+            }
+        }) { result ->
+            result.exceptionOrNull()?.let { storage.logError(Storage.SYNC_TAG, it) }
+            // The class alone: a failure's message can hold a passage's text.
+            val outcome = result.getOrElse { AccountResult.Unavailable(it.javaClass.simpleName) }
+            // The id is kept too, so the question before the first sync can tell whose records the phone holds.
+            val id = learnedId
+            val fresh = if (id != null && id != session.accountId) (renewed ?: session).copy(accountId = id) else renewed
+            if (fresh == null) onResult(outcome) else change({ it.replace(session, fresh) }) { onResult(outcome) }
+        }
+    }
+
+    /**
+     * Makes [call] for the signed-in account, then hands its session to [onDone]. The answer of a
+     * call that does not end well goes to [onResult]; tokens renewed on the way are kept then too,
+     * so the next try does not need a sign-in.
+     */
+    private fun signedInCall(
+        call: (AccountClient, accessToken: String) -> AccountResult<Unit>,
+        onResult: (AccountResult<Unit>) -> Unit,
+        onDone: (Session) -> Unit,
+    ) = loaded { session ->
+        if (session == null) {
+            onResult(AccountResult.Unavailable(AccountResult.NOT_SIGNED_IN))
+            return@loaded
+        }
+        var renewed: Session? = null
+        executor.run({
+            val client = AccountClient(api) { renewed = it }
+            client.renewing(session) { token -> call(client, token) }
+        }) { result ->
+            val outcome = result.orNotRun()
+            val go = { if (outcome is AccountResult.Done) onDone(renewed ?: session) else onResult(outcome) }
+            val fresh = renewed
+            if (fresh == null) go() else change({ it.replace(session, fresh) }) { go() }
+        }
+    }
+
+    private fun loaded(then: (Session?) -> Unit) {
+        storage.run({ SessionStore(it.device).load() }) { then(it.getOrNull()) }
+    }
+
+    /** The one way the session kept on this phone changes: stores [write], tells [news], then [then] whether it was stored. */
+    private fun change(write: (SessionStore) -> Unit, then: (stored: Boolean) -> Unit = {}) {
+        storage.run({ write(SessionStore(it.device)) }) { stored ->
+            if (stored.isSuccess) news.tell()
+            then(stored.isSuccess)
+        }
+    }
+
     private fun finishDelete(wipePhone: Boolean, onResult: (AccountResult<Unit>) -> Unit) {
         if (!wipePhone) {
-            onResult(AccountResult.Done(Unit))
+            // What stays was synced with an account that is no more: it is the phone's own again.
+            storage.runFor(Storage.SYNC_TAG, { it.sync.forget() }) { onResult(AccountResult.Done(Unit)) }
             return
         }
         storage.wipe(Storage.SETTINGS_TAG) { wiped ->
@@ -131,53 +227,8 @@ class AccountFlows(
         }
     }
 
-    /** Makes an account; it is not signed in until [logIn]. */
-    fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) {
-        executor.run({ AccountClient(api) { }.register(userName, email, password, null) }) { result ->
-            result.fold(
-                onSuccess = { onResult(it.asUnit()) },
-                onFailure = { onResult(AccountResult.Unavailable("registration did not run")) },
-            )
-        }
-    }
-
-    /** Asks for a reset link to [email]; the answer is the same whether or not an account has that address. */
-    fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) {
-        runCall({ AccountClient(api) { }.requestPasswordReset(email) }, onResult)
-    }
-
-    /** Sets [password] with the reset [code] from the email. */
-    fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) {
-        runCall({ AccountClient(api) { }.confirmPasswordReset(code, password) }, onResult)
-    }
-
-    private fun runCall(call: () -> AccountResult<Unit>, onResult: (AccountResult<Unit>) -> Unit) {
-        executor.run(call) { result ->
-            result.fold(
-                onSuccess = onResult,
-                onFailure = { onResult(AccountResult.Unavailable("account call did not run")) },
-            )
-        }
-    }
-
-    private fun keep(session: Session?, onResult: (AccountResult<Unit>) -> Unit) {
-        if (session == null) {
-            onResult(AccountResult.Unavailable("no session came back"))
-            return
-        }
-        storage.run({ SessionStore(it.device).save(session) }) { kept ->
-            val outcome: AccountResult<Unit> = kept.fold(
-                onSuccess = { AccountResult.Done(Unit) },
-                onFailure = { AccountResult.Unavailable("session not kept") },
-            )
-            onResult(outcome)
-        }
-    }
-
-    private companion object {
-        /** The status the API answers an expired or unknown access token with. */
-        const val UNAUTHORIZED = 401
-    }
+    private fun Result<AccountResult<Unit>>.orNotRun(): AccountResult<Unit> =
+        getOrNull() ?: AccountResult.Unavailable("account call did not run")
 
     private fun <T> AccountResult<T>.asUnit(): AccountResult<Unit> = when (this) {
         is AccountResult.Done -> AccountResult.Done(Unit)

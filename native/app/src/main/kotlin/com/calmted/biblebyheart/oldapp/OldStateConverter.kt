@@ -2,6 +2,7 @@ package com.calmted.biblebyheart.oldapp
 
 import com.calmted.biblebyheart.address.Address
 import com.calmted.biblebyheart.data.HistoryEntry
+import com.calmted.biblebyheart.data.LevelTarget
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.data.PassageOrder
@@ -51,7 +52,8 @@ class OldStateException(message: String) : IllegalStateException(message)
 /**
  * Converts an old state (the `rawData` of the old app's `data` row), first bringing an older
  * shape up to `0.1.1` with [OldStateUpgrade]. Pure: it reads only [state] and makes ids with
- * [newId], so it runs anywhere and twice gives the same records but for the ids. Any record it
+ * [newId], so it runs anywhere and twice gives the same records but for the ids; a test's id
+ * is made from what it holds ([OldTestIds]), so it is the same every time. Any record it
  * cannot read stops it with an [OldStateException]: a record is never dropped or guessed at.
  *
  * Not carried over: the unfinished training session (`testsActive`), the passage-list filters
@@ -87,10 +89,10 @@ object OldStateConverter {
                 throw OldStateException("trainModesList: train mode id $it appears twice")
             }
             val trainModes = modes.map { it.second }
-            val settings = settings(modes.associate { (oldId, mode) -> oldId to mode.id })
-            val history = state.list("testsHistory", "state").mapIndexed { i, t ->
-                historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]")
-            }
+            val settings = settings(modes.associate { (oldId, mode) -> oldId to mode.id }, passages)
+            val history = OldTestIds.of(
+                state.list("testsHistory", "state").mapIndexed { i, t -> historyEntry(t.obj("testsHistory[$i]"), "testsHistory[$i]") },
+            )
             val tags = tagIds.map { (name, id) -> Tag(id = id, updatedAt = now, name = name) }
             return OldAppData(passages, tags, trainModes, settings, history, esvTexts.toMap())
         }
@@ -182,7 +184,7 @@ object OldStateConverter {
             else -> throw OldStateException("$at: unknown order $code")
         }
 
-        private fun settings(trainModeIds: Map<Long, String>): Settings {
+        private fun settings(trainModeIds: Map<Long, String>, passages: List<Passage>): Settings {
             val s = settingsJson
             val at = "settings"
             val defaults = Settings()
@@ -199,6 +201,7 @@ object OldStateConverter {
                 },
                 haptics = s.booleanOrNull("hapticsEnabled", at) ?: defaults.haptics,
                 autoLevelUp = s.booleanOrNull("autoIncreaseLevel", at) ?: defaults.autoLevelUp,
+                levelTarget = passages.maxOfOrNull { it.maxLevel }?.let(LevelTarget::reaching),
                 swipeTagId = s.stringOrNull("leftSwipeTag", at)?.takeIf { it.isNotEmpty() }?.let(::tagId),
                 reminders = s.booleanOrNull("remindersEnabled", at) ?: defaults.reminders,
                 smartReminderTime = s.booleanOrNull("remindersSmartTime", at) ?: defaults.smartReminderTime,
@@ -217,7 +220,8 @@ object OldStateConverter {
             if (tries.isEmpty()) throw OldStateException("$at: a test with no tries")
             val levelCode = t.long("l", at)
             return HistoryEntry(
-                id = newId(),
+                // Made from what the test holds once the whole list is read: OldTestIds.
+                id = "",
                 createdAt = tries.last().finishedAt,
                 sessionId = sessionIds.getOrPut(t.long("si", at)) { newId() },
                 passageId = passageId(t.long("pi", at)),

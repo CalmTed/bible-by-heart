@@ -4,6 +4,7 @@ import com.calmted.biblebyheart.data.BookNameLanguage
 import com.calmted.biblebyheart.data.HistoryEntry
 import com.calmted.biblebyheart.data.Passage
 import com.calmted.biblebyheart.data.PassageLevel
+import com.calmted.biblebyheart.data.Settings
 import com.calmted.biblebyheart.data.Storage
 import com.calmted.biblebyheart.data.StoredDataException
 import com.calmted.biblebyheart.data.TestOutcome
@@ -11,10 +12,14 @@ import com.calmted.biblebyheart.home.HomeSummary
 import com.calmted.biblebyheart.stats.HistoryDays
 import com.calmted.biblebyheart.stats.Milestone
 import com.calmted.biblebyheart.stats.Streak
-import com.calmted.biblebyheart.stats.day
+import com.calmted.biblebyheart.stats.LATE_TRAINING_MS
+import com.calmted.biblebyheart.stats.TestDays
+import com.calmted.biblebyheart.stats.dateOf
+import com.calmted.biblebyheart.stats.finishedAt
 import com.calmted.biblebyheart.stats.timeMs
 import com.calmted.biblebyheart.text.PassageText
 import com.calmted.biblebyheart.translations.TranslationNames
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -25,9 +30,9 @@ typealias TestedElsewhere = (passageId: String, sessionId: String, from: Long, u
 
 /**
  * What the finish screen shows of one training session: how long its tests took, the days
- * trained in a row, and each passage trained in it, in the order first trained. A slip only marks
+ * trained in a row as of the session's day, and each passage trained in it, in the order first trained. A slip only marks
  * its passage worth repeating; how many there were is never part of it. [milestone] is what the
- * session reached today, null for none or when it could not be read; [haptics] when the person
+ * session reached on its day, null for none or when it could not be read; [haptics] when the person
  * lets the app vibrate.
  */
 data class FinishSummary(
@@ -38,6 +43,8 @@ data class FinishSummary(
     val haptics: Boolean = true,
     /** Whether the screen asks to allow notifications: reminders are on and the person was not asked yet. */
     val askNotifications: Boolean = false,
+    /** Whether the screen asks how far levels rise by themselves: a level rose and the person was not asked yet. */
+    val askLevelTarget: Boolean = false,
 ) {
     /** The passages that earned a level in the session and have it offered, not yet taken. */
     val offered: List<FinishedPassage>
@@ -69,18 +76,19 @@ data class FinishSummary(
             val session = parts.history.session(sessionId)
             // The tests from the session's first on, which its milestone is told apart by.
             val later = session.firstOrNull()?.let { parts.history.since(it.createdAt) }.orEmpty()
-            val days = parts.history.days(zone, testsFrom = later.minOfOrNull { it.day(zone) })
+            val days = parts.history.days(zone, testsFrom = later.minOfOrNull(TestDays(zone, parts.history::session)::of))
             val copiedAt = parts.device.oldAppCopiedAt()
             val movedAt = parts.device.oldAppMovedAt()
-            val streakAt = { tested: HistoryDays, at: Long -> HomeSummary.of(tested, true, copiedAt, movedAt, at, zone).streak }
-            val outcomes = parts.history.outcomes(session.map { it.passageId })
+            val streakOn = { tested: HistoryDays, day: LocalDate -> HomeSummary.streak(tested, copiedAt, movedAt, day, zone) }
+            val outcomes = parts.history.outcomes(session.map { it.passageId }, zone)
             val start = session.minOfOrNull { it.createdAt } ?: 0L
             val end = session.maxOfOrNull { it.createdAt } ?: 0L
+            val settings = parts.settings.read()
             val summary = of(
-                session, parts.passages.all(), streakAt(days, now), parts.history::testedInOtherSession,
+                session, parts.passages.all().map(LevelRise.of(settings)::shown), streakOn(days, shownDay(session, now, zone)), parts.history::testedInOtherSession,
                 textOf = textsToLearn(parts),
                 nameOf = nameOf(interfaceLanguage),
-                restGrewTo = { passage -> restGrewTo(passage, outcomes[passage.id].orEmpty(), start, end, zone) },
+                restGrewTo = { passage -> restGrewTo(passage, outcomes[passage.id].orEmpty(), start, end) },
             )
             // Deleted passages count toward milestones too; when a stored passage cannot be read,
             // the milestone is left out rather than the summary.
@@ -89,21 +97,43 @@ data class FinishSummary(
             } catch (_: StoredDataException) {
                 null
             }
-            val settings = parts.settings.read()
+            val askLevelTarget = asksLevelTarget(settings, summary.passages, sessionId, parts.device.levelTargetAskedIn())
+            if (askLevelTarget) parts.device.setLevelTargetAskedIn(sessionId)
             return summary.copy(
-                milestone = passages?.let { milestoneOf(days, session, later, parts.history::session, it, streakAt, now, zone) },
+                milestone = passages?.let { milestoneOf(days, session, later, parts.history::session, it, streakOn, now, zone) },
                 haptics = settings.haptics,
                 askNotifications = settings.reminders && parts.device.notificationsAskedAt() == null,
+                askLevelTarget = askLevelTarget,
             )
         }
 
         /**
-         * The milestone the tests [session] reached, as of [now] in [zone]: the first of today's,
-         * in [Milestone.allOf]'s order, that was not reached yet before the session's first test.
+         * Whether the finish screen of the session [sessionId], which trained [trained], asks how far
+         * levels rise by themselves: they do, the person has not chosen, a passage trained is past
+         * the first level, and no other session, [askedIn], asked before.
+         */
+        internal fun asksLevelTarget(settings: Settings, trained: List<FinishedPassage>, sessionId: String, askedIn: String?): Boolean =
+            settings.autoLevelUp && settings.levelTarget == null &&
+                (askedIn == null || askedIn == sessionId) &&
+                trained.any { it.maxLevel > PassageLevel.ONE.number }
+
+        /**
+         * The day the finish screen of the tests [session] shows at [now] in [zone]: the day the last
+         * of them counts for while the training has just ended, though midnight came since; else today.
+         */
+        internal fun shownDay(session: List<HistoryEntry>, now: Long, zone: ZoneId): LocalDate {
+            val last = session.maxByOrNull { it.createdAt }
+            if (last == null || now - last.finishedAt() >= LATE_TRAINING_MS) return dateOf(now, zone)
+            return TestDays(zone) { session }.of(last)
+        }
+
+        /**
+         * The milestone the tests [session] reached, as of [now] in [zone]: the first of those of its
+         * [shownDay], in [Milestone.allOf]'s order, that was not reached yet before its first test.
          * Tests after its last one are left out, so a later session's milestone is not this one's.
          * [days] are the days of every test, [later] holds every test from the session's first on
-         * and [sessionOf] gives a session's tests; [streakAt] gives the days in a row of some days
-         * as of a time. Null when the session reached none.
+         * and [sessionOf] gives a session's tests; [streakOn] gives the days in a row of some days
+         * as of a day. Null when the session reached none.
          */
         internal fun milestoneOf(
             days: HistoryDays,
@@ -111,7 +141,7 @@ data class FinishSummary(
             later: List<HistoryEntry>,
             sessionOf: (String) -> List<HistoryEntry>,
             passages: List<Passage>,
-            streakAt: (HistoryDays, Long) -> Streak,
+            streakOn: (HistoryDays, LocalDate) -> Streak,
             now: Long,
             zone: ZoneId,
         ): Milestone? {
@@ -119,16 +149,17 @@ data class FinishSummary(
             val end = session.maxOf { it.createdAt }
             val earlier = days.without(later.filter { it.createdAt >= start }, zone, sessionOf)
             val until = days.without(later.filter { it.createdAt > end }, zone, sessionOf)
-            val before = Milestone.allOf(earlier, passages, streakAt(earlier, start - 1), start - 1, zone)
-            return Milestone.allOf(until, passages, streakAt(until, now), now, zone).firstOrNull { it !in before }
+            val day = shownDay(session, now, zone)
+            val before = Milestone.allOf(earlier, passages, streakOn(earlier, day), start - 1, zone, day)
+            return Milestone.allOf(until, passages, streakOn(until, day), now, zone, day).firstOrNull { it !in before }
         }
 
         /**
          * The rest in days [passage] lengthened to in the session from [start] to [end], by its
-         * tests [outcomes] in [zone]; null when it did not, or when the person set its own days.
+         * tests [outcomes]; null when it did not, or when the person set its own days.
          */
-        internal fun restGrewTo(passage: Passage, outcomes: List<TestOutcome>, start: Long, end: Long, zone: ZoneId): Int? =
-            if (RepeatEvery.days(passage) != null) null else SpacedGap.grewTo(outcomes, start, end, zone)
+        internal fun restGrewTo(passage: Passage, outcomes: List<TestOutcome>, start: Long, end: Long): Int? =
+            if (RepeatEvery.days(passage) != null) null else SpacedGap.grewTo(outcomes, start, end)
 
         /** A passage's address as shown, named as [interfaceLanguage] says for own text. */
         internal fun nameOf(interfaceLanguage: BookNameLanguage): (Passage) -> String =

@@ -39,6 +39,7 @@ object PassageJoin {
     /** The passage [first] and [other] make, with the id [id], made at [now]; its tags leave out [archiveTagIds]. */
     fun joined(first: Passage, other: Passage, archiveTagIds: Set<String>, id: String, now: Long): Passage {
         val (before, after) = if (first.address <= other.address) first to other else other to first
+        val level = minOf(first.level, other.level)
         val maxLevel = minOf(first.maxLevel, other.maxLevel)
         return Passage(
             id = id,
@@ -49,8 +50,10 @@ object PassageJoin {
             // An ESV passage keeps no text of its own: the new address's is fetched.
             text = if (first.translationId == TranslationText.ESV) "" else "${before.text.trim()} ${after.text.trim()}",
             tagIds = (first.tagIds + other.tagIds).distinct().filter { it !in archiveTagIds },
-            level = minOf(first.level, other.level),
+            level = level,
             maxLevel = maxLevel,
+            // A level earned and waiting still waits; one the person stepped below by hand does not.
+            levelUpAvailable = level < maxLevel && listOf(first, other).filter { it.level == level }.all { it.levelUpAvailable },
             levelReachedAt = PassageLevel.entries.filter { it <= maxLevel }.mapNotNull { level ->
                 val times = listOfNotNull(first.levelReachedAt[level], other.levelReachedAt[level])
                 times.maxOrNull()?.let { level to it }

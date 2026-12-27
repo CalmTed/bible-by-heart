@@ -2,11 +2,13 @@ package com.calmted.biblebyheart.data
 
 import com.calmted.biblebyheart.data.MigrationHarness.newFile
 import com.calmted.biblebyheart.stats.HistoryDays
+import com.calmted.biblebyheart.stats.TestDays
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The day totals the history store keeps beside its entries, on the phone's own sqlite. */
@@ -122,7 +124,57 @@ class HistoryDaysDeviceTest {
             tests.filter { it.sessionId == tests.maxBy { test -> test.createdAt }.sessionId }
         }
         assertEquals(expected, parts.history.latestSessions(listOf("p0", "p1", "p2", "p3", "p4")))
-        assertEquals(sorted.groupBy { it.passageId }.mapValues { (_, tests) -> tests.maxOf { it.createdAt } }, parts.history.lastTrainedAt())
+        val testDays = TestDays.within(entries, kyiv)
+        val newest = sorted.groupBy { it.passageId }.mapValues { (_, tests) -> tests.maxBy { it.createdAt } }
+        assertEquals(newest.mapValues { (_, test) -> LastTrained(test.createdAt, testDays.of(test)) }, parts.history.lastTrained(kyiv))
+    }
+
+    /** Trainings begun within minutes of midnight over a month; some first tests are missed and come back as the last ones. */
+    private fun lateTrainings(random: Random): List<HistoryEntry> = (0 until 30).flatMap { day ->
+        val begun = LocalDate.of(2026, 3, 20).plusDays(day.toLong()).atTime(23, 50).atZone(kyiv).toInstant().toEpochMilli() + random.nextLong(12 * 60_000L)
+        var at = begun + if (random.nextBoolean()) 10_000L else 5 * 60_000L
+        val tests = (0 until random.nextInt(1, 6)).map { test ->
+            val from = at
+            at += random.nextLong(5_000, 200_000)
+            HistoryEntry("l$day-$test", at, "late$day", "p${random.nextInt(3)}", TestLevel.L10, listOf(TestTry(from, at)), TestQuestion(), 0)
+        }
+        val missed = HistoryEntry("l$day-missed", at + 9_000, "late$day", "p3", TestLevel.L10, listOf(TestTry(begun, begun + 5_000), TestTry(at, at + 9_000)), TestQuestion(), 1)
+        val leftOpen = HistoryEntry("l$day-open", at + 8 * 3_600_000L, "late$day", "p4", TestLevel.L10, listOf(TestTry(at, at + 8 * 3_600_000L)), TestQuestion(), 0)
+        tests + listOfNotNull(missed.takeIf { random.nextBoolean() }, leftOpen.takeIf { random.nextInt(4) == 0 })
+    }
+
+    @Test
+    fun trainingsBegunJustBeforeMidnightAreCountedTheSameOneByOneAndAnew() {
+        val entries = lateTrainings(Random(12))
+        val expected = HistoryDays.of(entries, kyiv)
+        assertTrue("some days ran past midnight", expected.lateUntil.size > 3)
+        val oneByOne = open("days-late-appended")
+        oneByOne.allDays(kyiv)
+        entries.forEach { entry ->
+            oneByOne.history.append(entry)
+            if (entry.id.endsWith("-0")) oneByOne.allDays(kyiv)
+        }
+        assertEquals(expected, oneByOne.allDays(kyiv))
+        val anew = open("days-late-counted")
+        entries.forEach(anew.history::append)
+        assertEquals(expected, anew.allDays(kyiv))
+        assertEquals(HistoryDays.of(entries, newYork), anew.allDays(newYork))
+        val testDays = TestDays.within(entries, kyiv)
+        val outcomes = entries.sortedBy { it.createdAt }.groupBy { it.passageId }
+            .mapValues { (_, tests) -> tests.map { TestOutcome(it.createdAt, testDays.of(it), it.errorCount > 0) } }
+        assertEquals(outcomes, anew.history.outcomes(listOf("p0", "p1", "p2", "p3", "p4"), kyiv))
+    }
+
+    @Test
+    fun aTrainingBegunJustBeforeMidnightLeavesTheNextDayUntrained() {
+        val parts = open("days-late-one")
+        val midnight = LocalDate.of(2026, 3, 21).atStartOfDay(kyiv).toInstant().toEpochMilli()
+        parts.allDays(kyiv)
+        parts.history.append(HistoryEntry("a", midnight - 60_000, "s", "p", TestLevel.L10, listOf(TestTry(midnight - 120_000, midnight - 60_000)), TestQuestion(), 0))
+        parts.history.append(HistoryEntry("b", midnight + 60_000, "s", "p", TestLevel.L10, listOf(TestTry(midnight - 60_000, midnight + 60_000)), TestQuestion(), 0))
+        val twentieth = LocalDate.of(2026, 3, 20)
+        assertEquals(setOf(twentieth), parts.allDays(kyiv).days)
+        assertEquals(mapOf("p" to LastTrained(midnight + 60_000, twentieth)), parts.history.lastTrained(kyiv))
     }
 
     @Test

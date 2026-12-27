@@ -11,11 +11,15 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.calmted.biblebyheart.R
+import com.calmted.biblebyheart.data.DataNews
 import com.calmted.biblebyheart.data.PassageLevel
 import com.calmted.biblebyheart.feedback.ReportButton
+import com.calmted.biblebyheart.sync.SyncDriver
 import com.calmted.biblebyheart.ui.art.RowIcons
 import com.calmted.biblebyheart.ui.kit.BottomInset
 import com.calmted.biblebyheart.ui.kit.Button
+import com.calmted.biblebyheart.ui.kit.DayFollower
+import com.calmted.biblebyheart.ui.kit.Fold
 import com.calmted.biblebyheart.ui.kit.IconButton
 import com.calmted.biblebyheart.ui.kit.Label
 import com.calmted.biblebyheart.ui.kit.ListRow
@@ -59,6 +63,7 @@ class StatsScreen(
     val openLevel: (PassageLevel) -> Unit,
     val repeat: (passageIds: List<String>) -> Unit,
     val report: () -> Unit,
+    private val sync: SyncDriver,
     restoredScrollY: Int = 0,
 ) : Screen() {
     private val scrollPosition = ScrollPosition(restoredScrollY)
@@ -94,8 +99,8 @@ class StatsScreen(
         val sessions: ListRow,
         val sections: List<View>,
     ) {
-        /** Whether the numbers have moved in once; later loads only change them. */
-        var moved = false
+        /** The screen opened and its numbers have not moved in yet; any other load only changes them. */
+        var opens = false
 
         /** The score's count and its growth's lift, while they move in. */
         var count: AnimatedValue? = null
@@ -155,20 +160,43 @@ class StatsScreen(
         built.notLoaded.visibility = View.GONE
         built.sections.forEach { it.visibility = View.VISIBLE }
         built.repeatSection.visibility = if (summary.repeat.isEmpty()) View.GONE else View.VISIBLE
-        if (built.moved) {
-            settle(built, totals)
-        } else {
-            built.moved = true
+        if (built.opens) {
+            built.opens = false
             moveIn(built, totals)
+        } else {
+            settle(built, totals)
         }
     }
 
-    /** Ends the motion where it would settle: a later load only changes the numbers. */
-    private fun settle(built: Built, totals: AppTotals) {
+    /**
+     * The numbers move in once they are read again; until then those shown before stand where the
+     * motion starts.
+     */
+    override fun opened() {
+        val built = view ?: return
+        built.opens = true
+        summary?.let { ready(built, it.totals) }
+    }
+
+    /** Stops the motion and puts everything where it starts. */
+    private fun ready(built: Built, totals: AppTotals) {
+        stop(built)
+        built.score.text = grouped(totals.score - totals.scoreChange)
+        built.scoreChange.alpha = 0f
+        built.heatmap.clear()
+        built.levelBars.clear()
+    }
+
+    private fun stop(built: Built) {
         built.start?.let(built.score::removeCallbacks)
         built.start = null
         built.lift?.stop()
         built.count?.stop()
+    }
+
+    /** Ends the motion where it would settle: a later load only changes the numbers. */
+    private fun settle(built: Built, totals: AppTotals) {
+        stop(built)
         built.scoreChange.alpha = 1f
         built.scoreChange.translationY = 0f
         built.score.text = grouped(totals.score)
@@ -178,8 +206,8 @@ class StatsScreen(
 
     /** The score's growth rises in and the score counts up, then the heatmap pops in, then the bars grow. */
     private fun moveIn(built: Built, totals: AppTotals) {
+        ready(built, totals)
         val from = totals.score - totals.scoreChange
-        built.score.text = grouped(from)
         val later = {
             built.heatmap.play { built.levelBars.grow() }
         }
@@ -190,7 +218,6 @@ class StatsScreen(
             return
         }
         val rise = built.theme.dp(Motion.RISE)
-        built.scoreChange.alpha = 0f
         built.scoreChange.translationY = rise
         val count = AnimatedValue(clock, from.toFloat(), COUNT_THRESHOLD) { built.score.text = grouped(it.roundToInt()) }
         built.count = count
@@ -222,6 +249,11 @@ class StatsScreen(
         val heading = Label(context, theme, TextStyle.TITLE).apply { setText(R.string.stats_title) }
         val top = ReportButton.titleRow(context, theme, clock, heading, report, emptyList())
         body.addView(top)
+        // Until the first sync went to the end, what is counted here is not the account's whole history.
+        val coming = Label(context, theme, TextStyle.BODY, p.textSecond).apply { setText(R.string.stats_history_coming) }
+        val comingFold = Fold(context, clock, coming, open = sync.state.historyComing)
+        body.addView(comingFold)
+        sync.news.follow(comingFold) { comingFold.show(sync.state.historyComing) }
 
         val score = Label(context, theme, TextStyle.DISPLAY).apply { textSize = SCORE_SIZE }
         val scoreChange = Label(context, theme, TextStyle.HEADING, p.textSecond).apply {
@@ -340,11 +372,8 @@ class StatsScreen(
             explanation = NoteDialog(context, theme, clock, R.string.stats_score_hint_title, R.string.stats_score_hint).also { it.showIn(root) }
         }
         BottomInset.scrollClear(scroll)
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = reload()
-
-            override fun onViewDetachedFromWindow(view: View) {}
-        })
+        root.addView(DayFollower(context, ::reload), FrameLayout.LayoutParams(0, 0))
+        DataNews.follow(root, ::reload)
 
         val built = Built(
             theme, score, scoreChange, topLine, notLoaded, inARow, inARowCaption, longest, longestCaption, trained, heatmap, levelBars, records, levelUps,
@@ -363,7 +392,10 @@ class StatsScreen(
             loaded.onSuccess(::show).onFailure {
                 Log.w(LOG_TAG, "Stats not loaded", it)
                 // Numbers shown before stay; with none yet, a calm line says they could not be read.
-                if (summary == null) view?.notLoaded?.visibility = View.VISIBLE
+                val shown = summary
+                val built = view ?: return@onFailure
+                built.opens = false
+                if (shown == null) built.notLoaded.visibility = View.VISIBLE else settle(built, shown.totals)
             }
         }
     }

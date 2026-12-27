@@ -3,7 +3,8 @@ package com.calmted.biblebyheart.ui.nav
 /**
  * The stack of screens, from the root at the bottom to the screen the user sees on top. The root
  * screen is never popped: going back from it leaves the app, which the system does. A new
- * navigator starts with [screens]: the root alone, or a whole stack restored by [SavedStack].
+ * navigator starts with [screens]: the root alone, or a whole stack restored by [SavedStack], whose
+ * top does not open anew: [opens] is false for it.
  *
  * [display] puts the screens on the display: it shows the top one at once, then hears every
  * [push] and every successful [back]. [onCanGoBackChanged] hears when [canGoBack] changes, so
@@ -14,13 +15,14 @@ package com.calmted.biblebyheart.ui.nav
 class Navigator(
     screens: List<Screen>,
     private val display: Display,
+    opens: Boolean = true,
 ) {
     constructor(root: Screen, display: Display) : this(listOf(root), display)
 
     /** What draws the stack; it only follows, the stack itself lives in the [Navigator]. */
     interface Display {
-        /** Shows [screen] at once, with nothing else on the display. */
-        fun show(screen: Screen)
+        /** Shows [screen] at once, with nothing else on the display; it is opened when [opens]. */
+        fun show(screen: Screen, opens: Boolean)
 
         /** Brings [screen] in over the screen on top. */
         fun push(screen: Screen)
@@ -56,7 +58,7 @@ class Navigator(
     init {
         require(stack.isNotEmpty()) { "a stack has its root screen" }
         require(stack.distinct().size == stack.size) { "a screen is on the stack once" }
-        display.show(top)
+        display.show(top, opens)
     }
 
     fun push(screen: Screen) {

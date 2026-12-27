@@ -203,7 +203,7 @@ class SuggestionCard(
         private val press = PressScale(this, clock, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         private val disc = FrameLayout(context)
         private val plus = ArtworkView(context, PlusIcon.of(theme.palette.accent), theme.dp(ICON))
-        private val check = ArtworkView(context, CheckIcon.of(theme.palette.text), theme.dp(ICON))
+        private val check = ArtworkView(context, CheckIcon.of(theme.palette.onAccent), theme.dp(ICON))
 
         init {
             val size = theme.dp(BUTTON)

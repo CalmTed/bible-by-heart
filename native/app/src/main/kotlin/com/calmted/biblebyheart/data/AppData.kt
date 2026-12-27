@@ -14,7 +14,9 @@ import android.util.Log
 import com.calmted.biblebyheart.R
 import com.calmted.biblebyheart.StartRoute
 import com.calmted.biblebyheart.account.AccountFlows
+import com.calmted.biblebyheart.account.AccountNews
 import com.calmted.biblebyheart.account.AccountResult
+import com.calmted.biblebyheart.account.AccountSummary
 import com.calmted.biblebyheart.account.SessionStore
 import com.calmted.biblebyheart.api.ApiClient
 import com.calmted.biblebyheart.api.ApiHost
@@ -24,7 +26,9 @@ import com.calmted.biblebyheart.feedback.AppVersion
 import com.calmted.biblebyheart.feedback.Report
 import com.calmted.biblebyheart.feedback.ReportQueue
 import com.calmted.biblebyheart.feedback.ReportSender
+import com.calmted.biblebyheart.home.HomeMessages
 import com.calmted.biblebyheart.home.HomeSummary
+import com.calmted.biblebyheart.home.KeptMessages
 import com.calmted.biblebyheart.oldapp.OldAppStorage
 import com.calmted.biblebyheart.onboarding.AddedPassage
 import com.calmted.biblebyheart.onboarding.ChosenPassage
@@ -36,6 +40,7 @@ import com.calmted.biblebyheart.passages.PassageList
 import com.calmted.biblebyheart.passages.SavedPassageEdit
 import com.calmted.biblebyheart.passages.SavedPassages
 import com.calmted.biblebyheart.passages.TagChoice
+import com.calmted.biblebyheart.reminders.ReminderNotice
 import com.calmted.biblebyheart.reminders.Reminders
 import com.calmted.biblebyheart.settings.PhoneReset
 import com.calmted.biblebyheart.settings.SelectedTag
@@ -45,6 +50,7 @@ import com.calmted.biblebyheart.settings.TagDetail
 import com.calmted.biblebyheart.settings.TagsPage
 import com.calmted.biblebyheart.settings.TrainModeEdit
 import com.calmted.biblebyheart.settings.TrainModesPage
+import com.calmted.biblebyheart.stats.AnonymousStatistics
 import com.calmted.biblebyheart.stats.CalendarDays
 import com.calmted.biblebyheart.stats.DaySummary
 import com.calmted.biblebyheart.stats.StatsSummary
@@ -53,7 +59,13 @@ import com.calmted.biblebyheart.suggestions.SuggestionText
 import com.calmted.biblebyheart.suggestions.SuggestionTexts
 import com.calmted.biblebyheart.suggestions.SuggestionList
 import com.calmted.biblebyheart.suggestions.Suggestions
+import com.calmted.biblebyheart.sync.OtherRecords
+import com.calmted.biblebyheart.sync.SyncChoice
+import com.calmted.biblebyheart.sync.SyncDriver
+import com.calmted.biblebyheart.sync.SyncOwner
+import com.calmted.biblebyheart.sync.SyncQuestion
 import com.calmted.biblebyheart.training.FinishSummary
+import com.calmted.biblebyheart.training.LevelRise
 import com.calmted.biblebyheart.training.SavedTraining
 import com.calmted.biblebyheart.training.TrainingPlan
 import com.calmted.biblebyheart.training.TrainingResults
@@ -86,7 +98,10 @@ class AppData(context: Context) {
 
     private val storage: Storage = Storage.forApp(appContext)
 
-    private val accounts: AccountFlows get() = AccountFlows(api, executor, storage)
+    private val accounts = AccountFlows(api, executor, storage, sharedNews)
+
+    /** Tells the screens that show the account each time it changes. */
+    val accountNews: AccountNews get() = sharedNews
 
     /** Reads the stored settings, then calls [onRead] on the main thread. */
     fun readSettings(onRead: (Result<Settings>) -> Unit): TaskExecutor.Task =
@@ -141,12 +156,26 @@ class AppData(context: Context) {
 
     /** Reads the settings page, the account signed in among it, then calls [onLoaded] on the main thread. */
     fun loadSettings(onLoaded: (Result<SettingsPage>) -> Unit) {
-        storage.runFor(Storage.SETTINGS_TAG, { SettingsPage.load(it, selectedTagName).copy(account = SessionStore(it.device).load()?.summary()) }, onLoaded)
+        storage.runFor(Storage.SETTINGS_TAG, {
+            SettingsPage.load(it, selectedTagName, Instant.now(), ZoneId.systemDefault()).copy(account = SessionStore(it.device).load()?.summary())
+        }, onLoaded)
     }
 
-    /** Reads the signed-in account's email, empty when none, then calls [onLoaded] on the main thread. */
-    fun loadAccountEmail(onLoaded: (Result<String>) -> Unit) {
-        storage.runFor(Storage.SETTINGS_TAG, { SessionStore(it.device).load()?.email ?: "" }, onLoaded)
+    /** Turns anonymous statistics [on] or off, then calls [onStored] on the main thread with whether that is stored. */
+    fun turnStatistics(on: Boolean, onStored: (Boolean) -> Unit) {
+        val now = System.currentTimeMillis()
+        storage.runFor(Storage.SETTINGS_TAG, { AnonymousStatistics.turn(it, on, now) }) { stored ->
+            stored.onSuccess { storage.logEvent(Storage.SETTINGS_TAG, if (on) "statistics on" else "statistics off") }
+            onStored(stored.isSuccess)
+        }
+    }
+
+    /** Sends the days of anonymous statistics that are due, when they are on (see [AnonymousStatistics]). */
+    fun sendStatistics() = sendStatistics(storage)
+
+    /** Reads the signed-in account, null when there is none, then calls [onLoaded] on the main thread. */
+    fun loadAccount(onLoaded: (Result<AccountSummary?>) -> Unit) {
+        storage.runFor(Storage.SETTINGS_TAG, { SessionStore(it.device).load()?.summary() }, onLoaded)
     }
 
     /**
@@ -179,23 +208,23 @@ class AppData(context: Context) {
 
     /** Reads the saved passage [id], null when it is not there, then calls [onLoaded] on the main thread. */
     fun loadPassage(id: String, onLoaded: (Result<Passage?>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { it.passages.get(id) }, onLoaded)
+        storage.runFor(Storage.PASSAGES_TAG, { parts -> parts.passages.get(id)?.let(LevelRise.of(parts.settings.read())::shown) }, onLoaded)
     }
 
     /** Reads what the saved passage [id]'s history tells, then calls [onLoaded] on the main thread; null when it is gone. */
     fun loadPassageAbout(id: String, onLoaded: (Result<PassageAbout?>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { PassageAbout.load(it, id) }, onLoaded)
+        storage.runFor(Storage.PASSAGES_TAG, { PassageAbout.load(it, id, ZoneId.systemDefault()) }, onLoaded)
     }
 
     /**
-     * Saves the passage editor's changes to the saved passage [id], with the tags [tags], its new
-     * tags made with it, whole or not at all; then calls [onSaved] on the main thread. A passage
-     * deleted meanwhile stays deleted. It is trained at [level] from then on, when its history has
+     * Saves the passage editor's changes since it [opened] the saved passage [id], with the tags
+     * [tags], its new tags made with it, whole or not at all; then calls [onSaved] on the main thread.
+     * What changed meanwhile elsewhere, a sync too, stays. A passage deleted meanwhile stays deleted. It is trained at [level] from then on, when its history has
      * earned that level, and repeated every [repeatEveryDays] days, or not repeated when null. An
      * ESV passage's text is kept on the device as when it is added.
      */
     fun saveChangedPassage(
-        id: String, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
+        id: String, opened: Passage, translationId: String, chosen: ChosenPassage, tags: TagChoice, level: PassageLevel?, repeatEveryDays: Int?,
         onSaved: (Result<Unit>) -> Unit,
     ) {
         storage.runFor(Storage.PASSAGES_TAG, { parts ->
@@ -204,7 +233,7 @@ class AppData(context: Context) {
                 val text = chosen.text.orEmpty()
                 val ownText = translationId == TranslationText.ESV && text.isNotEmpty() &&
                     PassageTextCache(parts).keepOwnText(id, chosen.address)
-                parts.passages.save(SavedPassageEdit.changed(saved, translationId, chosen.address, text, tags.save(parts, selectedTagName), level, repeatEveryDays, ownText))
+                parts.passages.save(SavedPassageEdit.changed(saved, opened, translationId, chosen.address, text, tags.save(parts, selectedTagName), level, repeatEveryDays, ownText))
                 true
             }
         }) { saved ->
@@ -229,7 +258,7 @@ class AppData(context: Context) {
 
     /** Reads the saved passages as the passage list shows them, then calls [onLoaded] on the main thread. */
     fun loadPassages(onLoaded: (Result<SavedPassages>) -> Unit) {
-        storage.runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage, selectedTagName) }, onLoaded)
+        storage.runFor(Storage.PASSAGES_TAG, { PassageList.load(it, interfaceLanguage, selectedTagName, ZoneId.systemDefault()) }, onLoaded)
     }
 
     /** Reads what home shows, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
@@ -237,6 +266,27 @@ class AppData(context: Context) {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         storage.run({ HomeSummary.load(it, now, zone) }, onLoaded)
+    }
+
+    /**
+     * Hands [onLoaded] the messages for home the phone keeps, on the main thread, then asks bbh-api
+     * for the current ones and hands those over too once kept. Offline, or with a server that has
+     * none to give, the kept ones stay.
+     */
+    fun loadHomeMessages(onLoaded: (KeptMessages) -> Unit) {
+        storage.run({ HomeMessages.kept(it.device) }) { kept ->
+            kept.onSuccess(onLoaded)
+            executor.run({ HomeMessages.fetch(api) }) { fetched ->
+                fetched.onSuccess { served ->
+                    storage.run({ HomeMessages.keepServed(it.device, served) }) { result -> result.onSuccess(onLoaded) }
+                }.onFailure { Log.w(LOG_TAG, "Home messages not fetched", it) }
+            }
+        }
+    }
+
+    /** Closes the message for home [id] on this phone for good. */
+    fun closeHomeMessage(id: String) {
+        storage.run({ HomeMessages.close(it.device, id) }) {}
     }
 
     /** Reads what the stats screen shows, as of now in the phone's time zone, then calls [onLoaded] on the main thread. */
@@ -271,11 +321,14 @@ class AppData(context: Context) {
     /** Stores what training records, one result after another; a failed write is only logged. */
     private val trainingResults by lazy {
         TrainingResults.Queue { result, onStored ->
-            val now = System.currentTimeMillis()
             val tag = TrainingResults.logTag(result)
-            storage.runFor(tag, { TrainingResults.store(it, result, now) }) { stored ->
+            storage.runFor(tag, { TrainingResults.store(it, result) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Training result not stored", it) }
-                stored.onSuccess { storage.logEvent(tag, TrainingResults.logMessage(result)) }
+                stored.onSuccess {
+                    storage.logEvent(tag, TrainingResults.logMessage(result))
+                    // The first test trains the day, so its reminder has nothing more to say.
+                    if (result !is TrainingResults.Ended) ReminderNotice.hide(appContext)
+                }
                 onStored()
             }
         }
@@ -291,6 +344,7 @@ class AppData(context: Context) {
     fun loadFinish(sessionId: String, onLoaded: (Result<FinishSummary>) -> Unit) {
         trainingResults.whenStored {
             armReminders()
+            sync.ask()
             val now = System.currentTimeMillis()
             storage.runFor(Storage.TRAINING_TAG, { FinishSummary.load(it, sessionId, interfaceLanguage, now, ZoneId.systemDefault()) }) { loaded ->
                 onLoaded(loaded.map { it.copy(askNotifications = it.askNotifications && !notificationsGranted()) })
@@ -309,6 +363,66 @@ class AppData(context: Context) {
         storage.run({ it.device.setNotificationsAskedAt(now) }) { stored ->
             stored.onFailure { Log.w(LOG_TAG, "Notification answer not stored", it) }
         }
+    }
+
+    /** Sync with the account for the whole process: when it runs, and what the settings row shows of it. */
+    val sync: SyncDriver get() = syncDriver(appContext, storage)
+
+    /** Syncs now, agreed or not, and says how it ended: the developer's row. */
+    fun syncNow(onEnded: (AccountResult<Boolean>) -> Unit) = sync.now(onEnded)
+
+    /**
+     * Stores the person's answer to the question before the first sync; agreeing syncs at once. With
+     * [other], what was answered of another account's records on the phone, they join this account or
+     * leave the phone first, and sync is on only once that is done. [onGone] hears that they left, with
+     * the settings the screens were built in.
+     */
+    fun chooseSync(choice: SyncChoice, other: OtherRecords?, onGone: () -> Unit) {
+        val keep = {
+            sync.choose(choice)
+            storage.run({ it.device.setSyncChoice(choice) }) { stored ->
+                stored.onFailure { Log.w(LOG_TAG, "Sync choice not stored", it) }
+            }
+        }
+        val done = { result: Result<Unit> ->
+            result.onFailure { Log.w(LOG_TAG, "Another account's records not handled", it) }
+            if (result.isSuccess) {
+                DataNews.tell()
+                keep()
+            }
+        }
+        when (other.takeIf { choice == SyncChoice.ON }) {
+            null -> keep()
+            OtherRecords.ADD -> storage.runFor(Storage.SYNC_TAG, { it.sync.forget() }, done)
+            OtherRecords.REMOVE -> storage.removeOtherAccount { removed ->
+                if (removed.isFailure) return@removeOtherAccount done(removed)
+                val now = System.currentTimeMillis()
+                storage.run({ SelectedTag.ensure(it, selectedTagName, now) }) { made ->
+                    armReminders()
+                    done(made.map { })
+                    onGone()
+                }
+            }
+        }
+    }
+
+    /** Whether the person signed in now is still to be asked about sync; on the main thread. */
+    fun syncToAsk(onRead: (Boolean) -> Unit) {
+        storage.run({ SessionStore(it.device).load() != null && it.device.syncChoice() == null }) { read ->
+            onRead(read.getOrDefault(false))
+        }
+    }
+
+    /**
+     * What the question before the first sync says on this phone; the plain one while the phone does
+     * not know the id of the account signed in: a sync itself stops before sending another account's
+     * records, and the question is asked again. On the main thread.
+     */
+    fun loadSyncQuestion(onRead: (SyncQuestion) -> Unit) {
+        storage.run({ parts ->
+            val id = SessionStore(parts.device).load()?.accountId.orEmpty()
+            if (id.isEmpty()) SyncQuestion() else SyncOwner.question(parts, id)
+        }) { read -> onRead(read.getOrDefault(SyncQuestion())) }
     }
 
     /** Sets the next reminder alarm; a failed write is only logged. */
@@ -412,10 +526,13 @@ class AppData(context: Context) {
         }
     }
 
-    /** Stores the train mode [mode] as changed, then calls [onStored] on the main thread; a failed write is only logged. */
-    fun saveTrainMode(mode: TrainMode, onStored: () -> Unit) {
+    /**
+     * Stores what changed in the train mode from [opened] to [edited], then calls [onStored] on the
+     * main thread; what changed meanwhile elsewhere stays. A failed write is only logged.
+     */
+    fun saveTrainMode(opened: TrainMode, edited: TrainMode, onStored: () -> Unit) {
         trainModeEdits.add { onDone ->
-            storage.runFor(Storage.SETTINGS_TAG, { TrainModeEdit.save(it, mode) }) { stored ->
+            storage.runFor(Storage.SETTINGS_TAG, { TrainModeEdit.save(it, opened, edited) }) { stored ->
                 stored.onFailure { Log.w(LOG_TAG, "Train mode not stored", it) }
                 stored.onSuccess { storage.logEvent(Storage.SETTINGS_TAG, "train mode saved") }
                 onStored()
@@ -484,9 +601,16 @@ class AppData(context: Context) {
         }
     }
 
-    /** Signs in with [email] (or a user name) and [password]; [onResult] hears of it on the main thread. */
-    fun logIn(email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.logIn(email, password, onResult)
+    /** Asks for a sign-in code to be sent to [email], written in the interface language; [onResult] hears of it on the main thread. */
+    fun requestEmailCode(email: String, onResult: (AccountResult<Unit>) -> Unit) =
+        accounts.requestEmailCode(email, AppLanguage.of(interfaceLanguage.code), onResult)
+
+    /**
+     * Signs in with the [code] sent to [email], making the account when there is none; [onResult]
+     * hears of it on the main thread.
+     */
+    fun logInWithEmailCode(email: String, code: String, onResult: (AccountResult<Unit>) -> Unit) =
+        accounts.logInWithEmailCode(email, code, AppLanguage.of(interfaceLanguage.code), onResult)
 
     /**
      * Signs in with the [idToken] Google made for this app, making the account when there is none;
@@ -495,17 +619,8 @@ class AppData(context: Context) {
     fun logInWithGoogle(idToken: String, onResult: (AccountResult<Unit>) -> Unit) =
         accounts.logInWithGoogle(idToken, AppLanguage.of(interfaceLanguage.code), onResult)
 
-    /** Makes an account, which is not signed in until [logIn]; [onResult] hears of it on the main thread. */
-    fun createAccount(userName: String, email: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.createAccount(userName, email, password, onResult)
-
-    /** Asks for a reset link to [email]; [onResult] hears of it on the main thread. */
-    fun requestPasswordReset(email: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.requestPasswordReset(email, onResult)
-
-    /** Sets a new password with the reset [code]; [onResult] hears of it on the main thread. */
-    fun confirmPasswordReset(code: String, password: String, onResult: (AccountResult<Unit>) -> Unit) =
-        accounts.confirmPasswordReset(code, password, onResult)
+    /** Gives the signed-in account the name [name]; [onResult] hears on the main thread whether the server took it. */
+    fun renameAccount(name: String, onResult: (AccountResult<Unit>) -> Unit) = accounts.rename(name, onResult)
 
     /** Signs out here and on the server; [onResult] hears of it on the main thread. */
     fun logOut(onResult: (AccountResult<Unit>) -> Unit) = accounts.logOut(onResult)
@@ -518,7 +633,10 @@ class AppData(context: Context) {
     fun resetPhone(what: PhoneReset, onDone: (Boolean) -> Unit) {
         when (what) {
             PhoneReset.PASSAGES -> storage.removePassages { onDone(it.isSuccess) }
-            PhoneReset.HISTORY -> storage.removeHistory { onDone(it.isSuccess) }
+            PhoneReset.HISTORY -> storage.removeHistory {
+                if (it.isSuccess) sync.historyRemoved()
+                onDone(it.isSuccess)
+            }
             PhoneReset.ALL -> accounts.resetAll { onDone(it is AccountResult.Done) }
         }
     }
@@ -560,7 +678,8 @@ class AppData(context: Context) {
     /**
      * The process's one request queue for the suggested passages' text from the API: the keys asked
      * for in one turn of the main thread go together, one request a translation, on a worker. Text
-     * that could not come is fetched again when the phone comes online (see [textRequests]).
+     * that could not come is fetched again after a pause and when the phone comes online (see
+     * [textRequests]).
      */
     fun suggestionTextRequests(): Requests<SuggestionKey, SuggestionText> = suggestionTexts ?: run {
         val source = SuggestionTexts(api)
@@ -575,7 +694,7 @@ class AppData(context: Context) {
                     inTranslation.forEach { key -> onAnswer(key, found[key.passageId] ?: Fetched.Unavailable("not fetched")) }
                 }
             }
-        }, later = { main.post(it) })
+        }, later = { main.post(it) }, afterPause = { main.postDelayed(it, Requests.PAUSE_MS) })
         suggestionTexts = requests
         requests
     }
@@ -590,7 +709,8 @@ class AppData(context: Context) {
         val source = TranslationText(api)
         // Held for the whole process: it holds the storage, never this instance.
         val storage = storage
-        val requests = TextRequests { translationId, address, onAnswer ->
+        val main = Handler(Looper.getMainLooper())
+        val requests = TextRequests(afterPause = { main.postDelayed(it, Requests.PAUSE_MS) }) { translationId, address, onAnswer ->
             storage.runFor(Storage.TRANSLATIONS_TAG, { parts ->
                 val cache = PassageTextCache(parts)
                 source.text(translationId, address, cache::get, cache::keep)
@@ -614,6 +734,10 @@ class AppData(context: Context) {
                         requests.retry()
                         suggestionTexts?.retry()
                         sendReports(storage)
+                        // A sign-in whose name and email did not come learns them now.
+                        AccountFlows(api, executor, storage, sharedNews).completeSummary()
+                        syncDriver?.ask()
+                        sendStatistics(storage)
                     }
                     online = now
                 }
@@ -622,7 +746,7 @@ class AppData(context: Context) {
                     online = false
                 }
             },
-            Handler(Looper.getMainLooper()),
+            main,
         )
         texts = requests
         requests
@@ -633,11 +757,80 @@ class AppData(context: Context) {
 
         /** One per process, so an activity started again shares the workers and the read suggestions. */
         private val executor: TaskExecutor by lazy { TaskExecutor.forApp() }
+        private val sharedNews = AccountNews()
+
+        private var syncDriver: SyncDriver? = null
+
+        /**
+         * The one [SyncDriver] of the process, made on first use: it follows the sign-in and the
+         * person's choice, syncs a few seconds after a change made here, and tells the open screens
+         * when the records were written, before the history comes, and after a sync that wrote
+         * anything, which also sets the reminder again.
+         */
+        private fun syncDriver(appContext: Context, storage: Storage): SyncDriver = syncDriver ?: run {
+            val main = Handler(Looper.getMainLooper())
+            val flows = AccountFlows(api, executor, storage, sharedNews)
+            val driver = SyncDriver(
+                run = { goesOn, onHistoryLeft, onEnded ->
+                    flows.sync(goesOn, { left -> main.post { onHistoryLeft(left) } }, { main.post { DataNews.tell() } }) { outcome ->
+                        when (outcome) {
+                            is AccountResult.Done -> {
+                                storage.logEvent(Storage.SYNC_TAG, if (outcome.value) "synced, records written" else "synced")
+                                if (outcome.value) {
+                                    DataNews.tell()
+                                    storage.run({ Reminders.arm(appContext, it, Instant.now()) }) { armed ->
+                                        armed.onFailure { Log.w(LOG_TAG, "Reminder not set", it) }
+                                    }
+                                }
+                            }
+                            is AccountResult.Refused -> storage.logEvent(Storage.SYNC_TAG, "refused: ${outcome.status}")
+                            is AccountResult.Unavailable -> storage.logEvent(Storage.SYNC_TAG, "stopped: ${outcome.reason}")
+                        }
+                        onEnded(outcome)
+                        // Agreed before the phone knew whose records it holds: the question is asked again, from the sync row.
+                        if (outcome == AccountResult.Unavailable(SyncOwner.OTHER_ACCOUNT)) {
+                            storage.run({ it.device.forgetSync() }) { forgot -> if (forgot.isSuccess) syncDriver?.load(null, null) }
+                        }
+                    }
+                },
+                later = { delayMs, work -> main.postDelayed(work, delayMs) },
+                clock = System::currentTimeMillis,
+                keepSyncedAt = { at ->
+                    storage.run({ it.device.setSyncedAt(at) }) {}
+                    // The account has today's tests now, so the statistics leave today out.
+                    sendStatistics(storage)
+                },
+            )
+            syncDriver = driver
+            storage.onLocalWrite = driver::soon
+            val read = {
+                storage.run({ it.device.syncChoice() to it.device.syncedAt() }) { stored ->
+                    stored.onSuccess { (choice, at) -> driver.load(choice, at) }
+                }
+            }
+            sharedNews.follow { read() }
+            read()
+            driver
+        }
         private val api: ApiClient by lazy { ApiClient(ApiHost.URL) }
         private val reports: ReportQueue by lazy { ReportQueue(ReportSender(api)::send) }
         private var suggestions: SuggestionList? = null
         private var texts: TextRequests? = null
         private var suggestionTexts: Requests<SuggestionKey, SuggestionText>? = null
+
+        /** Sends the days of anonymous statistics due in [storage], on a worker; those that could not go wait for the next try. */
+        private fun sendStatistics(storage: Storage) {
+            val now = System.currentTimeMillis()
+            storage.run({ AnonymousStatistics.take(it, now) }) { taken ->
+                val days = taken.getOrNull() ?: return@run
+                executor.run({ AnonymousStatistics.send(api, days.days) }) { sent ->
+                    if (sent.getOrDefault(false)) return@run
+                    storage.run({ AnonymousStatistics.giveBack(it, days) }) { back ->
+                        back.onFailure { Log.w(LOG_TAG, "Statistics not kept for the next try", it) }
+                    }
+                }
+            }
+        }
 
         /**
          * Sends the reports waiting in [storage] on a worker; one that cannot go now waits for the

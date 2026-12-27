@@ -44,8 +44,8 @@ class LevelBars(context: Context, private val theme: Theme, clock: FrameClock) :
     private class Row(val level: PassageLevel, val label: String, val count: String, val verses: Int)
 
     /** How far the bars have grown, 0 to 1; each bar starts a little after the one above it. */
-    private var shown = 0f
-    private val growth = AnimatedValue(clock, 0f, GROWTH_THRESHOLD) {
+    private var shown = 1f
+    private val growth = AnimatedValue(clock, 1f, GROWTH_THRESHOLD) {
         shown = it
         invalidate()
     }
@@ -89,6 +89,9 @@ class LevelBars(context: Context, private val theme: Theme, clock: FrameClock) :
 
     /** Lets the bars grow out from the left one after another. */
     fun grow() = growth.animateTo(1f, Motion.GENTLE)
+
+    /** Shows the bars with no length until [grow] or [settle]. */
+    fun clear() = growth.snapTo(0f)
 
     /** Shows the bars at full length at once. */
     fun settle() = growth.snapTo(1f)

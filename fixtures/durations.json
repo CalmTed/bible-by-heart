@@ -1,0 +1,17 @@
+[
+{"ms":0,"hours":0,"minutes":0,"seconds":0},
+{"ms":-5000,"hours":0,"minutes":0,"seconds":0},
+{"ms":44400,"hours":0,"minutes":0,"seconds":44},
+{"ms":44500,"hours":0,"minutes":0,"seconds":45},
+{"ms":59499,"hours":0,"minutes":0,"seconds":59},
+{"ms":59500,"hours":0,"minutes":1,"seconds":0},
+{"ms":65000,"hours":0,"minutes":1,"seconds":5},
+{"ms":730000,"hours":0,"minutes":12,"seconds":10},
+{"ms":3599499,"hours":0,"minutes":59,"seconds":59},
+{"ms":3599500,"hours":1,"minutes":0,"seconds":0},
+{"ms":3725000,"hours":1,"minutes":2,"seconds":0},
+{"ms":7529000,"hours":2,"minutes":5,"seconds":0},
+{"ms":7530000,"hours":2,"minutes":6,"seconds":0},
+{"ms":7180000,"hours":2,"minutes":0,"seconds":0},
+{"ms":451800000,"hours":125,"minutes":30,"seconds":0}
+]

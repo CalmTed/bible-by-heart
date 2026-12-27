@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Bible by Heart</string>
+    <!-- The iPhone app's arrow back to the screen below; Android has the system's back. -->
+    <string name="screen_back" tools:ignore="UnusedResources">Back</string>
 
     <string name="onboarding_title">Choose passages</string>
     <string name="onboarding_start">Start learning · %1$d</string>
@@ -45,6 +47,10 @@
     <string name="home_train">Train</string>
     <string name="home_passages">Passages</string>
     <string name="home_settings">Settings</string>
+    <string name="home_message_news">News</string>
+    <string name="home_message_problem">Problem</string>
+    <string name="home_message_maintenance">Maintenance</string>
+    <string name="home_message_close">Close the message</string>
     <string name="home_stats">Stats</string>
     <string name="home_add_passages">Add passages</string>
     <string name="home_train_modes">Training modes</string>
@@ -53,6 +59,7 @@
         <item quantity="other">%1$d passages</item>
     </plurals>
     <string name="home_week_day">%1$s: %2$d</string>
+    <string name="home_days">Days trained, deeper for more</string>
     <string name="home_week_summary">%1$s · %2$s</string>
     <plurals name="home_week_verses">
         <item quantity="one">%1$d verse</item>
@@ -158,7 +165,7 @@
     <string name="calendar_part_night">Night</string>
     <string name="calendar_test_detail">%1$s · %2$s</string>
     <string name="calendar_level_up">Level %1$d → %2$d</string>
-    <string name="calendar_rose_a_level">New level reached</string>
+    <string name="calendar_new_level">New level %1$d: %2$s</string>
     <string name="dialog_close">Close</string>
     <string name="passage_list_title">Passages</string>
     <string name="passage_list_add">Add a passage</string>
@@ -357,6 +364,12 @@
     <string name="finish_not_yet">Not yet</string>
     <string name="finish_at_level_now">%1$s is at level %2$d now</string>
     <string name="finish_at_levels_now">At their new levels now</string>
+    <string name="level_target_title">How far should levels rise by themselves?</string>
+    <string name="level_target_line">A passage stays at that level and is repeated there. This can be changed in the settings.</string>
+    <string name="level_target_address">Only the address</string>
+    <string name="level_target_words">Word by word</string>
+    <string name="level_target_whole">The whole text</string>
+    <string name="level_target_choice">%1$s · up to level %2$d</string>
     <string name="finish_row_level">level %1$d</string>
     <string name="settings_title">Settings</string>
     <string name="settings_not_loaded">The settings could not be read. Try again later.</string>
@@ -387,6 +400,8 @@
     <string name="settings_train_mode_delete_title">Delete this mode?</string>
     <string name="settings_train_mode_delete_text">This cannot be undone.</string>
     <string name="settings_auto_level_up">Automatic level up</string>
+    <string name="settings_level_target">Up to which level</string>
+    <string name="settings_level_target_value">level %1$d</string>
     <string name="settings_reminders">Reminders</string>
     <string name="settings_remind_me">Turn on notifications</string>
     <string name="settings_remind_me_line">Except on a day already trained</string>
@@ -445,9 +460,14 @@
     <string name="settings_feedback">Feedback</string>
     <string name="settings_feedback_line">A bug or a wish</string>
     <string name="settings_version">Version %1$s</string>
+    <string name="settings_version_built">Version %1$s, built %2$s</string>
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_privacy_url">https://biblebyheart.app/static/bible-by-heart-privacy-policy.html</string>
     <string name="settings_terms">Terms of use</string>
+    <string name="settings_esv">Copyright of the ESV</string>
+    <!-- The ESV's credit and notice stay in English, as its owner words them. -->
+    <string name="esv_credit">ESV® · esv.org</string>
+    <string name="esv_notice">Scripture quotations marked “ESV” are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated into any other language.\n\nUsers may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.</string>
     <string name="settings_developer_mode">Developer mode</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_try">Try</string>
@@ -456,7 +476,17 @@
     <string name="settings_try_welcome">Welcome</string>
     <string name="settings_try_move_missed">Old data not moved</string>
     <string name="settings_try_copy_moved">Old data from the daily copy</string>
+    <string name="settings_try_sync_question">The question before the first sync</string>
+    <string name="settings_try_sync_question_other">The question with another account\'s passages</string>
+    <string name="settings_try_season">Look on a date</string>
+    <string name="settings_try_season_hint">2027-03-26; empty for today</string>
+    <string name="settings_try_season_show">Show</string>
+    <string name="settings_try_season_wrong">No such date</string>
     <string name="settings_try_reminder">Reminder notification</string>
+    <string name="settings_try_sync">Sync now</string>
+    <string name="settings_try_sync_done">Synced, nothing new came</string>
+    <string name="settings_try_sync_wrote">Synced, changes came</string>
+    <string name="settings_try_sync_stopped">Sync stopped: %1$s</string>
     <string name="settings_try_reminder_off">Notifications are off for the app</string>
     <string name="settings_developer_password_title">Enter answer to number</string>
     <string name="settings_developer_number">Number %1$d</string>
@@ -472,6 +502,7 @@
     <string name="settings_remove_history_line">This phone only</string>
     <string name="settings_remove_history_title">Remove the whole history?</string>
     <string name="settings_remove_history_text">Every test is removed from this phone, and the stats and calendar start empty. Passages and their levels stay. This cannot be undone.</string>
+    <string name="settings_remove_history_text_account">Every test is removed from this phone, and the stats and calendar start empty. Passages and their levels stay. What your account already has comes back when sync is turned on again; the rest is gone for good.</string>
     <string name="settings_remove_confirm">Remove</string>
     <string name="settings_remove_failed">Nothing was removed. The data is as it was.</string>
     <string name="settings_reset_all">Reset all</string>
@@ -489,24 +520,11 @@
     <string name="settings_log_empty">The log is empty.</string>
     <string name="settings_log_share_subject">Bible by Heart log</string>
 
-    <string name="suggestion_theme_sharing">Foundations of faith</string>
-    <string name="suggestion_theme_forgiveness">Forgiveness</string>
-    <string name="suggestion_theme_identity">Who I am in Christ</string>
-    <string name="suggestion_theme_fear">Fear and worry</string>
-    <string name="suggestion_theme_suffering">Suffering</string>
-    <string name="suggestion_theme_purity">Purity</string>
-    <string name="suggestion_theme_devotion">Devotion</string>
-    <string name="suggestion_theme_prayer">Prayer</string>
-    <string name="suggestion_theme_praise">Worship</string>
-    <string name="suggestion_theme_word">The Word in my heart</string>
-    <string name="suggestion_theme_others">Love for others</string>
-    <string name="suggestion_theme_wisdom">Wisdom</string>
-    <string name="suggestion_theme_work">Work</string>
-    <string name="suggestion_theme_feasts">Christmas and Easter</string>
-    <string name="suggestion_theme_heaven">A future with Christ</string>
     <string name="report_open">Report a problem or a wish</string>
     <string name="report_title">Feedback</string>
     <string name="report_intro">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and Android versions go with it, and your email if you add one.</string>
+    <!-- The iPhone app's report_intro, which names its own system. -->
+    <string name="report_intro_iphone" tools:ignore="UnusedResources">Something went wrong, or you wish for something? Write it here. Only the name of the screen you came from and the app and iOS versions go with it, and your email if you add one.</string>
     <string name="report_hint">What happened, or what would help?</string>
     <string name="report_account_email">Reply to my account email: %1$s</string>
     <string name="report_email_hint">email (optional)</string>
@@ -542,57 +560,37 @@
     </string-array>
     <string name="sign_in_title">Sign in</string>
     <string name="sign_in_intro">Sign in to keep your history online.</string>
-    <string name="sign_in_identifier_hint">Email or user name</string>
-    <string name="sign_in_password_hint">Password</string>
     <string name="sign_in_button">Sign in</string>
-    <string name="sign_in_create">Create an account ›</string>
-    <string name="sign_in_wrong">Wrong email, user name or password.</string>
-    <string name="sign_in_limited">Too many tries. The next try is possible in an hour.</string>
     <string name="sign_in_done">You are signed in.</string>
+    <string name="sign_in_email_hint">Email</string>
+    <string name="sign_in_send_code">Send the code</string>
+    <string name="sign_in_agree">Signing in means agreement with the %1$s and the %2$s.</string>
+    <string name="sign_in_wait">Too many tries for now. Try again later.</string>
+    <string name="sign_in_not_sent">The email could not be sent. Try again later.</string>
+    <string name="sign_in_code_title">Code from the email</string>
+    <string name="sign_in_code_intro">A six-digit code was sent to %1$s. It works for 10 minutes.</string>
+    <string name="sign_in_code_hint">Six digits</string>
+    <string name="sign_in_code_again">Send a new code</string>
+    <string name="sign_in_code_sent">A new code was sent.</string>
+    <string name="sign_in_code_wrong">The code is wrong or has expired. A new code can be sent.</string>
+    <string name="account_rule_code">A code is six digits.</string>
     <string name="google_sign_in">Sign in with Google</string>
-    <string name="google_agree">Signing in with Google means agreement with the %1$s and the %2$s.</string>
     <string name="google_no_account">No Google account was found on this phone.</string>
     <string name="google_not_on_phone">Google sign-in does not work on this phone.</string>
     <string name="google_failed">Google sign-in did not work. The phone may be offline.</string>
     <string name="google_refused">The server did not accept the Google sign-in. Try again later.</string>
-    <string name="register_title">Create an account</string>
-    <string name="register_user_name_hint">User name</string>
-    <string name="register_email_hint">Email</string>
-    <string name="register_password_hint">Password</string>
-    <string name="register_password_again_hint">Password again</string>
-    <string name="account_rule_user_name_letter_first">A user name must start with a Latin letter.</string>
-    <string name="account_rule_user_name_letters_digits">A user name must have only Latin letters and digits.</string>
-    <string name="account_rule_user_name_length">A user name must have at least 3 characters.</string>
+    <!-- The iPhone app's Sign in with Apple; Android offers no Apple sign-in. -->
+    <string name="apple_not_on_phone" tools:ignore="UnusedResources">Sign in with Apple does not work on this phone.</string>
+    <string name="apple_failed" tools:ignore="UnusedResources">Sign in with Apple did not work. The phone may be offline.</string>
+    <string name="apple_refused" tools:ignore="UnusedResources">The server did not accept the Apple sign-in. Try again later.</string>
     <string name="account_rule_email">An email looks like name@example.com.</string>
-    <string name="account_rule_identifier">An email or a user name must have Latin letters and digits and start with a letter.</string>
-    <string name="account_rule_password_characters">A password must have only Latin letters, digits and the symbols @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
-    <string name="account_rule_password_length">A password has 8–40 characters.</string>
-    <string name="account_rule_password_lowercase">A password must have at least one lowercase letter.</string>
-    <string name="account_rule_password_uppercase">A password must have at least one uppercase letter.</string>
-    <string name="account_rule_password_digit">A password must have at least one digit.</string>
-    <string name="account_rule_password_symbol">A password must have at least one of the symbols @ \' . , : ; ~ # $ ! % * ? - + { } [ ] \\ / &lt; &gt; &amp;</string>
-    <string name="register_mismatch">The two passwords are not the same.</string>
-    <string name="register_button">Create account</string>
-    <string name="register_refused">The account was not created. This email or user name may be taken already.</string>
-    <string name="register_done_title">Account created</string>
-    <string name="register_to_sign_in">Sign in</string>
-    <string name="sign_in_forgot">Forgot your password?</string>
-    <string name="reset_title">Reset your password</string>
-    <string name="reset_intro">Type the email of your account. A link goes to it; the link works for an hour.</string>
-    <string name="reset_button">Send the link</string>
-    <string name="reset_wait">A link was sent less than an hour ago; try again later.</string>
-    <string name="reset_sent">If an account has this email, the link is on its way.</string>
-    <string name="reset_next">I have the link</string>
-    <string name="reset_confirm_title">New password</string>
-    <string name="reset_confirm_intro">Paste the code from the link in the email, or the whole link, and enter the new password.</string>
-    <string name="reset_code_hint">Code or link</string>
-    <string name="reset_code_button">Change password</string>
-    <string name="reset_code_wrong">The code is wrong or has expired. A new link is needed.</string>
-    <string name="reset_done_title">Your password is changed</string>
-    <string name="reset_done">Sign in with the new password.</string>
-    <string name="reset_to_sign_in">Sign in</string>
     <string name="account_check_input">The server did not take what was typed. Check the fields.</string>
     <string name="account_no_answer">The server did not answer. Learning works without an account; try again later.</string>
+    <string name="account_name_change">Change the name</string>
+    <string name="account_name_change_line">It shows in the settings</string>
+    <string name="account_name_title">Account name</string>
+    <string name="account_name_rule">%1$d to %2$d characters.</string>
+    <string name="account_name_failed">The name is still the same. The phone may be offline.</string>
     <string name="settings_log_out">Log out</string>
     <string name="settings_log_out_line">Your passages and history stay on this phone</string>
     <string name="settings_delete_account">Delete account</string>
@@ -602,7 +600,6 @@
     <string name="delete_account_text">The account is removed from the server and you are signed out. Your passages, history and settings stay on this phone, unless you also delete the phone\'s data. Deleting the phone\'s data cannot be undone.</string>
     <string name="delete_account_only">Delete the account only</string>
     <string name="delete_account_and_phone">Delete the account and the phone\'s data</string>
-    <string name="register_agree">I agree with the %1$s and the %2$s</string>
     <string name="settings_account_login">Log in</string>
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_heading">Your tags</string>
@@ -618,4 +615,46 @@
     <string name="tag_passages_empty">No passages in this tag yet.</string>
     <string name="tag_passage_add">Add the passage to the tag</string>
     <string name="tag_passage_remove">Take the passage off the tag</string>
+    <string name="settings_sync">Sync</string>
+    <string name="stats_history_coming">Your history is still coming from your account, so not all of it is counted here yet.</string>
+    <string name="settings_sync_off">Off. Tap to keep your passages in your account</string>
+    <string name="settings_sync_running">Syncing now…</string>
+    <string name="settings_sync_history_left">History is coming: %1$d tests left</string>
+    <string name="settings_sync_offline">No connection to the server. Sync tries again by itself</string>
+    <string name="settings_sync_refused">The server did not take the sync. It tries again later; a report helps</string>
+    <string name="settings_sync_never">Not synced yet</string>
+    <string name="settings_sync_last">Last synced: %1$s</string>
+    <string name="settings_statistics">Anonymous statistics</string>
+    <string name="settings_statistics_line">Once a day: how many tests, trainings and passages that reached their level. No name, no text.</string>
+    <string name="settings_remove_history_syncing">Turn off sync first: the account would bring it back</string>
+    <string name="sync_question_title">Keep your passages in your account?</string>
+    <string name="sync_question_what">Your passages, tags, train modes, settings and history are kept in your account, so every phone you sign in on has the same.</string>
+    <string name="sync_question_read">What you learn tells of your faith. The server can read it; it is used only for syncing and never passed on.</string>
+    <string name="sync_question_delete">Deleting the account deletes it from the server. Without the account, everything stays on this phone.</string>
+    <string name="sync_question_keep">Keep them in my account</string>
+    <string name="sync_question_not_now">Not now</string>
+    <string name="sync_question_history">The history kept in your account comes back to this phone.</string>
+    <string name="sync_question_other_title">Whose passages are on this phone?</string>
+    <string name="sync_question_other_kept">They were kept in another account.</string>
+    <plurals name="sync_question_other_unsynced">
+        <item quantity="one">%d change made after that never reached it.</item>
+        <item quantity="other">%d changes made after that never reached it.</item>
+    </plurals>
+    <string name="sync_question_other_someone">Someone else\'s stay in their account, and this phone gets this account\'s. A copy of them is kept on the phone first.</string>
+    <string name="sync_question_other_mine">Mine: add them to this account</string>
+    <string name="sync_question_other_not_mine">Someone else\'s: take them off</string>
+    <string name="sync_stopped_title">Why it stopped</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_turn_off">Turn off sync</string>
+    <string name="sync_turn_off_title">Turn off sync?</string>
+    <string name="sync_turn_off_text">This phone stops sending and fetching changes. What is in your account stays there, and everything here stays on this phone. Turned on again, the two are joined.</string>
+    <string name="sync_turn_off_confirm">Turn off</string>
+    <string name="sync_advice_offline">There is no connection to the server. Sync tries again by itself once there is one. Nothing on this phone is lost.</string>
+    <string name="sync_advice_server">Something is wrong on the server. Sync tries again by itself later. Nothing on this phone is lost.</string>
+    <string name="sync_advice_busy">There were too many tries in a short time. Sync tries again by itself later.</string>
+    <string name="sync_advice_sign_in">The sign-in to your account has ended. Sign out and in again to go on syncing.</string>
+    <string name="sync_advice_paused">The account is paused on the server. A report asks why.</string>
+    <string name="sync_advice_report">The server did not take what this phone sent. A report helps to mend it. Nothing on this phone is lost.</string>
+    <string name="sync_server_said">The server answered: %1$d. %2$s</string>
+    <string name="sync_no_answer">What happened: %1$s</string>
 </resources>

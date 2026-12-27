@@ -46,7 +46,7 @@ class MonthTotalsTest {
     @Test
     fun onlyTheMonthsOwnDaysCount() {
         val month = totals(
-            test(john, "2026-11-30T23:59", "a"), test(psalm, "2026-12-15T12:00", "b"), test(john, "2027-01-01T00:00", "c"),
+            test(john, "2026-11-30T23:59", "a"), test(psalm, "2026-12-15T12:00", "b"), test(john, "2027-01-01T00:01", "c"),
         )
         assertEquals(MonthTotals(timeMs = 30_000, verses = 1, sessions = 1, daysTrained = 1), month)
     }

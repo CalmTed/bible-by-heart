@@ -7,17 +7,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 class SpacedGapTest {
-    private val zone: ZoneId = ZoneOffset.UTC
     private val start = LocalDate.of(2026, 1, 1)
     private val dayMs = 86_400_000L
 
     /** A test on the day [day] after [start], at noon, [slipped] or clean. */
     private fun test(day: Int, slipped: Boolean = false, hour: Int = 12) =
-        TestOutcome(start.plusDays(day.toLong()).toEpochDay() * dayMs + hour * 3_600_000L, slipped)
+        start.plusDays(day.toLong()).let { TestOutcome(it.toEpochDay() * dayMs + hour * 3_600_000L, it, slipped) }
 
     @Test
     fun cleanDaysOnTimeLengthenTheRestOneStepAtATime() {
@@ -26,7 +23,7 @@ class SpacedGapTest {
         val rests = ArrayList<Int>()
         repeat(SpacedGap.DAYS.size + 2) {
             tests += test(day)
-            val standing = requireNotNull(SpacedGap.of(tests, zone))
+            val standing = requireNotNull(SpacedGap.of(tests))
             rests += standing.days
             day += standing.days
         }
@@ -36,37 +33,37 @@ class SpacedGapTest {
     @Test
     fun aSlipShortensTheRestByOneStepAndNeverBelowTheFirst() {
         val clean = listOf(test(0), test(1), test(4), test(11))
-        assertEquals(14, SpacedGap.of(clean, zone)?.days)
-        assertEquals(7, SpacedGap.of(clean + test(25, slipped = true), zone)?.days)
-        assertEquals(1, SpacedGap.of(listOf(test(0, slipped = true), test(1, slipped = true)), zone)?.days)
+        assertEquals(14, SpacedGap.of(clean)?.days)
+        assertEquals(7, SpacedGap.of(clean + test(25, slipped = true))?.days)
+        assertEquals(1, SpacedGap.of(listOf(test(0, slipped = true), test(1, slipped = true)))?.days)
     }
 
     @Test
     fun aDayWithAnySlipCountsAsSlippedHoweverManyCleanTestsItHas() {
         val day = listOf(test(0), test(1), test(4, hour = 9), test(4, slipped = true, hour = 10), test(4, hour = 11))
-        assertEquals(1, SpacedGap.of(day, zone)?.days)
+        assertEquals(1, SpacedGap.of(day)?.days)
     }
 
     @Test
     fun aCleanDayBeforeHalfTheRestChangesNothingButTheLastDayTrained() {
-        val early = SpacedGap.of(listOf(test(0), test(1), test(2)), zone)
+        val early = SpacedGap.of(listOf(test(0), test(1), test(2)))
         assertEquals(3, early?.days)
         assertEquals("the rest runs on from where it began", start.plusDays(4), early?.dueDay)
         assertEquals(start.plusDays(2), early?.lastDay)
-        assertEquals(7, SpacedGap.of(listOf(test(0), test(1), test(2), test(3)), zone)?.days)
+        assertEquals(7, SpacedGap.of(listOf(test(0), test(1), test(2), test(3)))?.days)
     }
 
     @Test
     fun aCleanDayGrowsTheRestOnceHalfOfItHasPassed() {
         val week = listOf(test(0), test(1), test(4))
-        assertEquals(7, SpacedGap.of(week, zone)?.days)
-        assertEquals(7, SpacedGap.of(week + test(7), zone)?.days)
-        assertEquals(14, SpacedGap.of(week + test(8), zone)?.days)
+        assertEquals(7, SpacedGap.of(week)?.days)
+        assertEquals(7, SpacedGap.of(week + test(7))?.days)
+        assertEquals(14, SpacedGap.of(week + test(8))?.days)
     }
 
     @Test
     fun manyTestsOnOneDayLengthenTheRestOnce() {
-        assertEquals(1, SpacedGap.of(listOf(test(0, hour = 8), test(0, hour = 9), test(0, hour = 20)), zone)?.days)
+        assertEquals(1, SpacedGap.of(listOf(test(0, hour = 8), test(0, hour = 9), test(0, hour = 20)))?.days)
     }
 
     @Test
@@ -81,7 +78,7 @@ class SpacedGapTest {
 
     @Test
     fun noTestsNoStanding() {
-        assertNull(SpacedGap.of(emptyList(), zone))
+        assertNull(SpacedGap.of(emptyList()))
     }
 
     @Test
@@ -90,11 +87,11 @@ class SpacedGapTest {
         val session = listOf(test(4, hour = 9), test(4, hour = 10))
         val from = session.first().at
         val until = session.last().at
-        assertEquals(7, SpacedGap.grewTo(earlier + session, from, until, zone))
-        assertNull("too early", SpacedGap.grewTo(earlier + test(2), test(2).at, test(2).at, zone))
-        assertNull("slipped", SpacedGap.grewTo(earlier + test(4, slipped = true), test(4).at, test(4).at, zone))
-        assertNull("first day ever", SpacedGap.grewTo(listOf(test(0)), test(0).at, test(0).at, zone))
-        assertNull("grown earlier the same day", SpacedGap.grewTo(earlier + session + test(4, hour = 20), test(4, hour = 20).at, test(4, hour = 20).at, zone))
-        assertEquals("later tests are not the session's", 7, SpacedGap.grewTo(earlier + session + test(11), from, until, zone))
+        assertEquals(7, SpacedGap.grewTo(earlier + session, from, until))
+        assertNull("too early", SpacedGap.grewTo(earlier + test(2), test(2).at, test(2).at))
+        assertNull("slipped", SpacedGap.grewTo(earlier + test(4, slipped = true), test(4).at, test(4).at))
+        assertNull("first day ever", SpacedGap.grewTo(listOf(test(0)), test(0).at, test(0).at))
+        assertNull("grown earlier the same day", SpacedGap.grewTo(earlier + session + test(4, hour = 20), test(4, hour = 20).at, test(4, hour = 20).at))
+        assertEquals("later tests are not the session's", 7, SpacedGap.grewTo(earlier + session + test(11), from, until))
     }
 }

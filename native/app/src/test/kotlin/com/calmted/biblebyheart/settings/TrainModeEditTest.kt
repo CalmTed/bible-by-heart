@@ -59,4 +59,23 @@ class TrainModeEditTest {
         assertEquals(listOf("love"), left.excludeTagIds)
         assertEquals(emptyList<String>(), TrainModeEdit.toggleExclude(left, "love").excludeTagIds)
     }
+
+    @Test
+    fun anEditorOpenedBeforeASyncStoresOnlyItsOwnChange() {
+        val opened = TrainMode(id = "m", updatedAt = 1L, name = "Mine", includeTagIds = listOf("a"))
+        val synced = opened.copy(updatedAt = 5L, name = "Ours", sessionLength = 12, excludeTagIds = listOf("x"))
+        val stored = TrainModeEdit.onto(opened, opened.copy(enabled = false), synced)
+
+        assertEquals(synced.copy(enabled = false), stored)
+    }
+
+    @Test
+    fun aTagTheEditorIncludesLeavesTheLeftOutListASyncPutItOn() {
+        val opened = TrainMode(id = "m", updatedAt = 1L, name = "Mine")
+        val synced = opened.copy(updatedAt = 5L, excludeTagIds = listOf("t", "x"))
+        val stored = TrainModeEdit.onto(opened, TrainModeEdit.toggleInclude(opened, "t"), synced)
+
+        assertEquals(listOf("t"), stored.includeTagIds)
+        assertEquals(listOf("x"), stored.excludeTagIds)
+    }
 }
